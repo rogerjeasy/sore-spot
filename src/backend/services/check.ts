@@ -1,0 +1,142 @@
+/**
+ * The check: one component that answers "does this change touch an open sore spot, and
+ * what is asked of whoever is making it?". Every surface calls it and receives the same
+ * structure (architecture, section 8). A surface decides only how the result is drawn.
+ */
+import { cardFormFor, needsAccessCheck } from '../../core/audience';
+import type { IncidentAccess } from '../../core/audience';
+import { decideOutcome, selectCards } from '../../core/outcome';
+import { severityLevel, severitySortKey } from '../../core/severity';
+import { whatIsAsked } from '../../core/threshold';
+import type { Actor, CheckOutcome, Surface } from '../../shared/domain';
+import type { EffectiveSettings } from '../../shared/settings';
+import type { AnswerView, CheckResult } from '../../shared/views/card';
+import type { As } from '../jira/client';
+import { incidentAccess } from '../jira/viewerReader';
+import { currentAnswersOfChange } from '../store/ledger/answers';
+import type { SoreSpotWithState } from '../store/rows';
+import { readSettings } from '../store/support/settings';
+import { toAnswerViews } from './answerViews';
+import type { CardRequest } from './cards';
+import { buildCards } from './cards';
+import { changeKeyOf } from './changes';
+import type { Found } from './checkMatch';
+import { findTouched } from './checkMatch';
+import { toWorkItemRef } from './refs';
+import { recordTouches } from './touches';
+import type { NamedWorkItem } from './workItems';
+import { nameWorkItem } from './workItems';
+
+export interface CheckInput {
+  actor: Actor;
+  surface: Surface;
+  /** The work item the change belongs to. Without one, the check is a rehearsal. */
+  workItemKey?: string;
+  repository?: string;
+  paths: readonly string[];
+  /** Compute the result and record nothing, as "what an agent receives" does. */
+  preview?: boolean;
+  /** As whom the work item may be read, in order of preference. */
+  readers: readonly As[];
+}
+
+interface Context {
+  input: CheckInput;
+  settings: EffectiveSettings;
+  answers: Map<string, AnswerView>;
+}
+
+/**
+ * May the viewer read this sore spot's story? In the sample world the restriction is part
+ * of the story: a limited card is shown as someone outside its audience would see it.
+ */
+function accessFor(soreSpot: SoreSpotWithState): Promise<IncidentAccess> | IncidentAccess {
+  if (!needsAccessCheck(soreSpot.audience)) return 'can_read';
+  return soreSpot.world === 'sample' ? 'cannot_read' : incidentAccess(soreSpot.incidentId);
+}
+
+/** The current answer this change has given, per sore spot. */
+async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string, AnswerView>> {
+  if (!change) return new Map();
+  const rows = await currentAnswersOfChange(changeKeyOf(change.item.id));
+  const views = await toAnswerViews(rows);
+  return new Map(
+    rows.flatMap((row) => {
+      const view = views.get(row.id);
+      return view ? [[row.soreSpotId, view] as const] : [];
+    }),
+  );
+}
+
+async function toRequest(found: Found, context: Context): Promise<CardRequest> {
+  const { soreSpot } = found;
+  const { settings, input } = context;
+  const level = severityLevel(soreSpot, settings.priorityOrder);
+  // When the change is the cure itself, or only names a sore service, nothing is asked of it.
+  const asked =
+    found.isCure || found.planningOnly
+      ? 'nothing'
+      : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
+  return {
+    soreSpot,
+    entries: found.entries,
+    counts: !found.planningOnly,
+    form: cardFormFor({
+      audience: soreSpot.audience,
+      state: soreSpot.state,
+      access: await accessFor(soreSpot),
+    }),
+    asked,
+    answer: context.answers.get(soreSpot.id),
+  };
+}
+
+function outcomeOf(requests: readonly CardRequest[], isCure: boolean): CheckOutcome {
+  const cards = requests.map((request) => ({
+    state: request.soreSpot.state,
+    asked: request.asked,
+    answered: request.answer !== undefined && !request.answer.unconfirmed,
+    waiting: request.answer?.kind === 'waiting',
+  }));
+  return decideOutcome(cards, { isCure });
+}
+
+/** Most severe first, then newest. At most three cards, with a count of the rest. */
+function choose(requests: readonly CardRequest[], settings: EffectiveSettings) {
+  const ordered = selectCards(
+    requests.map((request) => ({
+      request,
+      severityKey: severitySortKey(request.soreSpot, settings.priorityOrder),
+      occurredAt: request.soreSpot.occurredAt,
+    })),
+  );
+  return { shown: ordered.shown.map((each) => each.request), more: ordered.more };
+}
+
+export async function check(input: CheckInput): Promise<CheckResult> {
+  const settings = await readSettings();
+  const change = input.workItemKey
+    ? await nameWorkItem(input.workItemKey, settings, input.readers)
+    : undefined;
+  const [touched, answers] = await Promise.all([
+    findTouched(input, change, settings),
+    answersOf(change),
+  ]);
+  const context: Context = { input, settings, answers };
+  const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
+  const rehearsal = input.preview === true || change === undefined;
+  if (!rehearsal && change) await recordTouches(requests, change, input);
+  const isCure = touched.found.some((found) => found.isCure);
+  const { shown, more } = choose(requests, settings);
+  const ref = change ? toWorkItemRef(change.item) : undefined;
+  return {
+    outcome: outcomeOf(requests, isCure),
+    cards: await buildCards(shown, settings),
+    moreCount: more,
+    rehearsal,
+    matchedByPathOnly: touched.matchedByPathOnly,
+    workItem: ref,
+    cureFor: isCure && ref ? [ref] : undefined,
+    waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
+  };
+}

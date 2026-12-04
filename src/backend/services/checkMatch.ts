@@ -1,0 +1,90 @@
+/** The first half of a check: which sore spots does this change touch? */
+import type { FootprintFact } from '../../core/matcher';
+import { matchFootprint } from '../../core/matcher';
+import { normalizePath, serviceKey } from '../../core/paths';
+import type { EffectiveSettings } from '../../shared/settings';
+import { candidateEntries } from '../store/catalogue/footprint';
+import { findSoreSpots } from '../store/catalogue/soreSpots';
+import { listRolesOfWorkItems } from '../store/catalogue/workItems';
+import { touchesOfChange } from '../store/ledger/touches';
+import type { FootprintEntryRow, SoreSpotWithState } from '../store/rows';
+import { changeKeyOf } from './changes';
+import type { NamedWorkItem } from './workItems';
+
+export interface Places {
+  repository?: string;
+  paths: readonly string[];
+}
+
+export interface Found {
+  soreSpot: SoreSpotWithState;
+  /** The footprint entries the change touched. Empty when it is here for another reason. */
+  entries: FootprintEntryRow[];
+  /** The change is itself a follow-up of this sore spot. */
+  isCure: boolean;
+  /**
+   * The change only names a sore service, and no check has found a sore file for it.
+   * This is the planning moment: the card is a note, and nothing is counted or asked.
+   */
+  planningOnly: boolean;
+}
+
+export interface Touched {
+  found: Found[];
+  matchedByPathOnly: boolean;
+}
+
+const toFact = (entry: FootprintEntryRow): FootprintFact => ({ ...entry, entryId: entry.id });
+
+/** The sore spots this very work item would heal, and those an earlier check of it found. */
+async function knownOf(
+  change: NamedWorkItem | undefined,
+): Promise<{ cure: Set<string>; earlier: string[] }> {
+  if (!change) return { cure: new Set(), earlier: [] };
+  const [roles, touches] = await Promise.all([
+    listRolesOfWorkItems([change.item.id]),
+    touchesOfChange(changeKeyOf(change.item.id)),
+  ]);
+  const followUpOf = roles
+    .filter((role) => role.role === 'follow_up')
+    .map((role) => role.soreSpotId);
+  return { cure: new Set(followUpOf), earlier: touches.map((touch) => touch.soreSpotId) };
+}
+
+export async function findTouched(
+  places: Places,
+  change: NamedWorkItem | undefined,
+  settings: EffectiveSettings,
+): Promise<Touched> {
+  const paths = places.paths.map(normalizePath);
+  const services = change?.services ?? [];
+  const [candidates, known] = await Promise.all([
+    candidateEntries(paths, services.map(serviceKey)),
+    knownOf(change),
+  ]);
+  const result = matchFootprint(
+    candidates.map(toFact),
+    { repository: places.repository, paths, services },
+    settings.silentFiles,
+  );
+  const matched = new Map(result.matches.map((match) => [match.soreSpotId, match.entries]));
+  const entryById = new Map(candidates.map((entry) => [entry.id, entry]));
+  const soreSpots = await findSoreSpots([
+    ...new Set([...matched.keys(), ...known.cure, ...known.earlier]),
+  ]);
+  const found = soreSpots
+    // Only open and proposed sore spots speak. Healed ones are silent.
+    .filter((soreSpot) => soreSpot.state !== 'healed')
+    .map((soreSpot) => {
+      const facts = matched.get(soreSpot.id) ?? [];
+      const entries = facts.flatMap((fact) => entryById.get(fact.entryId) ?? []);
+      const touchedBefore = known.earlier.includes(soreSpot.id);
+      return {
+        soreSpot,
+        entries,
+        isCure: known.cure.has(soreSpot.id) && soreSpot.state === 'open',
+        planningOnly: !touchedBefore && entries.every((entry) => entry.kind === 'service'),
+      };
+    });
+  return { found, matchedByPathOnly: result.matchedByPathOnly };
+}
