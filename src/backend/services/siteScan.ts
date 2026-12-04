@@ -1,0 +1,92 @@
+/**
+ * The site scan (architecture, section 10.3): on the day Sore Spot is installed it reads
+ * the incidents the site already holds and says what it found. Each incident with
+ * unfinished linked work becomes a proposed sore spot; the rest arrive healed, as history.
+ */
+import type { EffectiveSettings } from '../../shared/settings';
+import { jqlList, searchIssues } from '../jira/issues';
+import { enqueue } from '../jobs/queue';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { latestScan, startScan, updateScan } from '../store/support/records';
+import type { ScanProgress } from '../store/support/records';
+import { readSettings } from '../store/support/settings';
+import { loadFollowUps, isUnfinished } from './followUps';
+import { formSoreSpot } from './formation';
+
+const WEEKS_PER_MONTH = 4.35;
+
+/** Resolved incidents of the last months, however the site keeps its incidents. */
+export function incidentJql(settings: EffectiveSettings): string {
+  const kinds = [
+    settings.incidentTypes.length ? `issuetype in (${jqlList(settings.incidentTypes)})` : '',
+    settings.incidentLabels.length ? `labels in (${jqlList(settings.incidentLabels)})` : '',
+  ].filter(Boolean);
+  const weeks = Math.ceil(settings.scanMonths * WEEKS_PER_MONTH);
+  return `(${kinds.join(' OR ')}) AND statusCategory = Done AND resolved >= -${weeks}w ORDER BY resolved DESC`;
+}
+
+/**
+ * Jira rejects a search that names a work type the site does not have. Each kind of
+ * incident is therefore searched on its own, and a kind the site lacks finds nothing.
+ */
+async function findIncidentIds(settings: EffectiveSettings): Promise<string[]> {
+  const single = (change: Partial<EffectiveSettings>) => incidentJql({ ...settings, ...change });
+  const searches = [
+    ...settings.incidentTypes.map((type) => single({ incidentTypes: [type], incidentLabels: [] })),
+    ...(settings.incidentLabels.length ? [single({ incidentTypes: [] })] : []),
+  ];
+  const found = new Set<string>();
+  for (const jql of searches) {
+    try {
+      const issues = await searchIssues(jql, { as: 'app', limit: settings.scanCap + 1 });
+      for (const issue of issues) found.add(issue.id);
+    } catch {
+      // This site has no such work type. Nothing to find.
+    }
+  }
+  return [...found];
+}
+
+/** What the scan found among the site's own incidents. Sample data is never counted here. */
+async function summarize(): Promise<ScanProgress> {
+  const settings = await readSettings();
+  const soreSpots = await listSoreSpots({ world: 'real' });
+  const waiting = soreSpots.filter((soreSpot) => soreSpot.state !== 'healed');
+  const unfinished = (await loadFollowUps(waiting, settings)).filter(isUnfinished);
+  const withUnfinished = new Set(unfinished.map((followUp) => followUp.soreSpotId)).size;
+  const oldest = unfinished.map((followUp) => followUp.item.createdAt).sort()[0];
+  return { incidentsFound: soreSpots.length, withUnfinished, oldestUnfinishedAt: oldest };
+}
+
+export async function runScan(scanId: string): Promise<void> {
+  const settings = await readSettings();
+  try {
+    const incidentIds = await findIncidentIds(settings);
+    const capped = incidentIds.length > settings.scanCap;
+    for (const incidentId of incidentIds.slice(0, settings.scanCap)) {
+      await formSoreSpot(incidentId, { origin: 'scan', settings });
+    }
+    await updateScan(scanId, { ...(await summarize()), capped, status: 'done' });
+  } catch (error) {
+    console.error('site scan failed', error);
+    await updateScan(scanId, { status: 'failed' });
+  }
+}
+
+/** Starts a scan, unless one is running already. */
+export async function requestScan(requestedBy?: string): Promise<void> {
+  const latest = await latestScan();
+  const STALE_MS = 20 * 60 * 1000;
+  const running =
+    latest?.status === 'running' && Date.now() - new Date(latest.startedAt).getTime() < STALE_MS;
+  if (running) return;
+  const scan = await startScan(requestedBy);
+  await enqueue({ type: 'scan', scanId: scan.id });
+}
+
+/** The latest scan, with its counts brought up to date. */
+export async function scanSummary() {
+  const latest = await latestScan();
+  if (!latest || latest.status !== 'done') return latest;
+  return { ...latest, ...(await summarize()) };
+}
