@@ -1,22 +1,17 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
-import { Button, DynamicTable, Inline, Lozenge, Stack, Text } from '@forge/react';
+import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { days, formatDate, plural } from '../../../shared/format';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../../shared/views/pressure';
 import type { ReviewListItem } from '../../../shared/views/review';
 import { EMPTY } from '../../../shared/words';
-import { EmptyLine, Person, Quiet, WorkItemLink } from '../../components/basics';
+import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Mark } from '../../components/Mark';
+import type { TableRow } from '../../components/Table';
+import { Table } from '../../components/Table';
 
-type Cell = { key: string; content: React.ReactNode };
-const head = (...titles: string[]) => ({
-  cells: titles.map((title) => ({ key: title, content: title })),
-});
-const row = (key: string, ...contents: React.ReactNode[]) => ({
-  key,
-  cells: contents.map((content, index): Cell => ({ key: `${key}-${index}`, content })),
-});
+const row = (key: string, ...cells: React.ReactNode[]): TableRow => ({ key, cells });
 
 const FollowUpCell = ({
   pressure,
@@ -31,7 +26,7 @@ const FollowUpCell = ({
       {pressure.proposedOnly ? <Lozenge>Not yet reviewed</Lozenge> : null}
       {pressure.declined ? <Lozenge>Closed without being done</Lozenge> : null}
       <Button appearance="subtle" spacing="compact" onClick={() => onOpen(pressure.followUp.id)}>
-        Open its pressure
+        See its pressure
       </Button>
     </Inline>
   </Stack>
@@ -42,6 +37,11 @@ const asksLine = (pressure: FollowUpPressure): string =>
     ? `Deploy it and agents no longer need to ask in ${plural(pressure.agentsMustAskIn, 'place')}.`
     : '';
 
+const runIntoLine = (pressure: FollowUpPressure): string =>
+  pressure.runInto === 0
+    ? '0'
+    : `${pressure.runInto}, by ${plural(pressure.byPeople, 'person', 'people')} and ${plural(pressure.byAgents, 'agent')}`;
+
 export const HurtsMost = ({
   rows,
   onOpen,
@@ -49,8 +49,8 @@ export const HurtsMost = ({
   rows: FollowUpPressure[];
   onOpen: (id: string) => void;
 }) => (
-  <DynamicTable
-    head={head(
+  <Table
+    columns={[
       'Rank',
       'Follow-up',
       'Open',
@@ -60,7 +60,7 @@ export const HurtsMost = ({
       'Work waiting',
       'Run into (30 days)',
       'Plans changed',
-    )}
+    ]}
     rows={rows.map((pressure) =>
       row(
         pressure.followUp.id,
@@ -77,17 +77,17 @@ export const HurtsMost = ({
         <Text>{pressure.priorityName ?? '–'}</Text>,
         <Text>{String(pressure.incidents)}</Text>,
         <Text>{String(pressure.workWaiting)}</Text>,
-        <Text>{`${pressure.runInto}, by ${pressure.byPeople} people and ${plural(pressure.byAgents, 'agent')}`}</Text>,
+        <Text>{runIntoLine(pressure)}</Text>,
         <Text>{String(pressure.plansChanged)}</Text>,
       ),
     )}
-    emptyView={<EmptyLine>{EMPTY.hurtsMost}</EmptyLine>}
+    empty={EMPTY.hurtsMost}
   />
 );
 
 export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
-  <DynamicTable
-    head={head('Work that cannot go ahead', 'Waiting for', 'Since', 'Why')}
+  <Table
+    columns={['Work that cannot go ahead', 'Waiting for', 'Since', 'Why']}
     rows={items.map((item) =>
       row(
         `${item.id}-${item.waitingFor.id}`,
@@ -97,9 +97,33 @@ export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
         <Text>{item.line ?? ''}</Text>,
       ),
     )}
-    emptyView={<EmptyLine>{EMPTY.waiting}</EmptyLine>}
+    empty={EMPTY.waiting}
   />
 );
+
+/** A sore spot the viewer may read links to its incident. One they may not says whom to ask. */
+const IncidentCell = ({ item }: { item: ReviewListItem }) =>
+  item.restricted ? (
+    <Stack space="space.025">
+      <Text>{item.incident.title}</Text>
+      <Quiet>{`Only people who may see the incident can read this. Ask ${item.team}.`}</Quiet>
+    </Stack>
+  ) : (
+    <WorkItemLink item={item.incident} withTitle />
+  );
+
+interface OpenProps {
+  item: ReviewListItem;
+  action: string;
+  onOpen: (soreSpotId: string) => void;
+}
+
+const OpenCell = ({ item, action, onOpen }: OpenProps) =>
+  item.restricted ? null : (
+    <Button spacing="compact" appearance="subtle" onClick={() => onOpen(item.soreSpotId)}>
+      {action}
+    </Button>
+  );
 
 interface SoreSpotListProps {
   items: ReviewListItem[];
@@ -109,22 +133,20 @@ interface SoreSpotListProps {
 }
 
 export const SoreSpotList = ({ items, empty, action, onOpen }: SoreSpotListProps) => (
-  <DynamicTable
-    head={head('State', 'Incident', 'Date', 'Owner', 'Unfinished follow-ups', '')}
+  <Table
+    columns={['State', 'Incident', 'Date', 'Owner', 'Unfinished follow-ups', '']}
     rows={items.map((item) =>
       row(
         item.soreSpotId,
         <Mark state={item.state} />,
-        <WorkItemLink item={item.incident} withTitle />,
+        <IncidentCell item={item} />,
         <Text>{formatDate(item.incident.occurredAt)}</Text>,
         <Person person={item.owner} />,
         <Text>{String(item.unfinished)}</Text>,
-        <Button spacing="compact" onClick={() => onOpen(item.soreSpotId)}>
-          {action}
-        </Button>,
+        <OpenCell item={item} action={action} onOpen={onOpen} />,
       ),
     )}
-    emptyView={<EmptyLine>{empty}</EmptyLine>}
+    empty={empty}
   />
 );
 
@@ -135,20 +157,20 @@ export const HistoryList = ({
   items: HistoryItem[];
   onOpen: (soreSpotId: string) => void;
 }) => (
-  <DynamicTable
-    head={head(
+  <Table
+    columns={[
       'State',
       'Incident',
       'Healed',
       'What healed it, and the record that showed it',
       'The promise took',
       '',
-    )}
+    ]}
     rows={items.map((item) =>
       row(
         item.soreSpotId,
         <Mark state="healed" />,
-        <WorkItemLink item={item.incident} withTitle />,
+        <IncidentCell item={item} />,
         <Text>{formatDate(item.healedAt)}</Text>,
         <Stack space="space.025">
           {item.healedBy.map((line) => (
@@ -156,11 +178,9 @@ export const HistoryList = ({
           ))}
         </Stack>,
         <Text>{days(item.tookDays)}</Text>,
-        <Button spacing="compact" appearance="subtle" onClick={() => onOpen(item.soreSpotId)}>
-          Open
-        </Button>,
+        <OpenCell item={item} action="Open" onOpen={onOpen} />,
       ),
     )}
-    emptyView={<EmptyLine>{EMPTY.history}</EmptyLine>}
+    empty={EMPTY.history}
   />
 );
