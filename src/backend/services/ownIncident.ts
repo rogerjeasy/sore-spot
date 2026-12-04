@@ -131,15 +131,34 @@ export async function makeOwnIncident(form: OwnIncidentForm): Promise<void> {
   }
 }
 
-async function removeOwnRecords(): Promise<void> {
-  const created = (await listCreated('form')).filter((record) => record.kind === 'issue');
-  const ids = created.map((record) => record.recordId);
+const ownIssues = async () =>
+  (await listCreated('form')).filter((record) => record.kind === 'issue');
+
+/** Sore Spot's own rows about the incident. Jira's records are left to the caller. */
+async function removeOwnRows(ids: string[]): Promise<void> {
   for (const id of ids) {
     const soreSpot = await findSoreSpotByIncident(id);
     if (soreSpot) await removeSoreSpotRows(soreSpot.id, ids);
   }
-  for (const id of ids) await deleteIssue(id);
   await forgetCreated('form');
+}
+
+async function removeOwnRecords(): Promise<void> {
+  const ids = (await ownIssues()).map((record) => record.recordId);
+  for (const id of ids) await deleteIssue(id);
+  await removeOwnRows(ids);
+}
+
+/**
+ * An incident made inside a project that is about to go to Jira's trash goes with it:
+ * its work items travel with the project, so only Sore Spot's own rows are removed here.
+ */
+export async function forgetOwnIncidentIn(projectKey: string): Promise<void> {
+  const issues = await ownIssues();
+  const inProject = issues.some((record) => record.recordKey?.startsWith(`${projectKey}-`));
+  if (!inProject) return;
+  await removeOwnRows(issues.map((record) => record.recordId));
+  await writeDemoStatus('own', { state: 'absent' });
 }
 
 /** One button removes it all: the three records, their links, and the sore spot. */

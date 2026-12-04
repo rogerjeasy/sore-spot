@@ -8,6 +8,7 @@ import type { ProjectRef } from '../jira/projects';
 import { trashProject } from '../jira/projects';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
+import { forgetOwnIncidentIn } from '../services/ownIncident';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { forgetCreated, listCreated, rememberCreated, removeWorld } from '../store/support/records';
 import type { LoadContext } from './catalogueLoader';
@@ -113,12 +114,17 @@ export async function loadSampleWorld(by: Requester, world: SampleWorld = FERNHI
   }
 }
 
+async function trash(project: { recordId: string; recordKey?: string }): Promise<void> {
+  if (project.recordKey) await forgetOwnIncidentIn(project.recordKey);
+  await trashProject(project.recordId);
+}
+
 /** Removes every sample row, and moves the sample project to Jira's trash. */
 export async function removeSampleWorld(deleteRecords: boolean): Promise<void> {
   try {
     const projects = (await listCreated('sample')).filter((record) => record.kind === 'project');
     await removeRows();
-    if (deleteRecords) for (const project of projects) await trashProject(project.recordId);
+    if (deleteRecords) for (const project of projects) await trash(project);
     await forgetCreated('sample');
     await writeDemoStatus('sample', { state: 'absent' });
   } catch (error) {
