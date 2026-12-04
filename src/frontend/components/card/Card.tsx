@@ -1,0 +1,194 @@
+/**
+ * The card is the product. It is the same in every place, in one of two sizes: compact for
+ * the narrow panel on a work item, and full in a dialog and on a page.
+ */
+import React, { useState } from 'react';
+import {
+  Box,
+  Button,
+  Inline,
+  Modal,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalTitle,
+  ModalTransition,
+  Stack,
+  Text,
+} from '@forge/react';
+import { formatDate, formatDayMonth } from '../../../shared/format';
+import type { CardStory, CardView } from '../../../shared/views/card';
+import { LABEL } from '../../../shared/words';
+import { Quiet, Row } from '../basics';
+import { surface } from '../styles';
+import type { AnswerProps } from './Answer';
+import { AnswerSection } from './Answer';
+import {
+  CardHeader,
+  Divider,
+  DoneFollowUp,
+  IncidentLine,
+  OpenFollowUp,
+  RestrictedBody,
+  WhyHere,
+} from './parts';
+
+export interface CardProps extends AnswerProps {
+  /** Opens the review of this sore spot, where the screen can. */
+  onOpenReview?: (soreSpotId: string) => void;
+}
+
+const StillOpen = ({ story, compact = false }: { story: CardStory; compact?: boolean }) =>
+  story.stillOpen.length ? (
+    <Row label={LABEL.stillOpen} narrow={compact}>
+      {story.stillOpen.map((line) => (
+        <OpenFollowUp key={line.id} line={line} compact={compact} />
+      ))}
+    </Row>
+  ) : null;
+
+const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean }) => (
+  <>
+    {!compact && story.whatHappened ? (
+      <Row label={LABEL.whatHappened}>
+        <Text>{story.whatHappened}</Text>
+      </Row>
+    ) : null}
+    {story.watchFor ? (
+      <Row label={LABEL.watchFor} narrow={compact}>
+        <Text>{story.watchFor}</Text>
+      </Row>
+    ) : null}
+  </>
+);
+
+const FullRows = ({ card, story }: { card: CardView; story: CardStory }) => (
+  <>
+    {story.stopgap ? (
+      <Row label={LABEL.stopgap}>
+        <Text>{story.stopgap}</Text>
+      </Row>
+    ) : null}
+    <StillOpen story={story} />
+    {story.done.length ? (
+      <Row label={LABEL.done}>
+        {story.done.map((line) => (
+          <DoneFollowUp key={line.id} line={line} />
+        ))}
+      </Row>
+    ) : null}
+    {story.also.length ? (
+      <Row label={LABEL.also}>
+        {story.also.map((incident) => (
+          <Text
+            key={incident.key}
+          >{`${incident.key} (${formatDayMonth(incident.occurredAt)}): ${incident.title}`}</Text>
+        ))}
+      </Row>
+    ) : null}
+    <Row label={LABEL.ask}>
+      <Text>
+        {story.owner?.name ? `${card.team} · ${story.owner.name} ran this incident` : card.team}
+      </Text>
+    </Row>
+  </>
+);
+
+const Footer = ({
+  card,
+  story,
+  onOpenReview,
+}: {
+  card: CardView;
+  story: CardStory;
+  onOpenReview?: CardProps['onOpenReview'];
+}) => {
+  const approved =
+    story.approvedBy?.name && story.approvedAt
+      ? `Words approved by ${story.approvedBy.name}, ${formatDate(story.approvedAt)}`
+      : 'Not yet reviewed by the incident’s owner. This is the incident’s own title.';
+  return (
+    <Inline space="space.150" alignBlock="center" shouldWrap>
+      <Quiet>{approved}</Quiet>
+      {onOpenReview ? (
+        <Button appearance="subtle" spacing="compact" onClick={() => onOpenReview(card.soreSpotId)}>
+          Open the review
+        </Button>
+      ) : null}
+    </Inline>
+  );
+};
+
+/** Everything a card says, on one screen. */
+export const FullCard = (props: CardProps) => {
+  const { card, onOpenReview } = props;
+  const { story } = card;
+  return (
+    <Box xcss={surface}>
+      <Stack space="space.150">
+        <CardHeader card={card} />
+        {story ? (
+          <>
+            <IncidentLine story={story} />
+            <WhyHere story={story} />
+            <Words story={story} />
+            <FullRows card={card} story={story} />
+            <Divider />
+            <AnswerSection {...props} />
+            <Footer card={card} story={story} onOpenReview={onOpenReview} />
+          </>
+        ) : (
+          <RestrictedBody card={card} />
+        )}
+      </Stack>
+    </Box>
+  );
+};
+
+const FullCardDialog = ({ onClose, ...props }: CardProps & { onClose: () => void }) => (
+  <ModalTransition>
+    <Modal onClose={onClose} width="large">
+      <ModalHeader>
+        <ModalTitle>Sore spot</ModalTitle>
+      </ModalHeader>
+      <ModalBody>
+        <FullCard {...props} />
+      </ModalBody>
+      <ModalFooter>
+        <Button appearance="subtle" onClick={onClose}>
+          Close
+        </Button>
+      </ModalFooter>
+    </Modal>
+  </ModalTransition>
+);
+
+/** The card at the width of the panel: the mark, the incident, what to watch for, what is open. */
+export const CompactCard = (props: CardProps) => {
+  const { card } = props;
+  const { story } = card;
+  const [open, setOpen] = useState(false);
+  return (
+    <Box xcss={surface}>
+      <Stack space="space.100">
+        <CardHeader card={card} />
+        {story ? (
+          <>
+            <IncidentLine story={story} short />
+            <Words story={story} compact />
+            <StillOpen story={story} compact />
+            <AnswerSection {...props} />
+            <Inline>
+              <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
+                Open the full card
+              </Button>
+            </Inline>
+          </>
+        ) : (
+          <RestrictedBody card={card} />
+        )}
+      </Stack>
+      {open ? <FullCardDialog {...props} onClose={() => setOpen(false)} /> : null}
+    </Box>
+  );
+};

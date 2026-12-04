@@ -1,0 +1,176 @@
+/** The three answers, and the answer a change has already given. */
+import React, { useState } from 'react';
+import {
+  Button,
+  ButtonGroup,
+  Inline,
+  LoadingButton,
+  Lozenge,
+  Stack,
+  Text,
+  Textfield,
+} from '@forge/react';
+import type { AnswerKind } from '../../../shared/domain';
+import { ANSWER_KINDS } from '../../../shared/domain';
+import { formatDate } from '../../../shared/format';
+import type { AnswerView, CardView } from '../../../shared/views/card';
+import { ANSWER_MEANING, ANSWER_WORD, ASKED_WORD, LABEL, SENTENCE } from '../../../shared/words';
+import { call } from '../../api';
+import { useRun } from '../../hooks/useRun';
+import { Problem, Quiet } from '../basics';
+
+export interface AnswerProps {
+  card: CardView;
+  /** The work item the change belongs to. Without one, the check is a rehearsal. */
+  workItemKey?: string;
+  onChanged: () => void;
+}
+
+const byLine = (answer: AnswerView): string => {
+  const who = answer.by.name ?? 'a person';
+  const actor = answer.actorKind === 'agent' ? `an agent, for ${who}` : who;
+  return `${actor} · ${formatDate(answer.at)}`;
+};
+
+/** An agent's answer after a severe incident stays unconfirmed until a person stands behind it. */
+const Confirmation = ({ answer, onChanged }: { answer: AnswerView; onChanged: () => void }) => {
+  const { busy, error, run } = useRun();
+  const confirm = async () => {
+    if (await run(() => call('confirmAnswer', { answerId: answer.id }))) onChanged();
+  };
+  if (!answer.unconfirmed) {
+    return answer.confirmedBy?.name ? (
+      <Quiet>{`Confirmed by ${answer.confirmedBy.name}.`}</Quiet>
+    ) : null;
+  }
+  return (
+    <Stack space="space.075">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
+        <LoadingButton appearance="primary" spacing="compact" isLoading={busy} onClick={confirm}>
+          Confirm this answer
+        </LoadingButton>
+      </Inline>
+      <Quiet>A named person must confirm an agent’s answer before the change is merged.</Quiet>
+      <Problem message={error} />
+    </Stack>
+  );
+};
+
+export const CurrentAnswer = ({
+  answer,
+  onChanged,
+}: {
+  answer: AnswerView;
+  onChanged: () => void;
+}) => (
+  <Stack space="space.075">
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Lozenge appearance="inprogress">{ANSWER_WORD[answer.kind]}</Lozenge>
+      {answer.waitingFor ? <Text>{`for ${answer.waitingFor.key}`}</Text> : null}
+    </Inline>
+    <Text>{`“${answer.line}”`}</Text>
+    <Quiet>{byLine(answer)}</Quiet>
+    <Confirmation answer={answer} onChanged={onChanged} />
+  </Stack>
+);
+
+interface FormProps extends AnswerProps {
+  workItemKey: string;
+  onCancel?: () => void;
+}
+
+const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
+  const [kind, setKind] = useState<AnswerKind>();
+  const [line, setLine] = useState('');
+  const { busy, error, run } = useRun();
+  const save = async () => {
+    if (!kind) return;
+    const input = { soreSpotId: card.soreSpotId, workItemKey, kind, line };
+    if (await run(() => call('giveAnswer', input))) onChanged();
+  };
+  return (
+    <Stack space="space.100">
+      <ButtonGroup label="Your answer">
+        {ANSWER_KINDS.map((each) => (
+          <Button
+            key={each}
+            isSelected={kind === each}
+            spacing="compact"
+            onClick={() => setKind(each)}
+          >
+            {ANSWER_WORD[each]}
+          </Button>
+        ))}
+      </ButtonGroup>
+      {kind ? (
+        <Stack space="space.075">
+          <Quiet>{ANSWER_MEANING[kind]}</Quiet>
+          <Textfield
+            aria-label="One line saying why"
+            placeholder="One line, in your own words"
+            value={line}
+            onChange={(event) => setLine(event.target.value)}
+          />
+          <Inline space="space.100">
+            <LoadingButton
+              appearance="primary"
+              spacing="compact"
+              isLoading={busy}
+              isDisabled={!line.trim()}
+              onClick={save}
+            >
+              Record answer
+            </LoadingButton>
+            {onCancel ? (
+              <Button appearance="subtle" spacing="compact" onClick={onCancel}>
+                Cancel
+              </Button>
+            ) : null}
+          </Inline>
+        </Stack>
+      ) : null}
+      <Problem message={error} />
+    </Stack>
+  );
+};
+
+/** A note at the planning moment: the work only names a sore service, and nothing is asked. */
+const isPlanningNote = (card: CardView): boolean =>
+  card.places.length > 0 && card.places.every((place) => place.kind === 'service');
+
+export const AnswerSection = (props: AnswerProps) => {
+  const { card, workItemKey, onChanged } = props;
+  const [changing, setChanging] = useState(false);
+  if (card.state !== 'open' || card.form !== 'full' || isPlanningNote(card)) return null;
+  if (card.currentAnswer && !changing) {
+    return (
+      <Stack space="space.075">
+        <CurrentAnswer answer={card.currentAnswer} onChanged={onChanged} />
+        {workItemKey ? (
+          <Inline>
+            <Button appearance="subtle" spacing="compact" onClick={() => setChanging(true)}>
+              Change the answer
+            </Button>
+          </Inline>
+        ) : null}
+      </Stack>
+    );
+  }
+  if (!workItemKey) return <Quiet>{`${ASKED_WORD[card.asked]} ${SENTENCE.rehearsal}`}</Quiet>;
+  const done = () => {
+    setChanging(false);
+    onChanged();
+  };
+  return (
+    <Stack space="space.075">
+      <Quiet>{ASKED_WORD[card.asked]}</Quiet>
+      <AnswerForm
+        {...props}
+        workItemKey={workItemKey}
+        onChanged={done}
+        onCancel={changing ? () => setChanging(false) : undefined}
+      />
+    </Stack>
+  );
+};

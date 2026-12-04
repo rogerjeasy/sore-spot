@@ -1,0 +1,97 @@
+/** The parts every card is made of. One card, two sizes: both are built from these. */
+import React from 'react';
+import { Box, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
+import { days, formatDate, formatDayMonth, plural, times } from '../../../shared/format';
+import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
+import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
+import { Mark } from '../Mark';
+import { Person, Quiet, Row, SampleTag, WorkItemLink } from '../basics';
+
+export const CardHeader = ({ card }: { card: CardView }) => (
+  <Inline spread="space-between" alignBlock="center" shouldWrap>
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Text weight="bold">{PRODUCT_NAME.toUpperCase()}</Text>
+      <Mark state={card.state} />
+      {card.sameCause ? <Lozenge appearance="default">{LABEL.sameCause}</Lozenge> : null}
+    </Inline>
+    <SampleTag world={card.world} />
+  </Inline>
+);
+
+/** "12 June 2026 · INC-142 · Customers charged twice at checkout" */
+export const IncidentLine = ({ story, short = false }: { story: CardStory; short?: boolean }) => {
+  const { incident } = story;
+  const date = short ? formatDayMonth(incident.occurredAt) : formatDate(incident.occurredAt);
+  return (
+    <Inline space="space.075" alignBlock="center" shouldWrap>
+      <Text color="color.text.subtle">{`${date} ·`}</Text>
+      <WorkItemLink item={incident} />
+      <Text weight="medium">{`· ${incident.title}`}</Text>
+    </Inline>
+  );
+};
+
+const pressureOf = (line: FollowUpLine): string =>
+  `Run into ${times(line.runInto)} in the last 30 days · ${plural(line.waiting, 'task')} waiting`;
+
+/** A follow-up that is still open: its age, its owner or "no owner", and its pressure. */
+export const OpenFollowUp = ({
+  line,
+  compact = false,
+}: {
+  line: FollowUpLine;
+  compact?: boolean;
+}) => (
+  <Stack space="space.025">
+    <WorkItemLink item={line} withTitle={!compact} />
+    <Inline space="space.075" alignBlock="center" shouldWrap>
+      <Text size="small">{`Open ${days(line.ageDays)} ·`}</Text>
+      {line.owner ? <Person person={line.owner} /> : <Text size="small">{LABEL.noOwner}</Text>}
+      {line.declined ? <Lozenge appearance="default">Closed without being done</Lozenge> : null}
+    </Inline>
+    <Quiet>
+      {compact ? `Run into ${line.runInto} · ${line.waiting} waiting` : pressureOf(line)}
+    </Quiet>
+  </Stack>
+);
+
+export const DoneFollowUp = ({ line }: { line: FollowUpLine }) => (
+  <Inline space="space.075" alignBlock="center" shouldWrap>
+    <WorkItemLink item={line} withTitle />
+    {line.evidenceLine ? <Quiet>{`· ${line.evidenceLine}`}</Quiet> : null}
+  </Inline>
+);
+
+/** Shown on a same-cause place: no incident happened here, and the card says so first. */
+export const WhyHere = ({ story }: { story: CardStory }) => {
+  const why = story.whyHere;
+  if (!why) return null;
+  const by = why.addedBy.name ? `Added by ${why.addedBy.name}, ${formatDate(why.addedAt)}.` : '';
+  return (
+    <Row label={LABEL.whyHere}>
+      <Text>{`${SENTENCE.noIncidentHere} It carries this sore spot because the same cause lives here: ${why.reason}`}</Text>
+      {by ? <Quiet>{by}</Quiet> : null}
+    </Row>
+  );
+};
+
+/** What a person outside the audience sees: that a sore spot exists, and whom to ask. */
+export const RestrictedBody = ({ card }: { card: CardView }) => (
+  <Stack space="space.100">
+    <Text>{LABEL.restrictedTitle}</Text>
+    <Row label={LABEL.ask}>
+      <Text>{card.team}</Text>
+    </Row>
+    {card.world === 'sample' ? (
+      <Quiet>Sample data: this card is shown as someone outside its audience sees it.</Quiet>
+    ) : null}
+  </Stack>
+);
+
+const dividerStyle = xcss({
+  borderTopColor: 'color.border',
+  borderTopWidth: 'border.width',
+  borderTopStyle: 'solid',
+});
+
+export const Divider = () => <Box xcss={dividerStyle} />;

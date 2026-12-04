@@ -1,0 +1,141 @@
+/** Pressure on one follow-up: counted, never estimated. Used on the work item and in the app. */
+import React, { useState } from 'react';
+import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
+import { days, formatDayMonth, plural, times } from '../../shared/format';
+import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
+import { LABEL, SENTENCE } from '../../shared/words';
+import { call } from '../api';
+import { useRun } from '../hooks/useRun';
+import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
+import { sunken, surface } from './styles';
+
+interface Props {
+  panel: PressurePanel;
+  onChanged: () => void;
+  narrow?: boolean;
+}
+
+const Summary = ({ panel }: { panel: PressurePanel }) => (
+  <Inline space="space.075" alignBlock="center" shouldWrap>
+    <Text>{`Open ${days(panel.ageDays)} ·`}</Text>
+    <Person person={panel.owner} />
+    {panel.priorityName ? <Text>{`· labelled ${panel.priorityName}`}</Text> : null}
+    {panel.declined ? <Lozenge>Closed without being done</Lozenge> : null}
+  </Inline>
+);
+
+const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) => (
+  <Stack space="space.100">
+    <Text weight="semibold">In the last 30 days</Text>
+    <Row label={LABEL.runInto} narrow={narrow}>
+      <Text>{`${times(panel.runInto)}, by ${plural(panel.byPeople, 'person', 'people')} and ${plural(panel.byAgents, 'agent')}`}</Text>
+    </Row>
+    <Row label={LABEL.plansChanged} narrow={narrow}>
+      <Text>{String(panel.plansChanged)}</Text>
+    </Row>
+    <Row label={LABEL.workWaiting} narrow={narrow}>
+      <Inline space="space.100" shouldWrap>
+        <Text>{String(panel.workWaiting)}</Text>
+        {panel.waitingItems.map((item) => (
+          <WorkItemLink key={item.id} item={item} />
+        ))}
+      </Inline>
+    </Row>
+  </Stack>
+);
+
+const Ahead = ({ panel }: { panel: PressurePanel }) => (
+  <Stack space="space.100">
+    <Text weight="semibold">Ahead</Text>
+    <Text>
+      {panel.plannedInPath === null
+        ? `${LABEL.plannedInPath}: could not be searched as you.`
+        : `${LABEL.plannedInPath}: ${plural(panel.plannedInPath, 'work item')} not yet started`}
+    </Text>
+    {panel.sharedIncidents.length ? (
+      <Text>
+        {`${LABEL.sharedIncidents}: ${panel.sharedIncidents
+          .map((incident) => `${incident.key} (${formatDayMonth(incident.occurredAt)})`)
+          .join(' · ')}`}
+      </Text>
+    ) : null}
+    {panel.agentsMustAskIn > 0 ? (
+      <Text>{`Until this is deployed, agents must ask a person in ${plural(panel.agentsMustAskIn, 'place')}.`}</Text>
+    ) : null}
+  </Stack>
+);
+
+const Rank = ({ panel }: { panel: PressurePanel }) =>
+  panel.rank > 0 ? (
+    <Text weight="medium">{`Rank on the board: ${panel.rank} of ${panel.of}. ${panel.labelCheck ?? ''}`}</Text>
+  ) : null;
+
+const explain = (status: DeploymentStatus): string =>
+  `This site has no pipeline that reports to Jira. The button sends Jira one deployment record for this follow-up, as a pipeline would. ${
+    status.alsoMovesToDone
+      ? 'It also moves this follow-up to done, as merging its change would. '
+      : ''
+  }The history will say the deployment was recorded by hand, by you.`;
+
+/** The test pipeline: a named person records a deployment. The ordinary rule then decides. */
+const Deployment = ({ panel, onChanged }: Props) => {
+  const { deployment } = panel;
+  const { busy, error, run } = useRun();
+  const [said, setSaid] = useState<string>();
+  const record = (state: 'successful' | 'rolled_back') => async () => {
+    const done = await run(async () => {
+      const result = await call('recordDeployment', { followUpId: panel.followUp.id, state });
+      setSaid(result.message);
+    });
+    if (done) onChanged();
+  };
+  return (
+    <Box xcss={sunken}>
+      <Stack space="space.100">
+        {deployment.latest ? (
+          <Text>{`${panel.followUp.key} · ${deployment.latest.line}`}</Text>
+        ) : null}
+        {deployment.canRecord ? <Quiet>{explain(deployment)}</Quiet> : null}
+        {!deployment.canRecord && deployment.reason ? <Quiet>{deployment.reason}</Quiet> : null}
+        <Inline space="space.100" shouldWrap>
+          {deployment.canRecord ? (
+            <LoadingButton appearance="primary" isLoading={busy} onClick={record('successful')}>
+              Record a production deployment
+            </LoadingButton>
+          ) : null}
+          {deployment.canRollBack ? (
+            <LoadingButton isLoading={busy} onClick={record('rolled_back')}>
+              Record a rollback
+            </LoadingButton>
+          ) : null}
+        </Inline>
+        {said ? <Notice>{<Text>{said}</Text>}</Notice> : null}
+        <Problem message={error} />
+      </Stack>
+    </Box>
+  );
+};
+
+export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
+  <Box xcss={surface}>
+    <Stack space="space.150">
+      <Inline spread="space-between" alignBlock="center" shouldWrap>
+        <Heading size="xsmall" as="h3">
+          {panel.done ? 'This follow-up counts' : 'Pressure on this follow-up'}
+        </Heading>
+        <SampleTag world={panel.world} />
+      </Inline>
+      <WorkItemLink item={panel.followUp} withTitle />
+      {panel.done ? null : (
+        <>
+          <Summary panel={panel} />
+          <Counts panel={panel} narrow={narrow} />
+          <Ahead panel={panel} />
+          <Rank panel={panel} />
+        </>
+      )}
+      <Deployment panel={panel} onChanged={onChanged} />
+      <Quiet>{SENTENCE.fieldsAreCopies}</Quiet>
+    </Stack>
+  </Box>
+);
