@@ -69,14 +69,16 @@ interface SqlFailure {
 const MAX_STATEMENT = 240;
 
 /**
- * A statement the database refused. The message carries the database's own words and
- * the statement, never its values, so it is safe to log.
+ * A statement the database refused. The message carries the database's own words with
+ * every quoted value taken out, and the statement without its values, so it is safe to log.
  */
 export class StoreError extends Error {
   constructor(query: string, cause: unknown) {
     const failure = cause as SqlFailure;
     const debug = failure.context?.debug;
-    const reason = debug?.sqlMessage ?? debug?.message ?? failure.message ?? String(cause);
+    const said = debug?.sqlMessage ?? debug?.message ?? failure.message ?? String(cause);
+    // The database may quote a stored value in its message. Values never reach a log.
+    const reason = said.replace(/'[^']*'|"[^"]*"/g, '?');
     const statement = query.replace(/\s+/g, ' ').trim().slice(0, MAX_STATEMENT);
     super(`${reason} In: ${statement}`);
     this.name = 'StoreError';

@@ -49,6 +49,7 @@ const Words = ({ draft, isDisabled, change }: Omit<Props, 'view'>) => (
     <TextInput
       id="what-happened"
       label="What happened, in two or three sentences"
+      placeholder="What broke, for whom, and why. Plain words, no blame."
       long
       value={draft.whatHappened}
       isDisabled={isDisabled}
@@ -57,6 +58,7 @@ const Words = ({ draft, isDisabled, change }: Omit<Props, 'view'>) => (
     <TextInput
       id="watch-for"
       label="What to watch for, in one or two sentences"
+      placeholder="What someone changing this code must not do until the follow-up ships."
       long
       value={draft.watchFor}
       isDisabled={isDisabled}

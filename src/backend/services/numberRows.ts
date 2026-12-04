@@ -20,14 +20,58 @@ export interface NumberRequest {
 }
 
 async function soreSpotsOf(request: NumberRequest): Promise<SoreSpotWithState[]> {
-  if (!request.followUpId)
-    return listSoreSpots({ world: request.world, states: ['open', 'proposed'] });
+  // The board's own number counts healed sore spots too: a plan that changed last week
+  // still happened after the follow-up shipped.
+  if (!request.followUpId) return listSoreSpots({ world: request.world });
   const roles = await listRolesOfWorkItems([request.followUpId]);
   return findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))]);
 }
 
 const answerKey = (row: { soreSpotId: string; changeKey: string }): string =>
   `${row.soreSpotId}|${row.changeKey}`;
+
+interface Sources {
+  answerOf: Map<string, AnswerRow>;
+  views: Awaited<ReturnType<typeof toAnswerViews>>;
+  incidentKeyOf: Map<string, string>;
+}
+
+function toView(touch: TouchRow, sources: Sources): TouchView {
+  const answer = sources.answerOf.get(answerKey(touch));
+  const view = answer ? sources.views.get(answer.id) : undefined;
+  return {
+    id: touch.id,
+    at: touch.at,
+    actorKind: touch.actorKind,
+    workItem: touch.workItemId
+      ? { id: touch.workItemId, key: touch.workItemKey ?? '', title: touch.workItemTitle ?? '' }
+      : undefined,
+    incidentKey: sources.incidentKeyOf.get(touch.soreSpotId) ?? '',
+    place: touch.place,
+    answer: view ? { kind: view.kind, line: view.line, unconfirmed: view.unconfirmed } : undefined,
+  };
+}
+
+/**
+ * One change is one row, however many sore spots it touched: two incidents that share a
+ * cause are named together on the row of the change that ran into both.
+ */
+function oneRowPerChange(touches: readonly TouchRow[], sources: Sources): TouchView[] {
+  const rows = new Map<string, TouchView>();
+  for (const touch of touches) {
+    const view = toView(touch, sources);
+    const known = rows.get(touch.changeKey);
+    if (!known) rows.set(touch.changeKey, view);
+    else if (!known.incidentKey.split(', ').includes(view.incidentKey)) {
+      rows.set(touch.changeKey, {
+        ...known,
+        incidentKey: `${known.incidentKey}, ${view.incidentKey}`,
+        answer: known.answer ?? view.answer,
+      });
+    }
+  }
+  return [...rows.values()];
+}
 
 export async function readNumberRows(request: NumberRequest): Promise<NumberRows> {
   const soreSpots = await soreSpotsOf(request);
@@ -36,28 +80,14 @@ export async function readNumberRows(request: NumberRequest): Promise<NumberRows
     touchesSince(ids, windowStart(new Date()).toISOString()),
     currentAnswers(ids),
   ]);
-  const views = await toAnswerViews(answers);
-  const answerOf = new Map(answers.map((answer: AnswerRow) => [answerKey(answer), answer]));
-  const incidentKeyOf = new Map(soreSpots.map((soreSpot) => [soreSpot.id, soreSpot.incidentKey]));
-  const rows = touches
-    .map((touch: TouchRow): TouchView => {
-      const answer = answerOf.get(answerKey(touch));
-      const view = answer ? views.get(answer.id) : undefined;
-      return {
-        id: touch.id,
-        at: touch.at,
-        actorKind: touch.actorKind,
-        workItem: touch.workItemId
-          ? { id: touch.workItemId, key: touch.workItemKey ?? '', title: touch.workItemTitle ?? '' }
-          : undefined,
-        incidentKey: incidentKeyOf.get(touch.soreSpotId) ?? '',
-        place: touch.place,
-        answer: view
-          ? { kind: view.kind, line: view.line, unconfirmed: view.unconfirmed }
-          : undefined,
-      };
-    })
-    .filter((row) => request.kind === 'run_into' || row.answer?.kind === 'plan_changed')
-    .sort((a, b) => b.at.localeCompare(a.at));
+  const sources: Sources = {
+    views: await toAnswerViews(answers),
+    answerOf: new Map(answers.map((answer) => [answerKey(answer), answer])),
+    incidentKeyOf: new Map(soreSpots.map((soreSpot) => [soreSpot.id, soreSpot.incidentKey])),
+  };
+  const newestFirst = [...touches].sort((a, b) => b.at.localeCompare(a.at));
+  const rows = oneRowPerChange(newestFirst, sources).filter(
+    (row) => request.kind === 'run_into' || row.answer?.kind === 'plan_changed',
+  );
   return { kind: request.kind, followUpId: request.followUpId, rows };
 }

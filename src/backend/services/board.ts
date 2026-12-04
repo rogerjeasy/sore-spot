@@ -9,6 +9,7 @@ import { findWorkItems } from '../store/catalogue/workItems';
 import type { SoreSpotWithState, WaitingEntryRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { historyOf } from './history';
+import { readNumberRows } from './numberRows';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
 import { toWorkItemRef } from './refs';
@@ -16,13 +17,14 @@ import { toListItems } from './reviewView';
 
 const HISTORY_LIMIT = 50;
 
-function numbersOf(book: PressureBook): BoardNumbers {
+/** The third number is the count of the rows it opens, so the two can never disagree. */
+function numbersOf(book: PressureBook, plansChanged: number): BoardNumbers {
   const ages = book.rows.map((row) => row.ageDays);
   return {
     unfinishedFollowUps: book.rows.length,
     oldestDays: ages.length ? Math.max(...ages) : undefined,
     workWaiting: book.waiting.length,
-    plansChanged: book.rows.reduce((sum, row) => sum + row.plansChanged, 0),
+    plansChanged,
   };
 }
 
@@ -83,7 +85,11 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
   const worlds = await worldSummaries();
   const world = preferredWorld(worlds, asked);
-  const [book, all] = await Promise.all([loadPressure(world, settings), listSoreSpots({ world })]);
+  const [book, all, changed] = await Promise.all([
+    loadPressure(world, settings),
+    listSoreSpots({ world }),
+    readNumberRows({ kind: 'plans_changed', world }),
+  ]);
   const inState = (state: SoreSpotWithState['state']) =>
     all.filter((soreSpot) => soreSpot.state === state);
   const [waiting, toReview, open, history] = await Promise.all([
@@ -95,7 +101,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   return {
     world,
     worlds,
-    numbers: numbersOf(book),
+    numbers: numbersOf(book, changed.rows.length),
     hurtsMost: book.rows,
     waiting,
     toReview,
