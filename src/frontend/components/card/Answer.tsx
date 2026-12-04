@@ -142,7 +142,8 @@ const isPlanningNote = (card: CardView): boolean =>
 export const AnswerSection = (props: AnswerProps) => {
   const { card, workItemKey, onChanged } = props;
   const [changing, setChanging] = useState(false);
-  if (card.state !== 'open' || card.form !== 'full' || isPlanningNote(card)) return null;
+  if (card.state !== 'open' || card.form !== 'full') return null;
+  if (isPlanningNote(card)) return <Quiet>{SENTENCE.planningNote}</Quiet>;
   if (card.currentAnswer && !changing) {
     return (
       <Stack space="space.075">

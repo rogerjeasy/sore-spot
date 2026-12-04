@@ -89,6 +89,8 @@ export const SENTENCE = {
   noAgentRunning:
     'This is the real output of the same check an agent calls. No agent is running here.',
   noIncidentHere: 'No incident has happened in this place.',
+  planningNote:
+    'A note for planning. This work names a service with a sore spot, and no file of it yet, so nothing is asked and nothing is counted.',
   byHand: 'Deployment recorded by hand',
   testPipeline: 'through the test pipeline',
   historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',

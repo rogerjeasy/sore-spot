@@ -147,7 +147,8 @@ export async function toListItems(
       unfinished: (followUpsOf.get(soreSpot.id) ?? []).filter(isUnfinished).length,
     };
     if (!readable.has(soreSpot.id)) {
-      const incident = { ...toIncidentRef(soreSpot), title: RESTRICTED_TITLE };
+      // Nothing of the incident leaves the server: no id, no key, no date.
+      const incident = { id: '', key: '', title: RESTRICTED_TITLE, occurredAt: '' };
       return { ...shared, incident, restricted: true, services: [] };
     }
     return {

@@ -101,6 +101,8 @@ export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
   />
 );
 
+const NOT_SHOWN = '–';
+
 /** A sore spot the viewer may read links to its incident. One they may not says whom to ask. */
 const IncidentCell = ({ item }: { item: ReviewListItem }) =>
   item.restricted ? (
@@ -140,7 +142,7 @@ export const SoreSpotList = ({ items, empty, action, onOpen }: SoreSpotListProps
         item.soreSpotId,
         <Mark state={item.state} />,
         <IncidentCell item={item} />,
-        <Text>{formatDate(item.incident.occurredAt)}</Text>,
+        <Text>{item.restricted ? NOT_SHOWN : formatDate(item.incident.occurredAt)}</Text>,
         <Person person={item.owner} />,
         <Text>{String(item.unfinished)}</Text>,
         <OpenCell item={item} action={action} onOpen={onOpen} />,
@@ -177,7 +179,7 @@ export const HistoryList = ({
             <Text key={line}>{line}</Text>
           ))}
         </Stack>,
-        <Text>{days(item.tookDays)}</Text>,
+        <Text>{item.restricted ? NOT_SHOWN : days(item.tookDays)}</Text>,
         <OpenCell item={item} action="Open" onOpen={onOpen} />,
       ),
     )}

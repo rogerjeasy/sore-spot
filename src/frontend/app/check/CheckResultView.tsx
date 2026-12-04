@@ -70,7 +70,7 @@ const WhatAnAgentReceives = ({ text }: { text: string }) => (
       What an agent receives
     </Heading>
     <Box xcss={sunken}>
-      <CodeBlock text={text} language="text" showLineNumbers={false} />
+      <CodeBlock text={text} language="text" showLineNumbers={false} shouldWrapLongLines />
     </Box>
     <Quiet>{SENTENCE.noAgentRunning}</Quiet>
   </Stack>
