@@ -117,6 +117,10 @@ export interface ReviewListItem {
   state: SoreSpotState;
   world: World;
   incident: WorkItemRef & { occurredAt: string };
+  /** The team to ask. Shown to everyone, as on every form of the card. */
+  team: string;
+  /** True when the viewer is outside a limited audience: the story is left out. */
+  restricted: boolean;
   owner?: PersonRef;
   unfinished: number;
   services: string[];

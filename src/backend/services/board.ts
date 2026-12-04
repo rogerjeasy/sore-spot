@@ -55,7 +55,7 @@ async function toHistory(
     return {
       ...item,
       healedAt: soreSpot.stateAt,
-      healedBy: healing?.lines ?? [],
+      healedBy: item.restricted ? [] : (healing?.lines ?? []),
       tookDays: Math.max(0, Math.round(took / DAY_MS)),
     };
   });

@@ -25,6 +25,7 @@ import type {
 import type { FollowUp } from './followUps';
 import { bySoreSpot, isUnfinished, loadFollowUps } from './followUps';
 import { historyOf } from './history';
+import { mayRead, readableIds } from './readers';
 import { groupBy, toIncidentRef, toPerson, toWorkItemRef } from './refs';
 import { UserError } from './workItems';
 
@@ -82,12 +83,19 @@ async function rolesOf(
   });
 }
 
+const restrictedLine = (team: string): string =>
+  `Only people who may see this incident in Jira can read its sore spot. Ask ${team}.`;
+
+/** What a list shows of a sore spot the viewer may not read: that it exists, and whom to ask. */
+const RESTRICTED_TITLE = 'An incident you cannot see';
+
 export async function readReview(
   soreSpotId: string,
   settings: EffectiveSettings,
 ): Promise<ReviewView> {
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
+  if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
   const [card, roles, entries, history, canDecide] = await Promise.all([
     latestCard(soreSpotId),
     rolesOf(soreSpot, settings),
@@ -117,25 +125,37 @@ export async function readReview(
   };
 }
 
-/** Rows for the board's lists of sore spots: to review, and history. */
+/** Rows for the board's lists of sore spots: to review, open, and history. */
 export async function toListItems(
   soreSpots: readonly SoreSpotWithState[],
   settings: EffectiveSettings,
 ): Promise<ReviewListItem[]> {
   const ids = soreSpots.map((soreSpot) => soreSpot.id);
-  const [followUps, entries] = await Promise.all([
+  const [followUps, entries, readable] = await Promise.all([
     loadFollowUps(soreSpots, settings),
     listEntriesOf(ids),
+    readableIds(soreSpots),
   ]);
   const followUpsOf = bySoreSpot(followUps);
   const entriesOf = groupBy(entries, (entry) => entry.soreSpotId);
-  return soreSpots.map((soreSpot) => ({
-    soreSpotId: soreSpot.id,
-    state: soreSpot.state,
-    world: soreSpot.world,
-    incident: toIncidentRef(soreSpot),
-    owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
-    unfinished: (followUpsOf.get(soreSpot.id) ?? []).filter(isUnfinished).length,
-    services: (entriesOf.get(soreSpot.id) ?? []).flatMap((entry) => entry.serviceName ?? []),
-  }));
+  return soreSpots.map((soreSpot) => {
+    const shared = {
+      soreSpotId: soreSpot.id,
+      state: soreSpot.state,
+      world: soreSpot.world,
+      team: soreSpot.team,
+      unfinished: (followUpsOf.get(soreSpot.id) ?? []).filter(isUnfinished).length,
+    };
+    if (!readable.has(soreSpot.id)) {
+      const incident = { ...toIncidentRef(soreSpot), title: RESTRICTED_TITLE };
+      return { ...shared, incident, restricted: true, services: [] };
+    }
+    return {
+      ...shared,
+      incident: toIncidentRef(soreSpot),
+      restricted: false,
+      owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
+      services: (entriesOf.get(soreSpot.id) ?? []).flatMap((entry) => entry.serviceName ?? []),
+    };
+  });
 }

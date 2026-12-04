@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { ChangeInput, CheckScreenResult } from '../../../shared/api';
 import { call } from '../../api';
@@ -23,16 +23,6 @@ export const CheckPage = () => {
     setChange(input);
     void run(async () => setResult(await call('checkChange', input)));
   };
-  // A prefilled change is checked at once, so a visitor arrives at the card.
-  useEffect(() => {
-    if (prefill.path)
-      check({
-        workItemKey: prefill.workItem,
-        paths: [prefill.path],
-        repository: prefill.repository,
-      });
-    // Runs once, for the address the page was opened with.
-  }, []);
   return (
     <Section
       title="Check a change"
