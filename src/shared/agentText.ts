@@ -1,0 +1,98 @@
+/**
+ * The check, as text for an agent. One renderer for the tool and for "What an agent
+ * receives" on the Check a change screen, so the two are the same words by construction.
+ * Sore Spot gives the facts and asks for an answer. It does not tell the agent what to do.
+ */
+import { asSentence, days, formatDate, personName, plural, times } from './format';
+import type { CardView, CheckResult, FollowUpLine } from './views/card';
+import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
+
+const RESULT_WORD: Record<CheckResult['outcome'], string> = {
+  nothing: 'nothing recorded here',
+  note: 'note',
+  answer_needed: 'answer needed',
+  waiting: 'waiting',
+  cure: 'this is the cure',
+};
+
+const ownerOf = (line: FollowUpLine): string =>
+  line.owner ? `owner ${personName(line.owner)}` : LABEL.noOwner;
+
+function stillOpenLine(line: FollowUpLine): string {
+  const pressure = `Run into ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
+  return `Still open: ${line.key} ${line.title}, open ${days(line.ageDays)}, ${ownerOf(line)}. ${pressure}.`;
+}
+
+function restrictedLines(card: CardView): string[] {
+  return [asSentence(LABEL.restrictedTitle), `Ask: ${card.team}.`];
+}
+
+function storyLines(card: CardView): string[] {
+  const story = card.story;
+  if (!story) return restrictedLines(card);
+  const { incident } = story;
+  const lines = [
+    `Sore spot: ${incident.key}, ${formatDate(incident.occurredAt)}. ${asSentence(incident.title)}`,
+  ];
+  if (story.whyHere) {
+    lines.push(
+      `Same cause as this place. ${SENTENCE.noIncidentHere} ${asSentence(story.whyHere.reason)}`,
+    );
+  }
+  if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
+  if (story.watchFor) lines.push(`Watch for: ${asSentence(story.watchFor)}`);
+  if (story.stopgap)
+    lines.push(
+      `Stopgap, the only protection until the follow-up ships: ${asSentence(story.stopgap)}`,
+    );
+  lines.push(...story.stillOpen.map(stillOpenLine));
+  lines.push(`Ask: ${card.team}.`);
+  return lines;
+}
+
+function answerLines(card: CardView): string[] {
+  const answer = card.currentAnswer;
+  if (answer) {
+    const state = answer.unconfirmed ? ' It is unconfirmed: a person must confirm it.' : '';
+    return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
+  }
+  if (card.asked === 'nothing') return [ASKED_WORD.nothing];
+  return [
+    ASKED_WORD[card.asked],
+    'Answer with one of: not affected, plan changed, waiting. Give one line saying why.',
+  ];
+}
+
+function cardLines(card: CardView): string[] {
+  const state = card.state === 'proposed' ? 'Proposed, not yet reviewed by its owner.' : '';
+  const places = card.places.length
+    ? `Matched: ${card.places.map((place) => place.place).join(', ')}.`
+    : '';
+  return [
+    `--- sore spot id: ${card.soreSpotId}`,
+    ...[state, places].filter(Boolean),
+    ...storyLines(card),
+    ...answerLines(card),
+  ];
+}
+
+function closingLines(result: CheckResult): string[] {
+  const lines: string[] = [];
+  if (result.moreCount > 0)
+    lines.push(`${plural(result.moreCount, 'more sore spot')} matched and are not shown.`);
+  if (result.matchedByPathOnly) lines.push(SENTENCE.pathOnly);
+  if (result.rehearsal) lines.push(SENTENCE.rehearsal);
+  return lines;
+}
+
+/** Renders a check result exactly as an agent receives it. */
+export function renderForAgent(result: CheckResult): string {
+  if (result.outcome === 'nothing')
+    return [`Result: ${EMPTY.check}`, ...closingLines(result)].join('\n');
+  const head = [`Result: ${RESULT_WORD[result.outcome]}.`];
+  if (result.outcome === 'cure' && result.cureFor) {
+    head.push(`This work item is the follow-up that heals the sore spot. Nothing is asked of it.`);
+  }
+  if (result.waitingFor) head.push(`${OUTCOME_WORD.waiting} for ${result.waitingFor.key}.`);
+  return [...head, ...result.cards.flatMap(cardLines), ...closingLines(result)].join('\n');
+}

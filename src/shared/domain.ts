@@ -1,0 +1,71 @@
+/**
+ * The vocabulary of Sore Spot. Every layer imports these and nothing else defines them.
+ * Product words mean what section 6.3 of the description says.
+ */
+
+/** A sore spot's state is always its latest transition. There is no other state field. */
+export const SORE_SPOT_STATES = ['proposed', 'open', 'healed'] as const;
+export type SoreSpotState = (typeof SORE_SPOT_STATES)[number];
+
+/** Real and sample records never mix in a count. */
+export type World = 'real' | 'sample';
+
+/** Who may read a sore spot's story. */
+export type Audience = 'shared' | 'limited';
+
+export const ANSWER_KINDS = ['not_affected', 'plan_changed', 'waiting'] as const;
+export type AnswerKind = (typeof ANSWER_KINDS)[number];
+
+/** Identity follows from the surface, never from what a request says about itself. */
+export type ActorKind = 'person' | 'agent';
+
+export interface Actor {
+  kind: ActorKind;
+  /** The person, or the person an agent works for. Absent when nobody is known. */
+  accountId?: string;
+}
+
+export type FootprintKind = 'service' | 'file' | 'rhyme';
+export type EntryStatus = 'proposed' | 'approved' | 'removed';
+export type EntrySource = 'records' | 'owner' | 'sample' | 'agent';
+
+/** What a linked work item is to a sore spot. "possible" waits for the owner to say. */
+export type WorkRoleKind = 'fix' | 'follow_up' | 'cleanup' | 'possible' | 'other';
+
+/** The owner may state that a follow-up will never have code, for example a runbook change. */
+export type CodeStatement = 'unknown' | 'has_code' | 'no_code';
+
+/** How far an agent may go alone in sore code. */
+export type AgentLine = 'tell' | 'confirm';
+
+/** The five results of a check, for the change as a whole. */
+export type CheckOutcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'cure';
+
+/** The three forms in which a card may be drawn. */
+export type CardForm = 'full' | 'restricted' | 'note';
+
+/** What a check asks of whoever is making the change. */
+export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation';
+
+/**
+ * Evidence of deployment, by name (architecture, section 7.4).
+ * E1: Jira's search says so. E3: Sore Spot's own record of a deployment it submitted.
+ * E4: the incident owner confirms. "history": done before Sore Spot was installed.
+ */
+export type EvidenceKind = 'E1' | 'E3' | 'E4' | 'history';
+export type DeploymentState = 'successful' | 'rolled_back';
+
+/** Jira's three status categories, which is all the lifecycle rule needs of a status. */
+export type StatusCategory = 'todo' | 'in_progress' | 'done';
+
+/** Where a touch or an answer came from. */
+export type Surface = 'check_screen' | 'panel' | 'tool' | 'sample';
+
+/** How a sore spot came to exist. */
+export type Origin = 'event' | 'scan' | 'sample' | 'form';
+
+export const DAY_MS = 86_400_000;
+/** The window pressure counts over. */
+export const PRESSURE_WINDOW_DAYS = 30;
+/** A check never returns more cards than this; the rest are a count. */
+export const MAX_CARDS = 3;

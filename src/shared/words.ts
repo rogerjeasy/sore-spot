@@ -1,0 +1,112 @@
+/**
+ * Every word Sore Spot puts on a screen or hands to an agent.
+ * Calm words: a card states facts. "Open" is the strongest word used.
+ */
+import type { AgentLine, AnswerKind, Asked, CheckOutcome, SoreSpotState } from './domain';
+
+export const PRODUCT_NAME = 'Sore Spot';
+
+export const STATE_WORD: Record<SoreSpotState, string> = {
+  proposed: 'Proposed',
+  open: 'Open',
+  healed: 'Healed',
+};
+
+/** One mark, three states. Shape and word carry the state, never colour alone. */
+export const STATE_MARK: Record<SoreSpotState, string> = {
+  proposed: '○',
+  open: '●',
+  healed: '✓',
+};
+
+export const ANSWER_WORD: Record<AnswerKind, string> = {
+  not_affected: 'Not affected',
+  plan_changed: 'Plan changed',
+  waiting: 'Waiting',
+};
+
+export const ANSWER_MEANING: Record<AnswerKind, string> = {
+  not_affected: 'My change does not weaken what protects against this.',
+  plan_changed: 'I was going to do something that would have brought this back. I changed it.',
+  waiting: 'This work cannot be done safely until the follow-up ships.',
+};
+
+export const OUTCOME_WORD: Record<CheckOutcome, string> = {
+  nothing: 'Nothing recorded here',
+  note: 'Note',
+  answer_needed: 'Answer needed',
+  waiting: 'Waiting',
+  cure: 'This is the cure',
+};
+
+export const ASKED_WORD: Record<Asked, string> = {
+  nothing: 'No answer is asked for.',
+  answer: 'An answer is asked for.',
+  answer_with_confirmation: 'A person must confirm your answer.',
+};
+
+export const AGENT_LINE_WORD: Record<AgentLine, string> = {
+  tell: 'Tell',
+  confirm: 'Confirm',
+};
+
+export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
+  tell: 'The agent reads the card, answers, and carries on.',
+  confirm: 'A named person must confirm the agent’s answer before the change is merged.',
+};
+
+export const LABEL = {
+  sameCause: 'Same cause',
+  whyHere: 'Why here',
+  whatHappened: 'What happened',
+  watchFor: 'Watch for',
+  stillOpen: 'Still open',
+  done: 'Done',
+  also: 'Also',
+  ask: 'Ask',
+  stopgap: 'Stopgap',
+  yourAnswer: 'Your answer',
+  runInto: 'Run into',
+  plansChanged: 'Plans changed',
+  workWaiting: 'Work waiting',
+  plannedInPath: 'Planned work in its path',
+  sharedIncidents: 'Incidents that share this follow-up',
+  sampleData: 'Sample data',
+  noOwner: 'no owner',
+  unconfirmed: 'Unconfirmed',
+  restrictedTitle: 'A restricted incident left an open sore spot on this code.',
+} as const;
+
+export const SENTENCE = {
+  /** Sore Spot never says that code without a sore spot is safe. */
+  nothingHere: 'No recorded incident has left a sore spot here.',
+  notSafe: 'This does not mean the code is safe.',
+  couldNotCheck: 'Sore Spot could not check. This is an error, not a clear result.',
+  rehearsal: 'This is a rehearsal. No work item is named, so nothing is counted.',
+  pathOnly: 'Matched by path only, because no repository was named.',
+  countedDisclosure: 'This check is counted, without your name, toward the follow-up’s pressure.',
+  noAgentRunning:
+    'This is the real output of the same check an agent calls. No agent is running here.',
+  noIncidentHere: 'No incident has happened in this place.',
+  byHand: 'Deployment recorded by hand',
+  testPipeline: 'through the test pipeline',
+  historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',
+  fieldsAreCopies:
+    'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
+} as const;
+
+export const EMPTY = {
+  board:
+    'No resolved incidents found on this site. Load the sample world, or make your own incident.',
+  hurtsMost: 'Every follow-up from a reviewed incident is deployed.',
+  toReview: 'No sore spots are waiting for an owner.',
+  waiting: 'No work is waiting for a follow-up.',
+  history: 'No sore spot has healed yet.',
+  check: `${SENTENCE.nothingHere} ${SENTENCE.notSafe}`,
+} as const;
+
+/** The two number fields Sore Spot writes onto a follow-up, so the backlog can sort by them. */
+export const PRESSURE_FIELD_NAME = {
+  runInto: 'Sore Spot: run into (30 days)',
+  workWaiting: 'Sore Spot: work waiting',
+} as const;

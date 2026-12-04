@@ -1,0 +1,121 @@
+/**
+ * The check's contract (architecture, section 8.1). Every surface receives this same
+ * structure; a surface decides only how much of it to draw.
+ */
+import type {
+  ActorKind,
+  AnswerKind,
+  Asked,
+  CardForm,
+  CheckOutcome,
+  FootprintKind,
+  SoreSpotState,
+  World,
+} from '../domain';
+
+/** A pointer to a Jira work item, safe to show to the card's audience. */
+export interface WorkItemRef {
+  id: string;
+  key: string;
+  title: string;
+}
+
+export interface PersonRef {
+  accountId?: string;
+  /** Set when the person is not a real account (sample data), or was resolved for display. */
+  name?: string;
+}
+
+/** One place of the footprint that the change touched. */
+export interface MatchedPlace {
+  entryId: string;
+  kind: FootprintKind;
+  /** A file path, or a service name. */
+  place: string;
+  label?: string;
+}
+
+/** A follow-up as a card shows it: its state, its age, its owner, its pressure in one line. */
+export interface FollowUpLine extends WorkItemRef {
+  done: boolean;
+  declined: boolean;
+  ageDays: number;
+  owner?: PersonRef;
+  runInto: number;
+  waiting: number;
+  /** How a done follow-up counted: "deployed 2 July", or "recorded by hand by ...". */
+  evidenceLine?: string;
+}
+
+export interface WhyHere {
+  placeLabel: string;
+  reason: string;
+  addedBy: PersonRef;
+  addedAt: string;
+}
+
+export interface RelatedIncident {
+  key: string;
+  title: string;
+  occurredAt: string;
+}
+
+/** The approved words and the records around them. Absent on a restricted card. */
+export interface CardStory {
+  incident: WorkItemRef & { occurredAt: string };
+  /** Absent on the note of a proposed sore spot: nobody has approved any words yet. */
+  whatHappened?: string;
+  watchFor?: string;
+  whyHere?: WhyHere;
+  stopgap?: string;
+  stillOpen: FollowUpLine[];
+  done: FollowUpLine[];
+  also: RelatedIncident[];
+  owner?: PersonRef;
+  approvedBy?: PersonRef;
+  approvedAt?: string;
+  fix?: WorkItemRef;
+}
+
+export interface AnswerView {
+  id: string;
+  kind: AnswerKind;
+  line: string;
+  by: PersonRef;
+  actorKind: ActorKind;
+  at: string;
+  /** True when the line for agents says a person must confirm, and nobody has yet. */
+  unconfirmed: boolean;
+  confirmedBy?: PersonRef;
+  waitingFor?: WorkItemRef;
+  workItem?: WorkItemRef;
+}
+
+export interface CardView {
+  soreSpotId: string;
+  state: SoreSpotState;
+  form: CardForm;
+  world: World;
+  /** True when the change touches this sore spot only through a same-cause place. */
+  sameCause: boolean;
+  places: MatchedPlace[];
+  /** The team to ask. Present on every form of the card. */
+  team: string;
+  asked: Asked;
+  story?: CardStory;
+  currentAnswer?: AnswerView;
+}
+
+export interface CheckResult {
+  outcome: CheckOutcome;
+  cards: CardView[];
+  /** Sore spots that matched beyond the cards shown. */
+  moreCount: number;
+  /** Nothing was recorded: no work item was named, or this is a preview. */
+  rehearsal: boolean;
+  matchedByPathOnly: boolean;
+  workItem?: WorkItemRef;
+  /** Set when the change is itself a follow-up. */
+  cureFor?: WorkItemRef[];
+  waitingFor?: WorkItemRef;
+}

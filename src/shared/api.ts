@@ -1,0 +1,77 @@
+/**
+ * The contract between the screens and the backend. Both sides import this one map, so a
+ * call and its handler cannot drift apart. Who is calling is never part of a payload: it
+ * comes from the platform.
+ */
+import type { AnswerKind, DeploymentState, World } from './domain';
+import type { TeamSettings } from './settings';
+import type { BoardView, NumberKind, NumberRows } from './views/board';
+import type { CheckResult } from './views/card';
+import type { PanelView } from './views/panel';
+import type { PressurePanel } from './views/pressure';
+import type { ReviewInput, ReviewView } from './views/review';
+import type { SettingsView } from './views/settings';
+import type { CheckOptions, OwnIncidentInput, StartView } from './views/start';
+
+export interface ChangeInput {
+  /** Without a work item the check is a rehearsal, and nothing is counted. */
+  workItemKey?: string;
+  repository?: string;
+  paths: string[];
+}
+
+/** One check, shown twice: as a person sees it, and as an agent receives it. */
+export interface CheckScreenResult {
+  you: CheckResult;
+  agent: string;
+}
+
+export interface AnswerInput {
+  soreSpotId: string;
+  workItemKey: string;
+  kind: AnswerKind;
+  line: string;
+  followUpId?: string;
+}
+
+export interface DeploymentInput {
+  followUpId: string;
+  state: DeploymentState;
+}
+
+/** What a state-changing call says back, in one calm line. */
+export interface Done {
+  message: string;
+}
+
+export interface Api {
+  getStart: { payload: undefined; result: StartView };
+  scanSite: { payload: undefined; result: StartView };
+  loadSample: { payload: undefined; result: StartView };
+  removeSample: { payload: undefined; result: StartView };
+  makeOwnIncident: { payload: OwnIncidentInput; result: StartView };
+  removeOwnIncident: { payload: undefined; result: StartView };
+  getBoard: { payload: { world?: World }; result: BoardView };
+  getNumberRows: {
+    payload: { kind: NumberKind; world: World; followUpId?: string };
+    result: NumberRows;
+  };
+  getCheckOptions: { payload: undefined; result: CheckOptions };
+  checkChange: { payload: ChangeInput; result: CheckScreenResult };
+  giveAnswer: { payload: AnswerInput; result: Done };
+  confirmAnswer: { payload: { answerId: string }; result: Done };
+  getReview: { payload: { soreSpotId: string }; result: ReviewView };
+  approveReview: { payload: ReviewInput; result: ReviewView };
+  getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };
+  getFollowUp: { payload: { followUpId: string }; result: PressurePanel };
+  recordDeployment: { payload: DeploymentInput; result: Done };
+  getSettings: { payload: undefined; result: SettingsView };
+  saveSettings: { payload: TeamSettings; result: SettingsView };
+}
+
+export type ApiName = keyof Api;
+export type Payload<N extends ApiName> = Api[N]['payload'];
+export type Result<N extends ApiName> = Api[N]['result'];
+
+/** Every call answers in this envelope, so a refusal a person can act on is not an error. */
+export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };

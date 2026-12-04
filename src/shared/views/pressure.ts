@@ -1,0 +1,68 @@
+/** What an unfinished follow-up is costing, counted (architecture, section 9.3). */
+import type { AnswerKind, ActorKind, World } from '../domain';
+import type { PersonRef, RelatedIncident, WorkItemRef } from './card';
+
+export interface PressureCounts {
+  /** Changes whose first touch on any of its sore spots fell in the window. */
+  runInto: number;
+  byPeople: number;
+  byAgents: number;
+  plansChanged: number;
+  workWaiting: number;
+  /** The number of open sore spots this follow-up would heal. */
+  incidents: number;
+}
+
+export interface WaitingItem extends WorkItemRef {
+  since: string;
+  waitingFor: WorkItemRef;
+  line?: string;
+}
+
+export interface FollowUpPressure extends PressureCounts {
+  followUp: WorkItemRef;
+  world: World;
+  ageDays: number;
+  owner?: PersonRef;
+  priorityName?: string;
+  declined: boolean;
+  proposedOnly: boolean;
+  /** Places on its sore spots where a person must confirm an agent's answer. */
+  agentsMustAskIn: number;
+  rank: number;
+  of: number;
+  /** One line when the follow-up's label disagrees with its rank. Never changes the label. */
+  labelCheck?: string;
+}
+
+/** The pressure panel on a follow-up's own work item. */
+export interface PressurePanel extends FollowUpPressure {
+  waitingItems: WaitingItem[];
+  sharedIncidents: RelatedIncident[];
+  /** Searched in Jira as the viewer, so it may differ between viewers. Null when unknown. */
+  plannedInPath: number | null;
+  done: boolean;
+  deployment: DeploymentStatus;
+}
+
+export interface DeploymentStatus {
+  /** "Record a production deployment" is offered. */
+  canRecord: boolean;
+  canRollBack: boolean;
+  /** Why the button is not offered, in one line. */
+  reason?: string;
+  latest?: { state: 'successful' | 'rolled_back'; line: string; at: string };
+  /** In the sample world the button also moves the follow-up to done, and says so. */
+  alsoMovesToDone: boolean;
+}
+
+/** One row behind a pressure number. Changes and answers, never a list of people. */
+export interface TouchRow {
+  id: string;
+  at: string;
+  actorKind: ActorKind;
+  workItem?: WorkItemRef;
+  incidentKey: string;
+  place: string;
+  answer?: { kind: AnswerKind; line: string; unconfirmed: boolean };
+}

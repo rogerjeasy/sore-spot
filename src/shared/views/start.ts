@@ -1,0 +1,72 @@
+/** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import type { WorkItemRef } from './card';
+import type { KnownFile } from './panel';
+
+export type DemoKind = 'sample' | 'own';
+export type DemoState = 'absent' | 'loading' | 'ready' | 'removing' | 'failed';
+
+export interface DemoStatus {
+  state: DemoState;
+  /** One line when something went wrong, or about what was built. */
+  message?: string;
+  since?: string;
+  /** The Jira project that holds the records. */
+  projectKey?: string;
+  /** What was built, so the next step can be offered with everything filled in. */
+  records?: {
+    incident?: WorkItemRef;
+    followUp?: WorkItemRef;
+    fix?: WorkItemRef;
+    /** The change left for the visitor to check, and the file to check it against. */
+    change?: WorkItemRef;
+    path?: string;
+    repository?: string;
+    soreSpotId?: string;
+  };
+}
+
+export interface ScanView {
+  status: 'never' | 'running' | 'done' | 'failed';
+  incidentsFound: number;
+  withUnfinished: number;
+  /** The age in days of the oldest unfinished linked work. */
+  oldestDays?: number;
+  capped: boolean;
+  finishedAt?: string;
+}
+
+export interface ProjectOption {
+  id: string;
+  key: string;
+  name: string;
+}
+
+export interface StartView {
+  scan: ScanView;
+  sample: DemoStatus;
+  own: DemoStatus;
+  /** Projects in which the visitor's own incident can be made. */
+  projects: ProjectOption[];
+  /** How this site marks a follow-up, for someone who makes the incident by hand. */
+  marking: {
+    incidentLabels: string[];
+    incidentTypes: string[];
+    followUpLabels: string[];
+    fixLabels: string[];
+  };
+  testPipelineOn: boolean;
+  siteUrl: string;
+}
+
+export interface OwnIncidentInput {
+  whatBroke: string;
+  promised: string;
+  service: string;
+  projectId: string;
+}
+
+export interface CheckOptions {
+  files: KnownFile[];
+  /** Whether any file comes from the sample repository. */
+  hasSample: boolean;
+}
