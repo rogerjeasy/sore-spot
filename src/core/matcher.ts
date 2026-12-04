@@ -1,0 +1,94 @@
+/**
+ * The matcher: which sore spots have a footprint entry at these places?
+ * Matching is exact. Nothing is fuzzy, and no model is asked (architecture, section 8.3).
+ */
+import type { EntryStatus, FootprintKind } from '../shared/domain';
+import { createSilentFileTest, normalizePath, normalizeRepository, serviceKey } from './paths';
+
+export interface FootprintFact {
+  entryId: string;
+  soreSpotId: string;
+  kind: FootprintKind;
+  status: EntryStatus;
+  repository?: string;
+  path?: string;
+  serviceName?: string;
+  label?: string;
+}
+
+export interface Places {
+  repository?: string;
+  paths: readonly string[];
+  services: readonly string[];
+}
+
+export interface Match {
+  soreSpotId: string;
+  entries: FootprintFact[];
+  /** True when every matching entry is a same-cause place. */
+  sameCauseOnly: boolean;
+}
+
+export interface MatchResult {
+  matches: Match[];
+  matchedByPathOnly: boolean;
+}
+
+interface NormalizedPlaces {
+  repository?: string;
+  paths: Set<string>;
+  services: Set<string>;
+}
+
+function normalizePlaces(places: Places, isSilent: (path: string) => boolean): NormalizedPlaces {
+  const paths = places.paths.map(normalizePath).filter((path) => path && !isSilent(path));
+  return {
+    repository: normalizeRepository(places.repository),
+    paths: new Set(paths),
+    services: new Set(places.services.map(serviceKey)),
+  };
+}
+
+function fileMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
+  if (!entry.path || !places.paths.has(normalizePath(entry.path))) return false;
+  const entryRepository = normalizeRepository(entry.repository);
+  // With no repository on either side, paths are matched alone, and the result says so.
+  if (!places.repository || !entryRepository) return true;
+  return places.repository === entryRepository;
+}
+
+function entryMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
+  // A footprint entry affects matching only when its status is "approved".
+  if (entry.status !== 'approved') return false;
+  if (entry.kind === 'service') {
+    return entry.serviceName !== undefined && places.services.has(serviceKey(entry.serviceName));
+  }
+  return fileMatches(entry, places);
+}
+
+function groupBySoreSpot(entries: FootprintFact[]): Match[] {
+  const groups = new Map<string, FootprintFact[]>();
+  for (const entry of entries) {
+    groups.set(entry.soreSpotId, [...(groups.get(entry.soreSpotId) ?? []), entry]);
+  }
+  // One card per incident, never one per file.
+  return [...groups].map(([soreSpotId, matched]) => ({
+    soreSpotId,
+    entries: matched,
+    sameCauseOnly: matched.every((entry) => entry.kind === 'rhyme'),
+  }));
+}
+
+export function matchFootprint(
+  entries: readonly FootprintFact[],
+  places: Places,
+  silentFiles: readonly string[] = [],
+): MatchResult {
+  const normalized = normalizePlaces(places, createSilentFileTest(silentFiles));
+  const matched = entries.filter((entry) => entryMatches(entry, normalized));
+  const fileHit = matched.some((entry) => entry.kind !== 'service');
+  return {
+    matches: groupBySoreSpot(matched),
+    matchedByPathOnly: fileHit && !normalized.repository,
+  };
+}
