@@ -106,4 +106,6 @@ export interface SampleWorld {
   touches: SampleTouch[];
   /** The change left for the visitor to check: a file and a work item with no answer. */
   firstCheck: { change: Ref; path: string };
+  /** The change where an agent's answer still waits for a person to confirm it. */
+  agentAnswer: Ref;
 }

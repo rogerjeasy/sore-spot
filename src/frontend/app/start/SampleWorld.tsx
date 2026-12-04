@@ -1,7 +1,8 @@
 import React from 'react';
 import { Button, Inline, List, ListItem, LoadingButton, Stack, Text } from '@forge/react';
+import type { WorkItemRef } from '../../../shared/views/card';
 import type { DemoStatus } from '../../../shared/views/start';
-import { Quiet, SampleTag } from '../../components/basics';
+import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
 import { Section } from '../../components/Section';
 import type { CheckPrefill } from '../../links';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
@@ -17,6 +18,16 @@ interface Props {
 
 const ABOUT =
   'Fernhill Tickets is an invented company that sells tickets online. Its six incidents, their follow-ups and five weeks of work that ran into them are created as real Jira records in one sample project, labelled as sample data on every screen.';
+
+/** A fourth thing to see, outside the three steps: the line that holds an agent back. */
+const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
+  item ? (
+    <Inline space="space.050" alignBlock="center" shouldWrap>
+      <Quiet>Also there: an agent answered for</Quiet>
+      <WorkItemLink item={item} />
+      <Quiet>and its answer waits for a person to confirm. Open the work item to see it.</Quiet>
+    </Inline>
+  ) : null;
 
 const Steps = ({
   status,
@@ -57,6 +68,7 @@ const Steps = ({
         </Button>
         <Button onClick={() => onCheck(prefill)}>Check a change</Button>
       </Inline>
+      <AgentAnswer item={records.awaiting} />
     </Stack>
   );
 };

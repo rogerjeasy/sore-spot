@@ -30,4 +30,5 @@ export const FERNHILL: SampleWorld = {
   soreSpots: FERNHILL_SORE_SPOTS,
   touches: FERNHILL_TOUCHES,
   firstCheck: { change: 'pay360', path: 'jobs/venue_payouts.py' },
+  agentAnswer: 'pay352',
 };

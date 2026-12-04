@@ -165,8 +165,8 @@ export const FERNHILL_TOUCHES: SampleTouch[] = [
     answer: {
       kind: 'plan_changed',
       line: 'Planned to retry the payout request on a timeout. Changed to ask the provider for the payout’s status before sending again.',
+      // Left unconfirmed: the visitor is the named person who can stand behind it.
       by: INES,
-      confirmedBy: INES,
     },
   },
   {

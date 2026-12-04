@@ -19,6 +19,8 @@ export interface DemoStatus {
     fix?: WorkItemRef;
     /** The change left for the visitor to check, and the file to check it against. */
     change?: WorkItemRef;
+    /** A change whose answer was given by an agent and waits for a person to confirm. */
+    awaiting?: WorkItemRef;
     path?: string;
     repository?: string;
     soreSpotId?: string;

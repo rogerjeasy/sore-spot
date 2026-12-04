@@ -10,6 +10,14 @@ const WORDS: Record<FootprintKind, (place: string) => string> = {
 
 export const placeWords = (place: MatchedPlace): string => WORDS[place.kind](place.place);
 
+/** A file where the incident happened is said first, then same-cause files, then services. */
+const ORDER: readonly FootprintKind[] = ['file', 'rhyme', 'service'];
+
+const inOrder = (places: readonly MatchedPlace[]): MatchedPlace[] =>
+  [...places].sort(
+    (a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.place.localeCompare(b.place),
+  );
+
 /** "the file jobs/refunds.py, where the same cause lives · the service Payments, named on the work item" */
 export const matchedLine = (places: readonly MatchedPlace[]): string =>
-  places.map(placeWords).join(' · ');
+  inOrder(places).map(placeWords).join(' · ');
