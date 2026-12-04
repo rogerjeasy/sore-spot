@@ -1,0 +1,74 @@
+/** The settings store: the team's rules and the detected state of the site. */
+import type { EffectiveSettings, SiteState, TeamSettings } from '../../../shared/settings';
+import { DEFAULT_SETTINGS } from '../../../shared/settings';
+import { createMapper, execute, nowIso, selectOne } from '../db';
+
+interface SettingRow {
+  name: string;
+  value: unknown;
+}
+
+const toRow = createMapper<SettingRow>({ json: ['value'] });
+const TEAM = 'team';
+const SITE = 'site';
+
+async function read<T>(name: string): Promise<T | undefined> {
+  const row = await selectOne(toRow, 'SELECT name, value FROM setting WHERE name = ?', [name]);
+  return row?.value as T | undefined;
+}
+
+/** Settings are read on every request, so one request reads them from the store once. */
+const CACHE_MS = 5_000;
+let cached: { settings: EffectiveSettings; at: number } | undefined;
+
+async function write(name: string, value: unknown, updatedBy?: string): Promise<void> {
+  cached = undefined;
+  const query = `INSERT INTO setting (name, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
+    ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by),
+    updated_at = VALUES(updated_at)`;
+  await execute(query, [name, JSON.stringify(value), updatedBy ?? null, nowIso()]);
+}
+
+export async function readTeamSettings(): Promise<TeamSettings> {
+  return { ...DEFAULT_SETTINGS, ...(await read<Partial<TeamSettings>>(TEAM)) };
+}
+
+export const writeTeamSettings = (settings: TeamSettings, by?: string): Promise<void> =>
+  write(TEAM, settings, by);
+
+export const readSiteState = (): Promise<SiteState | undefined> => read<SiteState>(SITE);
+export const writeSiteState = (state: SiteState): Promise<void> => write(SITE, state);
+
+/** A site not yet examined: assume nothing reports to Jira, which is the safe reading. */
+export const unknownSite = (): SiteState => ({
+  installedAt: nowIso(),
+  baseUrl: '',
+  priorityOrder: ['Highest', 'High', 'Medium', 'Low', 'Lowest'],
+  hasCodeHost: false,
+  hasDeploymentInfo: false,
+  pressureFields: {},
+  detectedAt: '',
+});
+
+function isTestPipelineOn(team: TeamSettings, site: SiteState): boolean {
+  if (team.testPipeline === 'auto') return !site.hasDeploymentInfo;
+  return team.testPipeline === 'on';
+}
+
+async function loadSettings(): Promise<EffectiveSettings> {
+  const [team, storedSite] = await Promise.all([readTeamSettings(), readSiteState()]);
+  const site = storedSite ?? unknownSite();
+  return {
+    ...team,
+    priorityOrder: team.priorityOrder.length ? team.priorityOrder : site.priorityOrder,
+    site,
+    testPipelineOn: isTestPipelineOn(team, site),
+  };
+}
+
+export async function readSettings(): Promise<EffectiveSettings> {
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.settings;
+  const settings = await loadSettings();
+  cached = { settings, at: Date.now() };
+  return settings;
+}

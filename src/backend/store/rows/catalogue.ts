@@ -1,0 +1,121 @@
+/** Catalogue rows: sore spots and everything that describes them. */
+import type {
+  Audience,
+  CodeStatement,
+  EntrySource,
+  EntryStatus,
+  FootprintKind,
+  Origin,
+  SoreSpotState,
+  StatusCategory,
+  World,
+} from '../../../shared/domain';
+
+export interface SoreSpotRow {
+  id: string;
+  incidentId: string;
+  incidentKey: string;
+  incidentTitle: string;
+  projectKey: string;
+  priorityName?: string;
+  isMajor: boolean;
+  hasSecurityLevel: boolean;
+  occurredAt: string;
+  resolvedAt?: string;
+  ownerAccountId?: string;
+  ownerName?: string;
+  team: string;
+  audience: Audience;
+  stopgap?: string;
+  world: World;
+  origin: Origin;
+  createdAt: string;
+}
+
+/** A sore spot joined to its latest transition. */
+export interface SoreSpotWithState extends SoreSpotRow {
+  state: SoreSpotState;
+  stateAt: string;
+}
+
+export interface CardVersionRow {
+  id: string;
+  soreSpotId: string;
+  version: number;
+  whatHappened: string;
+  watchFor: string;
+  incidentTitle: string;
+  status: 'draft' | 'approved';
+  authorAccountId?: string;
+  authorName?: string;
+  approvedByAccountId?: string;
+  approvedByName?: string;
+  approvedAt?: string;
+  createdAt: string;
+}
+
+export interface FootprintEntryRow {
+  id: string;
+  soreSpotId: string;
+  kind: FootprintKind;
+  placeKey: string;
+  repository?: string;
+  path?: string;
+  serviceName?: string;
+  serviceKey?: string;
+  label?: string;
+  reason?: string;
+  watchFor?: string;
+  source: EntrySource;
+  status: EntryStatus;
+  addedByAccountId?: string;
+  addedByName?: string;
+  addedAt: string;
+}
+
+export interface WorkRoleRow {
+  id: string;
+  soreSpotId: string;
+  workItemId: string;
+  role: 'fix' | 'follow_up' | 'cleanup' | 'possible' | 'other';
+  codeStatement: CodeStatement;
+  status: 'proposed' | 'approved';
+  createdAt: string;
+}
+
+/** Sore Spot's cached copy of a Jira work item. Jira stays the authority. */
+export interface WorkItemRow {
+  id: string;
+  itemKey: string;
+  title: string;
+  projectKey: string;
+  issueType?: string;
+  statusName: string;
+  statusCategory: StatusCategory;
+  declined: boolean;
+  priorityName?: string;
+  assigneeAccountId?: string;
+  assigneeName?: string;
+  hasCommits?: boolean;
+  createdAt: string;
+  doneAt?: string;
+  world: World;
+  refreshedAt: string;
+}
+
+export interface ChainSnapshotRow {
+  id: string;
+  soreSpotId: string;
+  readByAccountId?: string;
+  source: 'graph' | 'jira';
+  payload: unknown;
+  readAt: string;
+}
+
+export interface KnownFileRow {
+  id: string;
+  repository: string;
+  path: string;
+  label?: string;
+  world: World;
+}

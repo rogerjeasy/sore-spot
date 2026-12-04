@@ -1,0 +1,58 @@
+/**
+ * Answers and confirmations. A changed answer is a new row; the current answer for a
+ * change and a sore spot is the latest row, and earlier rows stay.
+ */
+import { createMapper, insert, newId, nowIso, placeholders, select, selectOne } from '../db';
+import type { AnswerRow, ConfirmationRow } from '../rows';
+
+const toAnswer = createMapper<AnswerRow>({ booleans: ['neededConfirmation'] });
+const toConfirmation = createMapper<ConfirmationRow>();
+
+export type NewAnswer = Omit<AnswerRow, 'id' | 'at'> & { at?: string };
+
+export async function recordAnswer(answer: NewAnswer): Promise<AnswerRow> {
+  const row: AnswerRow = { ...answer, id: newId(), at: answer.at ?? nowIso() };
+  await insert('answer', { ...row });
+  return row;
+}
+
+export const findAnswer = (id: string): Promise<AnswerRow | undefined> =>
+  selectOne(toAnswer, 'SELECT * FROM answer WHERE id = ?', [id]);
+
+const LATEST_PER_CHANGE = `
+  SELECT * FROM (
+    SELECT a.*, ROW_NUMBER() OVER (
+      PARTITION BY a.sore_spot_id, a.change_key ORDER BY a.at DESC, a.id DESC
+    ) AS recency
+    FROM answer a WHERE %WHERE%
+  ) ranked WHERE recency = 1`;
+
+const latestWhere = (where: string): string => LATEST_PER_CHANGE.replace('%WHERE%', where);
+
+/** The current answer of every change, for these sore spots. */
+export async function currentAnswers(soreSpotIds: readonly string[]): Promise<AnswerRow[]> {
+  if (soreSpotIds.length === 0) return [];
+  const where = `a.sore_spot_id IN (${placeholders(soreSpotIds.length)})`;
+  return select(toAnswer, latestWhere(where), [...soreSpotIds]);
+}
+
+/** The current answers one change has given, one per sore spot. */
+export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> =>
+  select(toAnswer, latestWhere('a.change_key = ?'), [changeKey]);
+
+/** A person stands behind an agent's answer. An answer is confirmed at most once. */
+export async function recordConfirmation(
+  confirmation: Omit<ConfirmationRow, 'id' | 'at'>,
+): Promise<boolean> {
+  return insert(
+    'confirmation',
+    { ...confirmation, id: newId(), at: nowIso() },
+    { ignoreDuplicate: true },
+  );
+}
+
+export async function confirmationsOf(answerIds: readonly string[]): Promise<ConfirmationRow[]> {
+  if (answerIds.length === 0) return [];
+  const query = `SELECT * FROM confirmation WHERE answer_id IN (${placeholders(answerIds.length)})`;
+  return select(toConfirmation, query, [...answerIds]);
+}

@@ -1,0 +1,139 @@
+/** Ledger rows (what happened, append only) and the supporting records. */
+import type {
+  ActorKind,
+  AnswerKind,
+  DeploymentState,
+  EvidenceKind,
+  SoreSpotState,
+  Surface,
+  World,
+} from '../../../shared/domain';
+
+export type TransitionCause = 'formation' | 'scan' | 'review' | 'lifecycle' | 'rollback' | 'sample';
+
+export interface TransitionRow {
+  id: string;
+  soreSpotId: string;
+  seq: number;
+  state: SoreSpotState;
+  cause: TransitionCause;
+  evidence: unknown;
+  at: string;
+}
+
+export interface DecisionRow {
+  id: string;
+  soreSpotId?: string;
+  kind: string;
+  byAccountId?: string;
+  byName?: string;
+  reason?: string;
+  detail?: unknown;
+  world: World;
+  at: string;
+}
+
+export interface TouchRow {
+  id: string;
+  soreSpotId: string;
+  changeKey: string;
+  workItemId?: string;
+  workItemKey?: string;
+  workItemTitle?: string;
+  actorKind: ActorKind;
+  actorHash: string;
+  surface: Surface;
+  entryId?: string;
+  place: string;
+  world: World;
+  at: string;
+}
+
+export interface AnswerRow {
+  id: string;
+  soreSpotId: string;
+  changeKey: string;
+  workItemId?: string;
+  workItemKey?: string;
+  kind: AnswerKind;
+  line: string;
+  byAccountId?: string;
+  byName?: string;
+  actorKind: ActorKind;
+  neededConfirmation: boolean;
+  followUpId?: string;
+  surface: Surface;
+  world: World;
+  at: string;
+}
+
+export interface ConfirmationRow {
+  id: string;
+  answerId: string;
+  byAccountId?: string;
+  byName?: string;
+  at: string;
+}
+
+export interface WaitingEntryRow {
+  id: string;
+  workItemId: string;
+  workItemKey: string;
+  workItemTitle: string;
+  followUpId: string;
+  soreSpotId: string;
+  kind: 'added' | 'released';
+  ref: string;
+  line?: string;
+  world: World;
+  at: string;
+}
+
+export interface EffectRow {
+  id: string;
+  kind: string;
+  dedupeKey: string;
+  issueId?: string;
+  detail?: unknown;
+  status: 'pending' | 'done' | 'failed';
+  attempts: number;
+  lastError?: string;
+  createdAt: string;
+  doneAt?: string;
+}
+
+export interface EvidenceRow {
+  id: string;
+  workItemId: string;
+  kind: EvidenceKind;
+  state: DeploymentState;
+  readHow: string;
+  byAccountId?: string;
+  byName?: string;
+  deploymentSeq?: number;
+  world: World;
+  at: string;
+}
+
+export interface CreatedRecordRow {
+  id: string;
+  origin: 'sample' | 'form';
+  batchId: string;
+  kind: 'issue' | 'project' | 'link' | 'component';
+  recordId: string;
+  recordKey?: string;
+  title?: string;
+  createdAt: string;
+}
+
+export interface ScanRunRow {
+  id: string;
+  status: 'running' | 'done' | 'failed';
+  incidentsFound: number;
+  withUnfinished: number;
+  oldestUnfinishedAt?: string;
+  capped: boolean;
+  requestedBy?: string;
+  startedAt: string;
+  finishedAt?: string;
+}
