@@ -1,0 +1,129 @@
+/** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import { ageInDays } from '../../core/pressure';
+import type {
+  CheckOptions,
+  DemoKind,
+  OwnIncidentInput,
+  ScanView,
+  StartView,
+} from '../../shared/views/start';
+import { listProjects } from '../jira/projects';
+import { enqueue } from '../jobs/queue';
+import type { Requester } from '../requester';
+import { readDemoStatus, writeDemoStatus } from '../sample/status';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { listKnownFiles } from '../store/support/records';
+import { readSettings } from '../store/support/settings';
+import { scanSummary } from './siteScan';
+import { UserError } from './workItems';
+
+const MAX_TEXT = 200;
+
+async function scanView(): Promise<ScanView> {
+  const scan = await scanSummary();
+  if (!scan) return { status: 'never', incidentsFound: 0, withUnfinished: 0, capped: false };
+  return {
+    status: scan.status,
+    incidentsFound: scan.incidentsFound,
+    withUnfinished: scan.withUnfinished,
+    oldestDays: scan.oldestUnfinishedAt
+      ? ageInDays(scan.oldestUnfinishedAt, new Date())
+      : undefined,
+    capped: scan.capped,
+    finishedAt: scan.finishedAt,
+  };
+}
+
+export async function readStart(): Promise<StartView> {
+  const [scan, sample, own, settings, projects] = await Promise.all([
+    scanView(),
+    readDemoStatus('sample'),
+    readDemoStatus('own'),
+    readSettings(),
+    listProjects('user').catch(() => []),
+  ]);
+  return {
+    scan,
+    sample,
+    own,
+    projects,
+    marking: {
+      incidentLabels: settings.incidentLabels,
+      incidentTypes: settings.incidentTypes,
+      followUpLabels: settings.followUpMarking.labels,
+      fixLabels: settings.fixMarking.labels,
+    },
+    testPipelineOn: settings.testPipelineOn,
+    siteUrl: settings.site.baseUrl,
+  };
+}
+
+async function requireIdle(kind: DemoKind, wanted: 'absent' | 'present'): Promise<void> {
+  const { state } = await readDemoStatus(kind);
+  if (state === 'loading' || state === 'removing')
+    throw new UserError('This is already under way. It takes about a minute.');
+  if (wanted === 'absent' && state === 'ready')
+    throw new UserError('This is already here. Remove it first.');
+}
+
+export async function requestSampleLoad(by: Requester): Promise<void> {
+  await requireIdle('sample', 'absent');
+  await writeDemoStatus('sample', { state: 'loading' });
+  await enqueue({ type: 'sample_load', by });
+}
+
+export async function requestSampleRemove(): Promise<void> {
+  await requireIdle('sample', 'present');
+  await writeDemoStatus('sample', { state: 'removing' });
+  await enqueue({ type: 'sample_remove', deleteRecords: true });
+}
+
+function validate(input: OwnIncidentInput): OwnIncidentInput {
+  const clean = (text: string) => text.trim().slice(0, MAX_TEXT);
+  const form = {
+    ...input,
+    whatBroke: clean(input.whatBroke),
+    promised: clean(input.promised),
+    service: clean(input.service),
+  };
+  if (!form.whatBroke) throw new UserError('Say what broke, in a few words.');
+  if (!form.promised) throw new UserError('Say what was promised, in a few words.');
+  if (!form.projectId) throw new UserError('Choose the project the records are made in.');
+  return form;
+}
+
+export async function requestOwnIncident(input: OwnIncidentInput, by: Requester): Promise<void> {
+  const form = validate(input);
+  await requireIdle('own', 'absent');
+  await writeDemoStatus('own', { state: 'loading' });
+  await enqueue({ type: 'own_incident', form, by });
+}
+
+export async function requestOwnRemove(): Promise<void> {
+  await requireIdle('own', 'present');
+  await writeDemoStatus('own', { state: 'removing' });
+  await enqueue({ type: 'own_incident_remove' });
+}
+
+/** The files a person can pick on "Check a change": the sample repository's, and the site's own. */
+export async function readCheckOptions(): Promise<CheckOptions> {
+  const [sample, soreSpots] = await Promise.all([
+    listKnownFiles('sample'),
+    listSoreSpots({ world: 'real' }),
+  ]);
+  const entries = await listEntriesOf(soreSpots.map((soreSpot) => soreSpot.id));
+  const own = entries
+    .filter((entry) => entry.kind !== 'service' && entry.status === 'approved' && entry.path)
+    .map((entry) => ({
+      repository: entry.repository ?? '',
+      path: entry.path as string,
+      label: entry.label,
+    }));
+  const files = [
+    ...sample.map(({ repository, path, label }) => ({ repository, path, label })),
+    ...own,
+  ];
+  const distinct = new Map(files.map((file) => [`${file.repository}|${file.path}`, file]));
+  return { files: [...distinct.values()], hasSample: sample.length > 0 };
+}

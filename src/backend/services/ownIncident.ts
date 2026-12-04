@@ -1,0 +1,154 @@
+/**
+ * "Make your own incident": real records on the site from two lines of text. One incident,
+ * one work item for the fix, one for the follow-up, and their links. From there everything
+ * is the ordinary path: a sore spot is proposed, reviewed, checked against, and healed.
+ */
+import type { DemoStatus } from '../../shared/views/start';
+import { createComponent, createIssues, findPlainIssueType, readProject } from '../jira/projects';
+import type { CreatedIssue, NewIssue } from '../jira/writes';
+import { deleteIssue, linkRelated, moveToCategory } from '../jira/writes';
+import type { OwnIncidentForm } from '../jobs/queue';
+import { OWN_LABEL } from '../keys';
+import { describeFailure, readDemoStatus, writeDemoStatus } from '../sample/status';
+import { findSoreSpotByIncident } from '../store/catalogue/soreSpots';
+import {
+  forgetCreated,
+  listCreated,
+  rememberCreated,
+  removeSoreSpotRows,
+} from '../store/support/records';
+import { readSettings } from '../store/support/settings';
+import { formSoreSpot } from './formation';
+
+const BATCH = 'own-incident';
+const MADE_BY =
+  'Made by Sore Spot from "Make your own incident". Remove it from "Start here" in Sore Spot.';
+
+interface Made {
+  incident: CreatedIssue;
+  fix: CreatedIssue;
+  followUp: CreatedIssue;
+}
+
+/** The three records, marked the way this site's settings recognise them. */
+async function toIssues(form: OwnIncidentForm, components: string[]): Promise<NewIssue[]> {
+  const settings = await readSettings();
+  const issueTypeId = await findPlainIssueType(form.projectId);
+  const base = { projectId: form.projectId, issueTypeId, description: MADE_BY, components };
+  const labelOf = (labels: readonly string[], fallback: string) => [
+    labels[0] ?? fallback,
+    OWN_LABEL,
+  ];
+  return [
+    { ...base, title: form.whatBroke, labels: labelOf(settings.incidentLabels, 'incident') },
+    {
+      ...base,
+      title: `Fix: ${form.whatBroke}`,
+      labels: labelOf(settings.fixMarking.labels, 'incident-fix'),
+    },
+    {
+      ...base,
+      title: form.promised,
+      labels: labelOf(settings.followUpMarking.labels, 'follow-up'),
+    },
+  ];
+}
+
+/** A service is a Jira component. A project without components simply has none. */
+async function ensureService(form: OwnIncidentForm): Promise<string[]> {
+  const service = form.service.trim();
+  if (!service) return [];
+  const project = await readProject(form.projectId);
+  // Creating a component that exists fails, and that is fine: it exists.
+  await createComponent(project.key, service).catch(() => undefined);
+  return [service];
+}
+
+async function createRecords(form: OwnIncidentForm): Promise<Made> {
+  const components = await ensureService(form);
+  const withService = await toIssues(form, components);
+  const created = await createIssues(withService).catch(() =>
+    // Some projects have no component field. The incident is made without a service.
+    createIssues(withService.map((issue) => ({ ...issue, components: [] }))),
+  );
+  const [incident, fix, followUp] = created as [CreatedIssue, CreatedIssue, CreatedIssue];
+  return { incident, fix, followUp };
+}
+
+async function remember(made: Made): Promise<void> {
+  for (const [title, issue] of Object.entries(made)) {
+    await rememberCreated({
+      origin: 'form',
+      batchId: BATCH,
+      kind: 'issue',
+      recordId: issue.id,
+      recordKey: issue.key,
+      title,
+    });
+  }
+}
+
+/** The incident is resolved and its fix is done. The follow-up stays open: it is the promise. */
+async function finishIncident(made: Made): Promise<void> {
+  await linkRelated(made.incident.id, made.fix.id).catch(() => undefined);
+  await linkRelated(made.incident.id, made.followUp.id).catch(() => undefined);
+  const moved = await Promise.all([
+    moveToCategory(made.incident.id, 'done'),
+    moveToCategory(made.fix.id, 'done'),
+  ]);
+  if (!moved[0])
+    throw new Error(`${made.incident.key} could not be moved to done in this project’s workflow.`);
+}
+
+function readyStatus(form: OwnIncidentForm, made: Made, soreSpotId?: string): DemoStatus {
+  const ref = (issue: CreatedIssue, title: string) => ({ id: issue.id, key: issue.key, title });
+  return {
+    state: 'ready',
+    records: {
+      incident: ref(made.incident, form.whatBroke),
+      fix: ref(made.fix, `Fix: ${form.whatBroke}`),
+      followUp: ref(made.followUp, form.promised),
+      soreSpotId,
+    },
+  };
+}
+
+export async function makeOwnIncident(form: OwnIncidentForm): Promise<void> {
+  const status = await readDemoStatus('own');
+  if (status.state !== 'loading' || status.records) return;
+  let made: Made | undefined;
+  try {
+    made = await createRecords(form);
+    await remember(made);
+    await writeDemoStatus('own', { state: 'loading', records: {} });
+    await finishIncident(made);
+    const formed = await formSoreSpot(made.incident.id, { origin: 'form' });
+    await writeDemoStatus('own', readyStatus(form, made, formed?.soreSpotId));
+  } catch (error) {
+    console.error('The incident could not be made.', error);
+    await removeOwnRecords();
+    await writeDemoStatus('own', { state: 'failed', message: describeFailure(error) });
+  }
+}
+
+async function removeOwnRecords(): Promise<void> {
+  const created = (await listCreated('form')).filter((record) => record.kind === 'issue');
+  const ids = created.map((record) => record.recordId);
+  for (const id of ids) {
+    const soreSpot = await findSoreSpotByIncident(id);
+    if (soreSpot) await removeSoreSpotRows(soreSpot.id, ids);
+  }
+  for (const id of ids) await deleteIssue(id);
+  await forgetCreated('form');
+}
+
+/** One button removes it all: the three records, their links, and the sore spot. */
+export async function removeOwnIncident(): Promise<void> {
+  try {
+    await removeOwnRecords();
+    await writeDemoStatus('own', { state: 'absent' });
+  } catch (error) {
+    console.error('The incident could not be removed.', error);
+    await writeDemoStatus('own', { state: 'failed', message: describeFailure(error) });
+  }
+}
