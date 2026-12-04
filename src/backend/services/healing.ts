@@ -1,0 +1,116 @@
+/**
+ * What follows a change of state (architecture, section 7.6). Healing is one transition;
+ * its effects are separate jobs, each safe to run twice. The card stopping and the line
+ * for agents lifting need no work at all: the check reads the state.
+ */
+import { formatDayMonth, personName } from '../../shared/format';
+import { SENTENCE } from '../../shared/words';
+import { enqueue } from '../jobs/queue';
+import { listReleasedBy, listWaitingFor, recordWaitingEntry } from '../store/ledger/waiting';
+import type { TransitionRow, WaitingEntryRow } from '../store/rows';
+import { requestChange } from '../writer/effects';
+import type { FollowUp } from './followUps';
+
+const SIGNATURE = '— Sore Spot';
+
+function goAheadLines(followUp: FollowUp): string[] {
+  const { evidence, verdict } = followUp.evaluation;
+  const key = followUp.item.itemKey;
+  if (verdict !== 'deployed' || !evidence)
+    return [`${key} is done. This work can go ahead.`, SIGNATURE];
+  const byHand = evidence.kind === 'E3' && evidence.by;
+  const how = byHand
+    ? `${SENTENCE.byHand} by ${personName(evidence.by)}, ${SENTENCE.testPipeline}.`
+    : '';
+  return [
+    `${key} was deployed on ${formatDayMonth(evidence.at)}. This work can go ahead.`,
+    how,
+    SIGNATURE,
+  ];
+}
+
+const stopLines = (followUp: FollowUp): string[] => [
+  `The deployment of ${followUp.item.itemKey} was rolled back. This work should stop until it is deployed again.`,
+  SIGNATURE,
+];
+
+const pair = (entry: WaitingEntryRow) => ({
+  blockedId: entry.workItemId,
+  blockerId: entry.followUpId,
+});
+
+/** Tells one waiting work item that it can go ahead, and takes it off the waiting list. */
+async function release(
+  entry: WaitingEntryRow,
+  followUp: FollowUp,
+  transition: TransitionRow,
+): Promise<void> {
+  const { id: _id, at: _at, ...kept } = entry;
+  await recordWaitingEntry({ ...kept, kind: 'released', ref: transition.id });
+  const cause = `go:${followUp.evaluation.evidence?.at ?? transition.id}`;
+  await requestChange(
+    { kind: 'comment', issueId: entry.workItemId, lines: goAheadLines(followUp) },
+    cause,
+  );
+  await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, cause);
+}
+
+/** A rollback reverses the release: the work that was told to go ahead is told to stop. */
+async function holdAgain(
+  entry: WaitingEntryRow,
+  followUp: FollowUp,
+  transition: TransitionRow,
+): Promise<void> {
+  const { id: _id, at: _at, ...kept } = entry;
+  await recordWaitingEntry({ ...kept, kind: 'added', ref: transition.id });
+  const cause = `stop:${transition.id}`;
+  await requestChange(
+    { kind: 'comment', issueId: entry.workItemId, lines: stopLines(followUp) },
+    cause,
+  );
+  await requestChange({ kind: 'link_waiting', ...pair(entry) }, cause);
+}
+
+const uniqueByItem = (followUps: readonly FollowUp[]): FollowUp[] => [
+  ...new Map(followUps.map((followUp) => [followUp.item.id, followUp])).values(),
+];
+
+async function refreshJiraCopies(
+  followUps: readonly FollowUp[],
+  waiting: readonly WaitingEntryRow[],
+): Promise<void> {
+  const followUpIds = followUps.map((followUp) => followUp.item.id);
+  const touchedIds = [...followUpIds, ...waiting.map((entry) => entry.workItemId)];
+  await enqueue({ type: 'fields', followUpIds });
+  await enqueue({ type: 'mark', issueIds: [...new Set(touchedIds)] });
+}
+
+export async function afterHealing(
+  transition: TransitionRow,
+  followUps: readonly FollowUp[],
+): Promise<void> {
+  const counted = uniqueByItem(followUps).filter((followUp) => followUp.evaluation.counts);
+  const released: WaitingEntryRow[] = [];
+  for (const followUp of counted) {
+    const waiting = await listWaitingFor(followUp.item.id);
+    for (const entry of waiting) await release(entry, followUp, transition);
+    released.push(...waiting);
+  }
+  await refreshJiraCopies(counted, released);
+}
+
+export async function afterReopening(
+  transition: TransitionRow,
+  followUps: readonly FollowUp[],
+): Promise<void> {
+  const rolledBack = uniqueByItem(followUps).filter(
+    (followUp) => followUp.evaluation.verdict === 'rolled_back',
+  );
+  const held: WaitingEntryRow[] = [];
+  for (const followUp of rolledBack) {
+    const released = await listReleasedBy(followUp.item.id);
+    for (const entry of released) await holdAgain(entry, followUp, transition);
+    held.push(...released);
+  }
+  await refreshJiraCopies(rolledBack, held);
+}
