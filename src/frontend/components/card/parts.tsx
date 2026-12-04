@@ -42,6 +42,23 @@ export const IncidentLine = ({ story, short = false }: { story: CardStory; short
 const pressureOf = (line: FollowUpLine): string =>
   `Run into ${times(line.runInto)} in the last 30 days · ${plural(line.waiting, 'task')} waiting`;
 
+/** An owner that can be said in words. A real account is drawn by Jira's own component. */
+const ownerInWords = ({ owner }: FollowUpLine): string | undefined =>
+  owner?.name ?? (owner?.accountId ? undefined : LABEL.noOwner);
+
+/** "Open 173 days · no owner", on one line of one size. */
+const AgeAndOwner = ({ line }: { line: FollowUpLine }) => {
+  const age = `Open ${days(line.ageDays)} ·`;
+  const owner = ownerInWords(line);
+  if (owner) return <Text size="small">{`${age} ${owner}`}</Text>;
+  return (
+    <>
+      <Text size="small">{age}</Text>
+      <Person person={line.owner} />
+    </>
+  );
+};
+
 /** A follow-up that is still open: its age, its owner or "no owner", and its pressure. */
 export const OpenFollowUp = ({
   line,
@@ -53,8 +70,7 @@ export const OpenFollowUp = ({
   <Stack space="space.025">
     <WorkItemLink item={line} withTitle={!compact} />
     <Inline space="space.075" alignBlock="center" shouldWrap>
-      <Text size="small">{`Open ${days(line.ageDays)} ·`}</Text>
-      {line.owner ? <Person person={line.owner} /> : <Text size="small">{LABEL.noOwner}</Text>}
+      <AgeAndOwner line={line} />
       {line.declined ? <Lozenge appearance="default">Closed without being done</Lozenge> : null}
     </Inline>
     <Quiet>

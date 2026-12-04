@@ -23,9 +23,9 @@ const ABOUT =
 const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
   item ? (
     <Inline space="space.050" alignBlock="center" shouldWrap>
-      <Quiet>Also there: an agent answered for</Quiet>
+      <Text>Also there: an agent answered for</Text>
       <WorkItemLink item={item} />
-      <Quiet>and its answer waits for a person to confirm. Open the work item to see it.</Quiet>
+      <Text>and its answer waits for a person to confirm. Open the work item to see it.</Text>
     </Inline>
   ) : null;
 

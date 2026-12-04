@@ -35,7 +35,7 @@ export interface AnswerProps {
 
 const byLine = (answer: AnswerView): string => {
   const who = answer.by.name ?? 'a person';
-  const actor = answer.actorKind === 'agent' ? `an agent, for ${who}` : who;
+  const actor = answer.actorKind === 'agent' ? `An agent, for ${who}` : who;
   return `${actor} · ${formatDate(answer.at)}`;
 };
 

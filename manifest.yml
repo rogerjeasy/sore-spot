@@ -24,7 +24,7 @@ modules:
         function: resolver
       render: native
       title: Sore Spot
-      label: Sore Spot
+      label: What an incident left unfinished here
       # The panel stays out of the way unless Sore Spot has marked the work item.
       displayConditions:
         entityPropertyEqualTo:
