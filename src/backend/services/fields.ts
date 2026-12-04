@@ -1,0 +1,65 @@
+/**
+ * Pressure in Jira's own fields (architecture, section 9.6): two number fields on every
+ * follow-up, so the backlog itself can show and sort by pressure. They are cached copies,
+ * never the truth. No rule reads them, and the sweep corrects them.
+ */
+import { kvs } from '@forge/kvs';
+import type { World } from '../../shared/domain';
+import type { EffectiveSettings } from '../../shared/settings';
+import { setAppField } from '../jira/writes';
+import { findWorkItems, listFollowUpRoles } from '../store/catalogue/workItems';
+import { readSettings } from '../store/support/settings';
+import type { PressureBook } from './pressure';
+import { fieldCountsOf, loadPressure } from './pressure';
+
+interface FieldValues {
+  runInto: number | null;
+  workWaiting: number | null;
+}
+
+const cacheKey = (followUpId: string): string => `fields:${followUpId}`;
+const EMPTY: FieldValues = { runInto: null, workWaiting: null };
+
+/** On a follow-up that counts, the fields are empty, not zero: it has no pressure to rank. */
+const valuesOf = (book: PressureBook, followUpId: string): FieldValues =>
+  fieldCountsOf(book, followUpId) ?? EMPTY;
+
+const same = (a: FieldValues | undefined, b: FieldValues): boolean =>
+  a !== undefined && a.runInto === b.runInto && a.workWaiting === b.workWaiting;
+
+/** Writes only when a number has changed, so an unchanged count costs no write. */
+async function writeFields(
+  followUpId: string,
+  values: FieldValues,
+  settings: EffectiveSettings,
+): Promise<void> {
+  const { runInto, workWaiting } = settings.site.pressureFields;
+  if (!runInto && !workWaiting) return;
+  const written = await kvs.get<FieldValues>(cacheKey(followUpId));
+  if (same(written, values)) return;
+  if (runInto) await setAppField(runInto, followUpId, values.runInto);
+  if (workWaiting) await setAppField(workWaiting, followUpId, values.workWaiting);
+  await kvs.set(cacheKey(followUpId), values);
+}
+
+export async function refreshPressureFields(followUpIds: readonly string[]): Promise<void> {
+  const settings = await readSettings();
+  const items = await findWorkItems([...new Set(followUpIds)]);
+  const books = new Map<World, PressureBook>();
+  for (const item of items) {
+    const book = books.get(item.world) ?? (await loadPressure(item.world, settings));
+    books.set(item.world, book);
+    try {
+      await writeFields(item.id, valuesOf(book, item.id), settings);
+    } catch {
+      // Nothing depends on a pressure field. The panel still computes from the ledger.
+      console.warn(`pressure fields could not be written: ${item.id}`);
+    }
+  }
+}
+
+/** The daily refresh: the 30-day window moves even on days when nothing else happens. */
+export async function refreshAllPressureFields(): Promise<void> {
+  const roles = await listFollowUpRoles();
+  await refreshPressureFields(roles.map((role) => role.workItemId));
+}

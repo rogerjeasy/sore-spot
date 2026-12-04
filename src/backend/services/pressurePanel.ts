@@ -1,0 +1,163 @@
+/** The pressure panel on a follow-up's own work item (description, section 8.3). */
+import { ageInDays } from '../../core/pressure';
+import { evidenceLine } from '../../shared/evidenceWords';
+import type { EffectiveSettings } from '../../shared/settings';
+import type { RelatedIncident } from '../../shared/views/card';
+import type {
+  DeploymentStatus,
+  FollowUpPressure,
+  PressurePanel,
+} from '../../shared/views/pressure';
+import { countIssues, jqlList } from '../jira/issues';
+import { canEdit, incidentAccess } from '../jira/viewerReader';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import { findSoreSpots } from '../store/catalogue/soreSpots';
+import { listRolesOfWorkItems } from '../store/catalogue/workItems';
+import { listWaitingFor } from '../store/ledger/waiting';
+import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
+import { toWaitingItems } from './board';
+import { isOwnDemoRecord } from './demoRecords';
+import type { FollowUp } from './followUps';
+import { loadFollowUps } from './followUps';
+import { loadPressure } from './pressure';
+import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
+
+interface Subject {
+  item: WorkItemRow;
+  soreSpots: SoreSpotWithState[];
+  followUp: FollowUp;
+}
+
+async function loadSubject(
+  item: WorkItemRow,
+  settings: EffectiveSettings,
+): Promise<Subject | undefined> {
+  const roles = await listRolesOfWorkItems([item.id]);
+  const soreSpots = await findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))]);
+  const followUp = (await loadFollowUps(soreSpots, settings)).find(
+    (each) => each.item.id === item.id,
+  );
+  if (!followUp) return undefined;
+  const mine = new Set(roles.map((role) => role.soreSpotId));
+  return { item, followUp, soreSpots: soreSpots.filter((soreSpot) => mine.has(soreSpot.id)) };
+}
+
+/** A follow-up that already counts has no pressure, and no rank. */
+function restingPressure(subject: Subject): FollowUpPressure {
+  const { item } = subject;
+  return {
+    followUp: toWorkItemRef(item),
+    world: item.world,
+    ageDays: ageInDays(item.createdAt, new Date(item.doneAt ?? Date.now())),
+    owner: toPerson(item.assigneeAccountId, item.assigneeName),
+    priorityName: item.priorityName,
+    declined: item.declined,
+    proposedOnly: false,
+    agentsMustAskIn: 0,
+    rank: 0,
+    of: 0,
+    runInto: 0,
+    byPeople: 0,
+    byAgents: 0,
+    plansChanged: 0,
+    workWaiting: 0,
+    incidents: subject.soreSpots.length,
+  };
+}
+
+/** Work not yet started that names a sore service. Searched as the viewer, so it may differ. */
+async function plannedInPath(subject: Subject): Promise<number | null> {
+  const entries = await listEntriesOf(subject.soreSpots.map((soreSpot) => soreSpot.id));
+  const services = entries
+    .filter((entry) => entry.status === 'approved')
+    .flatMap((entry) => entry.serviceName ?? []);
+  if (services.length === 0) return 0;
+  const jql = `component in (${jqlList([...new Set(services)])}) AND statusCategory = "To Do" AND issue != ${subject.item.id}`;
+  try {
+    return await countIssues(jql, 'user');
+  } catch {
+    return null;
+  }
+}
+
+/** Incidents whose story the viewer may read. A restricted one is never named here. */
+async function sharedIncidents(
+  soreSpots: readonly SoreSpotWithState[],
+): Promise<RelatedIncident[]> {
+  const readable = await Promise.all(
+    soreSpots.map(
+      async (soreSpot) =>
+        soreSpot.audience === 'shared' ||
+        (await incidentAccess(soreSpot.incidentId)) === 'can_read',
+    ),
+  );
+  return soreSpots.filter((_, index) => readable[index]).map(toRelatedIncident);
+}
+
+async function mayDecide(soreSpots: readonly SoreSpotWithState[]): Promise<boolean> {
+  const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
+  return rights.some(Boolean);
+}
+
+function refusal(
+  subject: Subject,
+  settings: EffectiveSettings,
+  context: { may: boolean; demo: boolean },
+) {
+  if (!settings.testPipelineOn)
+    return 'A pipeline reports deployments to Jira on this site, so none is recorded by hand.';
+  if (!context.may) return 'Recording a deployment needs the right to edit the incident.';
+  if (subject.item.declined)
+    return 'This follow-up was closed without being done. A declined follow-up never counts.';
+  if (subject.item.statusCategory !== 'done' && !context.demo) {
+    return 'Move this work item to done first. A deployment is recorded for finished work.';
+  }
+  return undefined;
+}
+
+async function deploymentStatus(
+  subject: Subject,
+  settings: EffectiveSettings,
+): Promise<DeploymentStatus> {
+  const [may, demo] = await Promise.all([
+    mayDecide(subject.soreSpots),
+    isOwnDemoRecord(subject.item),
+  ]);
+  const { evaluation } = subject.followUp;
+  const evidence = evaluation.evidence;
+  const reason = refusal(subject, settings, { may, demo });
+  const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
+  return {
+    canRecord: reason === undefined && !evaluation.counts,
+    canRollBack: settings.testPipelineOn && may && deployedByHand,
+    reason: evaluation.counts ? undefined : reason,
+    latest: evidence
+      ? { state: evidence.state, line: evidenceLine(evaluation), at: evidence.at }
+      : undefined,
+    alsoMovesToDone: demo && subject.item.statusCategory !== 'done',
+  };
+}
+
+export async function readPressurePanel(
+  item: WorkItemRow,
+  settings: EffectiveSettings,
+): Promise<PressurePanel | undefined> {
+  const subject = await loadSubject(item, settings);
+  if (!subject) return undefined;
+  const [book, waiting, planned, incidents, deployment] = await Promise.all([
+    loadPressure(item.world, settings),
+    listWaitingFor(item.id),
+    plannedInPath(subject),
+    sharedIncidents(subject.soreSpots),
+    deploymentStatus(subject, settings),
+  ]);
+  const ranked = book.rows.find((row) => row.followUp.id === item.id);
+  return {
+    ...(ranked ?? restingPressure(subject)),
+    waitingItems: await toWaitingItems(waiting),
+    sharedIncidents: incidents,
+    plannedInPath: planned,
+    done: subject.followUp.evaluation.counts,
+    deployment,
+  };
+}

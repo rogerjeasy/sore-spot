@@ -1,0 +1,105 @@
+/** The board: what hurts most, what is waiting, what awaits review, and what healed. */
+import type { World } from '../../shared/domain';
+import { DAY_MS } from '../../shared/domain';
+import type { EffectiveSettings } from '../../shared/settings';
+import type { BoardNumbers, BoardView, HistoryItem, WorldSummary } from '../../shared/views/board';
+import type { WaitingItem } from '../../shared/views/pressure';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItems } from '../store/catalogue/workItems';
+import type { SoreSpotWithState, WaitingEntryRow } from '../store/rows';
+import { readSettings } from '../store/support/settings';
+import { historyOf } from './history';
+import type { PressureBook } from './pressure';
+import { loadPressure } from './pressure';
+import { toWorkItemRef } from './refs';
+import { toListItems } from './reviewView';
+
+const HISTORY_LIMIT = 50;
+
+function numbersOf(book: PressureBook): BoardNumbers {
+  const ages = book.rows.map((row) => row.ageDays);
+  return {
+    unfinishedFollowUps: book.rows.length,
+    oldestDays: ages.length ? Math.max(...ages) : undefined,
+    workWaiting: book.waiting.length,
+    plansChanged: book.rows.reduce((sum, row) => sum + row.plansChanged, 0),
+  };
+}
+
+export async function toWaitingItems(entries: readonly WaitingEntryRow[]): Promise<WaitingItem[]> {
+  const followUps = await findWorkItems([...new Set(entries.map((entry) => entry.followUpId))]);
+  const refs = new Map(followUps.map((item) => [item.id, toWorkItemRef(item)]));
+  return entries.flatMap((entry) => {
+    const waitingFor = refs.get(entry.followUpId);
+    if (!waitingFor) return [];
+    const item = { id: entry.workItemId, key: entry.workItemKey, title: entry.workItemTitle };
+    return [{ ...item, since: entry.at, waitingFor, line: entry.line }];
+  });
+}
+
+async function toHistory(
+  healed: readonly SoreSpotWithState[],
+  settings: EffectiveSettings,
+): Promise<HistoryItem[]> {
+  const recent = healed.slice(0, HISTORY_LIMIT);
+  const [items, histories] = await Promise.all([
+    toListItems(recent, settings),
+    Promise.all(recent.map((soreSpot) => historyOf(soreSpot.id))),
+  ]);
+  return items.map((item, index) => {
+    const soreSpot = recent[index] as SoreSpotWithState;
+    const healing = [...(histories[index] ?? [])]
+      .reverse()
+      .find((entry) => entry.state === 'healed');
+    const took = new Date(soreSpot.stateAt).getTime() - new Date(soreSpot.occurredAt).getTime();
+    return {
+      ...item,
+      healedAt: soreSpot.stateAt,
+      healedBy: healing?.lines ?? [],
+      tookDays: Math.max(0, Math.round(took / DAY_MS)),
+    };
+  });
+}
+
+async function worldSummaries(): Promise<WorldSummary[]> {
+  const all = await listSoreSpots();
+  return (['real', 'sample'] as const).map((world) => ({
+    world,
+    soreSpots: all.filter((soreSpot) => soreSpot.world === world).length,
+  }));
+}
+
+/** A site that holds nothing of its own, and has the sample world loaded, opens on the sample. */
+export function preferredWorld(worlds: readonly WorldSummary[], asked?: World): World {
+  if (asked) return asked;
+  const count = (world: World) => worlds.find((summary) => summary.world === world)?.soreSpots ?? 0;
+  return count('sample') > 0 ? 'sample' : 'real';
+}
+
+const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>
+  b.stateAt.localeCompare(a.stateAt);
+
+export async function readBoard(asked?: World): Promise<BoardView> {
+  const settings = await readSettings();
+  const worlds = await worldSummaries();
+  const world = preferredWorld(worlds, asked);
+  const [book, all] = await Promise.all([loadPressure(world, settings), listSoreSpots({ world })]);
+  const inState = (state: SoreSpotWithState['state']) =>
+    all.filter((soreSpot) => soreSpot.state === state);
+  const [waiting, toReview, open, history] = await Promise.all([
+    toWaitingItems(book.waiting),
+    toListItems(inState('proposed'), settings),
+    toListItems(inState('open'), settings),
+    toHistory(inState('healed').sort(byNewest), settings),
+  ]);
+  return {
+    world,
+    worlds,
+    numbers: numbersOf(book),
+    hurtsMost: book.rows,
+    waiting,
+    toReview,
+    open,
+    history,
+  };
+}

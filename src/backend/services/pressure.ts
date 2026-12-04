@@ -1,0 +1,156 @@
+/**
+ * The pressure service: counts and ranks (architecture, section 9). Pressure is computed
+ * when someone looks, from ledger rows. No total is stored as the truth.
+ */
+import { priorityLevel, severityLevel } from '../../core/severity';
+import { ageInDays, countPressure, windowStart } from '../../core/pressure';
+import { labelDisagrees, rankFollowUps } from '../../core/ranking';
+import { agentLineAt, isAnswerAsked } from '../../core/threshold';
+import type { World } from '../../shared/domain';
+import type { EffectiveSettings } from '../../shared/settings';
+import type { FollowUpPressure } from '../../shared/views/pressure';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { currentAnswers } from '../store/ledger/answers';
+import { touchesSince } from '../store/ledger/touches';
+import { listWaiting } from '../store/ledger/waiting';
+import type { FootprintEntryRow, SoreSpotWithState, WaitingEntryRow } from '../store/rows';
+import type { FollowUp } from './followUps';
+import { isUnfinished, loadFollowUps } from './followUps';
+import { groupBy, toPerson, toWorkItemRef } from './refs';
+
+/** Everything the board knows, read once and shared by the screens that need it. */
+export interface PressureBook {
+  world: World;
+  rows: FollowUpPressure[];
+  soreSpots: SoreSpotWithState[];
+  /** Every unfinished follow-up role, one per sore spot it would heal. */
+  followUps: FollowUp[];
+  waiting: WaitingEntryRow[];
+}
+
+interface Ledger {
+  touches: Awaited<ReturnType<typeof touchesSince>>;
+  answers: Awaited<ReturnType<typeof currentAnswers>>;
+  waiting: WaitingEntryRow[];
+  entries: FootprintEntryRow[];
+}
+
+async function readLedger(soreSpotIds: string[], world: World, now: Date): Promise<Ledger> {
+  const [touches, answers, waiting, entries] = await Promise.all([
+    touchesSince(soreSpotIds, windowStart(now).toISOString()),
+    currentAnswers(soreSpotIds),
+    listWaiting(world),
+    listEntriesOf(soreSpotIds),
+  ]);
+  return { touches, answers, waiting, entries };
+}
+
+/** Places where a person must confirm an agent's answer, until this follow-up ships. */
+function placesAgentsMustAsk(
+  soreSpots: readonly SoreSpotWithState[],
+  entries: readonly FootprintEntryRow[],
+  settings: EffectiveSettings,
+): number {
+  const confirming = soreSpots.filter((soreSpot) => {
+    const level = severityLevel(soreSpot, settings.priorityOrder);
+    const asks = soreSpot.state === 'open' && isAnswerAsked(level, settings);
+    return asks && agentLineAt(level, settings) === 'confirm';
+  });
+  const ids = new Set(confirming.map((soreSpot) => soreSpot.id));
+  const places = entries.filter(
+    (entry) => entry.status === 'approved' && ids.has(entry.soreSpotId),
+  );
+  return new Set(places.map((entry) => entry.placeKey)).size;
+}
+
+interface Unranked extends Omit<FollowUpPressure, 'rank' | 'of' | 'labelCheck'> {
+  id: string;
+  createdAt: string;
+}
+
+function measure(
+  roles: readonly FollowUp[],
+  soreSpots: readonly SoreSpotWithState[],
+  ledger: Ledger,
+  context: { settings: EffectiveSettings; now: Date; world: World },
+): Unranked {
+  const { item } = roles[0] as FollowUp;
+  const mine = soreSpots.filter((soreSpot) =>
+    roles.some((role) => role.soreSpotId === soreSpot.id),
+  );
+  const counts = countPressure({
+    soreSpotIds: mine.map((soreSpot) => soreSpot.id),
+    touches: ledger.touches,
+    answers: ledger.answers,
+    workWaiting: ledger.waiting.filter((entry) => entry.followUpId === item.id).length,
+    now: context.now,
+  });
+  return {
+    ...counts,
+    id: item.id,
+    createdAt: item.createdAt,
+    followUp: toWorkItemRef(item),
+    world: context.world,
+    ageDays: ageInDays(item.createdAt, context.now),
+    owner: toPerson(item.assigneeAccountId, item.assigneeName),
+    priorityName: item.priorityName,
+    declined: item.declined,
+    proposedOnly: mine.every((soreSpot) => soreSpot.state === 'proposed'),
+    agentsMustAskIn: placesAgentsMustAsk(mine, ledger.entries, context.settings),
+  };
+}
+
+function labelCheckLine(
+  row: Unranked,
+  rank: number,
+  total: number,
+  settings: EffectiveSettings,
+): string | undefined {
+  const scale = settings.priorityOrder;
+  const disagrees = labelDisagrees({
+    rank,
+    total,
+    priorityLevel: priorityLevel(row.priorityName, scale),
+    scaleSize: scale.length,
+  });
+  return disagrees && row.priorityName ? `Its label says ${row.priorityName}.` : undefined;
+}
+
+function rank(rows: readonly Unranked[], settings: EffectiveSettings): FollowUpPressure[] {
+  const ranked = rankFollowUps(rows);
+  return ranked.map(({ id: _id, createdAt: _createdAt, ...row }, index) => ({
+    ...row,
+    rank: index + 1,
+    of: ranked.length,
+    labelCheck: labelCheckLine(ranked[index] as Unranked, index + 1, ranked.length, settings),
+  }));
+}
+
+/** Counts and ranks every unfinished follow-up of one world. */
+export async function loadPressure(
+  world: World,
+  settings: EffectiveSettings,
+  now = new Date(),
+): Promise<PressureBook> {
+  const soreSpots = await listSoreSpots({ world, states: ['open', 'proposed'] });
+  const followUps = (await loadFollowUps(soreSpots, settings)).filter(isUnfinished);
+  const ledger = await readLedger(
+    soreSpots.map((soreSpot) => soreSpot.id),
+    world,
+    now,
+  );
+  const perItem = groupBy(followUps, (followUp) => followUp.item.id);
+  const context = { settings, now, world };
+  const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
+  return { world, rows: rank(rows, settings), soreSpots, followUps, waiting: ledger.waiting };
+}
+
+/** The two counts Sore Spot copies into Jira's fields. A finished follow-up has none. */
+export function fieldCountsOf(
+  book: PressureBook,
+  followUpId: string,
+): { runInto: number; workWaiting: number } | undefined {
+  const row = book.rows.find((candidate) => candidate.followUp.id === followUpId);
+  return row ? { runInto: row.runInto, workWaiting: row.workWaiting } : undefined;
+}
