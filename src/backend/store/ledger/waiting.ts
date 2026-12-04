@@ -6,7 +6,7 @@ import type { World } from '../../../shared/domain';
 import { createMapper, insert, newId, nowIso, select } from '../db';
 import type { WaitingEntryRow } from '../rows';
 
-const toRow = createMapper<WaitingEntryRow>();
+const toRow = createMapper<WaitingEntryRow>({ ignore: ['recency'] });
 
 export type NewWaitingEntry = Omit<WaitingEntryRow, 'id' | 'at'> & { at?: string };
 

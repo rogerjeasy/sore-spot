@@ -2,7 +2,7 @@
 import { createMapper, insert, newId, nowIso, placeholders, select } from '../db';
 import type { EvidenceRow } from '../rows';
 
-const toRow = createMapper<EvidenceRow>();
+const toRow = createMapper<EvidenceRow>({ ignore: ['recency'] });
 
 export type NewEvidence = Omit<EvidenceRow, 'id' | 'at'> & { at?: string };
 

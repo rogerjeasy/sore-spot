@@ -14,6 +14,8 @@ type Writable = Record<string, unknown>;
 export interface ColumnKinds<T> {
   booleans?: ReadonlyArray<keyof T & string>;
   json?: ReadonlyArray<keyof T & string>;
+  /** Columns a query adds for its own use, such as a ranking, that are no part of the row. */
+  ignore?: ReadonlyArray<string>;
 }
 
 export type RowMapper<T> = (raw: RawRow) => T;
@@ -36,11 +38,12 @@ function parseJson(value: unknown): unknown {
 export function createMapper<T>(kinds: ColumnKinds<T> = {}): RowMapper<T> {
   const booleans = new Set<string>(kinds.booleans ?? []);
   const json = new Set<string>(kinds.json ?? []);
+  const ignore = new Set<string>(kinds.ignore ?? []);
   return (raw) => {
     const row: Writable = {};
     for (const [column, value] of Object.entries(raw)) {
       const name = toCamel(column);
-      if (value === null || value === undefined) continue;
+      if (value === null || value === undefined || ignore.has(name)) continue;
       if (booleans.has(name)) row[name] = Number(value) === 1;
       else if (json.has(name)) row[name] = parseJson(value);
       else row[name] = value;
@@ -58,15 +61,45 @@ function toSqlValue(value: unknown): SqlValue {
 
 export const placeholders = (count: number): string => Array(count).fill('?').join(', ');
 
+interface SqlFailure {
+  message?: string;
+  context?: { debug?: { sqlMessage?: string; message?: string } };
+}
+
+const MAX_STATEMENT = 240;
+
+/**
+ * A statement the database refused. The message carries the database's own words and
+ * the statement, never its values, so it is safe to log.
+ */
+export class StoreError extends Error {
+  constructor(query: string, cause: unknown) {
+    const failure = cause as SqlFailure;
+    const debug = failure.context?.debug;
+    const reason = debug?.sqlMessage ?? debug?.message ?? failure.message ?? String(cause);
+    const statement = query.replace(/\s+/g, ' ').trim().slice(0, MAX_STATEMENT);
+    super(`${reason} In: ${statement}`);
+    this.name = 'StoreError';
+  }
+}
+
+async function run<T>(query: string, params: readonly SqlValue[]) {
+  try {
+    return await sql
+      .prepare<T>(query)
+      .bindParams(...params)
+      .execute();
+  } catch (error) {
+    throw new StoreError(query, error);
+  }
+}
+
 export async function select<T>(
   mapper: RowMapper<T>,
   query: string,
   params: readonly SqlValue[] = [],
 ): Promise<T[]> {
-  const result = await sql
-    .prepare<RawRow>(query)
-    .bindParams(...params)
-    .execute();
+  const result = await run<RawRow>(query, params);
   return (result.rows as RawRow[]).map(mapper);
 }
 
@@ -81,10 +114,7 @@ export async function selectOne<T>(
 
 /** Runs a statement that changes rows, and says how many it changed. */
 export async function execute(query: string, params: readonly SqlValue[] = []): Promise<number> {
-  const result = await sql
-    .prepare<{ affectedRows: number }>(query)
-    .bindParams(...params)
-    .execute();
+  const result = await run<{ affectedRows: number }>(query, params);
   const rows = result.rows as unknown as { affectedRows?: number };
   return rows.affectedRows ?? 0;
 }

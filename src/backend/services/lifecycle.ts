@@ -15,7 +15,7 @@ import type { SoreSpotRow, TransitionCause, TransitionRow } from '../store/rows'
 import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
-import { afterHealing, afterReopening } from './healing';
+import { afterHealing, afterReopening, finishHealing } from './healing';
 
 export interface Settled {
   soreSpotId: string;
@@ -69,7 +69,10 @@ export async function settle(subject: Subject, options: SettleOptions): Promise<
     context,
     followUps.map((followUp) => followUp.evaluation),
   );
-  if (!result.changed) return { soreSpotId: id, state: result.state, changed: false };
+  if (!result.changed) {
+    if (result.state === 'healed') await finishHealing(id, followUps);
+    return { soreSpotId: id, state: result.state, changed: false };
+  }
   const transition = await appendTransition({
     soreSpotId: id,
     state: result.state,

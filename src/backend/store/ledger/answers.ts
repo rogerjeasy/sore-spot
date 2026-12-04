@@ -5,7 +5,10 @@
 import { createMapper, insert, newId, nowIso, placeholders, select, selectOne } from '../db';
 import type { AnswerRow, ConfirmationRow } from '../rows';
 
-const toAnswer = createMapper<AnswerRow>({ booleans: ['neededConfirmation'] });
+const toAnswer = createMapper<AnswerRow>({
+  booleans: ['neededConfirmation'],
+  ignore: ['recency'],
+});
 const toConfirmation = createMapper<ConfirmationRow>();
 
 export type NewAnswer = Omit<AnswerRow, 'id' | 'at'> & { at?: string };

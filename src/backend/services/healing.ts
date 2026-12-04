@@ -6,6 +6,7 @@
 import { formatDayMonth, personName } from '../../shared/format';
 import { SENTENCE } from '../../shared/words';
 import { enqueue } from '../jobs/queue';
+import { latestTransition } from '../store/ledger/transitions';
 import { listReleasedBy, listWaitingFor, recordWaitingEntry } from '../store/ledger/waiting';
 import type { TransitionRow, WaitingEntryRow } from '../store/rows';
 import { requestChange } from '../writer/effects';
@@ -97,6 +98,22 @@ export async function afterHealing(
     released.push(...waiting);
   }
   await refreshJiraCopies(counted, released);
+}
+
+/**
+ * A healing whose effects were cut short is finished at the next evaluation: work still
+ * waiting for a follow-up that counts is told to go ahead. With nothing waiting, this
+ * reads one list per follow-up and writes nothing.
+ */
+export async function finishHealing(
+  soreSpotId: string,
+  followUps: readonly FollowUp[],
+): Promise<void> {
+  const counted = uniqueByItem(followUps).filter((followUp) => followUp.evaluation.counts);
+  const waiting = await Promise.all(counted.map((followUp) => listWaitingFor(followUp.item.id)));
+  if (waiting.flat().length === 0) return;
+  const transition = await latestTransition(soreSpotId);
+  if (transition?.state === 'healed') await afterHealing(transition, followUps);
 }
 
 export async function afterReopening(
