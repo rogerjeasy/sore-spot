@@ -11,6 +11,10 @@ import { readPrefill, ROUTE } from '../../links';
 import { CheckForm } from './CheckForm';
 import { CheckResultView } from './CheckResultView';
 
+/** Sample and real records never mix: the tag follows what the check actually found. */
+const isSample = (result?: CheckScreenResult): boolean =>
+  result?.you.cards.some((card) => card.world === 'sample') ?? false;
+
 /** The same check a coding agent makes, on a screen. */
 export const CheckPage = () => {
   const navigate = useNavigate();
@@ -27,7 +31,7 @@ export const CheckPage = () => {
     <Section
       title="Check a change"
       lead="Name the files you are about to change. You see what a coding agent would be told, before any code is written."
-      aside={options.data?.hasSample ? <SampleTag world="sample" /> : undefined}
+      aside={isSample(result) ? <SampleTag world="sample" /> : undefined}
     >
       <CheckForm options={options.data} prefill={prefill} busy={busy} onCheck={check} />
       <Problem message={error ?? options.error} />

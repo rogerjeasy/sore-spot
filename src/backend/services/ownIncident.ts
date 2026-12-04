@@ -9,6 +9,7 @@ import type { CreatedIssue, NewIssue } from '../jira/writes';
 import { deleteIssue, linkRelated, moveToCategory } from '../jira/writes';
 import type { OwnIncidentForm } from '../jobs/queue';
 import { OWN_LABEL } from '../keys';
+import type { Requester } from '../requester';
 import { describeFailure, readDemoStatus, writeDemoStatus } from '../sample/status';
 import { findSoreSpotByIncident } from '../store/catalogue/soreSpots';
 import {
@@ -30,17 +31,27 @@ interface Made {
   followUp: CreatedIssue;
 }
 
-/** The three records, marked the way this site's settings recognise them. */
-async function toIssues(form: OwnIncidentForm, components: string[]): Promise<NewIssue[]> {
+/**
+ * The three records, marked the way this site's settings recognise them. The incident is
+ * its maker's, at the site's most severe priority, so that its card asks for an answer.
+ * The follow-up is nobody's yet: that is the promise the board will show.
+ */
+async function toIssues(form: OwnIncidentForm, by: Requester): Promise<NewIssue[]> {
   const settings = await readSettings();
   const issueTypeId = await findPlainIssueType(form.projectId);
-  const base = { projectId: form.projectId, issueTypeId, description: MADE_BY, components };
+  const base = { projectId: form.projectId, issueTypeId, description: MADE_BY };
   const labelOf = (labels: readonly string[], fallback: string) => [
     labels[0] ?? fallback,
     OWN_LABEL,
   ];
   return [
-    { ...base, title: form.whatBroke, labels: labelOf(settings.incidentLabels, 'incident') },
+    {
+      ...base,
+      title: form.whatBroke,
+      labels: labelOf(settings.incidentLabels, 'incident'),
+      priorityName: settings.priorityOrder[0],
+      assigneeAccountId: by.accountId,
+    },
     {
       ...base,
       title: `Fix: ${form.whatBroke}`,
@@ -64,13 +75,20 @@ async function ensureService(form: OwnIncidentForm): Promise<string[]> {
   return [service];
 }
 
-async function createRecords(form: OwnIncidentForm): Promise<Made> {
+/** What every project accepts: no service, no priority, nobody assigned. */
+const plainest = ({ projectId, issueTypeId, title, description, labels }: NewIssue): NewIssue => ({
+  projectId,
+  issueTypeId,
+  title,
+  description,
+  labels,
+});
+
+async function createRecords(form: OwnIncidentForm, by: Requester): Promise<Made> {
   const components = await ensureService(form);
-  const withService = await toIssues(form, components);
-  const created = await createIssues(withService).catch(() =>
-    // Some projects have no component field. The incident is made without a service.
-    createIssues(withService.map((issue) => ({ ...issue, components: [] }))),
-  );
+  const issues = (await toIssues(form, by)).map((issue) => ({ ...issue, components }));
+  // Some projects have no component or priority field, or cannot assign this person.
+  const created = await createIssues(issues).catch(() => createIssues(issues.map(plainest)));
   const [incident, fix, followUp] = created as [CreatedIssue, CreatedIssue, CreatedIssue];
   return { incident, fix, followUp };
 }
@@ -113,12 +131,12 @@ function readyStatus(form: OwnIncidentForm, made: Made, soreSpotId?: string): De
   };
 }
 
-export async function makeOwnIncident(form: OwnIncidentForm): Promise<void> {
+export async function makeOwnIncident(form: OwnIncidentForm, by: Requester): Promise<void> {
   const status = await readDemoStatus('own');
   if (status.state !== 'loading' || status.records) return;
   let made: Made | undefined;
   try {
-    made = await createRecords(form);
+    made = await createRecords(form, by);
     await remember(made);
     await writeDemoStatus('own', { state: 'loading', records: {} });
     await finishIncident(made);

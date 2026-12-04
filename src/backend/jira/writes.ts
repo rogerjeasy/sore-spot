@@ -90,6 +90,7 @@ export interface NewIssue {
   labels?: string[];
   components?: string[];
   priorityName?: string;
+  assigneeAccountId?: string;
 }
 
 export interface CreatedIssue {
@@ -107,6 +108,7 @@ export function toIssueFields(issue: NewIssue): Record<string, unknown> {
   if (issue.labels?.length) fields.labels = issue.labels;
   if (issue.components?.length) fields.components = issue.components.map((name) => ({ name }));
   if (issue.priorityName) fields.priority = { name: issue.priorityName };
+  if (issue.assigneeAccountId) fields.assignee = { accountId: issue.assigneeAccountId };
   return fields;
 }
 

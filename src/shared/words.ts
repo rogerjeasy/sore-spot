@@ -45,6 +45,10 @@ export const ASKED_WORD: Record<Asked, string> = {
   answer_with_confirmation: 'A person must confirm your answer.',
 };
 
+/** On a rehearsal the card only says what would be asked, and how to answer for real. */
+export const rehearsalAskLine = (asked: Asked): string =>
+  asked === 'nothing' ? ASKED_WORD.nothing : `${ASKED_WORD[asked]} Name the work item to answer.`;
+
 export const AGENT_LINE_WORD: Record<AgentLine, string> = {
   tell: 'Tell',
   confirm: 'Confirm',

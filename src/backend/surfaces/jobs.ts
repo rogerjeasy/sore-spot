@@ -27,7 +27,7 @@ const RUNNERS: { [T in JobType]: Runner<T> } = {
   mark: (job) => refreshMarks(job.issueIds),
   sample_load: (job) => loadSampleWorld(job.by),
   sample_remove: (job) => removeSampleWorld(job.deleteRecords),
-  own_incident: (job) => makeOwnIncident(job.form),
+  own_incident: (job) => makeOwnIncident(job.form, job.by),
   own_incident_remove: () => removeOwnIncident(),
   sweep: () => sweep(),
 };

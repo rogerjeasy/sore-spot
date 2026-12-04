@@ -46,7 +46,7 @@ const Field = ({ id, label, placeholder, value, onChange }: FieldProps) => (
 );
 
 const WILL_CREATE = [
-  'one incident, resolved, with your first line as its title;',
+  'one incident, resolved and assigned to you, at this site’s most severe priority, with your first line as its title;',
   'one work item for the fix, done;',
   'one work item for the follow-up, open, with your second line as its title;',
   'the links between them. Nothing else on your site is changed.',

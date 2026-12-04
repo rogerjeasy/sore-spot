@@ -14,7 +14,14 @@ import type { AnswerKind } from '../../../shared/domain';
 import { ANSWER_KINDS } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
 import type { AnswerView, CardView } from '../../../shared/views/card';
-import { ANSWER_MEANING, ANSWER_WORD, ASKED_WORD, LABEL, SENTENCE } from '../../../shared/words';
+import {
+  ANSWER_MEANING,
+  ANSWER_WORD,
+  ASKED_WORD,
+  LABEL,
+  rehearsalAskLine,
+  SENTENCE,
+} from '../../../shared/words';
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
@@ -158,7 +165,7 @@ export const AnswerSection = (props: AnswerProps) => {
       </Stack>
     );
   }
-  if (!workItemKey) return <Quiet>{`${ASKED_WORD[card.asked]} ${SENTENCE.rehearsal}`}</Quiet>;
+  if (!workItemKey) return <Quiet>{rehearsalAskLine(card.asked)}</Quiet>;
   const done = () => {
     setChanging(false);
     onChanged();
