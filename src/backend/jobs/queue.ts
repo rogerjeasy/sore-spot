@@ -1,0 +1,45 @@
+/**
+ * The job queue. Everything that changes Jira, and everything that may take long,
+ * runs from here. Queued work is delivered at least once, so every job is safe to run twice.
+ */
+import { Queue } from '@forge/events';
+import { JOB_QUEUE } from '../keys';
+import type { Requester } from '../requester';
+
+export interface OwnIncidentForm {
+  whatBroke: string;
+  promised: string;
+  service: string;
+  projectId: string;
+}
+
+export type Job =
+  | { type: 'migrate' }
+  /** Form or refresh the sore spot of one incident. */
+  | { type: 'form'; incidentId: string }
+  /** A known work item changed: refresh its copy and re-evaluate what it would heal. */
+  | { type: 'refresh'; workItemId: string }
+  | { type: 'effect'; effectId: string }
+  | { type: 'scan'; scanId: string }
+  /** Refresh the two pressure fields of these follow-ups. */
+  | { type: 'fields'; followUpIds: string[] }
+  /** Set or clear the flag that lets the panel appear on these work items. */
+  | { type: 'mark'; issueIds: string[] }
+  | { type: 'sample_load'; by: Requester }
+  | { type: 'sample_remove'; deleteRecords: boolean }
+  | { type: 'own_incident'; form: OwnIncidentForm; by: Requester }
+  | { type: 'own_incident_remove' }
+  | { type: 'sweep' };
+
+export type JobType = Job['type'];
+
+const queue = new Queue({ key: JOB_QUEUE });
+
+export async function enqueue(job: Job, delayInSeconds = 0): Promise<void> {
+  await queue.push({ body: { ...job }, delayInSeconds });
+}
+
+export async function enqueueAll(jobs: readonly Job[]): Promise<void> {
+  if (jobs.length === 0) return;
+  await queue.push(jobs.map((job) => ({ body: { ...job } })));
+}
