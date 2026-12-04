@@ -71,7 +71,7 @@ const NameFiles = ({ onCheck }: { onCheck: (paths: string[]) => void }) => {
       <TextArea
         aria-label="Files this work changes"
         placeholder="One file path per line"
-        value={text}
+        defaultValue={text}
         onChange={(event) => setText(event.target.value)}
       />
       <Inline space="space.100">

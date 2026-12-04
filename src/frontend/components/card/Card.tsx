@@ -28,6 +28,7 @@ import {
   Divider,
   DoneFollowUp,
   IncidentLine,
+  Matched,
   OpenFollowUp,
   RestrictedBody,
   WhyHere,
@@ -130,6 +131,7 @@ export const FullCard = (props: CardProps) => {
         {story ? (
           <>
             <IncidentLine story={story} />
+            <Matched card={card} />
             <WhyHere story={story} />
             <Words story={story} />
             <FullRows card={card} story={story} />

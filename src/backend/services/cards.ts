@@ -71,11 +71,20 @@ function toLine(followUp: FollowUp, book: PressureBook | undefined, now: Date): 
   };
 }
 
+/**
+ * True where no incident happened in the code being changed: every file the change touches
+ * is a same-cause place. A service says where work is planned, not where the code is, so
+ * a service that also matched does not change this.
+ */
+function isSameCauseOnly(entries: readonly FootprintEntryRow[]): boolean {
+  const files = entries.filter((entry) => entry.kind !== 'service');
+  return files.length > 0 && files.every((entry) => entry.kind === 'rhyme');
+}
+
 /** A same-cause place says plainly why it carries the sore spot, and who added it. */
 function whyHereOf(entries: readonly FootprintEntryRow[]): WhyHere | undefined {
   const rhyme = entries.find((entry) => entry.kind === 'rhyme');
-  // "Why here" is said only where no incident happened: every matched place is a same-cause one.
-  if (!rhyme || entries.some((entry) => entry.kind !== 'rhyme')) return undefined;
+  if (!rhyme || !isSameCauseOnly(entries)) return undefined;
   return {
     placeLabel: rhyme.label ?? rhyme.path ?? '',
     reason: rhyme.reason ?? '',
@@ -96,9 +105,8 @@ function watchForOf(
   entries: readonly FootprintEntryRow[],
   card: CardVersionRow | undefined,
 ): string | undefined {
-  const sameCauseOnly = entries.length > 0 && entries.every((entry) => entry.kind === 'rhyme');
   const ofPlace = entries.find((entry) => entry.watchFor)?.watchFor;
-  return (sameCauseOnly && ofPlace) || card?.watchFor;
+  return (isSameCauseOnly(entries) && ofPlace) || card?.watchFor;
 }
 
 function storyOf(request: CardRequest, sources: Sources): CardStory {
@@ -128,7 +136,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     state: soreSpot.state,
     form: request.form,
     world: soreSpot.world,
-    sameCause: entries.length > 0 && entries.every((entry) => entry.kind === 'rhyme'),
+    sameCause: isSameCauseOnly(entries),
     // A restricted card says that a sore spot exists here and whom to ask. Nothing else.
     places: request.form === 'restricted' ? [] : entries.map(toPlace),
     team: soreSpot.team,

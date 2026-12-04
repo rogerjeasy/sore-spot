@@ -44,8 +44,9 @@ async function checkOnScreen(input: ChangeInput, caller: Caller): Promise<CheckS
     throw new UserError('Name at least one file, or a work item.');
   const you = await check({ ...change, actor: caller.actor, surface: 'check_screen' });
   const agentActor = { kind: 'agent' as const, accountId: caller.actor.accountId };
+  // The preview records nothing, but the text is what an agent with this work item is told.
   const agent = await check({ ...change, actor: agentActor, surface: 'tool', preview: true });
-  return { you, agent: renderForAgent(agent) };
+  return { you, agent: renderForAgent({ ...agent, rehearsal: you.rehearsal }) };
 }
 
 function healingLine(settled: readonly Settled[], verb: string): Done {

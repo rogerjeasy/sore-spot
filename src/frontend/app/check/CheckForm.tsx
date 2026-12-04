@@ -53,7 +53,7 @@ const WorkItemField = ({ value, onChange }: WorkItemFieldProps) => (
     <Textfield
       id="check-work-item"
       placeholder="PAY-352"
-      value={value}
+      defaultValue={value}
       onChange={(event) => onChange(event.target.value)}
     />
     <Quiet>
@@ -89,7 +89,7 @@ const FilesField = ({ options, picked, typed, onPick, onType }: FilesFieldProps)
     <TextArea
       aria-label="More file paths"
       placeholder="Or type file paths, one per line"
-      value={typed}
+      defaultValue={typed}
       onChange={(event) => onType(event.target.value)}
     />
   </Stack>

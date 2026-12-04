@@ -58,6 +58,7 @@ export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
 export const LABEL = {
   sameCause: 'Same cause',
   whyHere: 'Why here',
+  matched: 'Matched',
   whatHappened: 'What happened',
   watchFor: 'Watch for',
   stillOpen: 'Still open',

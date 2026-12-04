@@ -49,7 +49,10 @@ interface TextProps {
   onChange: (value: string) => void;
 }
 
-/** One labelled line, or a few lines, of text. */
+/**
+ * One labelled line, or a few lines, of text. The value given is where the field starts;
+ * give the field a new key to start it again from a new value.
+ */
 export const TextInput = ({
   id,
   label,
@@ -59,7 +62,9 @@ export const TextInput = ({
   long,
   onChange,
 }: TextProps) => {
-  const shared = { id, placeholder, value, isDisabled };
+  // Uncontrolled: UI Kit sends every keystroke across a bridge, and a controlled field
+  // would drop letters when someone types quickly.
+  const shared = { id, placeholder, defaultValue: value, isDisabled };
   return (
     <Stack space="space.050">
       {label ? <Label labelFor={id}>{label}</Label> : null}

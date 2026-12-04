@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Button, Inline, Stack, Text } from '@forge/react';
 import type { FileInput, RhymeInput } from '../../../shared/views/review';
 import { TextInput } from '../../components/Choice';
@@ -85,6 +85,12 @@ export function PlacesEditor<T extends Place>({
   isDisabled,
   onChange,
 }: EditorProps<T>) {
+  // The fields are uncontrolled, so removing a row starts the remaining rows afresh.
+  const [removals, setRemovals] = useState(0);
+  const remove = (index: number) => {
+    setRemovals(removals + 1);
+    onChange(places.filter((_, position) => position !== index));
+  };
   const change = (index: number, changes: Partial<RhymeInput>) =>
     onChange(
       places.map((place, position) => (position === index ? { ...place, ...changes } : place)),
@@ -94,12 +100,12 @@ export function PlacesEditor<T extends Place>({
       {places.length === 0 ? <Text color="color.text.subtle">None yet.</Text> : null}
       {places.map((place, index) => (
         <PlaceRow
-          key={index}
+          key={`${removals}-${index}`}
           id={`${kind}-${index}`}
           place={place}
           isDisabled={isDisabled}
           onChange={(changes) => change(index, changes)}
-          onRemove={() => onChange(places.filter((_, position) => position !== index))}
+          onRemove={() => remove(index)}
         />
       ))}
       <Inline>

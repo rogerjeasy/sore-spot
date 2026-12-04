@@ -39,7 +39,7 @@ const Field = ({ id, label, placeholder, value, onChange }: FieldProps) => (
     <Textfield
       id={id}
       placeholder={placeholder}
-      value={value}
+      defaultValue={value}
       onChange={(event) => onChange(event.target.value)}
     />
   </Stack>

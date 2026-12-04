@@ -1,7 +1,15 @@
 /** The parts every card is made of. One card, two sizes: both are built from these. */
 import React from 'react';
 import { Box, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
-import { days, formatDate, formatDayMonth, plural, times } from '../../../shared/format';
+import {
+  asOpeningSentence,
+  days,
+  formatDate,
+  formatDayMonth,
+  plural,
+  times,
+} from '../../../shared/format';
+import { matchedLine } from '../../../shared/placeWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
 import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
 import { Mark } from '../Mark';
@@ -61,6 +69,14 @@ export const DoneFollowUp = ({ line }: { line: FollowUpLine }) => (
     {line.evidenceLine ? <Quiet>{`· ${line.evidenceLine}`}</Quiet> : null}
   </Inline>
 );
+
+/** Which part of the change touched this sore spot. */
+export const Matched = ({ card, narrow = false }: { card: CardView; narrow?: boolean }) =>
+  card.places.length ? (
+    <Row label={LABEL.matched} narrow={narrow}>
+      <Text>{asOpeningSentence(matchedLine(card.places))}</Text>
+    </Row>
+  ) : null;
 
 /** Shown on a same-cause place: no incident happened here, and the card says so first. */
 export const WhyHere = ({ story }: { story: CardStory }) => {

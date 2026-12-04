@@ -1,0 +1,15 @@
+/** How a card says which part of the change touched the sore spot. One wording everywhere. */
+import type { FootprintKind } from './domain';
+import type { MatchedPlace } from './views/card';
+
+const WORDS: Record<FootprintKind, (place: string) => string> = {
+  file: (place) => `the file ${place}`,
+  rhyme: (place) => `the file ${place}, where the same cause lives`,
+  service: (place) => `the service ${place}, named on the work item`,
+};
+
+export const placeWords = (place: MatchedPlace): string => WORDS[place.kind](place.place);
+
+/** "the file jobs/refunds.py, where the same cause lives · the service Payments, named on the work item" */
+export const matchedLine = (places: readonly MatchedPlace[]): string =>
+  places.map(placeWords).join(' · ');

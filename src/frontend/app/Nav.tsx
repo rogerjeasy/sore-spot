@@ -1,7 +1,6 @@
 import React from 'react';
-import { Button, ButtonGroup, Heading, Inline, Stack, Text } from '@forge/react';
+import { Button, ButtonGroup, Inline, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
-import { PRODUCT_NAME } from '../../shared/words';
 import { ROUTE } from '../links';
 
 const PAGES = [
@@ -14,20 +13,15 @@ const PAGES = [
 const isCurrent = (pathname: string, route: string): boolean =>
   pathname === route || (route === ROUTE.start && (pathname === '/' || pathname === ''));
 
-/** The same four places on every page, so nobody has to find their way back. */
+/** The same four places on every page. Jira already shows the app's name above it. */
 export const Nav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
     <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.150">
-      <Stack space="space.050">
-        <Heading size="large" as="h1">
-          {PRODUCT_NAME}
-        </Heading>
-        <Text color="color.text.subtle">
-          An incident is not over when service is restored. It is over when the follow-up ships.
-        </Text>
-      </Stack>
+      <Text color="color.text.subtle">
+        An incident is not over when service is restored. It is over when the follow-up ships.
+      </Text>
       <ButtonGroup label="Sore Spot pages">
         {PAGES.map((page) => (
           <Button

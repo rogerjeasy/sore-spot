@@ -109,7 +109,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
           <Textfield
             aria-label="One line saying why"
             placeholder="One line, in your own words"
-            value={line}
+            defaultValue={line}
             onChange={(event) => setLine(event.target.value)}
           />
           <Inline space="space.100">

@@ -59,6 +59,7 @@ function useReview(soreSpotId: string) {
       if (!draft) return;
       const view = await call('approveReview', draft);
       setData(view);
+      setDraft(toDraft(view));
       setSaved(savedLine(view));
     });
   return { view: data, draft, setDraft, saved, busy, loading, problem: failed ?? error, approve };
@@ -116,6 +117,7 @@ export const ReviewPage = () => {
         </Quiet>
       )}
       <ReviewForm
+        key={view.words.version}
         view={view}
         draft={draft}
         isDisabled={readOnly || busy}

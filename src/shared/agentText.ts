@@ -6,6 +6,7 @@
 import { asSentence, days, formatDate, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
+import { matchedLine } from './placeWords';
 
 const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   nothing: 'nothing recorded here',
@@ -65,9 +66,7 @@ function answerLines(card: CardView): string[] {
 
 function cardLines(card: CardView): string[] {
   const state = card.state === 'proposed' ? 'Proposed, not yet reviewed by its owner.' : '';
-  const places = card.places.length
-    ? `Matched: ${card.places.map((place) => place.place).join(', ')}.`
-    : '';
+  const places = card.places.length ? `Matched: ${matchedLine(card.places)}.` : '';
   return [
     `--- sore spot id: ${card.soreSpotId}`,
     ...[state, places].filter(Boolean),

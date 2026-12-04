@@ -27,6 +27,10 @@ export const personName = (person: PersonRef | undefined, fallback = 'a former u
 const SENTENCE_END = /[.!?]$/;
 
 /** Ends a line with a full stop, unless it already ends a sentence. */
+/** "the file x" becomes "The file x." */
+export const asOpeningSentence = (text: string): string =>
+  asSentence(text.charAt(0).toUpperCase() + text.slice(1));
+
 export const asSentence = (text: string): string => {
   const trimmed = text.trim();
   return SENTENCE_END.test(trimmed) ? trimmed : `${trimmed}.`;

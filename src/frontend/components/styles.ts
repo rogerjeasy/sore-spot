@@ -19,7 +19,8 @@ export const sunken = xcss({
 export const labelColumn = xcss({ width: '108px', minWidth: '108px' });
 export const narrowLabelColumn = xcss({ width: '84px', minWidth: '84px' });
 export const grow = xcss({ flexGrow: '1', minWidth: '0px' });
-export const half = xcss({ width: '50%', minWidth: '320px', flexGrow: '1' });
+/** Two to a row on a wide page, with room for the space between them. */
+export const half = xcss({ width: '46%', minWidth: '320px', flexGrow: '1' });
 export const pagePadding = xcss({ padding: 'space.300', maxWidth: '1180px' });
 export const tile = xcss({
   borderColor: 'color.border',
@@ -27,7 +28,10 @@ export const tile = xcss({
   borderStyle: 'solid',
   borderRadius: 'border.radius.200',
   padding: 'space.200',
+  // Three to a row on a wide page, one to a row on a narrow one.
+  width: '30%',
   minWidth: '220px',
   flexGrow: '1',
+  textAlign: 'left',
   backgroundColor: 'elevation.surface.raised',
 });

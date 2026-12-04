@@ -176,7 +176,7 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
 export const SettingsPage = () => {
   const { data, error, loading, setData } = useLoad(() => call('getSettings'));
   const [team, setTeam] = useState<TeamSettings>();
-  const [saved, setSaved] = useState(false);
+  const [saves, setSaves] = useState(0);
   const { busy, error: failed, run } = useRun();
   useEffect(() => {
     if (data) setTeam(data.team);
@@ -191,8 +191,10 @@ export const SettingsPage = () => {
   };
   const save = () =>
     void run(async () => {
-      setData(await call('saveSettings', team));
-      setSaved(true);
+      const view = await call('saveSettings', team);
+      setData(view);
+      setTeam(view.team);
+      setSaves(saves + 1);
     });
   return (
     <Section
@@ -202,11 +204,14 @@ export const SettingsPage = () => {
       {data.canEdit ? null : (
         <Quiet>Only a Jira admin can change the rules. Everyone can read them.</Quiet>
       )}
-      <Records {...parts} />
-      <Asking {...parts} />
-      <Site {...parts} />
+      {/* The fields are uncontrolled: after a save they start again from what was stored. */}
+      <Stack key={saves} space="space.300">
+        <Records {...parts} />
+        <Asking {...parts} />
+        <Site {...parts} />
+      </Stack>
       <Problem message={failed ?? error} />
-      {saved ? (
+      {saves > 0 ? (
         <Notice>
           <Text>Saved. The new rules apply from the next check.</Text>
         </Notice>
