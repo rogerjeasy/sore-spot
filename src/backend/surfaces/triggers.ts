@@ -2,6 +2,7 @@
  * Events and schedules. An event only says that something happened: the handler puts a
  * job on the queue, and the job reads every fact from Jira itself.
  */
+import { setClock } from '../clock';
 import { enqueue } from '../jobs/queue';
 import { pulse } from '../services/pulse';
 import { ensureSchema } from '../store/schema/migrate';
@@ -62,6 +63,7 @@ export async function onLifecycle(): Promise<void> {
 /** Every five minutes: has Jira recorded a deployment for a finished follow-up? */
 export async function onPulse(): Promise<void> {
   await ensureSchema();
+  await setClock();
   await pulse();
 }
 

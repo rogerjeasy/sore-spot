@@ -14,6 +14,7 @@ import { Mark } from '../components/Mark';
 import { Pressure } from '../components/Pressure';
 import { CompactCard } from '../components/card/Card';
 import { useLoad } from '../hooks/useLoad';
+import { useViewerClock } from '../hooks/useViewerClock';
 import { appPageUrl, checkRoute, ROUTE } from '../links';
 
 type Open = (route: string) => void;
@@ -128,6 +129,7 @@ const Body = ({
 
 export const Panel = () => {
   const context = useProductContext();
+  useViewerClock();
   const [paths, setPaths] = useState<string[]>([]);
   const { data, error, loading, reload } = useLoad(
     () => call('getPanel', { paths }),

@@ -1,7 +1,8 @@
 /** The small frame every screen call runs in: who is calling, readiness, and the reply. */
 import Resolver from '@forge/resolver';
-import type { Api, ApiName, Payload, Reply, Result } from '../../shared/api';
+import type { Api, ApiName, Envelope, Payload, Reply, Result } from '../../shared/api';
 import type { Actor } from '../../shared/domain';
+import { setClock } from '../clock';
 import type { Requester } from '../requester';
 import { UserError } from '../services/workItems';
 import { requesterOf } from './requesters';
@@ -28,7 +29,7 @@ export type Handler<N extends ApiName> = (
 export type Handlers = { [N in ApiName]: Handler<N> };
 
 interface Request {
-  payload: unknown;
+  payload?: Partial<Envelope<unknown>>;
   context: { accountId?: string; extension?: { issue?: Partial<IssueContext> } };
 }
 
@@ -44,9 +45,10 @@ function callerOf(request: Request): Caller {
 
 const GENERIC = 'Sore Spot could not do this. This is an error, not a clear result. Try again.';
 
-async function reply<T>(run: () => Promise<T>): Promise<Reply<T>> {
+async function reply<T>(run: () => Promise<T>, viewerZone?: string): Promise<Reply<T>> {
   try {
     await ensureReady();
+    await setClock(viewerZone);
     return { ok: true, data: await run() };
   } catch (error) {
     if (error instanceof UserError) return { ok: false, message: error.message };
@@ -63,7 +65,8 @@ export function defineResolver(handlers: Handlers) {
     const handler = handlers[name] as Handler<typeof name>;
     resolver.define(name, (request) => {
       const typed = request as unknown as Request;
-      return reply(() => handler(typed.payload as Payload<typeof name>, callerOf(typed)));
+      const { payload, viewerZone } = typed.payload ?? {};
+      return reply(() => handler(payload as Payload<typeof name>, callerOf(typed)), viewerZone);
     });
   }
   return resolver.getDefinitions();

@@ -2,6 +2,7 @@ import React from 'react';
 import ForgeReconciler, { Box, Stack } from '@forge/react';
 import { Route, Router } from '@forge/react/router';
 import { pagePadding } from '../components/styles';
+import { useViewerClock } from '../hooks/useViewerClock';
 import { SettingsPage } from '../settings/SettingsPage';
 import { Nav } from './Nav';
 import { BoardPage } from './board/BoardPage';
@@ -10,7 +11,7 @@ import { FollowUpPage } from './followUp/FollowUpPage';
 import { ReviewPage } from './review/ReviewPage';
 import { StartPage } from './start/StartPage';
 
-const App = () => (
+const Pages = () => (
   <Box xcss={pagePadding}>
     <Router fallback={<StartPage />}>
       <Stack space="space.300">
@@ -37,6 +38,11 @@ const App = () => (
     </Router>
   </Box>
 );
+
+const App = () => {
+  useViewerClock();
+  return <Pages />;
+};
 
 ForgeReconciler.render(
   <React.StrictMode>

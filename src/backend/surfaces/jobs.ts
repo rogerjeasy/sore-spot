@@ -2,6 +2,7 @@
  * The queue consumer. Everything that changes Jira, and everything that may take long,
  * arrives here as a job. Jobs are delivered at least once, so each is safe to run twice.
  */
+import { setClock } from '../clock';
 import type { Job, JobType } from '../jobs/queue';
 import { loadSampleWorld, removeSampleWorld } from '../sample/loader';
 import { refreshPressureFields } from '../services/fields';
@@ -41,7 +42,10 @@ export async function consumer(event: QueueEvent): Promise<void> {
   const runner = RUNNERS[job.type] as Runner<typeof job.type> | undefined;
   if (!runner) return;
   try {
-    if (job.type !== 'migrate') await ensureSchema();
+    if (job.type !== 'migrate') {
+      await ensureSchema();
+      await setClock();
+    }
     await runner(job);
   } catch (error) {
     // A failed job is not retried blindly: the daily sweep repairs what it left undone.

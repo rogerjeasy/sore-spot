@@ -57,13 +57,18 @@ async function detectDeploymentInfo(): Promise<boolean> {
   return deployed.some((issueId) => !ours.has(issueId));
 }
 
+interface ServerInfo {
+  baseUrl?: string;
+  serverTimeZone?: string;
+}
+
 /** Examines the site. Each reading falls back to the safe assumption when it fails. */
 export async function detectSite(previous?: SiteState): Promise<SiteState> {
   const base = previous ?? unknownSite();
   const [priorityOrder, fields, serverInfo, hasCodeHost, hasDeploymentInfo] = await Promise.all([
     orDefault(readPriorityOrder, base.priorityOrder),
     orDefault(() => jiraGet<Field[]>('app', route`/rest/api/3/field`), []),
-    orDefault(() => jiraGet<{ baseUrl?: string }>('app', route`/rest/api/3/serverInfo`), {}),
+    orDefault(() => jiraGet<ServerInfo>('app', route`/rest/api/3/serverInfo`), {}),
     anyIssue('development[commits].all > 0', 'app'),
     orDefault(detectDeploymentInfo, false),
   ]);
@@ -71,6 +76,7 @@ export async function detectSite(previous?: SiteState): Promise<SiteState> {
     ...base,
     priorityOrder: priorityOrder.length ? priorityOrder : base.priorityOrder,
     baseUrl: serverInfo.baseUrl ?? base.baseUrl,
+    timeZone: serverInfo.serverTimeZone ?? base.timeZone,
     hasCodeHost: hasCodeHost ?? false,
     hasDeploymentInfo,
     ...locateFields(fields),

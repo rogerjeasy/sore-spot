@@ -75,3 +75,12 @@ export type Result<N extends ApiName> = Api[N]['result'];
 
 /** Every call answers in this envelope, so a refusal a person can act on is not an error. */
 export type Reply<T> = { ok: true; data: T } | { ok: false; message: string };
+
+/**
+ * What travels with every screen call: the payload, and the reader's time zone, so that
+ * a date the backend puts into words is the same day the screen shows.
+ */
+export interface Envelope<P> {
+  payload: P;
+  viewerZone: string;
+}

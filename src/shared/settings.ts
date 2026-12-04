@@ -74,6 +74,8 @@ export interface SiteState {
   installedAt: string;
   /** The site's address, for links to work items. */
   baseUrl: string;
+  /** The site's own time zone, for dates written in the background. */
+  timeZone?: string;
   /** The site's own order of priorities, most severe first. */
   priorityOrder: string[];
   /** A code host reports commits to Jira. */

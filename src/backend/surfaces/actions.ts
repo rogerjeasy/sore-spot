@@ -11,6 +11,7 @@ import { renderForAgent } from '../../shared/agentText';
 import type { Actor, AnswerKind } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
 import { ANSWER_WORD, SENTENCE } from '../../shared/words';
+import { setClock } from '../clock';
 import { incidentAccess } from '../jira/viewerReader';
 import { giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
@@ -45,6 +46,7 @@ function tool(action: Action) {
   return async (payload: ActionPayload, context: ActionContext): Promise<string> => {
     try {
       await ensureReady();
+      await setClock();
       return await action(payload ?? {}, {
         kind: 'agent',
         accountId: context?.principal?.accountId,
