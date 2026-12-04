@@ -1,0 +1,27 @@
+/**
+ * Getting ready: the tables exist, the site has been examined, and its incidents have
+ * been read once. Every entry point passes through here, so Sore Spot works even when
+ * the install event was missed.
+ */
+import { requestScan } from '../services/siteScan';
+import { refreshSite } from '../services/sweep';
+import { ensureSchema, runMigrations } from '../store/schema/migrate';
+import { latestScan } from '../store/support/records';
+import { readSiteState } from '../store/support/settings';
+
+let ready = false;
+
+export async function ensureReady(): Promise<void> {
+  if (ready) return;
+  await ensureSchema();
+  if (!(await readSiteState())) await refreshSite();
+  if (!(await latestScan())) await requestScan();
+  ready = true;
+}
+
+/** Run on install and on upgrade: new tables, a fresh look at the site, and a scan. */
+export async function install(): Promise<void> {
+  await runMigrations();
+  await refreshSite();
+  await requestScan();
+}

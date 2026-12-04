@@ -1,0 +1,136 @@
+/** Every call a screen can make. Each handler is a thin step from the contract to a service. */
+import { renderForAgent } from '../../shared/agentText';
+import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
+import { parsePathList } from '../../core/paths';
+import { plural } from '../../shared/format';
+import { confirmAnswer, giveAnswer } from '../services/answers';
+import { readBoard } from '../services/board';
+import { check } from '../services/check';
+import type { Settled } from '../services/lifecycle';
+import { readNumberRows } from '../services/numberRows';
+import { readPanel } from '../services/panel';
+import { readPressurePanel } from '../services/pressurePanel';
+import { approveReview } from '../services/review';
+import { readReview } from '../services/reviewView';
+import { readSettingsView, saveSettings } from '../services/settingsService';
+import { requestScan } from '../services/siteScan';
+import {
+  readCheckOptions,
+  readStart,
+  requestOwnIncident,
+  requestOwnRemove,
+  requestSampleLoad,
+  requestSampleRemove,
+} from '../services/start';
+import { recordDeployment } from '../services/testPipeline';
+import { UserError } from '../services/workItems';
+import { findWorkItem } from '../store/catalogue/workItems';
+import { readSettings } from '../store/support/settings';
+import type { Caller, Handlers } from './resolverKit';
+import { defineResolver } from './resolverKit';
+
+const cleanPaths = (paths: readonly string[] | undefined): string[] =>
+  parsePathList((paths ?? []).join('\n'));
+
+/** The same check twice: once counted, as the person; once as a preview of an agent's call. */
+async function checkOnScreen(input: ChangeInput, caller: Caller): Promise<CheckScreenResult> {
+  const change = {
+    workItemKey: input.workItemKey?.trim() || undefined,
+    repository: input.repository?.trim() || undefined,
+    paths: cleanPaths(input.paths),
+    readers: ['user'] as const,
+  };
+  if (change.paths.length === 0 && !change.workItemKey)
+    throw new UserError('Name at least one file, or a work item.');
+  const you = await check({ ...change, actor: caller.actor, surface: 'check_screen' });
+  const agentActor = { kind: 'agent' as const, accountId: caller.actor.accountId };
+  const agent = await check({ ...change, actor: agentActor, surface: 'tool', preview: true });
+  return { you, agent: renderForAgent(agent) };
+}
+
+function healingLine(settled: readonly Settled[], verb: string): Done {
+  const healed = settled.filter((each) => each.changed && each.state === 'healed').length;
+  const reopened = settled.filter((each) => each.changed && each.state === 'open').length;
+  if (healed > 0) return { message: `${verb} ${plural(healed, 'sore spot')} healed.` };
+  if (reopened > 0) return { message: `${verb} ${plural(reopened, 'sore spot')} reopened.` };
+  return { message: `${verb} Other follow-ups are still unfinished, so nothing healed yet.` };
+}
+
+const handlers: Handlers = {
+  getStart: () => readStart(),
+  scanSite: async (_payload, caller) => {
+    await requestScan(caller.actor.accountId);
+    return readStart();
+  },
+  loadSample: async (_payload, caller) => {
+    await requestSampleLoad(await caller.named());
+    return readStart();
+  },
+  removeSample: async () => {
+    await requestSampleRemove();
+    return readStart();
+  },
+  makeOwnIncident: async (payload, caller) => {
+    await requestOwnIncident(payload, await caller.named());
+    return readStart();
+  },
+  removeOwnIncident: async () => {
+    await requestOwnRemove();
+    return readStart();
+  },
+  getBoard: (payload) => readBoard(payload?.world),
+  getNumberRows: (payload) => readNumberRows(payload),
+  getCheckOptions: () => readCheckOptions(),
+  checkChange: checkOnScreen,
+  giveAnswer: async (payload, caller) => {
+    const by = await caller.named();
+    await giveAnswer({
+      ...payload,
+      actor: caller.actor,
+      by,
+      surface: caller.issue ? 'panel' : 'check_screen',
+      readers: ['user'],
+    });
+    return {
+      message:
+        'Your answer is recorded. It shows on the work item and counts toward the follow-up.',
+    };
+  },
+  confirmAnswer: async (payload, caller) => {
+    await confirmAnswer(payload.answerId, await caller.named());
+    return { message: 'Confirmed. The answer now stands with your name behind it.' };
+  },
+  getReview: async (payload) => readReview(payload.soreSpotId, await readSettings()),
+  approveReview: async (payload, caller) => {
+    await approveReview(payload, await caller.named());
+    return readReview(payload.soreSpotId, await readSettings());
+  },
+  getPanel: (payload, caller) => {
+    if (!caller.issue) throw new UserError('This panel belongs on a work item.');
+    return readPanel({
+      issueId: caller.issue.id,
+      issueKey: caller.issue.key,
+      viewer: caller.actor,
+      paths: cleanPaths(payload?.paths),
+      repository: payload?.repository,
+    });
+  },
+  getFollowUp: async (payload) => {
+    const item = await findWorkItem(payload.followUpId);
+    const panel = item ? await readPressurePanel(item, await readSettings()) : undefined;
+    if (!panel) throw new UserError('This work item is not a follow-up of any sore spot.');
+    return panel;
+  },
+  recordDeployment: async (payload, caller) => {
+    const settled = await recordDeployment({ ...payload, by: await caller.named() });
+    const verb =
+      payload.state === 'successful'
+        ? 'Deployment recorded by hand.'
+        : 'Rollback recorded by hand.';
+    return healingLine(settled, verb);
+  },
+  getSettings: () => readSettingsView(),
+  saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),
+};
+
+export const resolver = defineResolver(handlers);

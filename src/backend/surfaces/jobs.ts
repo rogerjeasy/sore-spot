@@ -1,0 +1,50 @@
+/**
+ * The queue consumer. Everything that changes Jira, and everything that may take long,
+ * arrives here as a job. Jobs are delivered at least once, so each is safe to run twice.
+ */
+import type { Job, JobType } from '../jobs/queue';
+import { loadSampleWorld, removeSampleWorld } from '../sample/loader';
+import { refreshPressureFields } from '../services/fields';
+import { formSoreSpot } from '../services/formation';
+import { intake } from '../services/intake';
+import { refreshMarks } from '../services/marks';
+import { makeOwnIncident, removeOwnIncident } from '../services/ownIncident';
+import { runScan } from '../services/siteScan';
+import { sweep } from '../services/sweep';
+import { ensureSchema } from '../store/schema/migrate';
+import { runEffect } from '../writer/effects';
+import { install } from './setup';
+
+type Runner<T extends JobType> = (job: Extract<Job, { type: T }>) => Promise<unknown>;
+
+const RUNNERS: { [T in JobType]: Runner<T> } = {
+  migrate: () => install(),
+  form: (job) => formSoreSpot(job.incidentId, { origin: 'event' }),
+  refresh: (job) => intake(job.workItemId),
+  effect: (job) => runEffect(job.effectId),
+  scan: (job) => runScan(job.scanId),
+  fields: (job) => refreshPressureFields(job.followUpIds),
+  mark: (job) => refreshMarks(job.issueIds),
+  sample_load: (job) => loadSampleWorld(job.by),
+  sample_remove: (job) => removeSampleWorld(job.deleteRecords),
+  own_incident: (job) => makeOwnIncident(job.form),
+  own_incident_remove: () => removeOwnIncident(),
+  sweep: () => sweep(),
+};
+
+interface QueueEvent {
+  body: Job;
+}
+
+export async function consumer(event: QueueEvent): Promise<void> {
+  const job = event.body;
+  const runner = RUNNERS[job.type] as Runner<typeof job.type> | undefined;
+  if (!runner) return;
+  try {
+    if (job.type !== 'migrate') await ensureSchema();
+    await runner(job);
+  } catch (error) {
+    // A failed job is not retried blindly: the daily sweep repairs what it left undone.
+    console.error(`job ${job.type} failed`, error instanceof Error ? error.message : error);
+  }
+}

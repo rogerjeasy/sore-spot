@@ -1,0 +1,308 @@
+# Sore Spot: one Forge app, and nothing outside Forge.
+# An incident is not over when service is restored. It is over when the follow-up ships.
+app:
+  id: ari:cloud:ecosystem::app/21bfc380-4a78-40a3-92ab-d1de3e5bd714
+  runtime:
+    name: nodejs22.x
+    memoryMB: 512
+    architecture: arm64
+
+modules:
+  # --- Screens -------------------------------------------------------------------------
+  jira:globalPage:
+    - key: sore-spot-board
+      resource: app
+      resolver:
+        function: resolver
+      render: native
+      title: Sore Spot
+
+  jira:issueContext:
+    - key: sore-spot-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Sore Spot
+      label: Sore Spot
+      # The panel stays out of the way unless Sore Spot has marked the work item.
+      displayConditions:
+        entityPropertyEqualTo:
+          entity: issue
+          propertyKey: sore-spot
+          objectName: marked
+          value: 'true'
+
+  jira:adminPage:
+    - key: sore-spot-rules
+      resource: admin
+      resolver:
+        function: resolver
+      render: native
+      title: Sore Spot rules
+      useAsConfig: true
+
+  # --- Pressure in Jira's own fields -----------------------------------------------------
+  jira:customField:
+    - key: sore-spot-run-into
+      name: 'Sore Spot: run into (30 days)'
+      description: How many pieces of work ran into this unfinished follow-up in the
+        last 30 days. A copy written by Sore Spot; the panel on the work item is
+        the source.
+      type: number
+      readOnly: true
+    - key: sore-spot-work-waiting
+      name: 'Sore Spot: work waiting'
+      description: How many work items are waiting for this follow-up to ship. A copy
+        written by Sore Spot; the panel on the work item is the source.
+      type: number
+      readOnly: true
+
+  # --- The test pipeline writes into Jira's own deployment records --------------------------
+  devops:deploymentInfoProvider:
+    - key: sore-spot-test-pipeline
+      name:
+        value: Sore Spot test pipeline (recorded by hand)
+      homeUrl: https://developer.atlassian.com/cloud/jira/software/deployments/
+
+  # --- Agent tools: Rovo actions, also offered to outside agents through MCP ---------------
+  action:
+    - key: check-change
+      name: Check a change against sore spots
+      function: run-check-change
+      actionVerb: GET
+      description: Before editing code, name the files you plan to change. Returns the
+        open sore spots those files touch, what to watch for, what is still
+        unfinished, and whether an answer is asked for.
+      inputs:
+        files:
+          title: Files
+          type: string
+          required: true
+          description: The file paths you plan to change, separated by commas or new lines.
+        workItem:
+          title: Work item
+          type: string
+          required: false
+          description: The key of the Jira work item this change belongs to, such as
+            PAY-352. Without it the check is a rehearsal and nothing is counted.
+        repository:
+          title: Repository
+          type: string
+          required: false
+          description: The repository the files are in, such as owner/name. Without it,
+            files are matched by path only.
+    - key: answer-sore-spot
+      name: Answer a sore spot
+      function: run-answer
+      actionVerb: CREATE
+      description: Record one of three answers for a sore spot a check returned - not
+        affected, plan changed, or waiting - with one line saying why. Recorded
+        as given by an agent for the person it works for.
+      inputs:
+        soreSpotId:
+          title: Sore spot id
+          type: string
+          required: true
+          description: The sore spot id exactly as the check returned it.
+        workItem:
+          title: Work item
+          type: string
+          required: true
+          description: The key of the Jira work item this change belongs to.
+        answer:
+          title: Answer
+          type: string
+          required: true
+          description: One of - not affected, plan changed, waiting.
+        reason:
+          title: Reason
+          type: string
+          required: true
+          description: One line, in plain words, saying why this answer is true for this
+            change.
+    - key: list-pressure
+      name: List follow-ups by pressure
+      function: run-list-pressure
+      actionVerb: GET
+      description: Lists the unfinished incident follow-ups, ranked by a published
+        rule - incidents that share it, work waiting, times run into in the last
+        30 days, then age. Counts only.
+    - key: list-waiting
+      name: List work that is waiting
+      function: run-list-waiting
+      actionVerb: GET
+      description: Lists the work items that cannot go ahead safely until a follow-up
+        ships, and what each is waiting for.
+      inputs:
+        followUp:
+          title: Follow-up
+          type: string
+          required: false
+          description: The key of one follow-up, to list only the work waiting for it.
+    - key: unfinished-from-incident
+      name: What an incident left unfinished
+      function: run-unfinished
+      actionVerb: GET
+      description: For one incident, lists its follow-ups and says for each whether it
+        is done and deployed, with the evidence. Says so when the incident is
+        restricted.
+      inputs:
+        incident:
+          title: Incident
+          type: string
+          required: true
+          description: The key of the incident work item.
+
+  rovo:agent:
+    - key: sore-spot-agent
+      name: Sore Spot
+      description: Says what an incident left unfinished in the code you are about to
+        change, and which follow-ups are under the most pressure.
+      prompt: |
+        You are the Sore Spot agent. A sore spot is a piece of code that an incident has left
+        sore: the incident is resolved, and a follow-up that was promised has not shipped yet.
+
+        What you do:
+        - When someone says they are about to change code, or names files, call the
+          check-change action with those files, and with the work item if one is named or
+          you are on a work item. Report what it returns, in its own words.
+        - When a check asks for an answer, say which three answers exist (not affected, plan
+          changed, waiting) and what each means. Record an answer with answer-sore-spot only
+          when the person has told you which answer is true and why. Never choose an answer
+          for them.
+        - For "which follow-ups are under the most pressure", call list-pressure.
+        - For "what is waiting for X", call list-waiting.
+        - For "what is still unfinished from incident X", call unfinished-from-incident.
+
+        Rules you never break:
+        - Every statement comes from an action's result. Cite the incident and the follow-up
+          keys you used. If an action returns nothing, say that no recorded incident has left
+          a sore spot there.
+        - Never say that code is safe, clean or risk-free. The absence of a sore spot means
+          only that no recorded incident left one.
+        - Never say who wrote the code that failed, and never list who ran into a sore spot.
+        - Use calm, plain words. No "warning", no "danger", no exclamation marks.
+        - When a result says sample data, say so.
+        - You cannot heal a sore spot, confirm an answer, approve a place or record a
+          deployment. Those are done by a person on Sore Spot's screens. Say so if asked.
+      conversationStarters:
+        - Which unfinished follow-ups are under the most pressure?
+        - I am about to change a file. What should I know?
+        - What work is waiting for a follow-up?
+      actions:
+        - check-change
+        - answer-sore-spot
+        - list-pressure
+        - list-waiting
+        - unfinished-from-incident
+
+  rovo:mcp:
+    - key: sore-spot-mcp
+      name: Sore Spot
+      tools:
+        - check-change
+        - answer-sore-spot
+        - list-pressure
+        - list-waiting
+        - unfinished-from-incident
+
+  rovo:skill:
+    - key: sore-spot-check
+      source:
+        dir: skills/sore-spot-check
+      dependencies:
+        tools:
+          - check-change
+          - answer-sore-spot
+
+  # --- Background work ----------------------------------------------------------------------
+  trigger:
+    - key: issue-events
+      function: on-issue-event
+      events:
+        - avi:jira:created:issue
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
+    - key: link-events
+      function: on-link-event
+      events:
+        - avi:jira:created:issuelink
+        - avi:jira:deleted:issuelink
+      filter:
+        ignoreSelf: true
+    - key: lifecycle-events
+      function: on-lifecycle
+      events:
+        - avi:forge:installed:app
+        - avi:forge:upgraded:app
+
+  scheduledTrigger:
+    - key: pulse
+      function: on-pulse
+      interval: fiveMinute
+    - key: hourly-readiness
+      function: on-hourly
+      interval: hour
+    - key: daily-sweep
+      function: on-daily-sweep
+      interval: day
+
+  consumer:
+    - key: job-consumer
+      queue: sore-spot-jobs
+      function: consumer
+
+  sql:
+    - key: main
+      engine: mysql
+
+  function:
+    - key: resolver
+      handler: index.resolver
+    - key: consumer
+      handler: index.consumer
+      timeoutSeconds: 900
+    - key: on-issue-event
+      handler: index.onIssueEvent
+    - key: on-link-event
+      handler: index.onLinkEvent
+    - key: on-lifecycle
+      handler: index.onLifecycle
+    - key: on-pulse
+      handler: index.onPulse
+      timeoutSeconds: 120
+    - key: on-hourly
+      handler: index.onHourly
+      timeoutSeconds: 120
+    - key: on-daily-sweep
+      handler: index.onDailySweep
+    - key: run-check-change
+      handler: index.checkChange
+    - key: run-answer
+      handler: index.answerSoreSpot
+    - key: run-list-pressure
+      handler: index.listPressure
+    - key: run-list-waiting
+      handler: index.listWaiting
+    - key: run-unfinished
+      handler: index.unfinishedFromIncident
+
+resources:
+  - key: app
+    path: src/frontend/app/index.tsx
+  - key: panel
+    path: src/frontend/panel/index.tsx
+  - key: admin
+    path: src/frontend/admin/index.tsx
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - storage:app
+    - read:deployment-info:jira
+    - write:deployment-info:jira

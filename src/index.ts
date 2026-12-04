@@ -1,0 +1,18 @@
+/** The entry points Forge calls. Each one is named in manifest.yml. */
+export { resolver } from './backend/surfaces/resolvers';
+export { consumer } from './backend/surfaces/jobs';
+export {
+  onDailySweep,
+  onHourly,
+  onIssueEvent,
+  onLifecycle,
+  onLinkEvent,
+  onPulse,
+} from './backend/surfaces/triggers';
+export {
+  answerSoreSpot,
+  checkChange,
+  listPressure,
+  listWaiting,
+  unfinishedFromIncident,
+} from './backend/surfaces/actions';

@@ -1,0 +1,132 @@
+/**
+ * The agent tools (architecture, section 12). Each is a Rovo action, and the same actions
+ * are offered to outside coding agents through the Atlassian MCP server.
+ *
+ * A tool call is an agent's call, by construction: the actor is "an agent, for" the person
+ * the platform names. Nothing in the call can change that, and no tool can confirm an
+ * answer, approve a place, record a deployment or heal a sore spot.
+ */
+import { parsePathList } from '../../core/paths';
+import { renderForAgent } from '../../shared/agentText';
+import type { Actor, AnswerKind } from '../../shared/domain';
+import { ANSWER_KINDS } from '../../shared/domain';
+import { ANSWER_WORD, SENTENCE } from '../../shared/words';
+import { incidentAccess } from '../jira/viewerReader';
+import { giveAnswer } from '../services/answers';
+import { readBoard } from '../services/board';
+import { check } from '../services/check';
+import { readReview } from '../services/reviewView';
+import { UserError } from '../services/workItems';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItemByKey } from '../store/catalogue/workItems';
+import { readSettings } from '../store/support/settings';
+import { renderPressure, renderUnfinished, renderWaiting } from './actionText';
+import { requesterOf } from './requesters';
+import { ensureReady } from './setup';
+
+interface ActionPayload {
+  [input: string]: unknown;
+  context?: { jira?: { issueKey?: string } };
+}
+
+interface ActionContext {
+  principal?: { accountId?: string };
+}
+
+type Action = (payload: ActionPayload, actor: Actor) => Promise<string>;
+
+/** An agent may be called where a person's own rights cannot be used. The app reads then. */
+const READERS = ['user', 'app'] as const;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+/** Runs a tool, and never lets a failure look like a clear result. */
+function tool(action: Action) {
+  return async (payload: ActionPayload, context: ActionContext): Promise<string> => {
+    try {
+      await ensureReady();
+      return await action(payload ?? {}, {
+        kind: 'agent',
+        accountId: context?.principal?.accountId,
+      });
+    } catch (error) {
+      if (error instanceof UserError) return error.message;
+      console.error('tool call failed', error instanceof Error ? error.message : error);
+      return SENTENCE.couldNotCheck;
+    }
+  };
+}
+
+const workItemOf = (payload: ActionPayload): string | undefined =>
+  text(payload.workItem) || payload.context?.jira?.issueKey || undefined;
+
+export const checkChange = tool(async (payload, actor) => {
+  const paths = parsePathList(text(payload.files));
+  const workItemKey = workItemOf(payload);
+  if (paths.length === 0 && !workItemKey)
+    throw new UserError('Name the files you plan to change, or a work item.');
+  const result = await check({
+    actor,
+    surface: 'tool',
+    workItemKey,
+    repository: text(payload.repository) || undefined,
+    paths,
+    readers: READERS,
+  });
+  return renderForAgent(result);
+});
+
+function answerKindOf(value: string): AnswerKind {
+  const wanted = value.toLowerCase().replace(/[\s-]+/g, '_');
+  const kind = ANSWER_KINDS.find((candidate) => candidate === wanted);
+  if (!kind) throw new UserError('Answer with one of: not affected, plan changed, waiting.');
+  return kind;
+}
+
+export const answerSoreSpot = tool(async (payload, actor) => {
+  const workItemKey = workItemOf(payload);
+  if (!workItemKey)
+    throw new UserError('An answer belongs to a work item. Name the work item this change is for.');
+  const answer = await giveAnswer({
+    soreSpotId: text(payload.soreSpotId),
+    workItemKey,
+    kind: answerKindOf(text(payload.answer)),
+    line: text(payload.reason),
+    actor,
+    by: await requesterOf(actor.accountId),
+    surface: 'tool',
+    readers: READERS,
+  });
+  const confirmation = answer.neededConfirmation
+    ? ' A named person must confirm this answer on the work item before the change is merged.'
+    : '';
+  return `Recorded for ${workItemKey}: ${ANSWER_WORD[answer.kind]}, by an agent for the person it works for.${confirmation}`;
+});
+
+export const listPressure = tool(async () => renderPressure(await readBoard()));
+
+export const listWaiting = tool(async (payload) => {
+  const board = await readBoard();
+  const followUpKey = text(payload.followUp).toUpperCase();
+  const items = followUpKey
+    ? board.waiting.filter((item) => item.waitingFor.key === followUpKey)
+    : board.waiting;
+  return renderWaiting(items, board, followUpKey || undefined);
+});
+
+/** "What is still unfinished from this incident?" The story stays inside its audience. */
+export const unfinishedFromIncident = tool(async (payload) => {
+  const key = text(payload.incident).toUpperCase() || payload.context?.jira?.issueKey;
+  if (!key) throw new UserError('Name the incident, by its key.');
+  const incident = await findWorkItemByKey(key);
+  const soreSpots = await listSoreSpots();
+  const soreSpot = soreSpots.find(
+    (each) => each.incidentKey === key || each.incidentId === incident?.id,
+  );
+  if (!soreSpot) return `No sore spot is recorded for ${key}. ${SENTENCE.notSafe}`;
+  const limited = soreSpot.audience === 'limited';
+  if (limited && (await incidentAccess(soreSpot.incidentId)) !== 'can_read') {
+    return `A restricted incident left a sore spot here. Ask: ${soreSpot.team}.`;
+  }
+  return renderUnfinished(await readReview(soreSpot.id, await readSettings()));
+});
