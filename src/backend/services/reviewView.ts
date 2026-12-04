@@ -1,0 +1,141 @@
+/** Reading a sore spot for its review page. */
+import { severityLevel } from '../../core/severity';
+import { agentLineAt, isAnswerAsked } from '../../core/threshold';
+import { evidenceLine } from '../../shared/evidenceWords';
+import type { EffectiveSettings } from '../../shared/settings';
+import type {
+  ReviewListItem,
+  ReviewPlace,
+  ReviewRole,
+  ReviewView,
+  ReviewWords,
+} from '../../shared/views/review';
+import { canEdit } from '../jira/viewerReader';
+import { latestCard } from '../store/catalogue/cards';
+import { listEntries, listEntriesOf } from '../store/catalogue/footprint';
+import { findSoreSpot } from '../store/catalogue/soreSpots';
+import { findWorkItems, listRoles } from '../store/catalogue/workItems';
+import type {
+  CardVersionRow,
+  FootprintEntryRow,
+  SoreSpotWithState,
+  WorkItemRow,
+  WorkRoleRow,
+} from '../store/rows';
+import type { FollowUp } from './followUps';
+import { bySoreSpot, isUnfinished, loadFollowUps } from './followUps';
+import { historyOf } from './history';
+import { groupBy, toIncidentRef, toPerson, toWorkItemRef } from './refs';
+import { UserError } from './workItems';
+
+const toWords = (card: CardVersionRow | undefined): ReviewWords => ({
+  whatHappened: card?.whatHappened ?? '',
+  watchFor: card?.watchFor ?? '',
+  approved: card?.status === 'approved',
+  version: card?.version ?? 0,
+  approvedBy: toPerson(card?.approvedByAccountId, card?.approvedByName),
+  approvedAt: card?.approvedAt,
+});
+
+const toPlace = (entry: FootprintEntryRow): ReviewPlace => ({
+  id: entry.id,
+  kind: entry.kind,
+  path: entry.path,
+  repository: entry.repository,
+  serviceName: entry.serviceName,
+  label: entry.label,
+  reason: entry.reason,
+  watchFor: entry.watchFor,
+  status: entry.status,
+  source: entry.source,
+  addedBy: toPerson(entry.addedByAccountId, entry.addedByName),
+  addedAt: entry.addedAt,
+});
+
+function toRole(role: WorkRoleRow, item: WorkItemRow, followUp?: FollowUp): ReviewRole {
+  return {
+    workItem: toWorkItemRef(item),
+    statusName: item.statusName,
+    statusCategory: item.statusCategory,
+    role: role.role,
+    codeStatement: role.codeStatement,
+    proposed: role.status === 'proposed',
+    verdict: followUp ? evidenceLine(followUp.evaluation) : undefined,
+  };
+}
+
+async function rolesOf(
+  soreSpot: SoreSpotWithState,
+  settings: EffectiveSettings,
+): Promise<ReviewRole[]> {
+  const [roles, followUps] = await Promise.all([
+    listRoles(soreSpot.id),
+    loadFollowUps([soreSpot], settings),
+  ]);
+  const items = new Map(
+    (await findWorkItems(roles.map((role) => role.workItemId))).map((item) => [item.id, item]),
+  );
+  const followUpOf = new Map(followUps.map((followUp) => [followUp.item.id, followUp]));
+  return roles.flatMap((role) => {
+    const item = items.get(role.workItemId);
+    return item ? [toRole(role, item, followUpOf.get(item.id))] : [];
+  });
+}
+
+export async function readReview(
+  soreSpotId: string,
+  settings: EffectiveSettings,
+): Promise<ReviewView> {
+  const soreSpot = await findSoreSpot(soreSpotId);
+  if (!soreSpot) throw new UserError('This sore spot no longer exists.');
+  const [card, roles, entries, history, canDecide] = await Promise.all([
+    latestCard(soreSpotId),
+    rolesOf(soreSpot, settings),
+    listEntries(soreSpotId),
+    historyOf(soreSpotId),
+    canEdit(soreSpot.incidentId),
+  ]);
+  const level = severityLevel(soreSpot, settings.priorityOrder);
+  return {
+    soreSpotId,
+    state: soreSpot.state,
+    world: soreSpot.world,
+    incident: toIncidentRef(soreSpot),
+    priorityName: soreSpot.priorityName,
+    answerAsked: isAnswerAsked(level, settings),
+    agentLine: agentLineAt(level, settings),
+    team: soreSpot.team,
+    audience: soreSpot.audience,
+    hasSecurityLevel: soreSpot.hasSecurityLevel,
+    stopgap: soreSpot.stopgap,
+    owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
+    words: toWords(card),
+    roles,
+    places: entries.filter((entry) => entry.status !== 'removed').map(toPlace),
+    history,
+    canDecide,
+  };
+}
+
+/** Rows for the board's lists of sore spots: to review, and history. */
+export async function toListItems(
+  soreSpots: readonly SoreSpotWithState[],
+  settings: EffectiveSettings,
+): Promise<ReviewListItem[]> {
+  const ids = soreSpots.map((soreSpot) => soreSpot.id);
+  const [followUps, entries] = await Promise.all([
+    loadFollowUps(soreSpots, settings),
+    listEntriesOf(ids),
+  ]);
+  const followUpsOf = bySoreSpot(followUps);
+  const entriesOf = groupBy(entries, (entry) => entry.soreSpotId);
+  return soreSpots.map((soreSpot) => ({
+    soreSpotId: soreSpot.id,
+    state: soreSpot.state,
+    world: soreSpot.world,
+    incident: toIncidentRef(soreSpot),
+    owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
+    unfinished: (followUpsOf.get(soreSpot.id) ?? []).filter(isUnfinished).length,
+    services: (entriesOf.get(soreSpot.id) ?? []).flatMap((entry) => entry.serviceName ?? []),
+  }));
+}

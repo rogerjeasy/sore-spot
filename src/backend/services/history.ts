@@ -1,0 +1,67 @@
+/**
+ * A sore spot's history, in words: every change of state with what the rule saw, and every
+ * named decision. This is what lets a healing be shown, not only claimed.
+ */
+import type { FollowUpEvaluation } from '../../core/lifecycle';
+import type { SoreSpotState } from '../../shared/domain';
+import { evidenceLine } from '../../shared/evidenceWords';
+import type { HistoryEntry } from '../../shared/views/review';
+import { listDecisions } from '../store/ledger/decisions';
+import { listTransitions } from '../store/ledger/transitions';
+import type { DecisionRow, TransitionRow } from '../store/rows';
+import { toPerson } from './refs';
+
+const STATE_TITLE: Record<SoreSpotState, string> = {
+  proposed: 'Proposed from the incident’s records',
+  open: 'Open',
+  healed: 'Healed',
+};
+
+const DECISION_TITLE: Record<string, string> = {
+  approve: 'Words, places and follow-ups approved',
+  record_deployment: 'Production deployment recorded by hand, through the test pipeline',
+  record_rollback: 'Rollback recorded by hand, through the test pipeline',
+};
+
+interface StoredEvidence {
+  followUps?: Array<FollowUpEvaluation & { title?: string }>;
+}
+
+function transitionTitle(transition: TransitionRow, previous?: TransitionRow): string {
+  if (transition.state === 'open' && previous?.state === 'healed')
+    return 'Reopened: the deployment was rolled back';
+  if (transition.state === 'healed' && transition.cause === 'scan')
+    return 'Healed: found with nothing left unfinished';
+  return STATE_TITLE[transition.state];
+}
+
+function fromTransition(transition: TransitionRow, previous?: TransitionRow): HistoryEntry {
+  const evidence = (transition.evidence ?? {}) as StoredEvidence;
+  return {
+    at: transition.at,
+    state: transition.state,
+    title: transitionTitle(transition, previous),
+    lines: (evidence.followUps ?? []).map(
+      (followUp) => `${followUp.key} · ${evidenceLine(followUp)}`,
+    ),
+  };
+}
+
+const fromDecision = (decision: DecisionRow): HistoryEntry => ({
+  at: decision.at,
+  title: DECISION_TITLE[decision.kind] ?? decision.kind,
+  lines: decision.reason ? [decision.reason] : [],
+  by: toPerson(decision.byAccountId, decision.byName),
+});
+
+export async function historyOf(soreSpotId: string): Promise<HistoryEntry[]> {
+  const [transitions, decisions] = await Promise.all([
+    listTransitions(soreSpotId),
+    listDecisions(soreSpotId),
+  ]);
+  const entries = [
+    ...transitions.map((transition, index) => fromTransition(transition, transitions[index - 1])),
+    ...decisions.map(fromDecision),
+  ];
+  return entries.sort((a, b) => a.at.localeCompare(b.at));
+}
