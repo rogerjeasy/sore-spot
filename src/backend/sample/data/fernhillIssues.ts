@@ -138,6 +138,7 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     title: 'Alert on duplicate charges',
     marks: FOLLOW_UP,
     status: 'done',
+    owner: 'Maya Okafor',
     createdOn: '2026-06-19',
     doneOn: '2026-07-01',
   }),
@@ -147,6 +148,7 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     title: 'Update the payments runbook',
     marks: FOLLOW_UP,
     status: 'done',
+    owner: 'Maya Okafor',
     createdOn: '2026-06-19',
     doneOn: '2026-06-24',
   }),
@@ -166,6 +168,7 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     marks: FOLLOW_UP,
     priority: 'Medium',
     status: 'todo',
+    owner: 'Priya Nair',
     createdOn: '2026-09-04',
   }),
   work({
@@ -175,6 +178,7 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     marks: FOLLOW_UP,
     priority: 'Medium',
     status: 'todo',
+    owner: 'Priya Nair',
     createdOn: '2026-09-04',
   }),
   work({
@@ -192,6 +196,7 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     title: 'Load venue maps without the phone’s location',
     priority: 'Medium',
     status: 'todo',
+    owner: 'Tomas Berg',
     createdOn: '2026-11-06',
   }),
   work({

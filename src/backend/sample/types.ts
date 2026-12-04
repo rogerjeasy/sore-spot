@@ -26,6 +26,8 @@ export interface SampleIssue {
   /** Story dates, as YYYY-MM-DD. The loader moves them so the story ends today. */
   createdOn: string;
   doneOn?: string;
+  /** The person the work is assigned to, as a name. Sample people are not Jira accounts. */
+  owner?: string;
 }
 
 export interface SampleRole {

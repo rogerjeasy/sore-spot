@@ -50,6 +50,7 @@ async function loadWorkItems(context: LoadContext): Promise<void> {
       statusCategory: issue.status,
       declined: false,
       priorityName: issue.priority,
+      assigneeName: issue.owner,
       createdAt: clock.at(issue.createdOn),
       doneAt: issue.doneOn ? clock.at(issue.doneOn) : undefined,
       world: WORLD,

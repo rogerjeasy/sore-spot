@@ -105,6 +105,18 @@ async function moveRecords(records: Map<Ref, CreatedRecord>): Promise<void> {
   });
 }
 
+const NUMBERED_KEYS = 30;
+
+/**
+ * A removed sample project sits in Jira's trash and keeps its key for sixty days,
+ * so a site that loads the sample more than once needs more keys than the named ones.
+ */
+function keyCandidates(keys: readonly string[]): string[] {
+  const first = keys[0] ?? 'SAMPLE';
+  const numbered = Array.from({ length: NUMBERED_KEYS }, (_, index) => `${first}${index + 2}`);
+  return [...keys, ...numbered];
+}
+
 export async function createProjectFor(world: SampleWorld, by: Requester): Promise<ProjectRef> {
   if (!by.accountId) throw new Error('The sample project needs a person to lead it.');
   const project = {
@@ -113,7 +125,7 @@ export async function createProjectFor(world: SampleWorld, by: Requester): Promi
     leadAccountId: by.accountId,
   };
   try {
-    return await createProjectWithFreeKey(project, world.project.keys, 'app');
+    return await createProjectWithFreeKey(project, keyCandidates(world.project.keys), 'app');
   } catch (error) {
     console.warn('The sample project could not be created by the app.', error);
     throw new Error(

@@ -17,7 +17,7 @@ export class UserError extends Error {
 /**
  * Sore Spot's copy of a work item, refreshed from Jira. The day it was created is kept,
  * and so is the day it was first seen done where Jira records none. Sample work keeps
- * its story's dates.
+ * its story's dates and its story's people.
  */
 export function refreshedRow(
   record: IssueFacts,
@@ -25,11 +25,16 @@ export function refreshedRow(
   known?: WorkItemRow,
 ): WorkItemRow {
   const row = toWorkItemRow(record, settings, known?.world ?? 'real');
-  const keepsDoneAt = known?.world === 'sample' || !record.resolvedAt;
+  if (!known) return row;
+  const sample = known.world === 'sample';
+  const keepsDoneAt = row.doneAt !== undefined && (sample || !record.resolvedAt);
+  // Sample people are names, not Jira accounts: an unassigned sample record keeps its name.
+  const keepsOwner = sample && !row.assigneeAccountId;
   return {
     ...row,
-    createdAt: known?.createdAt ?? row.createdAt,
-    doneAt: row.doneAt && keepsDoneAt ? (known?.doneAt ?? row.doneAt) : row.doneAt,
+    createdAt: known.createdAt,
+    doneAt: keepsDoneAt ? (known.doneAt ?? row.doneAt) : row.doneAt,
+    assigneeName: keepsOwner ? known.assigneeName : row.assigneeName,
   };
 }
 

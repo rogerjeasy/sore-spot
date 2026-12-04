@@ -4,6 +4,7 @@
  */
 import { kvs } from '@forge/kvs';
 import type { DemoKind, DemoStatus } from '../../shared/views/start';
+import { JiraError } from '../jira/client';
 
 const keyOf = (kind: DemoKind): string => `demo:${kind}`;
 const ABSENT: DemoStatus = { state: 'absent' };
@@ -22,5 +23,10 @@ export async function readDemoStatus(kind: DemoKind): Promise<DemoStatus> {
 export const writeDemoStatus = (kind: DemoKind, status: DemoStatus): Promise<void> =>
   kvs.set(keyOf(kind), { ...status, since: new Date().toISOString() });
 
-export const describeFailure = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/** What the screen says about a failure. Jira's own reply stays in the log. */
+export function describeFailure(error: unknown): string {
+  if (error instanceof JiraError) {
+    return `Jira refused a request Sore Spot needs (status ${error.status}). What was started has been removed. Try again.`;
+  }
+  return error instanceof Error ? error.message : String(error);
+}
