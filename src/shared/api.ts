@@ -78,6 +78,7 @@ export interface Api {
   requestHunt: { payload: { soreSpotId: string }; result: Done };
   closeHunt: { payload: { soreSpotId: string }; result: Done };
   getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
+  requestDraft: { payload: { soreSpotId: string }; result: Done };
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };

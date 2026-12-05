@@ -44,6 +44,8 @@ export interface DraftingRules {
   on: boolean;
   /** At most this many drafts per sore spot: the cap that bounds the cost. */
   perSoreSpot: number;
+  /** Which kind of model: the newest active one of this class is used. */
+  modelClass: 'haiku' | 'sonnet';
 }
 
 export const DEFAULT_SETTINGS: TeamSettings = {
@@ -75,7 +77,7 @@ export const DEFAULT_SETTINGS: TeamSettings = {
     '**/__snapshots__/**',
   ],
   weeklyDigest: false,
-  drafting: { on: true, perSoreSpot: 3 },
+  drafting: { on: true, perSoreSpot: 3, modelClass: 'haiku' },
 };
 
 /** The two pressure fields, as Jira knows them on this site. */

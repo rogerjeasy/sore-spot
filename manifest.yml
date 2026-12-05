@@ -357,6 +357,12 @@ modules:
       function: on-weekly-digest
       interval: week
 
+  # Forge's model calls (decision Y3): drafts of a card's words, from the queue only.
+  llm:
+    - key: sore-spot-drafter
+      model:
+        - claude
+
   consumer:
     - key: job-consumer
       queue: sore-spot-jobs
@@ -427,3 +433,4 @@ permissions:
     - storage:app
     - read:deployment-info:jira
     - write:deployment-info:jira
+    - send:notification:jira

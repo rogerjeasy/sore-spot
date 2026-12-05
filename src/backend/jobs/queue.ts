@@ -32,7 +32,9 @@ export type Job =
   | { type: 'sweep' }
   /** A work item was assigned to this account: if it is an agent, leave it the note. */
   | { type: 'agent_assigned'; workItemId: string; accountId: string }
-  | { type: 'digest' };
+  | { type: 'digest' }
+  /** One call to Forge's model, for a draft the owner asked for. */
+  | { type: 'draft'; draftId: string };
 
 export type JobType = Job['type'];
 

@@ -136,3 +136,18 @@ export interface HuntRow {
   proposed: number;
   world: World;
 }
+
+export interface ModelDraftRow {
+  id: string;
+  soreSpotId: string;
+  status: 'pending' | 'done' | 'failed';
+  model?: string;
+  whatHappened?: string;
+  watchFor?: string;
+  signs?: string;
+  error?: string;
+  requestedByAccountId?: string;
+  requestedByName?: string;
+  requestedAt: string;
+  doneAt?: string;
+}

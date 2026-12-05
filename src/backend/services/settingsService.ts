@@ -95,7 +95,11 @@ function sanitize(input: TeamSettings): TeamSettings {
 function cleanDrafting(input: DraftingRules | undefined): DraftingRules {
   const fallback = DEFAULT_SETTINGS.drafting;
   const cap = Math.round(input?.perSoreSpot ?? fallback.perSoreSpot) || fallback.perSoreSpot;
-  return { on: input?.on !== false, perSoreSpot: Math.min(10, Math.max(1, cap)) };
+  return {
+    on: input?.on !== false,
+    perSoreSpot: Math.min(10, Math.max(1, cap)),
+    modelClass: input?.modelClass === 'sonnet' ? 'sonnet' : 'haiku',
+  };
 }
 
 export async function saveSettings(input: TeamSettings, by: Requester): Promise<SettingsView> {

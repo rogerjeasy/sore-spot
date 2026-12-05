@@ -17,6 +17,11 @@ const CAPS: ReadonlyArray<Option<string>> = ['1', '2', '3', '5', '10'].map((valu
   value,
 }));
 
+const MODEL_CLASSES: ReadonlyArray<Option<'haiku' | 'sonnet'>> = [
+  { label: 'Haiku: quick and least costly', value: 'haiku' },
+  { label: 'Sonnet: more careful, costs more', value: 'sonnet' },
+];
+
 const onOff = (value: boolean): OnOff => (value ? 'on' : 'off');
 
 export const Extras = ({ team, isDisabled, change }: PartProps) => (
@@ -48,6 +53,14 @@ export const Extras = ({ team, isDisabled, change }: PartProps) => (
       value={String(team.drafting.perSoreSpot)}
       isDisabled={isDisabled || !team.drafting.on}
       onChange={(value) => change({ drafting: { ...team.drafting, perSoreSpot: Number(value) } })}
+    />
+    <Choice
+      id="drafting-model"
+      label="The kind of model"
+      options={MODEL_CLASSES}
+      value={team.drafting.modelClass}
+      isDisabled={isDisabled || !team.drafting.on}
+      onChange={(modelClass) => change({ drafting: { ...team.drafting, modelClass } })}
     />
     <Quiet>
       A draft is only a start: the owner edits and approves every word. Each draft is one call to

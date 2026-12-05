@@ -86,6 +86,24 @@ export interface ReviewView {
   decided?: DecidedView;
   /** The newest hunt for the same cause, if one was asked for. */
   hunt?: HuntView;
+  drafting: DraftingView;
+}
+
+/** The model's draft of the words, and whether the owner may ask for another. */
+export interface DraftingView {
+  on: boolean;
+  used: number;
+  cap: number;
+  pending: boolean;
+  /** A plain line when the last draft failed. The cause stays in the app's logs. */
+  failed?: string;
+  latest?: {
+    whatHappened: string;
+    watchFor: string;
+    signs: string;
+    model: string;
+    at: string;
+  };
 }
 
 /** What a named person decided when they accepted a risk or retired a sore spot. */

@@ -27,6 +27,7 @@ import type { FollowUp } from './followUps';
 import { bySoreSpot, isUnfinished, loadFollowUps } from './followUps';
 import { readDecided } from './acceptanceTerms';
 import { historyOf } from './history';
+import { readDrafting } from './drafter';
 import { readHunt } from './hunt';
 import { mayRead, readableIds } from './readers';
 import { groupBy, toIncidentRef, toPerson, toWorkItemRef } from './refs';
@@ -100,7 +101,7 @@ export async function readReview(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
   if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
-  const [card, roles, entries, history, canDecide, decided, hunt] = await Promise.all([
+  const [card, roles, entries, history, canDecide, decided, hunt, drafting] = await Promise.all([
     latestCard(soreSpotId),
     rolesOf(soreSpot, settings),
     listEntries(soreSpotId),
@@ -108,6 +109,7 @@ export async function readReview(
     canEdit(soreSpot.incidentId),
     readDecided(soreSpot),
     readHunt(soreSpotId),
+    readDrafting(soreSpotId, settings),
   ]);
   const level = severityLevel(soreSpot, settings.priorityOrder);
   return {
@@ -130,6 +132,7 @@ export async function readReview(
     canDecide,
     decided,
     hunt,
+    drafting,
   };
 }
 

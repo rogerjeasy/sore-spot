@@ -7,6 +7,7 @@ import type { Job, JobType } from '../jobs/queue';
 import { loadSampleWorld, removeSampleWorld } from '../sample/loader';
 import { noteAgentAssignee } from '../services/agentNote';
 import { sendWeeklyDigest } from '../services/digest';
+import { runDraft } from '../services/drafter';
 import { refreshPressureFields } from '../services/fields';
 import { formSoreSpot } from '../services/formation';
 import { intake } from '../services/intake';
@@ -35,6 +36,7 @@ const RUNNERS: { [T in JobType]: Runner<T> } = {
   sweep: () => sweep(),
   agent_assigned: (job) => noteAgentAssignee(job.workItemId, job.accountId),
   digest: () => sendWeeklyDigest(),
+  draft: (job) => runDraft(job.draftId),
 };
 
 interface QueueEvent {

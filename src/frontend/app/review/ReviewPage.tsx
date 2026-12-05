@@ -13,6 +13,7 @@ import { useRun } from '../../hooks/useRun';
 import { ROUTE } from '../../links';
 import { Decisions } from './Decisions';
 import { Hunt } from './Hunt';
+import { ModelDraft } from './ModelDraft';
 import { toDraft } from './draft';
 import { History } from './History';
 import { ReviewForm } from './ReviewForm';
@@ -116,6 +117,8 @@ export const ReviewPage = () => {
   const { soreSpotId = '' } = useParams();
   const review = useReview(soreSpotId);
   const { view, draft, busy } = review;
+  // Adopting the model's draft refills the fields, which are uncontrolled: they remount.
+  const [adopted, setAdopted] = useState(0);
   if (review.loading && !view) return <Loading label="Reading the sore spot" />;
   if (!view || !draft) return <Problem message={review.problem} />;
   const readOnly = !view.canDecide || view.state === 'healed' || view.state === 'retired';
@@ -132,8 +135,17 @@ export const ReviewPage = () => {
           Reviewing a sore spot needs the right to edit its incident. You can read it here.
         </Quiet>
       )}
+      <ModelDraft
+        view={view}
+        editable={!readOnly}
+        reload={review.reload}
+        onUse={({ whatHappened, watchFor }) => {
+          review.setDraft({ ...draft, whatHappened, watchFor });
+          setAdopted(adopted + 1);
+        }}
+      />
       <ReviewForm
-        key={view.words.version}
+        key={`${view.words.version}:${adopted}`}
         view={view}
         draft={draft}
         isDisabled={readOnly || busy}

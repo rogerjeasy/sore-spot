@@ -91,6 +91,7 @@ const CHILD_TABLES = [
   'chain_snapshot',
   'transition',
   'hunt',
+  'model_draft',
 ] as const;
 
 export async function removeWorld(world: World, soreSpotIds: readonly string[]): Promise<void> {

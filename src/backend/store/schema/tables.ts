@@ -130,6 +130,22 @@ const CATALOGUE: Record<string, string> = {
     'KEY ix_hunt_status (status, requested_at)',
     'KEY ix_hunt_sore_spot (sore_spot_id)',
   ]),
+  // The model's drafts of a card's words. Never read by a rule; the owner adopts or ignores.
+  model_draft: table('model_draft', [
+    `id ${ID} PRIMARY KEY`,
+    `sore_spot_id ${ID}`,
+    'status VARCHAR(8) NOT NULL',
+    'model VARCHAR(64) NULL',
+    'what_happened TEXT NULL',
+    'watch_for TEXT NULL',
+    'signs TEXT NULL',
+    'error VARCHAR(512) NULL',
+    `requested_by_account_id ${PERSON}`,
+    `requested_by_name ${NAME}`,
+    `requested_at ${TIME} NOT NULL`,
+    `done_at ${TIME} NULL`,
+    'KEY ix_model_draft_sore_spot (sore_spot_id, requested_at)',
+  ]),
   known_file: table('known_file', [
     `id ${ID} PRIMARY KEY`,
     'repository VARCHAR(255) NOT NULL',
