@@ -21,7 +21,9 @@ export function normalizeRepository(address: string | undefined): string | undef
 
 /** Relative to the repository's root, with forward slashes. Case is kept: paths are exact. */
 export function normalizePath(path: string): string {
+  // One spelling per name: é typed as one character or as e plus an accent is the same file.
   return path
+    .normalize('NFC')
     .trim()
     .replace(/\\/g, '/')
     .replace(/^(\.\/)+/, '')
@@ -31,8 +33,12 @@ export function normalizePath(path: string): string {
 
 /** The longest path the store keeps. */
 export const MAX_PATH_LENGTH = 400;
-/** Control characters and line breaks: nothing a real file name holds, and unsafe to show. */
-const UNPRINTABLE = /[\u0000-\u001f\u007f]/u;
+/**
+ * Control and format characters, and line separators: nothing a real file name holds. Format
+ * characters include bidi overrides and zero-width marks, which can make one path read as
+ * another on a card or in a comment.
+ */
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
 
 /**
  * True for a path that can be stored and shown as it is: printable, and not too long.
