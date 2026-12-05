@@ -21,7 +21,9 @@ interface Props {
 const incidentLine = (incident: RelatedIncident): string =>
   `${incident.key} (${formatDayMonth(incident.occurredAt)}) · ${incident.title}`;
 
-const Incidents = ({ items, state }: { items: RelatedIncident[]; state: 'healed' | 'open' }) => (
+type ListedState = 'healed' | 'open' | 'proposed';
+
+const Incidents = ({ items, state }: { items: RelatedIncident[]; state: ListedState }) => (
   <Stack space="space.050">
     {items.map((incident) => (
       <Inline key={incident.key} space="space.075" alignBlock="center" shouldWrap>
@@ -42,21 +44,50 @@ const summaryOf = (outcome: HealingOutcome): string => {
   return parts.length ? `${parts.join(', ')}. The card stops wherever it appeared.` : '';
 };
 
+interface GroupProps {
+  items: RelatedIncident[];
+  state: ListedState;
+  label: string;
+  why?: string;
+  narrow: boolean;
+}
+
+/** One group of sore spots in one state, said only when there is one. */
+const Group = ({ items, state, label, why, narrow }: GroupProps) =>
+  items.length ? (
+    <Row label={label} narrow={narrow}>
+      <Incidents items={items} state={state} />
+      {why ? <Quiet>{why}</Quiet> : null}
+    </Row>
+  ) : null;
+
+/** Success only when something actually changed; otherwise a plain note. */
+const changedAnything = (outcome: HealingOutcome): boolean =>
+  outcome.healed.length + outcome.toldToGoAhead.length + outcome.stopgaps.length > 0;
+
 export const HealedOutcome = ({ outcome, onChanged, narrow = false }: Props) => (
-  <SectionMessage appearance="success" title={SENTENCE.healedHeading}>
+  <SectionMessage
+    appearance={changedAnything(outcome) ? 'success' : 'information'}
+    title={SENTENCE.healedHeading}
+  >
     <Stack space="space.150">
       {summaryOf(outcome) ? <Text>{summaryOf(outcome)}</Text> : null}
-      {outcome.healed.length ? (
-        <Row label={LABEL.healed} narrow={narrow}>
-          <Incidents items={outcome.healed} state="healed" />
-        </Row>
-      ) : null}
-      {outcome.stillOpen.length ? (
-        <Row label={LABEL.stillOpenElsewhere} narrow={narrow}>
-          <Incidents items={outcome.stillOpen} state="open" />
-          <Quiet>{SENTENCE.stillOpenWhy}</Quiet>
-        </Row>
-      ) : null}
+      {changedAnything(outcome) ? null : <Text>{SENTENCE.nothingChangedYet}</Text>}
+      <Group items={outcome.healed} state="healed" label={LABEL.healed} narrow={narrow} />
+      <Group
+        items={outcome.stillOpen}
+        state="open"
+        label={LABEL.stillOpenElsewhere}
+        why={SENTENCE.stillOpenWhy}
+        narrow={narrow}
+      />
+      <Group
+        items={outcome.notYetReviewed}
+        state="proposed"
+        label={LABEL.notYetReviewed}
+        why={SENTENCE.notYetReviewedWhy}
+        narrow={narrow}
+      />
       {outcome.toldToGoAhead.length ? (
         <Row label={LABEL.toldToGoAhead} narrow={narrow}>
           {outcome.toldToGoAhead.map((item) => (

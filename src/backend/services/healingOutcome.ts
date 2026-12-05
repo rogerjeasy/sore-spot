@@ -24,6 +24,7 @@ export async function readHealingOutcome(
   return {
     healed: inState('healed'),
     stillOpen: inState('open'),
+    notYetReviewed: inState('proposed'),
     toldToGoAhead: released.map(toWaitingRef),
     stopgaps,
   };

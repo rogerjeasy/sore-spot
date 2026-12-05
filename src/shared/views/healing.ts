@@ -20,6 +20,8 @@ export interface HealingOutcome {
   healed: RelatedIncident[];
   /** Sore spots it shares that are still open, because another follow-up is unfinished. */
   stillOpen: RelatedIncident[];
+  /** Sore spots it belongs to that nobody has reviewed yet: they heal once approved. */
+  notYetReviewed: RelatedIncident[];
   /** Work that waited for this follow-up and was told it can go ahead. */
   toldToGoAhead: WorkItemRef[];
   stopgaps: StopgapNote[];

@@ -3,6 +3,7 @@
  * the incidents the site already holds and says what it found. Each incident with
  * unfinished linked work becomes a proposed sore spot; the rest arrive healed, as history.
  */
+import { refreshSite } from './sweep';
 import type { EffectiveSettings } from '../../shared/settings';
 import { jqlList, searchIssues } from '../jira/issues';
 import { enqueue } from '../jobs/queue';
@@ -59,6 +60,8 @@ async function summarize(): Promise<ScanProgress> {
 }
 
 export async function runScan(scanId: string): Promise<void> {
+  // Reading the site again starts with a fresh look at its fields, pipelines and code hosts.
+  await refreshSite();
   const settings = await readSettings();
   try {
     const incidentIds = await findIncidentIds(settings);

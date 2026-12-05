@@ -36,8 +36,10 @@ const newAssignee = (event: IssueEvent): string | undefined =>
 function concernsSoreSpot(event: IssueEvent): boolean {
   const items = event.changelog?.items;
   if (!items) return true;
+  // Site fields are named by the site: affected services, and the major-incident flag.
   return items.some(
-    (item) => WATCHED.has((item.field ?? '').toLowerCase()) || /service/i.test(item.field ?? ''),
+    (item) =>
+      WATCHED.has((item.field ?? '').toLowerCase()) || /service|major/i.test(item.field ?? ''),
   );
 }
 

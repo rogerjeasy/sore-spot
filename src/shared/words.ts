@@ -93,6 +93,7 @@ export const LABEL = {
   safeToRemove: 'Safe to remove',
   healed: 'Healed',
   stillOpenElsewhere: 'Still open',
+  notYetReviewed: 'Not yet reviewed',
   toldToGoAhead: 'Told to go ahead',
   stopgapsThatCanGo: 'Stopgaps that can go',
   cleanupTask: 'Cleanup task',
@@ -118,6 +119,10 @@ export const SENTENCE = {
     'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
   healedHeading: 'What its shipping changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
+  notYetReviewedWhy:
+    'Its incident’s owner has not reviewed it yet. Once approved, it heals by the same rule as any other.',
+  nothingChangedYet:
+    'Nothing has changed yet: no sore spot healed and no work was waiting for this follow-up.',
   nothingNeedsALook:
     'Nothing needs a look: no noisy sore spot, no forgotten file, no change in Jira still pending.',
   noisyRule:
