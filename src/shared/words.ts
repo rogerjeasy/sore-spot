@@ -10,13 +10,17 @@ export const STATE_WORD: Record<SoreSpotState, string> = {
   proposed: 'Proposed',
   open: 'Open',
   healed: 'Healed',
+  accepted: 'Accepted',
+  retired: 'Retired',
 };
 
-/** One mark, three states. Shape and word carry the state, never colour alone. */
+/** One mark for every state. Shape and word carry the state, never colour alone. */
 export const STATE_MARK: Record<SoreSpotState, string> = {
   proposed: '○',
   open: '●',
   healed: '✓',
+  accepted: '◐',
+  retired: '–',
 };
 
 export const ANSWER_WORD: Record<AnswerKind, string> = {
@@ -37,6 +41,7 @@ export const OUTCOME_WORD: Record<CheckOutcome, string> = {
   answer_needed: 'Answer needed',
   waiting: 'Waiting',
   cure: 'This is the cure',
+  hands_off: 'Hands off',
 };
 
 export const ASKED_WORD: Record<Asked, string> = {
@@ -65,6 +70,7 @@ export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
 
 export const LABEL = {
   sameCause: 'Same cause',
+  accepted: 'Risk accepted',
   whyHere: 'Why here',
   matched: 'Matched',
   whatHappened: 'What happened',

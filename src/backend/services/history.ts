@@ -15,6 +15,8 @@ const STATE_TITLE: Record<SoreSpotState, string> = {
   proposed: 'Proposed from the incident’s records',
   open: 'Open',
   healed: 'Healed',
+  accepted: 'Accepted: the risk of a declined follow-up was accepted until a review date',
+  retired: 'Retired: the code it named is gone or rewritten',
 };
 
 const DECISION_TITLE: Record<string, string> = {
@@ -23,15 +25,26 @@ const DECISION_TITLE: Record<string, string> = {
   record_rollback: 'Rollback recorded by hand, through the test pipeline',
   report_files: 'Files the fix changed, reported by an agent for the owner to approve',
   open_cleanup: 'The stopgap may go: cleanup task opened',
+  accept_risk: 'Risk accepted until a review date',
+  retire: 'Sore spot retired',
 };
 
 interface StoredEvidence {
   followUps?: Array<FollowUpEvaluation & { title?: string }>;
+  /** A decided transition (accepted, retired) keeps the reason and the person. */
+  reason?: string;
+  by?: { name?: string };
 }
+
+/** A decided transition says why, in the decider's words, and who decided. */
+const decidedLines = (evidence: StoredEvidence): string[] =>
+  evidence.reason ? [`“${evidence.reason}” — ${evidence.by?.name ?? 'a named person'}`] : [];
 
 function transitionTitle(transition: TransitionRow, previous?: TransitionRow): string {
   if (transition.state === 'open' && previous?.state === 'healed')
     return 'Reopened: the deployment was rolled back';
+  if (transition.state === 'open' && previous?.state === 'accepted')
+    return 'Open again: the review date of the accepted risk was reached';
   if (transition.state === 'healed' && transition.cause === 'scan')
     return 'Healed: found with nothing left unfinished';
   return STATE_TITLE[transition.state];
@@ -43,9 +56,9 @@ function fromTransition(transition: TransitionRow, previous?: TransitionRow): Hi
     at: transition.at,
     state: transition.state,
     title: transitionTitle(transition, previous),
-    lines: (evidence.followUps ?? []).map(
-      (followUp) => `${followUp.key} · ${evidenceLine(followUp)}`,
-    ),
+    lines: evidence.reason
+      ? decidedLines(evidence)
+      : (evidence.followUps ?? []).map((followUp) => `${followUp.key} · ${evidenceLine(followUp)}`),
   };
 }
 

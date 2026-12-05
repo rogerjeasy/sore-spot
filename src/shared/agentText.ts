@@ -7,6 +7,7 @@ import { asSentence, days, formatDate, personName, plural, times } from './forma
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
 import { matchedLine } from './placeWords';
+import { acceptedLine } from './pressureWords';
 
 const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   nothing: 'nothing recorded here',
@@ -14,6 +15,7 @@ const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   answer_needed: 'answer needed',
   waiting: 'waiting',
   cure: 'this is the cure',
+  hands_off: 'hands off: an agent may not change this code',
 };
 
 const ownerOf = (line: FollowUpLine): string =>
@@ -42,6 +44,7 @@ function storyLines(card: CardView): string[] {
   }
   if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
   if (story.watchFor) lines.push(`Watch for: ${asSentence(story.watchFor)}`);
+  if (story.accepted) lines.push(`${LABEL.accepted}: ${acceptedLine(story.accepted)}`);
   if (story.stopgap)
     lines.push(
       `Stopgap, the only protection until the follow-up ships: ${asSentence(story.stopgap)}`,
@@ -52,17 +55,18 @@ function storyLines(card: CardView): string[] {
 }
 
 function answerLines(card: CardView): string[] {
+  // Hands off holds whatever answer the change already has: only a person may change this code.
+  if (card.asked === 'person_only')
+    return [
+      ASKED_WORD.person_only,
+      'Do not edit these places. Tell the person you work for, and stop here.',
+    ];
   const answer = card.currentAnswer;
   if (answer) {
     const state = answer.unconfirmed ? ' It is unconfirmed: a person must confirm it.' : '';
     return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
   }
   if (card.asked === 'nothing') return [ASKED_WORD.nothing];
-  if (card.asked === 'person_only')
-    return [
-      ASKED_WORD.person_only,
-      'Do not edit these places. Tell the person you work for, and stop here.',
-    ];
   return [
     ASKED_WORD[card.asked],
     'Answer with one of: not affected, plan changed, waiting. Give one line saying why.',
@@ -94,6 +98,8 @@ export function renderForAgent(result: CheckResult): string {
   if (result.outcome === 'nothing')
     return [`Result: ${EMPTY.check}`, ...closingLines(result)].join('\n');
   const head = [`Result: ${RESULT_WORD[result.outcome]}.`];
+  if (result.outcome === 'hands_off')
+    head.push('Stop. Give this work to the person you work for. Do not edit these places.');
   if (result.outcome === 'cure' && result.cureFor) {
     head.push(`This work item is the follow-up that heals the sore spot. Nothing is asked of it.`);
   }

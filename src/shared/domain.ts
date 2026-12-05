@@ -3,9 +3,17 @@
  * Product words mean what section 6.3 of the description says.
  */
 
-/** A sore spot's state is always its latest transition. There is no other state field. */
-export const SORE_SPOT_STATES = ['proposed', 'open', 'healed'] as const;
+/**
+ * A sore spot's state is always its latest transition. There is no other state field.
+ * Accepted: a declined follow-up's risk is accepted by a named person until a review date.
+ * Retired: the code is gone or rewritten, and a named person retired it with a reason.
+ */
+export const SORE_SPOT_STATES = ['proposed', 'open', 'healed', 'accepted', 'retired'] as const;
 export type SoreSpotState = (typeof SORE_SPOT_STATES)[number];
+
+/** Healed and retired sore spots are silent. Only the others are matched by a check. */
+export const isSilent = (state: SoreSpotState): boolean =>
+  state === 'healed' || state === 'retired';
 
 /** Real and sample records never mix in a count. */
 export type World = 'real' | 'sample';
@@ -41,8 +49,8 @@ export type CodeStatement = 'unknown' | 'has_code' | 'no_code';
  */
 export type AgentLine = 'tell' | 'confirm' | 'hands_off';
 
-/** The five results of a check, for the change as a whole. */
-export type CheckOutcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'cure';
+/** The results of a check, for the change as a whole. Hands off: an agent must stop here. */
+export type CheckOutcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'cure' | 'hands_off';
 
 /** The three forms in which a card may be drawn. */
 export type CardForm = 'full' | 'restricted' | 'note';

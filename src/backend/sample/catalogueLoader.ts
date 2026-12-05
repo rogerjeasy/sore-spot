@@ -48,7 +48,7 @@ async function loadWorkItems(context: LoadContext): Promise<void> {
       projectKey: created.project.key,
       statusName: STATUS_NAME[issue.status],
       statusCategory: issue.status,
-      declined: false,
+      declined: issue.declined === true,
       priorityName: issue.priority,
       assigneeName: issue.owner,
       createdAt: clock.at(issue.createdOn),

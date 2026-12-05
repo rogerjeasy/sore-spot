@@ -159,15 +159,15 @@ export const HistoryList = ({
     columns={[
       'State',
       'Incident',
-      'Healed',
-      'What healed it, and the record that showed it',
+      'Ended',
+      'What ended it, and the record that showed it',
       'The promise took',
       '',
     ]}
     rows={items.map((item) =>
       row(
         item.soreSpotId,
-        <Mark state="healed" />,
+        <Mark state={item.state} />,
         <IncidentCell item={item} />,
         <Text>{formatDate(item.healedAt)}</Text>,
         <Stack space="space.025">

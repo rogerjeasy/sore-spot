@@ -50,9 +50,10 @@ async function toHistory(
   ]);
   return items.map((item, index) => {
     const soreSpot = recent[index] as SoreSpotWithState;
+    // The entry that ended it: the healing, or the retirement.
     const healing = [...(histories[index] ?? [])]
       .reverse()
-      .find((entry) => entry.state === 'healed');
+      .find((entry) => entry.state === soreSpot.state);
     const took = new Date(soreSpot.stateAt).getTime() - new Date(soreSpot.occurredAt).getTime();
     return {
       ...item,
@@ -93,11 +94,14 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const inState = (state: SoreSpotWithState['state']) =>
     all.filter((soreSpot) => soreSpot.state === state);
   const healed = inState('healed').sort(byNewest);
+  // Accepted sore spots are still open business; retired ones are history, like healed ones.
+  const speaking = [...inState('open'), ...inState('accepted')];
+  const ended = [...healed, ...inState('retired')].sort(byNewest);
   const [waiting, toReview, open, history, stopgaps] = await Promise.all([
     toWaitingItems(book.waiting),
     toListItems(inState('proposed'), settings),
-    toListItems(inState('open'), settings),
-    toHistory(healed, settings),
+    toListItems(speaking, settings),
+    toHistory(ended, settings),
     readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
   ]);
   return {

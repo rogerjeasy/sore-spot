@@ -149,6 +149,15 @@ export async function moveToCategory(issueId: string, category: StatusCategory):
   return true;
 }
 
+/**
+ * Sets a done work item's resolution, for a sample follow-up closed without being done.
+ * The resolution is rarely on an edit screen, so the app overrides screen security.
+ */
+export const setResolution = (issueId: string, name: string): Promise<unknown> =>
+  jiraPut('app', route`/rest/api/3/issue/${issueId}?overrideScreenSecurity=true`, {
+    fields: { resolution: { name } },
+  });
+
 /** Writes a number field that only the app may write. Null empties it. */
 export const setAppField = (
   fieldId: string,

@@ -25,6 +25,7 @@ import type {
 } from '../store/rows';
 import type { FollowUp } from './followUps';
 import { bySoreSpot, isUnfinished, loadFollowUps } from './followUps';
+import { readDecided } from './acceptanceTerms';
 import { historyOf } from './history';
 import { mayRead, readableIds } from './readers';
 import { groupBy, toIncidentRef, toPerson, toWorkItemRef } from './refs';
@@ -63,6 +64,7 @@ function toRole(role: WorkRoleRow, item: WorkItemRow, followUp?: FollowUp): Revi
     codeStatement: role.codeStatement,
     proposed: role.status === 'proposed',
     verdict: followUp ? evidenceLine(followUp.evaluation) : undefined,
+    declined: followUp?.evaluation.verdict === 'declined',
   };
 }
 
@@ -97,12 +99,13 @@ export async function readReview(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
   if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
-  const [card, roles, entries, history, canDecide] = await Promise.all([
+  const [card, roles, entries, history, canDecide, decided] = await Promise.all([
     latestCard(soreSpotId),
     rolesOf(soreSpot, settings),
     listEntries(soreSpotId),
     historyOf(soreSpotId),
     canEdit(soreSpot.incidentId),
+    readDecided(soreSpot),
   ]);
   const level = severityLevel(soreSpot, settings.priorityOrder);
   return {
@@ -123,6 +126,7 @@ export async function readReview(
     places: entries.filter((entry) => entry.status !== 'removed').map(toPlace),
     history,
     canDecide,
+    decided,
   };
 }
 

@@ -18,6 +18,7 @@ import {
 } from '@forge/react';
 import { formatDate, formatDayMonth } from '../../../shared/format';
 import type { CardStory, CardView } from '../../../shared/views/card';
+import { acceptedLine } from '../../../shared/pressureWords';
 import { LABEL } from '../../../shared/words';
 import { Quiet, Row } from '../basics';
 import { surface } from '../styles';
@@ -65,6 +66,11 @@ const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean
 
 const FullRows = ({ card, story }: { card: CardView; story: CardStory }) => (
   <>
+    {story.accepted ? (
+      <Row label={LABEL.accepted}>
+        <Text>{acceptedLine(story.accepted)}</Text>
+      </Row>
+    ) : null}
     {story.stopgap ? (
       <Row label={LABEL.stopgap}>
         <Text>{story.stopgap}</Text>

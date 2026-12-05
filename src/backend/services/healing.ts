@@ -12,7 +12,7 @@ import type { TransitionRow, WaitingEntryRow } from '../store/rows';
 import { requestChange } from '../writer/effects';
 import type { FollowUp } from './followUps';
 
-const SIGNATURE = '— Sore Spot';
+export const SIGNATURE = '— Sore Spot';
 
 function goAheadLines(followUp: FollowUp): string[] {
   const { evidence, verdict } = followUp.evaluation;
@@ -40,21 +40,32 @@ const pair = (entry: WaitingEntryRow) => ({
   blockerId: entry.followUpId,
 });
 
-/** Tells one waiting work item that it can go ahead, and takes it off the waiting list. */
-async function release(
-  entry: WaitingEntryRow,
-  followUp: FollowUp,
-  transition: TransitionRow,
-): Promise<void> {
-  const { id: _id, at: _at, ...kept } = entry;
-  await recordWaitingEntry({ ...kept, kind: 'released', ref: transition.id });
-  const cause = `go:${followUp.evaluation.evidence?.at ?? transition.id}`;
-  await requestChange(
-    { kind: 'comment', issueId: entry.workItemId, lines: goAheadLines(followUp) },
-    cause,
-  );
-  await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, cause);
+export interface Release {
+  /** What the waiting work item is told, signed. */
+  lines: string[];
+  /** Names the fact behind the release, so it is written once however often it runs. */
+  cause: string;
+  /** The transition or decision the release follows from. */
+  ref: string;
 }
+
+/** Tells one waiting work item that it can go ahead, and takes it off the waiting list. */
+export async function releaseEntry(entry: WaitingEntryRow, release: Release): Promise<void> {
+  const { id: _id, at: _at, ...kept } = entry;
+  await recordWaitingEntry({ ...kept, kind: 'released', ref: release.ref });
+  await requestChange(
+    { kind: 'comment', issueId: entry.workItemId, lines: release.lines },
+    release.cause,
+  );
+  await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, release.cause);
+}
+
+const release = (entry: WaitingEntryRow, followUp: FollowUp, transition: TransitionRow) =>
+  releaseEntry(entry, {
+    lines: goAheadLines(followUp),
+    cause: `go:${followUp.evaluation.evidence?.at ?? transition.id}`,
+    ref: transition.id,
+  });
 
 /** A rollback reverses the release: the work that was told to go ahead is told to stop. */
 async function holdAgain(
@@ -76,8 +87,8 @@ const uniqueByItem = (followUps: readonly FollowUp[]): FollowUp[] => [
   ...new Map(followUps.map((followUp) => [followUp.item.id, followUp])).values(),
 ];
 
-async function refreshJiraCopies(
-  followUps: readonly FollowUp[],
+export async function refreshJiraCopies(
+  followUps: readonly Pick<FollowUp, 'item'>[],
   waiting: readonly WaitingEntryRow[],
 ): Promise<void> {
   const followUpIds = followUps.map((followUp) => followUp.item.id);

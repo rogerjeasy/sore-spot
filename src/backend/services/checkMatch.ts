@@ -2,6 +2,7 @@
 import type { FootprintFact } from '../../core/matcher';
 import { matchFootprint } from '../../core/matcher';
 import { normalizePath, serviceKey } from '../../core/paths';
+import { isSilent } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import { candidateEntries } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
@@ -73,8 +74,8 @@ export async function findTouched(
     ...new Set([...matched.keys(), ...known.cure, ...known.earlier]),
   ]);
   const found = soreSpots
-    // Only open and proposed sore spots speak. Healed ones are silent.
-    .filter((soreSpot) => soreSpot.state !== 'healed')
+    // Healed and retired sore spots are silent.
+    .filter((soreSpot) => !isSilent(soreSpot.state))
     .map((soreSpot) => {
       const facts = matched.get(soreSpot.id) ?? [];
       const entries = facts.flatMap((fact) => entryById.get(fact.entryId) ?? []);

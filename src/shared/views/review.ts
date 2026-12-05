@@ -23,6 +23,8 @@ export interface ReviewRole {
   proposed: boolean;
   /** How the rule reads this follow-up now, in words. */
   verdict?: string;
+  /** A follow-up closed without being done: it never counts, and its risk can be accepted. */
+  declined: boolean;
 }
 
 export interface ReviewPlace {
@@ -79,6 +81,31 @@ export interface ReviewView {
   history: HistoryEntry[];
   /** The viewer may edit the incident, and so may decide about its sore spot. */
   canDecide: boolean;
+  /** For an accepted or retired sore spot: what was decided, by whom, and why. */
+  decided?: DecidedView;
+}
+
+/** What a named person decided when they accepted a risk or retired a sore spot. */
+export interface DecidedView {
+  state: 'accepted' | 'retired';
+  by?: PersonRef;
+  reason: string;
+  /** The review date of an accepted risk. */
+  until?: string;
+  /** The follow-ups whose risk was accepted. */
+  followUps?: WorkItemRef[];
+}
+
+export interface AcceptInput {
+  soreSpotId: string;
+  /** The review date, as YYYY-MM-DD. */
+  until: string;
+  reason: string;
+}
+
+export interface RetireInput {
+  soreSpotId: string;
+  reason: string;
 }
 
 export interface RoleInput {

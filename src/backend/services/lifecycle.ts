@@ -15,6 +15,7 @@ import type { SoreSpotRow, TransitionCause, TransitionRow } from '../store/rows'
 import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
+import { isAcceptanceActive, readAcceptance } from './acceptanceTerms';
 import { afterHealing, afterReopening, finishHealing } from './healing';
 
 export interface Settled {
@@ -60,10 +61,12 @@ export async function settle(subject: Subject, options: SettleOptions): Promise<
     loadFollowUps([subject.soreSpot], settings, { fresh: true }),
     approvedCards([id]),
   ]);
+  const terms = subject.current === 'accepted' ? await readAcceptance(id) : undefined;
   const context = {
     current: subject.current,
     approved: cards.length > 0,
     fromScan: options.fromScan,
+    acceptanceActive: isAcceptanceActive(terms),
   };
   const result = decideLifecycle(
     context,

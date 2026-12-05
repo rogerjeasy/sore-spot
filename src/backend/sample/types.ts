@@ -28,6 +28,8 @@ export interface SampleIssue {
   doneOn?: string;
   /** The person the work is assigned to, as a name. Sample people are not Jira accounts. */
   owner?: string;
+  /** Closed without being done ("Won't Do"): the follow-up a named person may accept. */
+  declined?: boolean;
 }
 
 export interface SampleRole {

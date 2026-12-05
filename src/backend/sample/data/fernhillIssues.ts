@@ -177,9 +177,12 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     title: 'Test the customer match before sending',
     marks: FOLLOW_UP,
     priority: 'Medium',
-    status: 'todo',
+    // Closed as "Won't Do" in October: the team decided the one checked path was enough.
+    status: 'done',
+    declined: true,
     owner: 'Priya Nair',
     createdOn: '2026-09-04',
+    doneOn: '2026-10-21',
   }),
   work({
     ref: 'email-fix',

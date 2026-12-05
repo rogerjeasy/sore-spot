@@ -1,5 +1,6 @@
 /** The lines that put a follow-up's pressure into words, wherever it is listed. */
-import { days, plural } from './format';
+import { days, formatDate, personName, plural } from './format';
+import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
 export const asksLine = (pressure: FollowUpPressure): string =>
@@ -25,3 +26,7 @@ export const compactLine = (pressure: FollowUpPressure): string =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** An accepted risk, in one line: until when, by whom, and what that means for the card. */
+export const acceptedLine = (accepted: NonNullable<CardStory['accepted']>): string =>
+  `${personName(accepted.by)} accepted the risk until ${formatDate(accepted.until)}. Nothing is asked until then; on that date the sore spot opens again.`;

@@ -14,7 +14,8 @@ import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
-import { settleForWorkItem } from './lifecycle';
+import { dueForReview } from './acceptance';
+import { settleForWorkItem, settleSoreSpots } from './lifecycle';
 
 const E1_SUCCESS = 'Jira’s search found a successful deployment to production for this work item.';
 const E1_ROLLBACK = 'Jira’s search found that the production deployment was rolled back.';
@@ -73,11 +74,26 @@ async function findRollbacks(settings: EffectiveSettings): Promise<string[]> {
   return [...rolledBack];
 }
 
+/** An accepted risk is looked at again on its review date: the sore spot opens again. */
+async function returnAccepted(settings: EffectiveSettings): Promise<void> {
+  const accepted = await listSoreSpots({ states: ['accepted'] });
+  if (accepted.length === 0) return;
+  const due = await dueForReview(accepted);
+  if (due.length === 0) return;
+  await settleSoreSpots(
+    due.map((soreSpot) => soreSpot.id),
+    { cause: 'lifecycle', settings },
+  );
+}
+
 export async function pulse(): Promise<void> {
   const settings = await readSettings();
+  // Review dates pass on every site, with or without a pipeline.
+  await returnAccepted(settings);
   // Without a pipeline that reports to Jira, there is nothing for the search to find.
   if (!settings.site.hasDeploymentInfo) return;
-  const waiting = await listSoreSpots({ states: ['open', 'proposed'] });
+  // An accepted sore spot still heals if its work is done and shipped after all.
+  const waiting = await listSoreSpots({ states: ['open', 'proposed', 'accepted'] });
   const followUps = unique(await loadFollowUps(waiting, settings));
   if (settings.site.hasCodeHost) await refreshCommits(followUps);
   const deployed = await findDeployments(followUps);

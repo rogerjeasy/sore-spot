@@ -3,7 +3,7 @@
  * and the order and limit of its cards (section 8.3).
  */
 import type { Asked, CheckOutcome, SoreSpotState } from '../shared/domain';
-import { MAX_CARDS } from '../shared/domain';
+import { isSilent, MAX_CARDS } from '../shared/domain';
 
 export interface OutcomeInput {
   state: SoreSpotState;
@@ -23,9 +23,11 @@ export function decideOutcome(
   cards: readonly OutcomeInput[],
   context: OutcomeContext,
 ): CheckOutcome {
+  // Healed and retired sore spots are silent. The others speak, and only open ones ask.
+  const speaking = cards.filter((card) => !isSilent(card.state));
+  // Hands off outranks everything, the cure included: no answer lets an agent go ahead.
+  if (speaking.some((card) => card.asked === 'person_only')) return 'hands_off';
   if (context.isCure) return 'cure';
-  // Only proposed and open sore spots speak. Healed ones are silent.
-  const speaking = cards.filter((card) => card.state !== 'healed');
   if (speaking.length === 0) return 'nothing';
   const unanswered = speaking.some((card) => card.asked !== 'nothing' && !card.answered);
   if (unanswered) return 'answer_needed';

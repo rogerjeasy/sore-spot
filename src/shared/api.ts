@@ -9,7 +9,7 @@ import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/boar
 import type { CheckResult } from './views/card';
 import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
-import type { ReviewInput, ReviewView } from './views/review';
+import type { AcceptInput, RetireInput, ReviewInput, ReviewView } from './views/review';
 import type { SettingsView } from './views/settings';
 import type { CheckOptions, OwnIncidentInput, StartView } from './views/start';
 
@@ -67,6 +67,8 @@ export interface Api {
   getFollowUp: { payload: { followUpId: string }; result: PressurePanel };
   recordDeployment: { payload: DeploymentInput; result: Done };
   openCleanupTask: { payload: { soreSpotId: string }; result: Done };
+  acceptRisk: { payload: AcceptInput; result: Done };
+  retireSoreSpot: { payload: RetireInput; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
 }

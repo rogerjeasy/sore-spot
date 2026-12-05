@@ -2,7 +2,7 @@
 import { renderForAgent } from '../../shared/agentText';
 import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
 import { parsePathList } from '../../core/paths';
-import { plural } from '../../shared/format';
+import { formatDate, plural } from '../../shared/format';
 import { confirmAnswer, giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
@@ -11,6 +11,7 @@ import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
 import { readPanel } from '../services/panel';
 import { readPressurePanel } from '../services/pressurePanel';
+import { acceptRisk, retireSoreSpot } from '../services/acceptance';
 import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
 import { readSettingsView, saveSettings } from '../services/settingsService';
@@ -108,6 +109,16 @@ const handlers: Handlers = {
   approveReview: async (payload, caller) => {
     await approveReview(payload, await caller.named());
     return readReview(payload.soreSpotId, await readSettings());
+  },
+  acceptRisk: async (payload, caller) => {
+    const terms = await acceptRisk(payload, await caller.named());
+    return {
+      message: `The risk is accepted until ${formatDate(terms.until)}. On that date the sore spot opens again.`,
+    };
+  },
+  retireSoreSpot: async (payload, caller) => {
+    await retireSoreSpot(payload, await caller.named());
+    return { message: 'The sore spot is retired. It stays in the history, silent.' };
   },
   getPanel: (payload, caller) => {
     if (!caller.issue) throw new UserError('This panel belongs on a work item.');

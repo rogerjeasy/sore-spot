@@ -4,17 +4,17 @@
  * Every decision here exists only on a screen, so no agent can make one.
  */
 import type { ReviewInput, RhymeInput, FileInput } from '../../shared/views/review';
-import { canEdit } from '../jira/viewerReader';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
 import { saveCardVersion } from '../store/catalogue/cards';
 import { addEntry, listEntries, placeKeyOf, updateEntry } from '../store/catalogue/footprint';
-import { findSoreSpot, updateSoreSpot } from '../store/catalogue/soreSpots';
+import { updateSoreSpot } from '../store/catalogue/soreSpots';
 import { listRoles, setRole } from '../store/catalogue/workItems';
 import { nowIso } from '../store/db';
 import { recordDecision } from '../store/ledger/decisions';
 import type { FootprintEntryRow, SoreSpotWithState } from '../store/rows';
 import type { Settled } from './lifecycle';
+import { requireOwner } from './owner';
 import { settle } from './lifecycle';
 import { UserError } from './workItems';
 
@@ -31,16 +31,6 @@ function validate(input: ReviewInput): void {
     throw new UserError(`Say in one line why the same cause lives in ${unexplained.path}.`);
   const unnamed = [...input.files, ...input.rhymes].find((place) => !place.path.trim());
   if (unnamed) throw new UserError('Every place needs a file path.');
-}
-
-async function requireOwner(soreSpotId: string): Promise<SoreSpotWithState> {
-  const soreSpot = await findSoreSpot(soreSpotId);
-  if (!soreSpot) throw new UserError('This sore spot no longer exists.');
-  // Rights are checked on every request. Whoever may edit the incident may decide.
-  if (!(await canEdit(soreSpot.incidentId))) {
-    throw new UserError('Reviewing a sore spot needs the right to edit its incident.');
-  }
-  return soreSpot;
 }
 
 const placesOf = (input: ReviewInput): Place[] => [

@@ -39,7 +39,7 @@ async function markedIssueIds(): Promise<string[]> {
 export async function sweep(): Promise<void> {
   await refreshSite();
   const settings = await readSettings();
-  const living = await listSoreSpots({ states: ['open', 'proposed'] });
+  const living = await listSoreSpots({ states: ['open', 'proposed', 'accepted'] });
   await settleSoreSpots(
     living.map((soreSpot) => soreSpot.id),
     { cause: 'lifecycle', settings },

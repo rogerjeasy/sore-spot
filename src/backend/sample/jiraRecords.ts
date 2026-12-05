@@ -8,7 +8,7 @@ import {
   findPlainIssueType,
 } from '../jira/projects';
 import type { CreatedIssue } from '../jira/writes';
-import { linkBlockedBy, linkRelated, moveToCategory } from '../jira/writes';
+import { linkBlockedBy, linkRelated, moveToCategory, setResolution } from '../jira/writes';
 import type { Requester } from '../requester';
 import type { PastChange, Ref, SampleIssue, SampleTouch, SampleWorld } from './types';
 
@@ -103,7 +103,18 @@ async function moveRecords(records: Map<Ref, CreatedRecord>): Promise<void> {
     if (!moved)
       throw new Error(`The sample work item ${record.key} could not be moved to its status.`);
   });
+  // A declined follow-up shows the "accepted" decision. Where the site will not take the
+  // resolution, the item stays plainly done and the rest of the story is unchanged.
+  const declined = moving.filter((record) => record.issue.declined);
+  await inBatches(declined, (record) =>
+    setResolution(record.id, DECLINED_RESOLUTION).catch((error: unknown) =>
+      console.warn(`sample: ${record.key} kept its resolution: ${String(error)}`),
+    ),
+  );
 }
+
+/** The resolution Jira's own templates use for work closed without being done. */
+const DECLINED_RESOLUTION = "Won't Do";
 
 const NUMBERED_KEYS = 30;
 

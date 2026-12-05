@@ -110,6 +110,8 @@ export interface LifecycleContext {
   approved: boolean;
   /** The site scan may bring an incident with nothing left unfinished straight to healed. */
   fromScan?: boolean;
+  /** For an accepted sore spot: its review date has not yet been reached. */
+  acceptanceActive?: boolean;
 }
 
 export interface LifecycleResult {
@@ -123,6 +125,13 @@ function nextState(
   evaluations: readonly FollowUpEvaluation[],
 ): SoreSpotState {
   const everyFollowUpCounts = evaluations.every((evaluation) => evaluation.counts);
+  // Retired is final: the code it named is gone.
+  if (context.current === 'retired') return 'retired';
+  if (context.current === 'accepted') {
+    // An accepted risk lasts until its review date. If the work gets done after all, it heals.
+    if (everyFollowUpCounts) return 'healed';
+    return context.acceptanceActive ? 'accepted' : 'open';
+  }
   if (context.current === 'healed') {
     // A healed sore spot reopens in one case: the deployment that healed it is rolled back.
     const rolledBack = evaluations.some((evaluation) => evaluation.verdict === 'rolled_back');

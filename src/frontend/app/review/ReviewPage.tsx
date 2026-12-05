@@ -11,6 +11,7 @@ import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { useRun } from '../../hooks/useRun';
 import { ROUTE } from '../../links';
+import { Decisions } from './Decisions';
 import { toDraft } from './draft';
 import { History } from './History';
 import { ReviewForm } from './ReviewForm';
@@ -27,6 +28,10 @@ const Header = ({ view }: { view: ReviewView }) => (
 
 /** What the page says about the state the sore spot is in, in one calm line. */
 function stateLine(view: ReviewView): string {
+  if (view.state === 'retired')
+    return 'This sore spot is retired. The code it named is gone, so it is silent and stays in the history.';
+  if (view.state === 'accepted')
+    return 'A named person accepted this sore spot’s risk until a review date. Its card asks for nothing until then.';
   if (view.state === 'healed')
     return 'This sore spot has healed. Its card no longer appears, and agents no longer need to ask.';
   if (view.state === 'open')
@@ -44,7 +49,7 @@ const savedLine = (view: ReviewView): string =>
 
 /** The review being read and edited: what is stored, the draft, and the act of approving. */
 function useReview(soreSpotId: string) {
-  const { data, error, loading, setData } = useLoad(
+  const { data, error, loading, setData, reload } = useLoad(
     () => call('getReview', { soreSpotId }),
     soreSpotId,
   );
@@ -62,7 +67,17 @@ function useReview(soreSpotId: string) {
       setDraft(toDraft(view));
       setSaved(savedLine(view));
     });
-  return { view: data, draft, setDraft, saved, busy, loading, problem: failed ?? error, approve };
+  return {
+    view: data,
+    draft,
+    setDraft,
+    saved,
+    busy,
+    loading,
+    problem: failed ?? error,
+    approve,
+    reload: () => void reload(),
+  };
 }
 
 interface ActionsProps {
@@ -102,7 +117,7 @@ export const ReviewPage = () => {
   const { view, draft, busy } = review;
   if (review.loading && !view) return <Loading label="Reading the sore spot" />;
   if (!view || !draft) return <Problem message={review.problem} />;
-  const readOnly = !view.canDecide || view.state === 'healed';
+  const readOnly = !view.canDecide || view.state === 'healed' || view.state === 'retired';
   return (
     <Section
       title="Review a sore spot"
@@ -126,6 +141,7 @@ export const ReviewPage = () => {
       <Problem message={review.problem} />
       <Said line={review.saved} />
       <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
+      <Decisions view={view} onChanged={review.reload} />
       <Divider />
       <Text weight="semibold">History</Text>
       <History entries={view.history} />

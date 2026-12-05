@@ -75,6 +75,8 @@ export interface CardStory {
   approvedBy?: PersonRef;
   approvedAt?: string;
   fix?: WorkItemRef;
+  /** A named person accepted the risk until this date. The card asks for nothing until then. */
+  accepted?: { until: string; by?: PersonRef };
 }
 
 export interface AnswerView {

@@ -1,0 +1,123 @@
+/**
+ * What a batch of cards is built from, read once for all of them: approved words,
+ * follow-ups and their pressure, fixes, sibling incidents, and accepted risks.
+ */
+import type { Asked, CardForm, World } from '../../shared/domain';
+import type { AnswerView } from '../../shared/views/card';
+import type { EffectiveSettings } from '../../shared/settings';
+import { approvedCards } from '../store/catalogue/cards';
+import { findSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItems, listRolesOf, listRolesOfWorkItems } from '../store/catalogue/workItems';
+import type {
+  CardVersionRow,
+  FootprintEntryRow,
+  SoreSpotWithState,
+  WorkRoleRow,
+} from '../store/rows';
+import type { AcceptanceTerms } from './acceptanceTerms';
+import { readAcceptance } from './acceptanceTerms';
+import type { FollowUp } from './followUps';
+import { loadFollowUps } from './followUps';
+import type { PressureBook } from './pressure';
+import { loadPressure } from './pressure';
+import { groupBy, toWorkItemRef } from './refs';
+
+export interface CardRequest {
+  soreSpot: SoreSpotWithState;
+  /** The footprint entries the change touched. Empty when the card is shown for another reason. */
+  entries: FootprintEntryRow[];
+  /** False for a note at the planning moment, which is shown and never counted. */
+  counts?: boolean;
+  form: CardForm;
+  asked: Asked;
+  answer?: AnswerView;
+}
+
+export interface Sources {
+  cards: Map<string, CardVersionRow>;
+  followUps: Map<string, FollowUp[]>;
+  roles: WorkRoleRow[];
+  fixes: Map<string, ReturnType<typeof toWorkItemRef>>;
+  books: Map<World, PressureBook>;
+  related: Map<string, SoreSpotWithState[]>;
+  /** The terms of each accepted sore spot in the batch. */
+  acceptances: Map<string, AcceptanceTerms>;
+  now: Date;
+}
+
+/** Other incidents whose sore spot the same follow-up would heal. Shared stories only. */
+async function relatedIncidents(
+  followUps: readonly FollowUp[],
+): Promise<Map<string, SoreSpotWithState[]>> {
+  const itemIds = [...new Set(followUps.map((followUp) => followUp.item.id))];
+  const sharedRoles = await listRolesOfWorkItems(itemIds);
+  const others = await findSoreSpots([...new Set(sharedRoles.map((role) => role.soreSpotId))]);
+  const shareable = new Map(
+    others
+      .filter((soreSpot) => soreSpot.audience === 'shared')
+      .map((soreSpot) => [soreSpot.id, soreSpot]),
+  );
+  const related = new Map<string, SoreSpotWithState[]>();
+  for (const followUp of followUps) {
+    const siblings = sharedRoles
+      .filter(
+        (role) => role.workItemId === followUp.item.id && role.soreSpotId !== followUp.soreSpotId,
+      )
+      .flatMap((role) => shareable.get(role.soreSpotId) ?? []);
+    const known = related.get(followUp.soreSpotId) ?? [];
+    related.set(followUp.soreSpotId, [...new Set([...known, ...siblings])]);
+  }
+  return related;
+}
+
+async function fixesOf(roles: readonly WorkRoleRow[]): Promise<Sources['fixes']> {
+  const fixRoles = roles.filter((role) => role.role === 'fix');
+  const items = await findWorkItems(fixRoles.map((role) => role.workItemId));
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const fixes: Sources['fixes'] = new Map();
+  for (const role of fixRoles) {
+    const item = itemById.get(role.workItemId);
+    if (item) fixes.set(role.soreSpotId, toWorkItemRef(item));
+  }
+  return fixes;
+}
+
+/** The terms of the accepted sore spots among these. */
+async function acceptancesOf(
+  soreSpots: readonly SoreSpotWithState[],
+): Promise<Sources['acceptances']> {
+  const accepted = soreSpots.filter((soreSpot) => soreSpot.state === 'accepted');
+  const terms = await Promise.all(accepted.map((soreSpot) => readAcceptance(soreSpot.id)));
+  const found: Sources['acceptances'] = new Map();
+  accepted.forEach((soreSpot, index) => {
+    const held = terms[index];
+    if (held) found.set(soreSpot.id, held);
+  });
+  return found;
+}
+
+export async function loadSources(
+  requests: readonly CardRequest[],
+  settings: EffectiveSettings,
+): Promise<Sources> {
+  const soreSpots = requests.map((request) => request.soreSpot);
+  const ids = soreSpots.map((soreSpot) => soreSpot.id);
+  const worlds = [...new Set(soreSpots.map((soreSpot) => soreSpot.world))];
+  const now = new Date();
+  const [cards, followUps, roles, books] = await Promise.all([
+    approvedCards(ids),
+    loadFollowUps(soreSpots, settings),
+    listRolesOf(ids),
+    Promise.all(worlds.map((world) => loadPressure(world, settings, now))),
+  ]);
+  return {
+    cards: new Map(cards.map((card) => [card.soreSpotId, card])),
+    followUps: groupBy(followUps, (followUp) => followUp.soreSpotId),
+    roles,
+    fixes: await fixesOf(roles),
+    books: new Map(books.map((book) => [book.world, book])),
+    related: await relatedIncidents(followUps),
+    acceptances: await acceptancesOf(soreSpots),
+    now,
+  };
+}
