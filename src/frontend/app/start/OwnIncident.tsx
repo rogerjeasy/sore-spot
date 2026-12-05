@@ -180,7 +180,7 @@ export const OwnIncident = (props: Props) => {
           <LoadingButton appearance="subtle" isLoading={busy} onClick={onRemove}>
             Remove everything this made
           </LoadingButton>
-          <Quiet>Deletes the three work items and the sore spot.</Quiet>
+          <Quiet>Deletes the work items it made and the sore spot.</Quiet>
         </Inline>
       ) : null}
       <Quiet>

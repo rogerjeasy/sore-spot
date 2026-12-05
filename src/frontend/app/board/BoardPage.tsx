@@ -12,7 +12,7 @@ import {
 } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
-import { days } from '../../../shared/format';
+import { days, wordFor } from '../../../shared/format';
 import type { BoardView } from '../../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../../shared/words';
 import { call } from '../../api';
@@ -74,11 +74,18 @@ const Numbers = ({
       : `The oldest has been open ${days(numbers.oldestDays)}.`;
   return (
     <StatRow>
-      <Stat value={numbers.unfinishedFollowUps} label="unfinished follow-ups" note={oldest} />
-      <Stat value={numbers.workWaiting} label="pieces of work waiting, across all follow-ups" />
+      <Stat
+        value={numbers.unfinishedFollowUps}
+        label={`unfinished ${wordFor(numbers.unfinishedFollowUps, 'follow-up')}`}
+        note={oldest}
+      />
+      <Stat
+        value={numbers.workWaiting}
+        label={`${wordFor(numbers.workWaiting, 'piece')} of work waiting, across all follow-ups`}
+      />
       <Stat
         value={numbers.plansChanged}
-        label="plans changed in the last 30 days"
+        label={`${wordFor(numbers.plansChanged, 'plan')} changed in the last 30 days`}
         note="Each one is a change that would have brought an incident back. Open the rows."
         onOpen={() => onAsk({ kind: 'plans_changed', world })}
       />

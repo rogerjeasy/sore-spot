@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import { days, plural } from '../../../shared/format';
+import { days, plural, wordFor } from '../../../shared/format';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { EMPTY } from '../../../shared/words';
 import { Loading, Quiet } from '../../components/basics';
@@ -18,9 +18,12 @@ const Found = ({ scan }: { scan: ScanView }) => (
   <StatRow>
     <Stat
       value={scan.incidentsFound}
-      label={`resolved ${scan.incidentsFound === 1 ? 'incident' : 'incidents'} on this site`}
+      label={`resolved ${wordFor(scan.incidentsFound, 'incident')} on this site`}
     />
-    <Stat value={scan.withUnfinished} label="have linked work that is still unfinished" />
+    <Stat
+      value={scan.withUnfinished}
+      label={`${wordFor(scan.withUnfinished, 'has', 'have')} linked work that is still unfinished`}
+    />
     <Stat
       value={scan.oldestDays === undefined ? '–' : days(scan.oldestDays)}
       label="the age of the oldest unfinished linked work"

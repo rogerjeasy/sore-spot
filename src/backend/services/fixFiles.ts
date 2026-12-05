@@ -6,7 +6,8 @@
  */
 import type { Actor } from '../../shared/domain';
 import { plural } from '../../shared/format';
-import { incidentAccess } from '../jira/viewerReader';
+import { isPlainPath } from '../../core/paths';
+import { canComment } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { addEntry } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
@@ -43,8 +44,9 @@ export async function findSoreSpotOfIncident(key: string): Promise<SoreSpotWithS
 async function requireOpenToReport(key: string): Promise<SoreSpotWithState> {
   const soreSpot = await findSoreSpotOfIncident(key);
   if (!soreSpot) throw new UserError(`No sore spot is recorded for ${key}.`);
-  if ((await incidentAccess(soreSpot.incidentId)) !== 'can_read')
-    throw new UserError('Reporting files needs the right to read the incident.');
+  // The report ends in a comment on the incident, so it needs the right to comment there.
+  if (!(await canComment(soreSpot.incidentId)))
+    throw new UserError('Reporting files needs the right to comment on the incident.');
   if (soreSpot.state === 'healed')
     throw new UserError(
       `The sore spot of ${soreSpot.incidentKey} has healed. Files reported now would warn nobody.`,
@@ -56,6 +58,9 @@ function requireFew(paths: readonly string[]): void {
   if (paths.length === 0) throw new UserError('Name the files the fix changed.');
   if (paths.length > MAX_FILES)
     throw new UserError(`Report at most ${MAX_FILES} files. Name the ones the fix was about.`);
+  const odd = paths.find((path) => !isPlainPath(path));
+  if (odd !== undefined)
+    throw new UserError('Name each file by its plain path in the repository, such as src/app.py.');
 }
 
 const byLine = (by: Requester): string => `an agent working for ${by.name ?? 'a named person'}`;

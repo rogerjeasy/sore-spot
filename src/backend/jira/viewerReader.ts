@@ -53,6 +53,15 @@ export async function canEdit(issueId: string): Promise<boolean> {
   }
 }
 
+/** Whoever may comment on a work item may have Sore Spot comment there on their behalf. */
+export async function canComment(issueId: string): Promise<boolean> {
+  try {
+    return (await myPermissions(['ADD_COMMENTS'], { issueId })).has('ADD_COMMENTS');
+  } catch {
+    return false;
+  }
+}
+
 /** The app writes as itself, so a write on a person's behalf first asks Jira about them. */
 export async function canCreateIn(projectId: string): Promise<boolean> {
   try {

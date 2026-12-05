@@ -36,9 +36,13 @@ export const formatDate = (iso: string): string => inWords(iso, FULL);
 /** "12 June". */
 export const formatDayMonth = (iso: string): string => inWords(iso, DAY_MONTH);
 
+/** "task" or "tasks", for a count shown apart from its word. */
+export const wordFor = (count: number, singular: string, pluralForm = `${singular}s`): string =>
+  count === 1 ? singular : pluralForm;
+
 /** "1 task", "2 tasks". */
 export const plural = (count: number, singular: string, pluralForm = `${singular}s`): string =>
-  `${count} ${count === 1 ? singular : pluralForm}`;
+  `${count} ${wordFor(count, singular, pluralForm)}`;
 
 /** "11 times", "once" reads oddly beside numbers, so counts stay numeric. */
 export const times = (count: number): string => plural(count, 'time');
