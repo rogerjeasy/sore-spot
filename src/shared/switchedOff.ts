@@ -12,7 +12,12 @@ export interface SwitchedOffNote {
   line: string;
 }
 
-type Rule = (settings: EffectiveSettings) => SwitchedOffNote | undefined;
+/** What Sore Spot knows of the site beyond its settings. */
+export interface SiteExtras {
+  pullRequestCheckPaired: boolean;
+}
+
+type Rule = (settings: EffectiveSettings, extras: SiteExtras) => SwitchedOffNote | undefined;
 
 const deployments: Rule = ({ site, testPipelineOn }) => {
   if (site.hasDeploymentInfo) return undefined;
@@ -72,9 +77,18 @@ const OUTSIDE_AGENTS: SwitchedOffNote = {
   line: 'Rovo agents on this site can use Sore Spot’s tools. A coding agent outside Atlassian reaches them through the Atlassian MCP server, which is off for each app until a site admin allows it in Atlassian Administration.',
 };
 
-const RULES: Rule[] = [deployments, codeHost, services, drafting, digest];
+const pullRequests: Rule = (_settings, { pullRequestCheckPaired }) =>
+  pullRequestCheckPaired
+    ? undefined
+    : {
+        key: 'pull-request-check',
+        title: 'No pull request check is paired',
+        line: 'Changes are checked by agents and on “Check a change”, and nothing holds a merge. A Jira admin can pair the Bitbucket companion under Rules.',
+      };
 
-export const switchedOffNotes = (settings: EffectiveSettings): SwitchedOffNote[] => [
-  ...RULES.flatMap((rule) => rule(settings) ?? []),
-  OUTSIDE_AGENTS,
-];
+const RULES: Rule[] = [deployments, codeHost, services, drafting, digest, pullRequests];
+
+export const switchedOffNotes = (
+  settings: EffectiveSettings,
+  extras: SiteExtras,
+): SwitchedOffNote[] => [...RULES.flatMap((rule) => rule(settings, extras) ?? []), OUTSIDE_AGENTS];

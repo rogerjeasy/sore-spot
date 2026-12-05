@@ -1,0 +1,58 @@
+/** A check result, as the pull request check shows it: one line for the merge, a card each. */
+import { cardStoryLines } from '../agentText';
+import { plural } from '../format';
+import type { CardView, CheckResult } from '../views/card';
+import { EMPTY } from '../words';
+import type { BridgeCard, BridgeCheckReply } from './protocol';
+
+const PASSING = new Set<CheckResult['outcome']>(['nothing', 'note', 'cure']);
+
+const keysOf = (items: ReadonlyArray<{ key: string }> | undefined): string =>
+  (items ?? []).map((item) => item.key).join(', ');
+
+const NEEDS_WORK_ITEM =
+  'Sore Spot: name the Jira work item in the pull request title or branch, so the answer can be recorded.';
+
+function summaryOf(result: CheckResult): string {
+  switch (result.outcome) {
+    case 'nothing':
+      return `Sore Spot: ${EMPTY.check}`;
+    case 'note':
+      return 'Sore Spot: a note only. Nothing is asked of this change.';
+    case 'cure':
+      return `Sore Spot: this is the cure for ${keysOf(result.cureFor)}. Nothing is asked of it.`;
+    case 'waiting':
+      return `Sore Spot: this change waits for ${result.waitingFor?.key ?? 'a follow-up'}. It can merge once that ships, or its answer changes.`;
+    case 'hands_off':
+      return 'Sore Spot: only a person may change this code.';
+    default:
+      if (result.rehearsal) return NEEDS_WORK_ITEM;
+      return `Sore Spot: this change touches ${plural(result.cards.length, 'sore spot')} and an answer is needed. Answer on the Sore Spot card of this pull request.`;
+  }
+}
+
+function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
+  const answer = card.currentAnswer;
+  const asked =
+    card.asked === 'answer' || card.asked === 'answer_with_confirmation' || Boolean(answer);
+  return {
+    soreSpotId: card.soreSpotId,
+    lines: cardStoryLines(card),
+    answerable: canAnswer && asked,
+    answer: answer
+      ? { kind: answer.kind, line: answer.line, unconfirmed: Boolean(answer.unconfirmed) }
+      : undefined,
+  };
+}
+
+export function toBridgeReply(result: CheckResult): BridgeCheckReply {
+  const canAnswer = !result.rehearsal && result.outcome !== 'cure';
+  return {
+    kind: 'check',
+    outcome: result.outcome,
+    passes: PASSING.has(result.outcome),
+    summary: summaryOf(result),
+    cards: result.cards.map((card) => toBridgeCard(card, canAnswer)),
+    workItemKey: result.workItem?.key,
+  };
+}

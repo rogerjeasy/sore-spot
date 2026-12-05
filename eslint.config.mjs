@@ -18,10 +18,11 @@ const corePurity = {
 };
 
 export default tseslint.config(
-  { ignores: ['node_modules', 'dist', '.forge'] },
+  { ignores: ['**/node_modules', 'dist', '**/.forge'] },
   ...tseslint.configs.recommended,
   {
-    files: ['src/**/*.{ts,tsx}'],
+    // The Jira app, and its Bitbucket companion, under the same rules.
+    files: ['src/**/*.{ts,tsx}', 'bitbucket/src/**/*.{ts,tsx}'],
     rules: {
       ...sizeLimits,
       eqeqeq: ['error', 'always'],

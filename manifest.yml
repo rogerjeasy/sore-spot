@@ -410,6 +410,14 @@ modules:
       interval: week
 
   # Forge's model calls (decision Y3): drafts of a card's words, from the queue only.
+  # The pull request check's bridge (architecture 10.8, option B): the one public address.
+  # It accepts only requests signed with the secret set when a Jira admin pairs.
+  webtrigger:
+    - key: sore-spot-bridge
+      function: run-bridge
+      urlFormat: v2
+      response:
+        type: dynamic
   llm:
     - key: sore-spot-drafter
       model:
@@ -462,6 +470,8 @@ modules:
       handler: index.reportRenamedFile
     - key: run-deployment-hint
       handler: index.deploymentHint
+    - key: run-bridge
+      handler: index.bridge
     - key: run-hunt-brief
       handler: index.takeHuntBrief
     - key: run-hunt-report

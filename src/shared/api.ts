@@ -6,6 +6,7 @@
 import type { AnswerKind, DeploymentState, World } from './domain';
 import type { TeamSettings } from './settings';
 import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/board';
+import type { BridgePairing, BridgeView } from './views/bridge';
 import type { CheckResult } from './views/card';
 import type { ChainView } from './views/chain';
 import type { PanelView } from './views/panel';
@@ -89,6 +90,9 @@ export interface Api {
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
+  getBridge: { payload: undefined; result: BridgeView };
+  pairBridge: { payload: undefined; result: BridgePairing };
+  unpairBridge: { payload: undefined; result: BridgeView };
 }
 
 export type ApiName = keyof Api;

@@ -1,4 +1,5 @@
 /** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import { isBridgePaired } from './bridgePairing';
 import { switchedOffNotes } from '../../shared/switchedOff';
 import { ageInDays } from '../../core/pressure';
 import type {
@@ -38,12 +39,13 @@ async function scanView(): Promise<ScanView> {
 }
 
 export async function readStart(): Promise<StartView> {
-  const [scan, sample, own, settings, projects] = await Promise.all([
+  const [scan, sample, own, settings, projects, pullRequestCheckPaired] = await Promise.all([
     scanView(),
     readDemoStatus('sample'),
     readDemoStatus('own'),
     readSettings(),
     listProjects('user').catch(() => []),
+    isBridgePaired(),
   ]);
   const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
@@ -60,7 +62,7 @@ export async function readStart(): Promise<StartView> {
       fixLabels: settings.fixMarking.labels,
     },
     testPipelineOn: settings.testPipelineOn,
-    switchedOff: switchedOffNotes(settings),
+    switchedOff: switchedOffNotes(settings, { pullRequestCheckPaired }),
     siteUrl: settings.site.baseUrl,
   };
 }

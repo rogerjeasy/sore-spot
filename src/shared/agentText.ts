@@ -75,15 +75,15 @@ function answerLines(card: CardView): string[] {
   ];
 }
 
-function cardLines(card: CardView): string[] {
+/** What a card says, without what is asked: shared with the pull request check. */
+export function cardStoryLines(card: CardView): string[] {
   const state = card.state === 'proposed' ? 'Proposed, not yet reviewed by its owner.' : '';
   const places = card.places.length ? `Matched: ${matchedLine(card.places)}.` : '';
-  return [
-    `--- sore spot id: ${card.soreSpotId}`,
-    ...[state, places].filter(Boolean),
-    ...storyLines(card),
-    ...answerLines(card),
-  ];
+  return [...[state, places].filter(Boolean), ...storyLines(card)];
+}
+
+function cardLines(card: CardView): string[] {
+  return [`--- sore spot id: ${card.soreSpotId}`, ...cardStoryLines(card), ...answerLines(card)];
 }
 
 function closingLines(result: CheckResult): string[] {

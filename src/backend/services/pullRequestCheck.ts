@@ -1,0 +1,67 @@
+/**
+ * The check, called from a pull request through the bridge. It is the same check as every
+ * other surface. The bridge carries no viewer, so the app reads and every limited sore spot
+ * takes its restricted form, whoever opened the pull request (architecture, 10.8).
+ */
+import type {
+  BridgeAnswerRequest,
+  BridgeCheckReply,
+  BridgeCheckRequest,
+} from '../../shared/bridge/protocol';
+import { toBridgeReply } from '../../shared/bridge/reply';
+import type { Actor } from '../../shared/domain';
+import type { Requester } from '../requester';
+import { giveAnswer } from './answers';
+import { check } from './check';
+import { reportRename } from './renames';
+
+const READERS = ['app'] as const;
+
+const personOf = (accountId?: string): Actor => ({ kind: 'person', accountId });
+
+type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'>;
+
+async function checkChange(change: Change): Promise<BridgeCheckReply> {
+  const result = await check({
+    actor: personOf(change.accountId),
+    surface: 'pull_request',
+    workItemKey: change.workItemKey,
+    repository: change.repository,
+    paths: change.paths,
+    readers: READERS,
+    publicOnly: true,
+  });
+  return toBridgeReply(result);
+}
+
+/** A rename in a pull request is only ever a proposal: the owner confirms it at review. */
+async function proposeRenames(request: BridgeCheckRequest, by: Requester): Promise<void> {
+  for (const rename of request.renames)
+    await reportRename({ ...rename, repository: request.repository }, by);
+}
+
+export async function checkPullRequest(
+  request: BridgeCheckRequest,
+  by: Requester,
+): Promise<BridgeCheckReply> {
+  await proposeRenames(request, by);
+  return checkChange(request);
+}
+
+/** A person answers on the pull request; the merge check reads the new result. */
+export async function answerPullRequest(
+  request: BridgeAnswerRequest,
+  by: Requester,
+): Promise<BridgeCheckReply> {
+  await giveAnswer({
+    soreSpotId: request.soreSpotId,
+    workItemKey: request.workItemKey,
+    kind: request.answer,
+    line: request.reason,
+    actor: personOf(request.accountId),
+    by,
+    surface: 'pull_request',
+    readers: READERS,
+  });
+  return checkChange(request);
+}

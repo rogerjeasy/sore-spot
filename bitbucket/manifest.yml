@@ -1,0 +1,59 @@
+# Sore Spot for Bitbucket: the pull request check (architecture 10.8, option B).
+# It reads a pull request's changed paths and asks Sore Spot, in Jira, through one signed
+# address. It keeps no sore spot of its own: the Jira app is the only source.
+app:
+  id: ari:cloud:ecosystem::app/REPLACED-BY-FORGE-REGISTER
+  runtime:
+    name: nodejs22.x
+    memoryMB: 256
+    architecture: arm64
+
+modules:
+  bitbucket:mergeCheck:
+    - key: sore-spot-merge-check
+      function: run-merge-check
+      name: Sore Spot
+      description: Holds a merge while a sore spot asks this change for an answer.
+      triggers:
+        - on-code-pushed
+        - on-merge
+  bitbucket:repoPullRequestCard:
+    - key: sore-spot-card
+      resource: card
+      render: native
+      resolver:
+        function: card-resolver
+      title: Sore Spot
+  bitbucket:workspaceSettingsMenuPage:
+    - key: sore-spot-pairing
+      resource: settings
+      render: native
+      resolver:
+        function: settings-resolver
+      title: Sore Spot for Bitbucket
+  function:
+    - key: run-merge-check
+      handler: index.mergeCheck
+    - key: card-resolver
+      handler: index.cardResolver
+    - key: settings-resolver
+      handler: index.settingsResolver
+
+resources:
+  - key: card
+    path: src/frontend/card/index.tsx
+  - key: settings
+    path: src/frontend/settings/index.tsx
+
+permissions:
+  scopes:
+    - read:pullrequest:bitbucket
+    - read:repository:bitbucket
+    - read:workspace:bitbucket
+    - storage:app
+  external:
+    fetch:
+      backend:
+        # Sore Spot's bridge address, made when a Jira admin pairs.
+        - '*.webtrigger.atlassian.app'
+        - '*.hello.atlassian-dev.net'

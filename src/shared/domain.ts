@@ -71,7 +71,7 @@ export type DeploymentState = 'successful' | 'rolled_back';
 export type StatusCategory = 'todo' | 'in_progress' | 'done';
 
 /** Where a touch or an answer came from. */
-export type Surface = 'check_screen' | 'panel' | 'tool' | 'sample';
+export type Surface = 'check_screen' | 'panel' | 'tool' | 'sample' | 'pull_request';
 
 /** How a sore spot came to exist. */
 export type Origin = 'event' | 'scan' | 'sample' | 'form';

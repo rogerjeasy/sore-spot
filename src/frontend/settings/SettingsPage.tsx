@@ -15,6 +15,7 @@ import { Extras } from './Extras';
 import { Fact, Names } from './fields';
 import type { PartProps } from './Group';
 import { Group } from './Group';
+import { PullRequestCheck } from './PullRequestCheck';
 
 const PIPELINE: ReadonlyArray<Option<Switch>> = [
   { label: 'Offer it only when no pipeline reports to Jira', value: 'auto' },
@@ -165,6 +166,7 @@ export const SettingsPage = () => {
           </LoadingButton>
         </Inline>
       ) : null}
+      <PullRequestCheck />
     </Section>
   );
 };

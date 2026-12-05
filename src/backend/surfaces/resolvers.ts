@@ -15,6 +15,7 @@ import { acceptRisk, retireSoreSpot } from '../services/acceptance';
 import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
 import { readSettingsView, saveSettings } from '../services/settingsService';
+import { pairBridge, readBridge, unpairBridge } from '../services/bridgePairing';
 import { requestScan } from '../services/siteScan';
 import { openCleanupTask } from '../services/stopgaps';
 import {
@@ -191,6 +192,9 @@ const handlers: Handlers = {
   },
   getSettings: () => readSettingsView(),
   saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),
+  getBridge: () => readBridge(),
+  pairBridge: async (_payload, caller) => pairBridge(await caller.named()),
+  unpairBridge: () => unpairBridge(),
 };
 
 export const resolver = defineResolver(handlers);
