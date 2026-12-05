@@ -2,15 +2,20 @@
 import { route } from '@forge/api';
 import type { As } from './client';
 import { jiraGet, jiraPost, orUndefined } from './client';
-import type { IssueFacts } from './issueFacts';
+import type { IssueFacts, SiteFieldIds } from './issueFacts';
 import { ISSUE_FIELDS, toIssueFacts } from './issueFacts';
 
-const fieldList = (extraField?: string): string[] =>
-  extraField ? [...ISSUE_FIELDS, extraField] : [...ISSUE_FIELDS];
+/** The site's own fields are asked for only where the site has them. */
+const fieldList = (siteFields: SiteFieldIds = {}): string[] => [
+  ...ISSUE_FIELDS,
+  ...[siteFields.affectedServices, siteFields.majorIncident].filter(
+    (id): id is string => id !== undefined,
+  ),
+];
 
 export interface ReadOptions {
   as: As;
-  affectedServicesField?: string;
+  siteFields?: SiteFieldIds;
 }
 
 /** Reads one work item. Undefined when it does not exist or the reader may not see it. */
@@ -18,11 +23,11 @@ export async function readIssue(
   idOrKey: string,
   options: ReadOptions,
 ): Promise<IssueFacts | undefined> {
-  const fields = fieldList(options.affectedServicesField).join(',');
+  const fields = fieldList(options.siteFields).join(',');
   const raw = await orUndefined(() =>
     jiraGet<unknown>(options.as, route`/rest/api/3/issue/${idOrKey}?fields=${fields}`),
   );
-  return raw === undefined ? undefined : toIssueFacts(raw, options.affectedServicesField);
+  return raw === undefined ? undefined : toIssueFacts(raw, options.siteFields);
 }
 
 interface SearchPage {
@@ -45,12 +50,12 @@ export async function searchIssues(jql: string, options: SearchOptions): Promise
   do {
     const page = await jiraPost<SearchPage>(options.as, route`/rest/api/3/search/jql`, {
       jql,
-      fields: fieldList(options.affectedServicesField),
+      fields: fieldList(options.siteFields),
       maxResults: Math.min(PAGE_SIZE, options.limit - found.length),
       nextPageToken,
     });
     const issues = page.issues ?? [];
-    found.push(...issues.map((raw) => toIssueFacts(raw, options.affectedServicesField)));
+    found.push(...issues.map((raw) => toIssueFacts(raw, options.siteFields)));
     nextPageToken = page.isLast || issues.length === 0 ? undefined : page.nextPageToken;
   } while (nextPageToken && found.length < options.limit);
   return found;

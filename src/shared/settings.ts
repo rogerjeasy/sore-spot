@@ -102,6 +102,8 @@ export interface SiteState {
   pressureFields: PressureFieldIds;
   /** The custom field that holds an incident's affected services, when the site has one. */
   affectedServicesField?: string;
+  /** Jira Service Management's "Major incident" field, when the site has one. */
+  majorIncidentField?: string;
   detectedAt: string;
 }
 

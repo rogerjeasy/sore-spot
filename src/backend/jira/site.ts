@@ -18,6 +18,7 @@ interface Field {
 }
 
 const AFFECTED_SERVICES_TYPE = 'service-entity-field-cftype';
+const MAJOR_INCIDENT_TYPE = 'major-incident-entity-field-cftype';
 
 const orDefault = async <T>(read: () => Promise<T>, fallback: T): Promise<T> => {
   try {
@@ -37,13 +38,14 @@ const isModuleField = (field: Field, moduleKey: string): boolean =>
 
 function locateFields(
   fields: Field[],
-): Pick<SiteState, 'pressureFields' | 'affectedServicesField'> {
+): Pick<SiteState, 'pressureFields' | 'affectedServicesField' | 'majorIncidentField'> {
   const pressureFields: PressureFieldIds = {
     runInto: fields.find((field) => isModuleField(field, FIELD_MODULE.runInto))?.id,
     workWaiting: fields.find((field) => isModuleField(field, FIELD_MODULE.workWaiting))?.id,
   };
   const affected = fields.find((field) => field.schema?.custom?.includes(AFFECTED_SERVICES_TYPE));
-  return { pressureFields, affectedServicesField: affected?.id };
+  const major = fields.find((field) => field.schema?.custom?.includes(MAJOR_INCIDENT_TYPE));
+  return { pressureFields, affectedServicesField: affected?.id, majorIncidentField: major?.id };
 }
 
 /**

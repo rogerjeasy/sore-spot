@@ -16,7 +16,13 @@ export const readRecord = (
   settings: EffectiveSettings,
   as: As = 'app',
 ): Promise<IssueFacts | undefined> =>
-  readIssue(idOrKey, { as, affectedServicesField: settings.site.affectedServicesField });
+  readIssue(idOrKey, {
+    as,
+    siteFields: {
+      affectedServices: settings.site.affectedServicesField,
+      majorIncident: settings.site.majorIncidentField,
+    },
+  });
 
 /** Reads several records side by side. Records the reader cannot see are left out. */
 export async function readRecords(

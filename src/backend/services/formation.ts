@@ -52,7 +52,7 @@ function toSoreSpot(incident: IssueFacts, options: Required<FormOptions>): SoreS
     incidentTitle: incident.title,
     projectKey: incident.projectKey,
     priorityName: incident.priorityName,
-    isMajor: false,
+    isMajor: incident.isMajor,
     hasSecurityLevel: incident.hasSecurityLevel,
     occurredAt: incident.createdAt,
     resolvedAt: incident.resolvedAt ?? nowIso(),
@@ -109,6 +109,7 @@ async function findOrCreate(
     await updateSoreSpot(soreSpot.id, {
       incidentTitle: incident.title,
       priorityName: incident.priorityName,
+      isMajor: incident.isMajor,
     });
   }
   return { soreSpot, created };

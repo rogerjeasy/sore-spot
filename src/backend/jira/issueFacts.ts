@@ -39,7 +39,22 @@ export interface IssueFacts extends IssueSummary {
   services: string[];
   links: LinkedIssueFact[];
   hasSecurityLevel: boolean;
+  /** Marked a major incident in Jira Service Management: ranked above every priority. */
+  isMajor: boolean;
 }
+
+/** The ids of the site's own fields that a read adds, when the site has them. */
+export interface SiteFieldIds {
+  affectedServices?: string;
+  majorIncident?: string;
+}
+
+/** The field is empty unless the incident is marked major. */
+const isMarkedMajor = (value: unknown): boolean => {
+  if (value === null || value === undefined || value === false) return false;
+  const text = asText(value) ?? asText(asJson(value).value);
+  return text === undefined ? true : text.trim() !== '' && !/^not/i.test(text);
+};
 
 /** The fields every read asks for. An affected-services field is added when the site has one. */
 export const ISSUE_FIELDS = [
@@ -122,13 +137,15 @@ function toServiceNames(value: unknown): string[] {
     .filter((name): name is string => name !== undefined);
 }
 
-export function toIssueFacts(raw: unknown, affectedServicesField?: string): IssueFacts {
+export function toIssueFacts(raw: unknown, siteFields: SiteFieldIds = {}): IssueFacts {
   const fields = asJson(asJson(raw).fields);
   const project = asJson(fields.project);
   const components = asList(fields.components)
     .map((component) => asText(asJson(component).name))
     .filter((name): name is string => name !== undefined);
-  const affected = affectedServicesField ? toServiceNames(fields[affectedServicesField]) : [];
+  const affected = siteFields.affectedServices
+    ? toServiceNames(fields[siteFields.affectedServices])
+    : [];
   return {
     ...toIssueSummary(raw),
     projectKey: asText(project.key) ?? '',
@@ -146,5 +163,6 @@ export function toIssueFacts(raw: unknown, affectedServicesField?: string): Issu
       .map(toLink)
       .filter((link): link is LinkedIssueFact => link !== undefined),
     hasSecurityLevel: fields.security !== null && fields.security !== undefined,
+    isMajor: siteFields.majorIncident ? isMarkedMajor(fields[siteFields.majorIncident]) : false,
   };
 }
