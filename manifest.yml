@@ -223,6 +223,30 @@ modules:
           required: true
           description: One place per line, as "path | one line of why".
 
+    - key: report-renamed-file
+      name: Report a renamed file
+      function: run-report-rename
+      actionVerb: CREATE
+      description: When a file is renamed or moved in the repository, report its old and new
+        path. Every sore spot that names the old path then matches the new one as well. The
+        old path keeps matching, so a report never silences a card.
+      inputs:
+        from:
+          title: Old path
+          type: string
+          required: true
+          description: The file's path before the rename.
+        to:
+          title: New path
+          type: string
+          required: true
+          description: The file's path after the rename.
+        repository:
+          title: Repository
+          type: string
+          required: false
+          description: The repository the file is in, such as owner/name.
+
     - key: get-cure-brief
       name: Get a follow-up's cure brief
       function: run-cure-brief
@@ -261,6 +285,8 @@ modules:
         - For "what is still unfinished from incident X", call unfinished-from-incident.
         - When someone names the files an incident's fix changed, call report-fix-files.
           Say that the files warn nobody until the incident's owner approves them.
+        - When you rename or move a file, or see that one was, call report-renamed-file
+          with its old and new path.
         - When someone asks you to work on a follow-up, call get-cure-brief first and work
           from it. Your work is reviewed as usual.
         - When someone with the repository open asks to take a hunt, call take-hunt-brief,
@@ -292,6 +318,7 @@ modules:
         - report-fix-files
         - take-hunt-brief
         - report-hunt
+        - report-renamed-file
         - get-cure-brief
 
   rovo:mcp:
@@ -306,6 +333,7 @@ modules:
         - report-fix-files
         - take-hunt-brief
         - report-hunt
+        - report-renamed-file
         - get-cure-brief
 
   rovo:skill:
@@ -319,6 +347,7 @@ modules:
           - report-fix-files
           - take-hunt-brief
           - report-hunt
+          - report-renamed-file
           - get-cure-brief
 
   # --- Background work ----------------------------------------------------------------------
@@ -406,6 +435,8 @@ modules:
       handler: index.unfinishedFromIncident
     - key: run-report-files
       handler: index.reportFixChangedFiles
+    - key: run-report-rename
+      handler: index.reportRenamedFile
     - key: run-hunt-brief
       handler: index.takeHuntBrief
     - key: run-hunt-report

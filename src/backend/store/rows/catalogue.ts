@@ -138,6 +138,17 @@ export interface HuntRow {
   world: World;
 }
 
+export interface FootprintAliasRow {
+  id: string;
+  entryId: string;
+  soreSpotId: string;
+  path: string;
+  repository?: string;
+  reportedByAccountId?: string;
+  reportedByName?: string;
+  at: string;
+}
+
 export interface ModelDraftRow {
   id: string;
   soreSpotId: string;

@@ -87,6 +87,7 @@ const WORLD_TABLES = [
 const CHILD_TABLES = [
   'card_version',
   'footprint_entry',
+  'footprint_alias',
   'work_role',
   'chain_snapshot',
   'transition',

@@ -1,7 +1,7 @@
 ---
 name: sore-spot-check
 description: Check planned code changes against open sore spots before editing. A sore spot is code an incident left sore because a promised follow-up has not shipped. Use before changing any file, and answer when a check asks for an answer.
-allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt get-cure-brief
+allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt report-renamed-file get-cure-brief
 ---
 
 # Check before you edit
@@ -88,6 +88,12 @@ happened there. Take one only with the repository open.
    `path | one line of why`. At most 20. Report only places where the cause truly lives.
 4. Say plainly that the places warn nobody until the incident's owner approves them. If
    you found nothing, say so; do not invent places to report.
+
+## When you rename or move a file
+
+Call `report-renamed-file` with `from` (the old path), `to` (the new path) and, if you know
+it, `repository`. Sore spots that name the old path then match the new one as well, so the
+next change there is still checked. Report only renames you made or can see in the history.
 
 ## What you must never do
 

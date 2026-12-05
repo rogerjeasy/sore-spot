@@ -4,7 +4,8 @@ import { matchFootprint } from '../../core/matcher';
 import { normalizePath, serviceKey } from '../../core/paths';
 import { isSilent } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import { candidateEntries } from '../store/catalogue/footprint';
+import { aliasesAt } from '../store/catalogue/aliases';
+import { candidateEntries, entriesByIds } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { touchesOfChange } from '../store/ledger/touches';
@@ -37,6 +38,28 @@ export interface Touched {
 
 const toFact = (entry: FootprintEntryRow): FootprintFact => ({ ...entry, entryId: entry.id });
 
+/** Entries at these paths, and entries whose file was renamed to one of them. */
+async function candidatesAt(
+  paths: readonly string[],
+  serviceKeys: readonly string[],
+): Promise<{ entries: FootprintEntryRow[]; facts: FootprintFact[] }> {
+  const [direct, aliases] = await Promise.all([
+    candidateEntries(paths, serviceKeys),
+    aliasesAt(paths),
+  ]);
+  const renamed = await entriesByIds(aliases.map((alias) => alias.entryId));
+  const renamedById = new Map(renamed.map((entry) => [entry.id, entry]));
+  // A renamed entry is matched at its new path, in the repository the rename named.
+  const aliasFacts = aliases.flatMap((alias) => {
+    const entry = renamedById.get(alias.entryId);
+    if (!entry) return [];
+    return [
+      { ...toFact(entry), path: alias.path, repository: alias.repository ?? entry.repository },
+    ];
+  });
+  return { entries: [...direct, ...renamed], facts: [...direct.map(toFact), ...aliasFacts] };
+}
+
 /** The sore spots this very work item would heal, and those an earlier check of it found. */
 async function knownOf(
   change: NamedWorkItem | undefined,
@@ -60,16 +83,16 @@ export async function findTouched(
   const paths = places.paths.map(normalizePath);
   const services = change?.services ?? [];
   const [candidates, known] = await Promise.all([
-    candidateEntries(paths, services.map(serviceKey)),
+    candidatesAt(paths, services.map(serviceKey)),
     knownOf(change),
   ]);
   const result = matchFootprint(
-    candidates.map(toFact),
+    candidates.facts,
     { repository: places.repository, paths, services },
     settings.silentFiles,
   );
   const matched = new Map(result.matches.map((match) => [match.soreSpotId, match.entries]));
-  const entryById = new Map(candidates.map((entry) => [entry.id, entry]));
+  const entryById = new Map(candidates.entries.map((entry) => [entry.id, entry]));
   const soreSpots = await findSoreSpots([
     ...new Set([...matched.keys(), ...known.cure, ...known.earlier]),
   ]);
@@ -78,7 +101,8 @@ export async function findTouched(
     .filter((soreSpot) => !isSilent(soreSpot.state))
     .map((soreSpot) => {
       const facts = matched.get(soreSpot.id) ?? [];
-      const entries = facts.flatMap((fact) => entryById.get(fact.entryId) ?? []);
+      const ids = [...new Set(facts.map((fact) => fact.entryId))];
+      const entries = ids.flatMap((id) => entryById.get(id) ?? []);
       const touchedBefore = known.earlier.includes(soreSpot.id);
       return {
         soreSpot,

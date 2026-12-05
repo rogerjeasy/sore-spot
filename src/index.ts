@@ -20,3 +20,4 @@ export {
 } from './backend/surfaces/actions';
 export { getCureBrief } from './backend/surfaces/cureActions';
 export { reportHuntPlaces, takeHuntBrief } from './backend/surfaces/huntActions';
+export { reportRenamedFile } from './backend/surfaces/renameActions';

@@ -66,6 +66,12 @@ export async function candidateEntries(
   return select(toRow, query, [...paths, ...serviceKeys]);
 }
 
+export async function entriesByIds(ids: readonly string[]): Promise<FootprintEntryRow[]> {
+  if (ids.length === 0) return [];
+  const query = `SELECT * FROM footprint_entry WHERE id IN (${placeholders(ids.length)})`;
+  return select(toRow, query, [...ids]);
+}
+
 export type EntryChanges = Partial<
   Pick<
     FootprintEntryRow,

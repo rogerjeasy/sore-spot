@@ -33,6 +33,7 @@ const DECISION_TITLE: Record<string, string> = {
   retire: 'Sore spot retired',
   change_follow_ups: 'Which work counts as a follow-up was changed',
   remove_places: 'Places were removed from the sore spot',
+  follow_rename: 'A renamed file is followed: its new path matches as well',
 };
 
 /** A decision may keep plain lines of what it changed, after its reason. */
