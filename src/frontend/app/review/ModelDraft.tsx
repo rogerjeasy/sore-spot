@@ -50,7 +50,9 @@ export const ModelDraft = ({ view, editable, onUse, reload }: Props) => {
   const { busy, error, run } = useRun();
   const [asked, setAsked] = useState(false);
   usePoll(drafting.pending, reload);
-  if (!drafting.on || !editable) return null;
+  if (!editable) return null;
+  if (!drafting.on)
+    return <Quiet>Drafting by Forge’s model is off on this site. Write the words yourself.</Quiet>;
   const ask = () =>
     void run(async () => {
       await call('requestDraft', { soreSpotId: view.soreSpotId });

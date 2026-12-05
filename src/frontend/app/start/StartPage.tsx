@@ -13,6 +13,7 @@ import { isBusy } from './DemoStatusLine';
 import { FoundOnSite } from './FoundOnSite';
 import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
+import { SwitchedOff } from './SwitchedOff';
 
 type StartCall = Extract<ApiName, 'scanSite' | 'loadSample' | 'removeSample' | 'removeOwnIncident'>;
 
@@ -62,6 +63,7 @@ export const StartPage = () => {
         onCheck={() => navigate(ROUTE.check)}
         onOpenFollowUp={(followUpId) => navigate(ROUTE.followUp(followUpId))}
       />
+      <SwitchedOff notes={data.switchedOff} />
     </Stack>
   );
 };

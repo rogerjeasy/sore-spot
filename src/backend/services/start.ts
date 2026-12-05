@@ -1,4 +1,5 @@
 /** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import { switchedOffNotes } from '../../shared/switchedOff';
 import { ageInDays } from '../../core/pressure';
 import type {
   CheckOptions,
@@ -59,6 +60,7 @@ export async function readStart(): Promise<StartView> {
       fixLabels: settings.fixMarking.labels,
     },
     testPipelineOn: settings.testPipelineOn,
+    switchedOff: switchedOffNotes(settings),
     siteUrl: settings.site.baseUrl,
   };
 }

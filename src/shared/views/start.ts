@@ -1,4 +1,5 @@
 /** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import type { SwitchedOffNote } from '../switchedOff';
 import type { WorkItemRef } from './card';
 import type { KnownFile } from './panel';
 
@@ -69,6 +70,8 @@ export interface StartView {
     fixLabels: string[];
   };
   testPipelineOn: boolean;
+  /** What is switched off on this site, and what to do about each. */
+  switchedOff: SwitchedOffNote[];
   siteUrl: string;
 }
 
