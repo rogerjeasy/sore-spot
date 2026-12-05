@@ -10,12 +10,24 @@ interface Permissions {
   values?: Array<{ permission?: string }>;
 }
 
-/** Asked of Bitbucket as the person, each time. Any doubt means no. */
-export async function isWorkspaceAdmin(workspaceId: string): Promise<boolean> {
+/** The person on the settings page, as the platform names them. */
+export interface Viewer {
+  workspaceId: string;
+  accountId?: string;
+}
+
+/**
+ * Asked of Bitbucket by the app, each time, so no person has to grant the app access first.
+ * Any doubt means no.
+ */
+export async function isWorkspaceAdmin({ workspaceId, accountId }: Viewer): Promise<boolean> {
+  if (!accountId) return false;
   try {
     const response = await api
-      .asUser()
-      .requestBitbucket(route`/2.0/user/permissions/workspaces?q=workspace.uuid="${workspaceId}"`);
+      .asApp()
+      .requestBitbucket(
+        route`/2.0/workspaces/${workspaceId}/permissions?q=user.account_id="${accountId}"`,
+      );
     if (!response.ok) return false;
     const body = (await response.json()) as Permissions;
     return (body.values ?? []).some((value) => value.permission === 'owner');
@@ -24,18 +36,18 @@ export async function isWorkspaceAdmin(workspaceId: string): Promise<boolean> {
   }
 }
 
-export async function readPairingView(workspaceId: string): Promise<PairingView> {
-  const [state, canEdit] = await Promise.all([readPairingState(), isWorkspaceAdmin(workspaceId)]);
+export async function readPairingView(viewer: Viewer): Promise<PairingView> {
+  const [state, canEdit] = await Promise.all([readPairingState(), isWorkspaceAdmin(viewer)]);
   return { paired: Boolean(state), savedAt: state?.savedAt, host: state?.host, canEdit };
 }
 
-async function requireAdmin(workspaceId: string): Promise<void> {
-  if (!(await isWorkspaceAdmin(workspaceId))) throw new PlainError(WORDS.adminOnly);
+async function requireAdmin(viewer: Viewer): Promise<void> {
+  if (!(await isWorkspaceAdmin(viewer))) throw new PlainError(WORDS.adminOnly);
 }
 
 /** Saved only once Sore Spot answers a signed ping: a wrong address or secret is said now. */
-export async function pair(workspaceId: string, url: string, secret: string): Promise<PairingView> {
-  await requireAdmin(workspaceId);
+export async function pair(viewer: Viewer, url: string, secret: string): Promise<PairingView> {
+  await requireAdmin(viewer);
   const pairing = toPairing(url, secret);
   try {
     await callBridge(pairing, { kind: 'ping' });
@@ -44,11 +56,11 @@ export async function pair(workspaceId: string, url: string, secret: string): Pr
     throw new PlainError(`Sore Spot did not answer. ${why} Check the address and secret.`);
   }
   await savePairing(pairing);
-  return readPairingView(workspaceId);
+  return readPairingView(viewer);
 }
 
-export async function unpair(workspaceId: string): Promise<PairingView> {
-  await requireAdmin(workspaceId);
+export async function unpair(viewer: Viewer): Promise<PairingView> {
+  await requireAdmin(viewer);
   await removePairing();
-  return readPairingView(workspaceId);
+  return readPairingView(viewer);
 }

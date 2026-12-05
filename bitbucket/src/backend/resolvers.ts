@@ -7,6 +7,7 @@ import type { ApiName, Payload, Reply, Result } from '../shared/api';
 import { PlainError } from '../shared/api';
 import { answerOnCard, readCard } from './card';
 import type { PullRequestRef } from './pullRequest';
+import type { Viewer } from './settings';
 import { pair, readPairingView, unpair } from './settings';
 
 interface Context {
@@ -26,6 +27,11 @@ function workspaceOf(context: Context): string {
   if (!id) throw new PlainError('This page names no workspace.');
   return id;
 }
+
+const viewerOf = (context: Context): Viewer => ({
+  workspaceId: workspaceOf(context),
+  accountId: context.accountId,
+});
 
 function pullRequestOf(context: Context): PullRequestRef {
   const ref = {
@@ -58,9 +64,9 @@ define(card, 'answer', (payload, context) =>
 export const cardResolver = card.getDefinitions();
 
 const settings = new Resolver();
-define(settings, 'getPairing', (_payload, context) => readPairingView(workspaceOf(context)));
+define(settings, 'getPairing', (_payload, context) => readPairingView(viewerOf(context)));
 define(settings, 'savePairing', (payload, context) =>
-  pair(workspaceOf(context), payload.url, payload.secret),
+  pair(viewerOf(context), payload.url, payload.secret),
 );
-define(settings, 'removePairing', (_payload, context) => unpair(workspaceOf(context)));
+define(settings, 'removePairing', (_payload, context) => unpair(viewerOf(context)));
 export const settingsResolver = settings.getDefinitions();
