@@ -118,6 +118,8 @@ export const SENTENCE = {
     'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
   healedHeading: 'What its shipping changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
+  repeatsRule:
+    'A repeat is a later incident on a file or same-cause place that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
     'Ranked by a published rule: incidents that share the follow-up, then work waiting, then times run into in the last 30 days, then age. No score, and no model.',
   fieldsAreCopies:
@@ -131,6 +133,7 @@ export const EMPTY = {
   toReview: 'No sore spots are waiting for an owner.',
   waiting: 'No work is waiting for a follow-up.',
   history: 'No sore spot has healed yet.',
+  repeats: 'No incident has happened again on code an earlier sore spot had marked.',
   check: `${SENTENCE.nothingHere} ${SENTENCE.notSafe}`,
 } as const;
 

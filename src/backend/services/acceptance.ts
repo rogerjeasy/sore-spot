@@ -8,7 +8,8 @@
  *
  * Either way, the work waiting for a follow-up that will now never ship is told so.
  */
-import { DAY_MS } from '../../shared/domain';
+import { needsAccessCheck } from '../../core/audience';
+import { DAY_MS, isSilent } from '../../shared/domain';
 import { formatDate, personName } from '../../shared/format';
 import type { AcceptInput, RetireInput } from '../../shared/views/review';
 import type { Requester } from '../requester';
@@ -31,6 +32,13 @@ import { UserError } from './workItems';
 /** An accepted risk is looked at again within a year. */
 const MAX_ACCEPT_DAYS = 365;
 
+/**
+ * The comment lands on work items that people outside a limited audience may read, so a
+ * limited sore spot's reason stays on its review page.
+ */
+const becauseOf = (soreSpot: SoreSpotWithState, reason: string): string =>
+  needsAccessCheck(soreSpot.audience) ? '' : `: ${reason}`;
+
 function requireReason(reason: string): string {
   const trimmed = reason.trim();
   if (!trimmed) throw new UserError('Say in one line why. The reason is kept with your name.');
@@ -50,7 +58,7 @@ function reviewDateOf(day: string): string {
 const declinedOf = (followUps: readonly FollowUp[]): FollowUp[] =>
   followUps.filter((followUp) => followUp.evaluation.verdict === 'declined');
 
-/** A follow-up still named by another open sore spot keeps its waiting list. */
+/** A follow-up still named by another sore spot that speaks keeps its waiting list. */
 async function freedFollowUps(
   soreSpotId: string,
   followUps: readonly FollowUp[],
@@ -58,7 +66,7 @@ async function freedFollowUps(
   const roles = await listRolesOfWorkItems(followUps.map((followUp) => followUp.item.id));
   const others = roles.filter((role) => role.soreSpotId !== soreSpotId);
   const open = await findSoreSpots([...new Set(others.map((role) => role.soreSpotId))]);
-  const stillOpen = new Set(open.filter((s) => s.state === 'open').map((s) => s.id));
+  const stillOpen = new Set(open.filter((s) => !isSilent(s.state)).map((s) => s.id));
   const held = new Set(
     others.filter((role) => stillOpen.has(role.soreSpotId)).map((role) => role.workItemId),
   );
@@ -127,7 +135,7 @@ export async function acceptRisk(input: AcceptInput, by: Requester): Promise<Acc
   const terms = { until, reason, by, followUps: declined.map(({ item }) => toWorkItemRef(item)) };
   const transition = await decide(soreSpot, 'accepted', terms);
   await releaseWaiting(soreSpot, declined, transition, (followUp) => [
-    `${followUp.item.itemKey} was closed without being done. ${personName(by)} accepted the risk until ${formatDate(until)}: ${reason}`,
+    `${followUp.item.itemKey} was closed without being done. ${personName(by)} accepted the risk until ${formatDate(until)}${becauseOf(soreSpot, reason)}.`,
     'This work no longer waits for it. On that date the sore spot opens again.',
     SIGNATURE,
   ]);
@@ -143,8 +151,8 @@ export async function retireSoreSpot(input: RetireInput, by: Requester): Promise
   const followUps = await loadFollowUps([soreSpot], await readSettings());
   const terms = { reason, by };
   const transition = await decide(soreSpot, 'retired', terms);
-  await releaseWaiting(soreSpot, followUps, transition, () => [
-    `The sore spot of ${soreSpot.incidentKey} was retired by ${personName(by)}: ${reason}`,
+  await releaseWaiting(soreSpot, followUps, transition, (followUp) => [
+    `${followUp.item.itemKey} will no longer be waited for: ${personName(by)} retired its sore spot${becauseOf(soreSpot, reason)}.`,
     'The code it named is gone or rewritten, so this work no longer waits.',
     SIGNATURE,
   ]);

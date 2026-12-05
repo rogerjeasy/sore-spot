@@ -1,7 +1,7 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
 import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDate, plural } from '../../../shared/format';
+import { days, formatDate } from '../../../shared/format';
 import { asksLine, rankLine, runIntoLine } from '../../../shared/pressureWords';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../../shared/views/pressure';
@@ -9,10 +9,8 @@ import type { ReviewListItem } from '../../../shared/views/review';
 import { EMPTY } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Mark } from '../../components/Mark';
-import type { TableRow } from '../../components/Table';
 import { Table } from '../../components/Table';
-
-const row = (key: string, ...cells: React.ReactNode[]): TableRow => ({ key, cells });
+import { IncidentCell, NOT_SHOWN, OpenCell, row } from './cells';
 
 const FollowUpCell = ({
   pressure,
@@ -89,39 +87,6 @@ export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
     empty={EMPTY.waiting}
   />
 );
-
-const NOT_SHOWN = '–';
-
-/** A sore spot the viewer may read links to its incident. One they may not says whom to ask. */
-const IncidentCell = ({ item }: { item: ReviewListItem }) =>
-  item.restricted ? (
-    <Stack space="space.025">
-      <Text>{item.incident.title}</Text>
-      <Quiet>{`Only people who may see the incident can read this. Ask ${item.team}.`}</Quiet>
-    </Stack>
-  ) : (
-    <Stack space="space.025">
-      <WorkItemLink item={item.incident} withTitle />
-      {item.reportedFiles ? (
-        <Inline>
-          <Lozenge appearance="new">{`${plural(item.reportedFiles, 'reported file')} to approve`}</Lozenge>
-        </Inline>
-      ) : null}
-    </Stack>
-  );
-
-interface OpenProps {
-  item: ReviewListItem;
-  action: string;
-  onOpen: (soreSpotId: string) => void;
-}
-
-const OpenCell = ({ item, action, onOpen }: OpenProps) =>
-  item.restricted ? null : (
-    <Button spacing="compact" appearance="subtle" onClick={() => onOpen(item.soreSpotId)}>
-      {action}
-    </Button>
-  );
 
 interface SoreSpotListProps {
   items: ReviewListItem[];

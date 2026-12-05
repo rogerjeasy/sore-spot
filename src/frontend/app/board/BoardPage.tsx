@@ -24,6 +24,7 @@ import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
 import { HistoryList, HurtsMost, SoreSpotList, WaitingList } from './lists';
+import { RepeatsList } from './RepeatsList';
 import { Stopgaps } from './Stopgaps';
 
 const WORLD_NAME: Record<World, string> = { real: 'This site', sample: 'Sample world' };
@@ -104,6 +105,7 @@ const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }
         <Tab>{`To review (${board.toReview.length})`}</Tab>
         <Tab>{`Open (${board.open.length})`}</Tab>
         <Tab>{`History (${board.history.length})`}</Tab>
+        <Tab>{`Repeats (${board.repeats.length})`}</Tab>
       </TabList>
       <TabPanel>
         <Stack space="space.100">
@@ -134,6 +136,12 @@ const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }
         <Stack space="space.200">
           <Stopgaps notes={board.stopgaps} onChanged={onChanged} />
           <HistoryList items={board.history} onOpen={review} />
+        </Stack>
+      </TabPanel>
+      <TabPanel>
+        <Stack space="space.100">
+          <Quiet>{SENTENCE.repeatsRule}</Quiet>
+          <RepeatsList items={board.repeats} onOpen={review} />
         </Stack>
       </TabPanel>
     </Tabs>

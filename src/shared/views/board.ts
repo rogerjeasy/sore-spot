@@ -1,5 +1,5 @@
 /** The board: three numbers and four lists (description, section 8.7). */
-import type { World } from '../domain';
+import type { AnswerKind, World } from '../domain';
 import type { StopgapNote } from './healing';
 import type { FollowUpPressure, TouchRow, WaitingItem } from './pressure';
 import type { ReviewListItem } from './review';
@@ -21,6 +21,20 @@ export interface HistoryItem extends ReviewListItem {
   tookDays: number;
 }
 
+/**
+ * A repeat: a later incident on code that an earlier sore spot had already marked, with
+ * how the changes that met the earlier one were answered.
+ */
+export interface RepeatItem {
+  later: ReviewListItem;
+  earlier: ReviewListItem;
+  /** The places they share. Empty when either story is outside the viewer's audience. */
+  paths: string[];
+  /** Changes that met the earlier sore spot, and their current answers. */
+  earlierTouches: number;
+  earlierAnswers: Record<AnswerKind, number>;
+}
+
 export interface WorldSummary {
   world: World;
   soreSpots: number;
@@ -38,6 +52,7 @@ export interface BoardView {
   history: HistoryItem[];
   /** Stopgaps on healed sore spots that are safe to remove, and whether cleanup is open. */
   stopgaps: StopgapNote[];
+  repeats: RepeatItem[];
 }
 
 /** Which rows a number opens. */
