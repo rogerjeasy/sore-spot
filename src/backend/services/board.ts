@@ -14,6 +14,7 @@ import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
 import { toWorkItemRef } from './refs';
 import { toListItems } from './reviewView';
+import { readStopgapNotes } from './stopgaps';
 
 const HISTORY_LIMIT = 50;
 
@@ -92,11 +93,13 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   ]);
   const inState = (state: SoreSpotWithState['state']) =>
     all.filter((soreSpot) => soreSpot.state === state);
-  const [waiting, toReview, open, history] = await Promise.all([
+  const healed = inState('healed').sort(byNewest);
+  const [waiting, toReview, open, history, stopgaps] = await Promise.all([
     toWaitingItems(book.waiting),
     toListItems(inState('proposed'), settings),
     toListItems(inState('open'), settings),
-    toHistory(inState('healed').sort(byNewest), settings),
+    toHistory(healed, settings),
+    readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
   ]);
   return {
     world,
@@ -107,5 +110,6 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     toReview,
     open,
     history,
+    stopgaps,
   };
 }

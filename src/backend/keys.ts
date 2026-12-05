@@ -15,3 +15,5 @@ export const GLOBAL_PAGE = 'sore-spot-board';
 export const SAMPLE_LABEL = 'sore-spot-sample';
 /** The label on records made by "Make your own incident". */
 export const OWN_LABEL = 'sore-spot-made';
+/** The label on a cleanup task Sore Spot opened for a stopgap that may now go. */
+export const CLEANUP_LABEL = 'sore-spot-cleanup';

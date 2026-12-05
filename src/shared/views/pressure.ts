@@ -1,6 +1,7 @@
 /** What an unfinished follow-up is costing, counted (architecture, section 9.3). */
 import type { AnswerKind, ActorKind, World } from '../domain';
 import type { PersonRef, RelatedIncident, WorkItemRef } from './card';
+import type { HealingOutcome } from './healing';
 
 export interface PressureCounts {
   /** Changes whose first touch on any of its sore spots fell in the window. */
@@ -43,6 +44,8 @@ export interface PressurePanel extends FollowUpPressure {
   plannedInPath: number | null;
   done: boolean;
   deployment: DeploymentStatus;
+  /** Present once the follow-up counts: what its shipping changed. */
+  outcome?: HealingOutcome;
 }
 
 export interface DeploymentStatus {

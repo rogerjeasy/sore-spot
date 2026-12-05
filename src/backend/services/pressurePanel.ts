@@ -9,7 +9,7 @@ import type {
   PressurePanel,
 } from '../../shared/views/pressure';
 import { countIssues, jqlList } from '../jira/issues';
-import { canEdit, incidentAccess } from '../jira/viewerReader';
+import { canEdit } from '../jira/viewerReader';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -19,7 +19,9 @@ import { toWaitingItems } from './board';
 import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
+import { readHealingOutcome } from './healingOutcome';
 import { loadPressure } from './pressure';
+import { readableIds } from './readers';
 import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
 
 interface Subject {
@@ -84,14 +86,8 @@ async function plannedInPath(subject: Subject): Promise<number | null> {
 async function sharedIncidents(
   soreSpots: readonly SoreSpotWithState[],
 ): Promise<RelatedIncident[]> {
-  const readable = await Promise.all(
-    soreSpots.map(
-      async (soreSpot) =>
-        soreSpot.audience === 'shared' ||
-        (await incidentAccess(soreSpot.incidentId)) === 'can_read',
-    ),
-  );
-  return soreSpots.filter((_, index) => readable[index]).map(toRelatedIncident);
+  const readable = await readableIds(soreSpots);
+  return soreSpots.filter((soreSpot) => readable.has(soreSpot.id)).map(toRelatedIncident);
 }
 
 async function mayDecide(soreSpots: readonly SoreSpotWithState[]): Promise<boolean> {
@@ -152,12 +148,14 @@ export async function readPressurePanel(
     deploymentStatus(subject, settings),
   ]);
   const ranked = book.rows.find((row) => row.followUp.id === item.id);
+  const done = subject.followUp.evaluation.counts;
   return {
     ...(ranked ?? restingPressure(subject)),
     waitingItems: await toWaitingItems(waiting),
     sharedIncidents: incidents,
     plannedInPath: planned,
-    done: subject.followUp.evaluation.counts,
+    done,
     deployment,
+    outcome: done ? await readHealingOutcome(item.id, subject.soreSpots) : undefined,
   };
 }

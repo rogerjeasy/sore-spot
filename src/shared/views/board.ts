@@ -1,5 +1,6 @@
 /** The board: three numbers and four lists (description, section 8.7). */
 import type { World } from '../domain';
+import type { StopgapNote } from './healing';
 import type { FollowUpPressure, TouchRow, WaitingItem } from './pressure';
 import type { ReviewListItem } from './review';
 
@@ -35,6 +36,8 @@ export interface BoardView {
   toReview: ReviewListItem[];
   open: ReviewListItem[];
   history: HistoryItem[];
+  /** Stopgaps on healed sore spots that are safe to remove, and whether cleanup is open. */
+  stopgaps: StopgapNote[];
 }
 
 /** Which rows a number opens. */

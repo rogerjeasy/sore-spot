@@ -21,6 +21,7 @@ const DECISION_TITLE: Record<string, string> = {
   approve: 'Words, places and follow-ups approved',
   record_deployment: 'Production deployment recorded by hand, through the test pipeline',
   record_rollback: 'Rollback recorded by hand, through the test pipeline',
+  open_cleanup: 'The stopgap may go: cleanup task opened',
 };
 
 interface StoredEvidence {

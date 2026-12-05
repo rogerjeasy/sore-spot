@@ -7,6 +7,7 @@ import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
+import { HealedOutcome } from './HealedOutcome';
 import { sunken, surface } from './styles';
 
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
 }
 
 const Summary = ({ panel }: { panel: PressurePanel }) => (
-  <Inline space="space.075" alignBlock="center" shouldWrap>
+  <Inline space="space.075" alignBlock="baseline" shouldWrap>
     <Text>{`Open ${days(panel.ageDays)} ·`}</Text>
     <Person person={panel.owner} />
     {panel.priorityName ? <Text>{`· labelled ${panel.priorityName}`}</Text> : null}
@@ -121,7 +122,7 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
     <Stack space="space.150">
       <Inline spread="space-between" alignBlock="center" shouldWrap>
         <Heading size="xsmall" as="h3">
-          {panel.done ? 'This follow-up counts' : 'Pressure on this follow-up'}
+          {panel.done ? 'This follow-up counts toward healing' : 'Pressure on this follow-up'}
         </Heading>
         <SampleTag world={panel.world} />
       </Inline>
@@ -134,6 +135,9 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
           <Rank panel={panel} />
         </>
       )}
+      {panel.outcome ? (
+        <HealedOutcome outcome={panel.outcome} onChanged={onChanged} narrow={narrow} />
+      ) : null}
       <Deployment panel={panel} onChanged={onChanged} />
       <Quiet>{SENTENCE.fieldsAreCopies}</Quiet>
     </Stack>

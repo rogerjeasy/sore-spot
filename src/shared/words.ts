@@ -80,6 +80,12 @@ export const LABEL = {
   noOwner: 'no owner',
   unconfirmed: 'Unconfirmed',
   restrictedTitle: 'A restricted incident left an open sore spot on this code.',
+  safeToRemove: 'Safe to remove',
+  healed: 'Healed',
+  stillOpenElsewhere: 'Still open',
+  toldToGoAhead: 'Told to go ahead',
+  stopgapsThatCanGo: 'Stopgaps that can go',
+  cleanupTask: 'Cleanup task',
 } as const;
 
 export const SENTENCE = {
@@ -98,6 +104,10 @@ export const SENTENCE = {
   byHand: 'Deployment recorded by hand',
   testPipeline: 'through the test pipeline',
   historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',
+  stopgapMayGo:
+    'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
+  healedHeading: 'What its shipping changed',
+  stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
   fieldsAreCopies:
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
 } as const;

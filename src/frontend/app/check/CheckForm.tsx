@@ -52,7 +52,7 @@ const WorkItemField = ({ value, onChange }: WorkItemFieldProps) => (
     <Label labelFor="check-work-item">Work item (optional)</Label>
     <Textfield
       id="check-work-item"
-      placeholder="PAY-352"
+      placeholder="A work item key, such as ABC-123"
       defaultValue={value}
       onChange={(event) => onChange(event.target.value)}
     />

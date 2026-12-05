@@ -24,6 +24,7 @@ import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
 import { HistoryList, HurtsMost, SoreSpotList, WaitingList } from './lists';
+import { Stopgaps } from './Stopgaps';
 
 const WORLD_NAME: Record<World, string> = { real: 'This site', sample: 'Sample world' };
 
@@ -85,7 +86,7 @@ const Numbers = ({
   );
 };
 
-const Lists = ({ board }: { board: BoardView }) => {
+const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }) => {
   const navigate = useNavigate();
   const review = (soreSpotId: string) => navigate(ROUTE.review(soreSpotId));
   return (
@@ -126,7 +127,10 @@ const Lists = ({ board }: { board: BoardView }) => {
         />
       </TabPanel>
       <TabPanel>
-        <HistoryList items={board.history} onOpen={review} />
+        <Stack space="space.200">
+          <Stopgaps notes={board.stopgaps} onChanged={onChanged} />
+          <HistoryList items={board.history} onOpen={review} />
+        </Stack>
       </TabPanel>
     </Tabs>
   );
@@ -139,7 +143,7 @@ const isEmpty = (board: BoardView): boolean =>
 export const BoardPage = () => {
   const { search } = useLocation();
   const [world, setWorld] = useState<World | undefined>(worldIn(search));
-  const { data, error, loading } = useLoad(() => call('getBoard', { world }), world ?? '');
+  const { data, error, loading, reload } = useLoad(() => call('getBoard', { world }), world ?? '');
   const [question, setQuestion] = useState<NumberQuestion>();
   if (loading && !data) return <Loading label="Counting" />;
   if (!data) return <Problem message={error} />;
@@ -153,7 +157,7 @@ export const BoardPage = () => {
       {isEmpty(data) ? <Text>{EMPTY.board}</Text> : null}
       <Numbers board={data} onAsk={setQuestion} />
       <Inline>{loading ? <Loading label="Counting" /> : null}</Inline>
-      <Lists board={data} />
+      <Lists board={data} onChanged={() => void reload()} />
       {question ? (
         <NumberRowsDialog question={question} onClose={() => setQuestion(undefined)} />
       ) : null}

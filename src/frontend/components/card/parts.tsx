@@ -26,16 +26,21 @@ export const CardHeader = ({ card }: { card: CardView }) => (
   </Inline>
 );
 
-/** "12 June 2026 · INC-142 · Customers charged twice at checkout" */
+/**
+ * The incident, as a title with its date and key under it. Two lines rather than one, so a
+ * long title never wraps into the middle of "date · key · title".
+ */
 export const IncidentLine = ({ story, short = false }: { story: CardStory; short?: boolean }) => {
   const { incident } = story;
   const date = short ? formatDayMonth(incident.occurredAt) : formatDate(incident.occurredAt);
   return (
-    <Inline space="space.075" alignBlock="center" shouldWrap>
-      <Text color="color.text.subtle">{`${date} ·`}</Text>
-      <WorkItemLink item={incident} />
-      <Text weight="medium">{`· ${incident.title}`}</Text>
-    </Inline>
+    <Stack space="space.025">
+      <Text weight="semibold">{incident.title}</Text>
+      <Inline space="space.075" alignBlock="center" shouldWrap>
+        <Text size="small" color="color.text.subtle">{`${date} ·`}</Text>
+        <WorkItemLink item={incident} />
+      </Inline>
+    </Stack>
   );
 };
 

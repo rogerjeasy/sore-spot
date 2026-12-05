@@ -14,6 +14,7 @@ import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
 import { readSettingsView, saveSettings } from '../services/settingsService';
 import { requestScan } from '../services/siteScan';
+import { openCleanupTask } from '../services/stopgaps';
 import {
   readCheckOptions,
   readStart,
@@ -129,6 +130,10 @@ const handlers: Handlers = {
         ? 'Deployment recorded by hand.'
         : 'Rollback recorded by hand.';
     return healingLine(settled, verb);
+  },
+  openCleanupTask: async (payload, caller) => {
+    const task = await openCleanupTask(payload.soreSpotId, await caller.named());
+    return { message: `${task.key} is open: ${task.title}.` };
   },
   getSettings: () => readSettingsView(),
   saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),

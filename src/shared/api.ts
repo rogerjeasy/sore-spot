@@ -65,6 +65,7 @@ export interface Api {
   getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };
   getFollowUp: { payload: { followUpId: string }; result: PressurePanel };
   recordDeployment: { payload: DeploymentInput; result: Done };
+  openCleanupTask: { payload: { soreSpotId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
 }
