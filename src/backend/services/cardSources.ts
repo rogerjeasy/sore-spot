@@ -6,6 +6,7 @@ import type { Asked, CardForm, World } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
 import type { EffectiveSettings } from '../../shared/settings';
 import { approvedCards } from '../store/catalogue/cards';
+import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRolesOf, listRolesOfWorkItems } from '../store/catalogue/workItems';
 import type {
@@ -40,6 +41,8 @@ export interface Sources {
   fixes: Map<string, ReturnType<typeof toWorkItemRef>>;
   books: Map<World, PressureBook>;
   related: Map<string, SoreSpotWithState[]>;
+  /** Sore spots with at least one approved file or same-cause place. The rest sit on services. */
+  withFiles: Set<string>;
   /** The terms of each accepted sore spot in the batch. */
   acceptances: Map<string, AcceptanceTerms>;
   now: Date;
@@ -104,11 +107,12 @@ export async function loadSources(
   const ids = soreSpots.map((soreSpot) => soreSpot.id);
   const worlds = [...new Set(soreSpots.map((soreSpot) => soreSpot.world))];
   const now = new Date();
-  const [cards, followUps, roles, books] = await Promise.all([
+  const [cards, followUps, roles, books, entries] = await Promise.all([
     approvedCards(ids),
     loadFollowUps(soreSpots, settings),
     listRolesOf(ids),
     Promise.all(worlds.map((world) => loadPressure(world, settings, now))),
+    listEntriesOf(ids),
   ]);
   return {
     cards: new Map(cards.map((card) => [card.soreSpotId, card])),
@@ -117,6 +121,11 @@ export async function loadSources(
     fixes: await fixesOf(roles),
     books: new Map(books.map((book) => [book.world, book])),
     related: await relatedIncidents(followUps),
+    withFiles: new Set(
+      entries
+        .filter((entry) => entry.kind !== 'service' && entry.status === 'approved')
+        .map((entry) => entry.soreSpotId),
+    ),
     acceptances: await acceptancesOf(soreSpots),
     now,
   };

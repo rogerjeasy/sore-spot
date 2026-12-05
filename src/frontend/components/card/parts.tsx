@@ -112,6 +112,16 @@ export const WhyHere = ({ story }: { story: CardStory }) => {
   );
 };
 
+/** A sore spot on services only, said plainly: why the card is coarse, and why it is a note. */
+export const ServicesOnly = ({ story }: { story: CardStory }) =>
+  story.servicesOnly ? (
+    <Quiet>
+      {story.fix
+        ? 'No file was named for this fix, so this sore spot sits on the affected services only. It is a note, and asks for no answer.'
+        : 'This incident has no linked fix and no file was named, so this sore spot sits on the affected services only. It is a note, and asks for no answer.'}
+    </Quiet>
+  ) : null;
+
 /** What a person outside the audience sees: that a sore spot exists, and whom to ask. */
 export const RestrictedBody = ({ card }: { card: CardView }) => (
   <Stack space="space.100">

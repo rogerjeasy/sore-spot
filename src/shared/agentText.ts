@@ -45,6 +45,8 @@ function storyLines(card: CardView): string[] {
   if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
   if (story.watchFor) lines.push(`Watch for: ${asSentence(story.watchFor)}`);
   if (story.accepted) lines.push(`${LABEL.accepted}: ${acceptedLine(story.accepted)}`);
+  if (story.servicesOnly)
+    lines.push('No file was named: this sore spot sits on the affected services only.');
   if (story.stopgap)
     lines.push(
       `Stopgap, the only protection until the follow-up ships: ${asSentence(story.stopgap)}`,

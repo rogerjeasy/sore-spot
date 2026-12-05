@@ -7,6 +7,7 @@ import {
   Box,
   Button,
   Inline,
+  Link,
   Modal,
   ModalBody,
   ModalFooter,
@@ -32,6 +33,7 @@ import {
   Matched,
   OpenFollowUp,
   RestrictedBody,
+  ServicesOnly,
   WhyHere,
 } from './parts';
 
@@ -122,6 +124,11 @@ const Footer = ({
           Open the review
         </Button>
       ) : null}
+      {story.fix ? (
+        <Link href={`/browse/${story.fix.key}`} openNewTab>
+          {`Open the fix (${story.fix.key})`}
+        </Link>
+      ) : null}
     </Inline>
   );
 };
@@ -138,6 +145,7 @@ export const FullCard = (props: CardProps) => {
           <>
             <IncidentLine story={story} />
             <Matched card={card} />
+            <ServicesOnly story={story} />
             <WhyHere story={story} />
             <Words story={story} />
             <FullRows card={card} story={story} />
@@ -186,6 +194,7 @@ export const CompactCard = (props: CardProps) => {
         {story ? (
           <>
             <IncidentLine story={story} short />
+            <ServicesOnly story={story} />
             <Words story={story} compact />
             <StillOpen story={story} compact />
             <AnswerSection {...props} />

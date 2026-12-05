@@ -102,6 +102,7 @@ function storyOf(request: CardRequest, sources: Sources): CardStory {
     approvedBy: toPerson(card?.approvedByAccountId, card?.approvedByName),
     approvedAt: card?.approvedAt,
     fix: sources.fixes.get(soreSpot.id),
+    servicesOnly: !sources.withFiles.has(soreSpot.id),
     accepted: acceptedOf(sources.acceptances.get(soreSpot.id)),
   };
 }

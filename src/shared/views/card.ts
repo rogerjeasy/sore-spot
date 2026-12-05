@@ -75,6 +75,8 @@ export interface CardStory {
   approvedBy?: PersonRef;
   approvedAt?: string;
   fix?: WorkItemRef;
+  /** No file was named: the sore spot sits on the affected services only. */
+  servicesOnly: boolean;
   /** A named person accepted the risk until this date. The card asks for nothing until then. */
   accepted?: { until: string; by?: PersonRef };
 }
