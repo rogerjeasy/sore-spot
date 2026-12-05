@@ -38,6 +38,11 @@ export interface CheckInput {
   preview?: boolean;
   /** As whom the work item may be read, in order of preference. */
   readers: readonly As[];
+  /**
+   * The result is written where anyone who sees the work item reads it, such as a comment.
+   * Then every limited sore spot takes its restricted form, whoever asked.
+   */
+  publicOnly?: boolean;
 }
 
 interface Context {
@@ -50,9 +55,13 @@ interface Context {
  * May the viewer read this sore spot's story? In the sample world the restriction is part
  * of the story: a limited card is shown as someone outside its audience would see it.
  */
-function accessFor(soreSpot: SoreSpotWithState): Promise<IncidentAccess> | IncidentAccess {
+function accessFor(
+  soreSpot: SoreSpotWithState,
+  publicOnly = false,
+): Promise<IncidentAccess> | IncidentAccess {
   if (!needsAccessCheck(soreSpot.audience)) return 'can_read';
-  return soreSpot.world === 'sample' ? 'cannot_read' : incidentAccess(soreSpot.incidentId);
+  if (publicOnly || soreSpot.world === 'sample') return 'cannot_read';
+  return incidentAccess(soreSpot.incidentId);
 }
 
 /** The current answer this change has given, per sore spot. */
@@ -84,7 +93,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     form: cardFormFor({
       audience: soreSpot.audience,
       state: soreSpot.state,
-      access: await accessFor(soreSpot),
+      access: await accessFor(soreSpot, input.publicOnly),
     }),
     asked,
     answer: context.answers.get(soreSpot.id),

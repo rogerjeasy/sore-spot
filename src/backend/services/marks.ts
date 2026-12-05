@@ -4,6 +4,7 @@
  * sweep restores it if someone changes it (architecture, section 10.4).
  */
 import { serviceKey } from '../../core/paths';
+import { isSilent } from '../../shared/domain';
 import { readRecord } from '../jira/recordReader';
 import { setMark } from '../jira/writes';
 import { candidateEntries } from '../store/catalogue/footprint';
@@ -21,7 +22,7 @@ async function namesSoreService(issueId: string): Promise<boolean> {
   if (!record || record.statusCategory === 'done' || record.services.length === 0) return false;
   const entries = await candidateEntries([], record.services.map(serviceKey));
   const soreSpots = await findSoreSpots([...new Set(entries.map((entry) => entry.soreSpotId))]);
-  return soreSpots.some((soreSpot) => soreSpot.state !== 'healed');
+  return soreSpots.some((soreSpot) => !isSilent(soreSpot.state));
 }
 
 /** Everything Sore Spot knows that makes a work item worth a panel. */

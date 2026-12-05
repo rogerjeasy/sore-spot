@@ -26,8 +26,12 @@ const WATCHED = new Set([
 interface IssueEvent {
   eventType?: string;
   issue?: { id?: string | number };
-  changelog?: { items?: Array<{ field?: string }> };
+  changelog?: { items?: Array<{ field?: string; to?: string | null }> };
 }
+
+/** The account a work item was just assigned to, if this change assigned it. */
+const newAssignee = (event: IssueEvent): string | undefined =>
+  event.changelog?.items?.find((item) => item.field?.toLowerCase() === 'assignee')?.to ?? undefined;
 
 function concernsSoreSpot(event: IssueEvent): boolean {
   const items = event.changelog?.items;
@@ -41,6 +45,9 @@ export async function onIssueEvent(event: IssueEvent): Promise<void> {
   const id = event.issue?.id;
   if (id === undefined || !concernsSoreSpot(event)) return;
   await enqueue({ type: 'refresh', workItemId: String(id) });
+  const assignee = newAssignee(event);
+  if (assignee)
+    await enqueue({ type: 'agent_assigned', workItemId: String(id), accountId: assignee });
 }
 
 interface LinkEvent {

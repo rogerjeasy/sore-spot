@@ -13,7 +13,7 @@ export function renderBrief(brief: HuntBrief): string {
     ...list('Repositories', brief.repositories),
     ...list('Services', brief.services),
     ...list('Already known, do not report', brief.known),
-    ...list('Turned down by the owner before, do not report', brief.turnedDown),
+    'Places already proposed or turned down are left out on Sore Spot’s side; you need not track them.',
     'Report with report-hunt: the huntId, and one place per line as "path | one line of why".',
     'Report only places where the same cause lives. At most 20. Nothing found is a fine report: say so to the person.',
     'Each place warns nobody until the incident owner approves it.',

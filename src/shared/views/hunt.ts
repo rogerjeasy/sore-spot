@@ -24,7 +24,7 @@ export interface HuntBrief {
   signs: string[];
   repositories: string[];
   services: string[];
+  /** Places a person approved. Unapproved ones are filtered on the server, never relayed. */
   known: string[];
-  turnedDown: string[];
   world: 'real' | 'sample';
 }

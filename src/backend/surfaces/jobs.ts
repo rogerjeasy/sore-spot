@@ -5,6 +5,7 @@
 import { setClock } from '../clock';
 import type { Job, JobType } from '../jobs/queue';
 import { loadSampleWorld, removeSampleWorld } from '../sample/loader';
+import { noteAgentAssignee } from '../services/agentNote';
 import { refreshPressureFields } from '../services/fields';
 import { formSoreSpot } from '../services/formation';
 import { intake } from '../services/intake';
@@ -31,6 +32,7 @@ const RUNNERS: { [T in JobType]: Runner<T> } = {
   own_incident: (job) => makeOwnIncident(job.form, job.by),
   own_incident_remove: () => removeOwnIncident(),
   sweep: () => sweep(),
+  agent_assigned: (job) => noteAgentAssignee(job.workItemId, job.accountId),
 };
 
 interface QueueEvent {

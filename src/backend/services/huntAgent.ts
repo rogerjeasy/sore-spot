@@ -45,10 +45,8 @@ async function huntFor(incidentKey?: string): Promise<Found | undefined> {
   return undefined;
 }
 
-const pathsWith = (
-  entries: readonly FootprintEntryRow[],
-  keep: (e: FootprintEntryRow) => boolean,
-) => [...new Set(entries.filter((e) => e.path && keep(e)).map((e) => e.path ?? ''))].sort();
+const pathsOf = (entries: readonly FootprintEntryRow[]) =>
+  [...new Set(entries.flatMap((entry) => entry.path ?? []))].sort();
 
 async function briefOf({ hunt, soreSpot }: Found): Promise<HuntBrief> {
   const [card, entries] = await Promise.all([latestCard(soreSpot.id), listEntries(soreSpot.id)]);
@@ -59,8 +57,9 @@ async function briefOf({ hunt, soreSpot }: Found): Promise<HuntBrief> {
     signs: approved.flatMap((entry) => entry.watchFor ?? []),
     repositories: [...new Set(approved.flatMap((entry) => entry.repository ?? []))],
     services: [...new Set(approved.flatMap((entry) => entry.serviceName ?? []))],
-    known: pathsWith(entries, (entry) => entry.status !== 'removed'),
-    turnedDown: pathsWith(entries, (entry) => entry.status === 'removed'),
+    // Only places a person approved reach the agent. Proposed and turned-down places came
+    // from agents and are untrusted text; the report's intake drops them on the server.
+    known: pathsOf(approved),
     world: soreSpot.world,
   };
 }
