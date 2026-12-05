@@ -195,13 +195,17 @@ forge install -e development --product jira --site <your-site>.atlassian.net
 cd bitbucket && npm install   # the pull request check, a second app
 forge register "Sore Spot for Bitbucket"
 forge deploy -e development
-forge install -e development --product bitbucket --site <workspace>
+forge install -e development --product bitbucket --site https://bitbucket.org/<workspace>
 ```
 
 To pair: in Jira, Sore Spot, Rules, choose "Pair with Bitbucket". In Bitbucket, open
 Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address and secret.
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
-merge checks. `npm run check` at the top covers both apps.
+custom merge checks. `npm run check` at the top covers both apps.
+
+While the companion is a development app, Bitbucket shows its pages only to the app's owner,
+who must also be a workspace admin: Bitbucket asks each person to allow the app first, and
+only the owner may allow an app in development. The merge check itself runs for everyone.
 
 The app asks for these scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`,
 `manage:jira-configuration`, `manage:jira-project`, `storage:app`,
@@ -229,8 +233,12 @@ The companion asks for `read:pullrequest:bitbucket`, `read:repository:bitbucket`
 - The Automation action has run from a real rule on the development site: a production
   deployment fired it and the step succeeded.
 - The bridge's Jira side was tested with signed requests: wrong secrets and stale requests
-  are refused, a held change passes once answered. The Bitbucket companion has not yet been
-  installed on a workspace.
+  are refused, a held change passes once answered.
+- The pull request check ran on real Bitbucket pull requests: before pairing it passed and said
+  nothing was checked; after pairing a FERN4-22 change "did not pass" (waits for FERN4-12), a
+  FERN4-27 change passed with a note, and an answer recorded on the card reached Jira.
+- On Bitbucket's Free plan a custom merge check can be added per repository only, and cannot
+  be required, so it shows its result but does not block the merge. Both need Premium.
 - Jira Service Management's "Major incident" field can be set only on its Premium plan, so
   a major incident has not been seen on the development site.
 - A Rovo agent needs Rovo credits; the development site (Jira Free) has none.
