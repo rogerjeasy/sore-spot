@@ -1,4 +1,5 @@
 /** The incident owner's review: the only work Sore Spot asks of anyone. */
+import type { HuntView } from './hunt';
 import type {
   AgentLine,
   Audience,
@@ -83,6 +84,8 @@ export interface ReviewView {
   canDecide: boolean;
   /** For an accepted or retired sore spot: what was decided, by whom, and why. */
   decided?: DecidedView;
+  /** The newest hunt for the same cause, if one was asked for. */
+  hunt?: HuntView;
 }
 
 /** What a named person decided when they accepted a risk or retired a sore spot. */

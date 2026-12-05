@@ -12,6 +12,7 @@ import { useLoad } from '../../hooks/useLoad';
 import { useRun } from '../../hooks/useRun';
 import { ROUTE } from '../../links';
 import { Decisions } from './Decisions';
+import { Hunt } from './Hunt';
 import { toDraft } from './draft';
 import { History } from './History';
 import { ReviewForm } from './ReviewForm';
@@ -141,6 +142,7 @@ export const ReviewPage = () => {
       <Problem message={review.problem} />
       <Said line={review.saved} />
       <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
+      <Hunt view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />
       <Divider />
       <Text weight="semibold">History</Text>

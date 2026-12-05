@@ -24,7 +24,7 @@ import { renderFixFiles, renderPressure, renderUnfinished, renderWaiting } from 
 import { requesterOf } from './requesters';
 import { ensureReady } from './setup';
 
-interface ActionPayload {
+export interface ActionPayload {
   [input: string]: unknown;
   context?: { jira?: { issueKey?: string } };
 }
@@ -38,10 +38,10 @@ type Action = (payload: ActionPayload, actor: Actor) => Promise<string>;
 /** An agent may be called where a person's own rights cannot be used. The app reads then. */
 const READERS = ['user', 'app'] as const;
 
-const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+export const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /** Runs a tool, and never lets a failure look like a clear result. */
-function tool(action: Action) {
+export function tool(action: Action) {
   return async (payload: ActionPayload, context: ActionContext): Promise<string> => {
     try {
       await ensureReady();

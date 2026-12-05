@@ -73,13 +73,14 @@ export function renderUnfinished(review: ReviewView): string {
   ].join('\n');
 }
 
-export function renderFixFiles({ soreSpot, added, known }: FixFilesResult): string {
+export function renderFixFiles({ soreSpot, added, known, silent }: FixFilesResult): string {
   const owner = soreSpot.ownerName ?? 'The incident’s owner';
   return [
     added.length
       ? `Reported for ${soreSpot.incidentKey}: ${added.join(', ')}. ${owner} is told on the incident.`
       : `Nothing new for ${soreSpot.incidentKey}.`,
     known.length ? `Already known: ${known.join(', ')}.` : '',
+    silent.length ? `Left out, as files that say nothing: ${silent.join(', ')}.` : '',
     'A reported file warns nobody until the incident’s owner approves it at review.',
     ...(soreSpot.world === 'sample' ? [SAMPLE_NOTE] : []),
   ]

@@ -17,3 +17,4 @@ export {
   reportFixChangedFiles,
   unfinishedFromIncident,
 } from './backend/surfaces/actions';
+export { reportHuntPlaces, takeHuntBrief } from './backend/surfaces/huntActions';

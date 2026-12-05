@@ -114,6 +114,22 @@ const CATALOGUE: Record<string, string> = {
     `read_at ${TIME} NOT NULL`,
     'KEY ix_chain_sore_spot (sore_spot_id, read_at)',
   ]),
+  // One search for rhymes, pulled by an agent that has the repository (architecture, 10.2).
+  hunt: table('hunt', [
+    `id ${ID} PRIMARY KEY`,
+    `sore_spot_id ${ID}`,
+    'status VARCHAR(8) NOT NULL',
+    `requested_by_account_id ${PERSON}`,
+    `requested_by_name ${NAME}`,
+    `requested_at ${TIME} NOT NULL`,
+    `taken_by_account_id ${PERSON}`,
+    `taken_at ${TIME} NULL`,
+    `reported_at ${TIME} NULL`,
+    'proposed INT NOT NULL DEFAULT 0',
+    `world ${WORLD}`,
+    'KEY ix_hunt_status (status, requested_at)',
+    'KEY ix_hunt_sore_spot (sore_spot_id)',
+  ]),
   known_file: table('known_file', [
     `id ${ID} PRIMARY KEY`,
     'repository VARCHAR(255) NOT NULL',

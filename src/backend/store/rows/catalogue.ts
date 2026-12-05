@@ -119,3 +119,20 @@ export interface KnownFileRow {
   label?: string;
   world: World;
 }
+
+/** open: waiting for an agent. taken: an agent has the brief. reported: proposals are in. */
+export type HuntStatus = 'open' | 'taken' | 'reported' | 'closed';
+
+export interface HuntRow {
+  id: string;
+  soreSpotId: string;
+  status: HuntStatus;
+  requestedByAccountId?: string;
+  requestedByName?: string;
+  requestedAt: string;
+  takenByAccountId?: string;
+  takenAt?: string;
+  reportedAt?: string;
+  proposed: number;
+  world: World;
+}

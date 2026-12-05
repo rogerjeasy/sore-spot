@@ -26,6 +26,7 @@ import {
   requestSampleRemove,
 } from '../services/start';
 import { recordDeployment } from '../services/testPipeline';
+import { closeHunt, requestHunt } from '../services/hunt';
 import { UserError } from '../services/workItems';
 import { findWorkItem } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
@@ -119,6 +120,14 @@ const handlers: Handlers = {
   retireSoreSpot: async (payload, caller) => {
     await retireSoreSpot(payload, await caller.named());
     return { message: 'The sore spot is retired. It stays in the history, silent.' };
+  },
+  requestHunt: async (payload, caller) => {
+    await requestHunt(payload.soreSpotId, await caller.named());
+    return { message: 'The hunt is waiting. Ask a coding agent with the repository to take it.' };
+  },
+  closeHunt: async (payload, caller) => {
+    await closeHunt(payload.soreSpotId, await caller.named());
+    return { message: 'The hunt is closed.' };
   },
   getPanel: (payload, caller) => {
     if (!caller.issue) throw new UserError('This panel belongs on a work item.');

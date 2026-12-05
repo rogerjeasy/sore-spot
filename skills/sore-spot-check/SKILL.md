@@ -1,7 +1,7 @@
 ---
 name: sore-spot-check
 description: Check planned code changes against open sore spots before editing. A sore spot is code an incident left sore because a promised follow-up has not shipped. Use before changing any file, and answer when a check asks for an answer.
-allowed-tools: check-change answer-sore-spot report-fix-files
+allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt
 ---
 
 # Check before you edit
@@ -25,6 +25,9 @@ change that looks harmless can bring the incident back.
    - `Result: waiting` — this work is already waiting for a follow-up. Do not make the
      change. Tell the person you work for what it is waiting for.
    - `Result: this is the cure` — your work item is the follow-up itself. Nothing is asked.
+   - `Result: hands off: an agent may not change this code` — the team decided that, at
+     this incident's severity, only a person changes these files. Do not edit them and do
+     not answer. Give the work back to the person you work for, and say why.
 3. If the tool says it could not check, treat that as an error and tell the person.
    It is never a clear result.
 
@@ -62,6 +65,21 @@ If you are asked to look at the change that fixed an incident, call `report-fix-
 with the `incident` key, the `files` the fix changed, and the `repository`. The files are
 proposed to the incident's owner. They warn nobody until the owner approves them, so say
 that plainly. Report only files the fix itself changed.
+
+## When you are asked to take a hunt
+
+A hunt looks for other places where an incident's cause lives, although no incident
+happened there. Take one only with the repository open.
+
+1. Call `take-hunt-brief` (with `incident` if a key was named). It returns a `huntId`, the
+   cause in the owner's approved words, its signs in code, and the places already known
+   or turned down.
+2. Search the repository yourself for the same cause. Look for the pattern, not the file
+   names. Skip every place the brief lists.
+3. Call `report-hunt` with the `huntId` and `places`: one per line, as
+   `path | one line of why`. At most 20. Report only places where the cause truly lives.
+4. Say plainly that the places warn nobody until the incident's owner approves them. If
+   you found nothing, say so; do not invent places to report.
 
 ## What you must never do
 

@@ -69,6 +69,8 @@ export interface Api {
   openCleanupTask: { payload: { soreSpotId: string }; result: Done };
   acceptRisk: { payload: AcceptInput; result: Done };
   retireSoreSpot: { payload: RetireInput; result: Done };
+  requestHunt: { payload: { soreSpotId: string }; result: Done };
+  closeHunt: { payload: { soreSpotId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
 }

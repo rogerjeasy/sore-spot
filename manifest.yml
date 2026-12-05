@@ -190,6 +190,39 @@ modules:
           required: false
           description: The repository the files are in, such as owner/name.
 
+    - key: take-hunt-brief
+      name: Take the next hunt brief
+      function: run-hunt-brief
+      actionVerb: GET
+      description: Hands out the next hunt for the same cause, as a brief to search the
+        repository with. The brief holds the cause and its signs in code, the places already
+        known, and the places turned down. Use only with the repository open.
+      inputs:
+        incident:
+          title: Incident
+          type: string
+          required: false
+          description: The key of an incident whose hunt to take. Leave empty for the next one.
+
+    - key: report-hunt
+      name: Report a hunt's places
+      function: run-hunt-report
+      actionVerb: CREATE
+      description: After searching the repository with a hunt brief, report each place
+        where the same cause lives, with one line of why. They are proposed to the incident's
+        owner, who approves or turns down each one. Until then they warn nobody.
+      inputs:
+        huntId:
+          title: Hunt
+          type: string
+          required: true
+          description: The hunt id the brief gave.
+        places:
+          title: Places
+          type: string
+          required: true
+          description: One place per line, as "path | one line of why".
+
   rovo:agent:
     - key: sore-spot-agent
       name: Sore Spot
@@ -203,6 +236,8 @@ modules:
         - When someone says they are about to change code, or names files, call the
           check-change action with those files, and with the work item if one is named or
           you are on a work item. Report what it returns, in its own words.
+        - When a check says hands off, tell the person that only a person may change those
+          files, and do not answer for them.
         - When a check asks for an answer, say which three answers exist (not affected, plan
           changed, waiting) and what each means. Record an answer with answer-sore-spot only
           when the person has told you which answer is true and why. Never choose an answer
@@ -212,6 +247,10 @@ modules:
         - For "what is still unfinished from incident X", call unfinished-from-incident.
         - When someone names the files an incident's fix changed, call report-fix-files.
           Say that the files warn nobody until the incident's owner approves them.
+        - When someone with the repository open asks to take a hunt, call take-hunt-brief,
+          search the code for the cause it describes, and report what you found with
+          report-hunt, one place per line with one line of why. If you cannot read the code
+          here, say so and do not report.
 
         Rules you never break:
         - Every statement comes from an action's result. Cite the incident and the follow-up
@@ -235,6 +274,8 @@ modules:
         - list-waiting
         - unfinished-from-incident
         - report-fix-files
+        - take-hunt-brief
+        - report-hunt
 
   rovo:mcp:
     - key: sore-spot-mcp
@@ -246,6 +287,8 @@ modules:
         - list-waiting
         - unfinished-from-incident
         - report-fix-files
+        - take-hunt-brief
+        - report-hunt
 
   rovo:skill:
     - key: sore-spot-check
@@ -256,6 +299,8 @@ modules:
           - check-change
           - answer-sore-spot
           - report-fix-files
+          - take-hunt-brief
+          - report-hunt
 
   # --- Background work ----------------------------------------------------------------------
   trigger:
@@ -331,6 +376,10 @@ modules:
       handler: index.unfinishedFromIncident
     - key: run-report-files
       handler: index.reportFixChangedFiles
+    - key: run-hunt-brief
+      handler: index.takeHuntBrief
+    - key: run-hunt-report
+      handler: index.reportHuntPlaces
 
 resources:
   - key: app

@@ -6,7 +6,8 @@
  */
 import type { Actor } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
-import { isPlainPath } from '../../core/paths';
+import { createSilentFileTest, isPlainPath } from '../../core/paths';
+import { readSettings } from '../store/support/settings';
 import { canComment } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { addEntry } from '../store/catalogue/footprint';
@@ -33,6 +34,8 @@ export interface FixFilesResult {
   soreSpot: SoreSpotWithState;
   added: string[];
   known: string[];
+  /** Files of a kind that says nothing, such as lock files: never proposed. */
+  silent: string[];
 }
 
 /** The sore spot of an incident, named by its key. Undefined when none is recorded. */
@@ -86,9 +89,11 @@ async function tellOwner(soreSpot: SoreSpotWithState, added: string[], decisionI
 export async function reportFixFiles(report: FixFilesReport): Promise<FixFilesResult> {
   requireFew(report.paths);
   const soreSpot = await requireOpenToReport(report.incidentKey);
+  const isSilentFile = createSilentFileTest((await readSettings()).silentFiles);
+  const silent = report.paths.filter(isSilentFile);
   const added: string[] = [];
   const known: string[] = [];
-  for (const path of report.paths) {
+  for (const path of report.paths.filter((each) => !isSilentFile(each))) {
     const entry = await addEntry({
       soreSpotId: soreSpot.id,
       kind: 'file',
@@ -101,7 +106,7 @@ export async function reportFixFiles(report: FixFilesReport): Promise<FixFilesRe
     });
     (entry ? added : known).push(path);
   }
-  if (added.length === 0) return { soreSpot, added, known };
+  if (added.length === 0) return { soreSpot, added, known, silent };
   const decision = await recordDecision({
     soreSpotId: soreSpot.id,
     kind: 'report_files',
@@ -112,5 +117,5 @@ export async function reportFixFiles(report: FixFilesReport): Promise<FixFilesRe
     world: soreSpot.world,
   });
   await tellOwner(soreSpot, added, decision.id);
-  return { soreSpot, added, known };
+  return { soreSpot, added, known, silent };
 }
