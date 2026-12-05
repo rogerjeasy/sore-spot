@@ -28,8 +28,9 @@ const Steps = () => (
     <Text>1. In Jira, open Apps, Sore Spot, Rules, and choose “Pair with Bitbucket”.</Text>
     <Text>2. Paste the address and the secret it shows below, and pair.</Text>
     <Text>
-      3. In each repository, open Repository settings, Merge checks, and add “Sore Spot”. Make it
-      required to hold merges while an answer is needed.
+      3. In each repository, open Repository settings, Custom merge checks, and add “Sore Spot”. A
+      required check holds merges while an answer is needed; Bitbucket offers required checks on its
+      Premium plan. Otherwise the check still shows its result on each pull request.
     </Text>
   </Stack>
 );

@@ -6,6 +6,7 @@ import type { CardState } from '../../shared/api';
 import { WORDS } from '../../shared/words';
 import { call } from '../call';
 import { useCall } from '../useCall';
+import { wrappable } from '../wrappable';
 import { Answer } from './Answer';
 
 const readCard = () => call('getCard');
@@ -21,7 +22,7 @@ const Result = ({ reply }: { reply: BridgeCheckReply }) => (
     appearance={reply.passes ? 'information' : 'warning'}
     title={reply.passes ? 'Nothing holds the merge' : 'The merge waits'}
   >
-    <Text>{reply.summary}</Text>
+    <Text>{wrappable(reply.summary)}</Text>
   </SectionMessage>
 );
 
@@ -36,14 +37,18 @@ const SoreSpot = ({ card, busy, onAnswer }: SoreSpotProps) => (
     <Stack space="space.075">
       {card.lines.map((line, index) => (
         <Text key={index} weight={index === 0 ? 'semibold' : 'regular'}>
-          {line}
+          {wrappable(line)}
         </Text>
       ))}
       {card.answer ? (
-        <Text>{`Answered: ${ANSWER_WORD[card.answer.kind]}. “${card.answer.line}”`}</Text>
+        <Text>
+          {wrappable(`Answered: ${ANSWER_WORD[card.answer.kind]}. “${card.answer.line}”`)}
+        </Text>
       ) : null}
       {card.answerable ? (
         <Answer
+          // A new answer remounts the form, so it starts empty again.
+          key={card.answer?.line ?? 'unanswered'}
           soreSpotId={card.soreSpotId}
           busy={busy}
           onAnswer={(answer, reason) => onAnswer(card, answer, reason)}
