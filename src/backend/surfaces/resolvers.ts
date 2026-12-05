@@ -27,6 +27,7 @@ import {
 } from '../services/start';
 import { recordDeployment } from '../services/testPipeline';
 import { readChain } from '../services/chain';
+import { confirmLive } from '../services/confirmLive';
 import { decidePlaceRename } from '../services/renames';
 import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
@@ -134,6 +135,15 @@ const handlers: Handlers = {
     return { message: 'The hunt is closed.' };
   },
   getAgents: (payload) => agentsFor(payload.followUpId),
+  confirmLive: async (payload, caller) => {
+    const settled = await confirmLive(payload.followUpId, payload.how ?? '', await caller.named());
+    const healed = settled.some((each) => each.changed && each.state === 'healed');
+    return {
+      message: healed
+        ? 'Confirmed. Nothing else was unfinished, so the sore spot healed. It says “confirmed live by” you.'
+        : 'Confirmed. The follow-up counts now; other work is still unfinished.',
+    };
+  },
   decideRename: async (payload, caller) => ({
     message: await decidePlaceRename(
       payload.soreSpotId,

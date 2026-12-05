@@ -81,6 +81,7 @@ export interface Api {
   getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
   requestDraft: { payload: { soreSpotId: string }; result: Done };
   getChain: { payload: { soreSpotId: string }; result: ChainView };
+  confirmLive: { payload: { followUpId: string; how: string }; result: Done };
   decideRename: {
     payload: { soreSpotId: string; renameId: string; approve: boolean };
     result: Done;

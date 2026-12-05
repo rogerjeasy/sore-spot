@@ -46,3 +46,13 @@ export const listPendingEffects = (limit = 100): Promise<EffectRow[]> =>
     toRow,
     `SELECT * FROM effect WHERE status = 'pending' ORDER BY created_at${limitTo(limit)}`,
   );
+
+/** True when Sore Spot tried to write this kind of change to the work item, and could not. */
+export async function hasFailedEffect(kind: string, issueId: string): Promise<boolean> {
+  const row = await selectOne(
+    toRow,
+    "SELECT * FROM effect WHERE kind = ? AND issue_id = ? AND status = 'failed' LIMIT 1",
+    [kind, issueId],
+  );
+  return row !== undefined;
+}

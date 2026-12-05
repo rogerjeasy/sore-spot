@@ -16,6 +16,7 @@ import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { listWaitingFor } from '../store/ledger/waiting';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { toWaitingItems } from './board';
+import { confirmOffered } from './confirmLive';
 import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
@@ -123,7 +124,12 @@ async function deploymentStatus(
   const evidence = evaluation.evidence;
   const reason = refusal(subject, settings, { may, demo });
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
+  const canConfirm = await confirmOffered(
+    { item: subject.item, counts: evaluation.counts, mayDecide: may },
+    settings,
+  );
   return {
+    canConfirm,
     canRecord: reason === undefined && !evaluation.counts,
     canRollBack: settings.testPipelineOn && may && deployedByHand,
     reason: evaluation.counts ? undefined : reason,

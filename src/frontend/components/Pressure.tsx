@@ -1,4 +1,5 @@
 /** Pressure on one follow-up: counted, never estimated. Used on the work item and in the app. */
+import { ConfirmLive } from './ConfirmLive';
 import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
 import { days, formatDayMonth, plural, times } from '../../shared/format';
@@ -113,6 +114,7 @@ const Deployment = ({ panel, onChanged }: Props) => {
         </Inline>
         {said ? <Notice>{<Text>{said}</Text>}</Notice> : null}
         <Problem message={error} />
+        <ConfirmLive panel={panel} onChanged={onChanged} />
       </Stack>
     </Box>
   );

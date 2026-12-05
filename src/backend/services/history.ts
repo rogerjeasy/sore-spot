@@ -34,6 +34,8 @@ const DECISION_TITLE: Record<string, string> = {
   change_follow_ups: 'Which work counts as a follow-up was changed',
   remove_places: 'Places were removed from the sore spot',
   report_rename: 'A renamed file was reported, for the owner to confirm',
+  confirm_live:
+    'A follow-up was confirmed live by a named person (no deployment record could be used)',
   approve_rename: 'A renamed file is followed: its new path matches as well',
   reject_rename: 'A reported rename was turned down',
 };

@@ -56,6 +56,8 @@ export interface DeploymentStatus {
   /** "Record a production deployment" is offered. */
   canRecord: boolean;
   canRollBack: boolean;
+  /** Evidence E4, the last resort: no deployment record can be written or read here. */
+  canConfirm: boolean;
   /** Why the button is not offered, in one line. */
   reason?: string;
   latest?: { state: 'successful' | 'rolled_back'; line: string; at: string };
