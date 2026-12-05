@@ -3,8 +3,7 @@
  * an incident with a sore spot, a follow-up, waiting work, or work that touches a sore spot.
  */
 import React, { useState } from 'react';
-import { Button, Inline, Stack, Text, TextArea, useProductContext } from '@forge/react';
-import { router } from '@forge/bridge';
+import { Button, Inline, Stack, Text, TextArea } from '@forge/react';
 import { plural } from '../../shared/format';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
@@ -15,9 +14,11 @@ import { Pressure } from '../components/Pressure';
 import { CompactCard } from '../components/card/Card';
 import { useLoad } from '../hooks/useLoad';
 import { useViewerClock } from '../hooks/useViewerClock';
-import { appPageUrl, checkRoute, ROUTE } from '../links';
+import { useOpenAppPage } from '../hooks/useOpenAppPage';
+import type { OpenAppPage } from '../hooks/useOpenAppPage';
+import { checkRoute, ROUTE } from '../links';
 
-type Open = (route: string) => void;
+type Open = OpenAppPage;
 
 const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Open }) => (
   <Stack space="space.075">
@@ -128,17 +129,13 @@ const Body = ({
 );
 
 export const Panel = () => {
-  const context = useProductContext();
+  const open = useOpenAppPage();
   useViewerClock();
   const [paths, setPaths] = useState<string[]>([]);
   const { data, error, loading, reload } = useLoad(
     () => call('getPanel', { paths }),
     paths.join('|'),
   );
-  const open: Open = (route) => {
-    const url = appPageUrl(context?.localId, route);
-    if (url) void router.open(url);
-  };
   if (loading && !data) return <Loading label="Checking this work item" />;
   if (error && !data) return <Problem message={error} />;
   if (!data) return null;

@@ -5,7 +5,7 @@
  */
 import type { AnswerKind, DeploymentState, World } from './domain';
 import type { TeamSettings } from './settings';
-import type { BoardView, NumberKind, NumberRows } from './views/board';
+import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/board';
 import type { CheckResult } from './views/card';
 import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
@@ -52,6 +52,7 @@ export interface Api {
   makeOwnIncident: { payload: OwnIncidentInput; result: StartView };
   removeOwnIncident: { payload: undefined; result: StartView };
   getBoard: { payload: { world?: World }; result: BoardView };
+  getHurtsMost: { payload: { limit: number }; result: GadgetView };
   getNumberRows: {
     payload: { kind: NumberKind; world: World; followUpId?: string };
     result: NumberRows;

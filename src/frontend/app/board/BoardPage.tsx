@@ -14,7 +14,7 @@ import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
 import { days } from '../../../shared/format';
 import type { BoardView } from '../../../shared/views/board';
-import { EMPTY } from '../../../shared/words';
+import { EMPTY, SENTENCE } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet, SampleTag } from '../../components/basics';
 import { Section } from '../../components/Section';
@@ -100,10 +100,7 @@ const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }
       </TabList>
       <TabPanel>
         <Stack space="space.100">
-          <Quiet>
-            Ranked by a published rule: incidents that share the follow-up, then work waiting, then
-            times run into in the last 30 days, then age. No score, and no model.
-          </Quiet>
+          <Quiet>{SENTENCE.rankingRule}</Quiet>
           <HurtsMost rows={board.hurtsMost} onOpen={(id) => navigate(ROUTE.followUp(id))} />
         </Stack>
       </TabPanel>

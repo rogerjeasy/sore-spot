@@ -6,6 +6,7 @@ import { plural } from '../../shared/format';
 import { confirmAnswer, giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
+import { readHurtsMost } from '../services/gadget';
 import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
 import { readPanel } from '../services/panel';
@@ -81,6 +82,7 @@ const handlers: Handlers = {
     return readStart();
   },
   getBoard: (payload) => readBoard(payload?.world),
+  getHurtsMost: (payload) => readHurtsMost(payload?.limit ?? 5),
   getNumberRows: (payload) => readNumberRows(payload),
   getCheckOptions: () => readCheckOptions(),
   checkChange: checkOnScreen,

@@ -108,6 +108,8 @@ export const SENTENCE = {
     'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
   healedHeading: 'What its shipping changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
+  rankingRule:
+    'Ranked by a published rule: incidents that share the follow-up, then work waiting, then times run into in the last 30 days, then age. No score, and no model.',
   fieldsAreCopies:
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
 } as const;

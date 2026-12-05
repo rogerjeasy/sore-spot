@@ -10,11 +10,19 @@ interface PermissionsResponse {
   permissions?: Record<string, { havePermission?: boolean }>;
 }
 
-async function myPermissions(names: readonly string[], issueId?: string): Promise<Set<string>> {
-  const permissions = names.join(',');
-  const path = issueId
-    ? route`/rest/api/3/mypermissions?issueId=${issueId}&permissions=${permissions}`
-    : route`/rest/api/3/mypermissions?permissions=${permissions}`;
+/** Where a permission is asked: on one work item, in one project, or on the site. */
+type Scope = { issueId?: string; projectId?: string };
+
+function permissionsPath(permissions: string, scope: Scope) {
+  if (scope.issueId)
+    return route`/rest/api/3/mypermissions?issueId=${scope.issueId}&permissions=${permissions}`;
+  if (scope.projectId)
+    return route`/rest/api/3/mypermissions?projectId=${scope.projectId}&permissions=${permissions}`;
+  return route`/rest/api/3/mypermissions?permissions=${permissions}`;
+}
+
+async function myPermissions(names: readonly string[], scope: Scope = {}): Promise<Set<string>> {
+  const path = permissionsPath(names.join(','), scope);
   const response = await jiraGet<PermissionsResponse>('user', path);
   const granted = Object.entries(response.permissions ?? {})
     .filter(([, permission]) => permission.havePermission === true)
@@ -39,7 +47,16 @@ export async function incidentAccess(incidentId: string): Promise<IncidentAccess
 /** Whoever may edit a work item may decide about it. Any failure means no. */
 export async function canEdit(issueId: string): Promise<boolean> {
   try {
-    return (await myPermissions(['EDIT_ISSUES'], issueId)).has('EDIT_ISSUES');
+    return (await myPermissions(['EDIT_ISSUES'], { issueId })).has('EDIT_ISSUES');
+  } catch {
+    return false;
+  }
+}
+
+/** The app writes as itself, so a write on a person's behalf first asks Jira about them. */
+export async function canCreateIn(projectId: string): Promise<boolean> {
+  try {
+    return (await myPermissions(['CREATE_ISSUES'], { projectId })).has('CREATE_ISSUES');
   } catch {
     return false;
   }

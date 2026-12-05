@@ -1,7 +1,8 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
 import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDate, plural } from '../../../shared/format';
+import { days, formatDate } from '../../../shared/format';
+import { asksLine, rankLine, runIntoLine } from '../../../shared/pressureWords';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../../shared/views/pressure';
 import type { ReviewListItem } from '../../../shared/views/review';
@@ -32,16 +33,6 @@ const FollowUpCell = ({
   </Stack>
 );
 
-const asksLine = (pressure: FollowUpPressure): string =>
-  pressure.agentsMustAskIn > 0
-    ? `Deploy it and agents no longer need to ask in ${plural(pressure.agentsMustAskIn, 'place')}.`
-    : '';
-
-const runIntoLine = (pressure: FollowUpPressure): string =>
-  pressure.runInto === 0
-    ? '0'
-    : `${pressure.runInto}, by ${plural(pressure.byPeople, 'person', 'people')} and ${plural(pressure.byAgents, 'agent')}`;
-
 export const HurtsMost = ({
   rows,
   onOpen,
@@ -68,9 +59,7 @@ export const HurtsMost = ({
         <Stack space="space.050">
           <FollowUpCell pressure={pressure} onOpen={onOpen} />
           {asksLine(pressure) ? <Quiet>{asksLine(pressure)}</Quiet> : null}
-          {pressure.labelCheck ? (
-            <Quiet>{`Ranked ${pressure.rank} of ${pressure.of}. ${pressure.labelCheck}`}</Quiet>
-          ) : null}
+          {rankLine(pressure) ? <Quiet>{rankLine(pressure)}</Quiet> : null}
         </Stack>,
         <Text>{days(pressure.ageDays)}</Text>,
         <Person person={pressure.owner} />,

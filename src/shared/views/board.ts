@@ -49,3 +49,10 @@ export interface NumberRows {
   followUpId?: string;
   rows: TouchRow[];
 }
+
+/** The dashboard gadget: the top of "What hurts most", and the two numbers beside it. */
+export interface GadgetView {
+  world: World;
+  numbers: BoardNumbers;
+  top: FollowUpPressure[];
+}

@@ -42,6 +42,18 @@ modules:
       title: Sore Spot rules
       useAsConfig: true
 
+  # --- The board's first rows on a team's own dashboard -------------------------------------
+  jira:dashboardGadget:
+    - key: sore-spot-hurts-most
+      title: 'Sore Spot: what hurts most'
+      description: The unfinished incident follow-ups that cost the most, ranked by a
+        published rule. Counts only; it never ranks people.
+      thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: gadget
+      render: native
+      resolver:
+        function: resolver
+
   # --- Pressure in Jira's own fields -----------------------------------------------------
   jira:customField:
     - key: sore-spot-run-into
@@ -296,6 +308,8 @@ resources:
     path: src/frontend/panel/index.tsx
   - key: admin
     path: src/frontend/admin/index.tsx
+  - key: gadget
+    path: src/frontend/gadget/index.tsx
 
 permissions:
   scopes:

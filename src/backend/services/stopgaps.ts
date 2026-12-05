@@ -10,7 +10,8 @@ import { formatDate } from '../../shared/format';
 import type { WorkItemRef } from '../../shared/views/card';
 import type { StopgapNote } from '../../shared/views/healing';
 import { findPlainIssueType, readProject } from '../jira/projects';
-import { canEdit } from '../jira/viewerReader';
+import { needsAccessCheck } from '../../core/audience';
+import { canCreateIn, canEdit } from '../jira/viewerReader';
 import { createIssue } from '../jira/writes';
 import { CLEANUP_LABEL, OWN_LABEL, SAMPLE_LABEL } from '../keys';
 import type { Requester } from '../requester';
@@ -84,10 +85,21 @@ async function homeOf(soreSpot: SoreSpotWithState): Promise<WorkItemRow> {
 const titleOf = (soreSpot: SoreSpotWithState): string =>
   `Remove the stopgap left by ${soreSpot.incidentKey}`;
 
+/**
+ * A limited sore spot's story stays behind its incident's own permissions: the task names
+ * the incident by key, and leaves its title and the stopgap for those who may read it.
+ */
 function descriptionOf(soreSpot: SoreSpotWithState, home: WorkItemRow, by: Requester): string {
+  const limited = needsAccessCheck(soreSpot.audience);
+  const incident = limited
+    ? soreSpot.incidentKey
+    : `${soreSpot.incidentKey} (${soreSpot.incidentTitle})`;
+  const stopgap = limited
+    ? `The stopgap is named in the sore spot's review, for people who may read ${soreSpot.incidentKey}.`
+    : `The stopgap: ${soreSpot.stopgap ?? ''}`;
   return [
-    `The sore spot for ${soreSpot.incidentKey} (${soreSpot.incidentTitle}) healed on ${formatDate(soreSpot.stateAt)}: every follow-up is done, and deployed where it has code.`,
-    `The stopgap: ${soreSpot.stopgap ?? ''}`,
+    `The sore spot for ${incident} healed on ${formatDate(soreSpot.stateAt)}: every follow-up is done, and deployed where it has code.`,
+    stopgap,
     `It was the only protection until ${home.itemKey} shipped. It can go now.`,
     `Opened from Sore Spot by ${by.name ?? 'a named person'}.`,
   ].join('\n');
@@ -101,6 +113,10 @@ async function labelsOf(soreSpot: SoreSpotWithState, home: WorkItemRow): Promise
 async function createCleanup(soreSpot: SoreSpotWithState, by: Requester): Promise<WorkItemRef> {
   const home = await homeOf(soreSpot);
   const project = await readProject(home.projectKey);
+  if (!(await canCreateIn(project.id)))
+    throw new UserError(
+      `Opening the cleanup task needs the right to create work in ${project.key}.`,
+    );
   const title = titleOf(soreSpot);
   const created = await createIssue({
     projectId: project.id,

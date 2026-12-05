@@ -19,7 +19,7 @@ import { readStopgapNotes } from './stopgaps';
 const HISTORY_LIMIT = 50;
 
 /** The third number is the count of the rows it opens, so the two can never disagree. */
-function numbersOf(book: PressureBook, plansChanged: number): BoardNumbers {
+export function numbersOf(book: PressureBook, plansChanged: number): BoardNumbers {
   const ages = book.rows.map((row) => row.ageDays);
   return {
     unfinishedFollowUps: book.rows.length,
@@ -64,7 +64,7 @@ async function toHistory(
   });
 }
 
-async function worldSummaries(): Promise<WorldSummary[]> {
+export async function worldSummaries(): Promise<WorldSummary[]> {
   const all = await listSoreSpots();
   return (['real', 'sample'] as const).map((world) => ({
     world,
