@@ -174,6 +174,21 @@ export const setResolution = (issueId: string, name: string): Promise<unknown> =
     fields: { resolution: { name } },
   });
 
+/**
+ * An email from Jira about one work item, to its assignee and watchers. Jira holds the
+ * addresses and the people's own notification rules; Sore Spot never sees either.
+ */
+export const notifyAboutIssue = (
+  issueId: string,
+  subject: string,
+  lines: readonly string[],
+): Promise<unknown> =>
+  jiraPost('app', route`/rest/api/3/issue/${issueId}/notify`, {
+    subject,
+    textBody: lines.join('\n\n'),
+    to: { assignee: true, watchers: true, reporter: false, voters: false },
+  });
+
 /** Writes a number field that only the app may write. Null empties it. */
 export const setAppField = (
   fieldId: string,

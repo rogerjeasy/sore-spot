@@ -30,6 +30,7 @@ const EFFECT_WORD: Record<string, string> = {
   link_waiting: 'A “waiting” link',
   unlink_waiting: 'Removing a “waiting” link',
   deployment: 'A deployment record',
+  notify: 'A weekly digest email',
 };
 
 async function noisyIds(soreSpots: readonly SoreSpotWithState[]): Promise<Map<string, number>> {

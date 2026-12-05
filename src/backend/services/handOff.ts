@@ -5,6 +5,7 @@
  */
 import type { AgentAccount } from '../jira/accounts';
 import { assignableAgents, assignAsViewer } from '../jira/accounts';
+import { canComment } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { findWorkItem } from '../store/catalogue/workItems';
 import { recordDecision } from '../store/ledger/decisions';
@@ -43,6 +44,9 @@ export async function handToAgent(
     (each) => each.accountId === agentAccountId,
   );
   if (!agent) throw new UserError('Jira does not let you assign this follow-up to that agent.');
+  // The brief is a comment written for the viewer, so it needs their right to comment.
+  if (!(await canComment(item.id)))
+    throw new UserError('Handing a follow-up to an agent needs the right to comment on it.');
   await assignAsViewer(item.id, agent.accountId);
   const brief = await cureBriefLines(item, true);
   await requestChange(

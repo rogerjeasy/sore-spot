@@ -1,6 +1,6 @@
 /** Reading and changing the team's rules. A change needs a Jira admin, checked each time. */
 import { route } from '@forge/api';
-import type { TeamSettings } from '../../shared/settings';
+import type { DraftingRules, TeamSettings } from '../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../shared/settings';
 import type { SettingsView } from '../../shared/views/settings';
 import { jiraGet } from '../jira/client';
@@ -87,7 +87,15 @@ function sanitize(input: TeamSettings): TeamSettings {
     ),
     scanCap: Math.min(2000, Math.max(10, Math.round(input.scanCap) || DEFAULT_SETTINGS.scanCap)),
     silentFiles: cleanNames(input.silentFiles),
+    weeklyDigest: input.weeklyDigest === true,
+    drafting: cleanDrafting(input.drafting),
   };
+}
+
+function cleanDrafting(input: DraftingRules | undefined): DraftingRules {
+  const fallback = DEFAULT_SETTINGS.drafting;
+  const cap = Math.round(input?.perSoreSpot ?? fallback.perSoreSpot) || fallback.perSoreSpot;
+  return { on: input?.on !== false, perSoreSpot: Math.min(10, Math.max(1, cap)) };
 }
 
 export async function saveSettings(input: TeamSettings, by: Requester): Promise<SettingsView> {

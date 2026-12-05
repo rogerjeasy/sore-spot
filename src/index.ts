@@ -8,6 +8,7 @@ export {
   onLifecycle,
   onLinkEvent,
   onPulse,
+  onWeeklyDigest,
 } from './backend/surfaces/triggers';
 export {
   answerSoreSpot,

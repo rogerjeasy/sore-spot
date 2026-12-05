@@ -11,6 +11,7 @@ import { Section } from '../components/Section';
 import { useLoad } from '../hooks/useLoad';
 import { useRun } from '../hooks/useRun';
 import { Asking } from './Asking';
+import { Extras } from './Extras';
 import { Fact, Names } from './fields';
 import type { PartProps } from './Group';
 import { Group } from './Group';
@@ -148,6 +149,7 @@ export const SettingsPage = () => {
       <Stack key={saves} space="space.300">
         <Records {...parts} />
         <Asking {...parts} />
+        <Extras {...parts} />
         <Site {...parts} />
       </Stack>
       <Problem message={failed ?? error} />

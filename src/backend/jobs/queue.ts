@@ -31,7 +31,8 @@ export type Job =
   | { type: 'own_incident_remove' }
   | { type: 'sweep' }
   /** A work item was assigned to this account: if it is an agent, leave it the note. */
-  | { type: 'agent_assigned'; workItemId: string; accountId: string };
+  | { type: 'agent_assigned'; workItemId: string; accountId: string }
+  | { type: 'digest' };
 
 export type JobType = Job['type'];
 

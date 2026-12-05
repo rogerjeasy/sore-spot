@@ -353,6 +353,9 @@ modules:
     - key: daily-sweep
       function: on-daily-sweep
       interval: day
+    - key: weekly-digest
+      function: on-weekly-digest
+      interval: week
 
   consumer:
     - key: job-consumer
@@ -383,6 +386,8 @@ modules:
       timeoutSeconds: 120
     - key: on-daily-sweep
       handler: index.onDailySweep
+    - key: on-weekly-digest
+      handler: index.onWeeklyDigest
     - key: run-check-change
       handler: index.checkChange
     - key: run-answer

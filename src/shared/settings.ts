@@ -34,6 +34,16 @@ export interface TeamSettings {
   scanCap: number;
   /** Files that say nothing, as glob patterns. They are left out of matching. */
   silentFiles: string[];
+  /** Once a week, each follow-up under pressure tells its assignee and watchers its week. */
+  weeklyDigest: boolean;
+  /** Forge's model drafts a card's words for the owner to edit (decision Y3). */
+  drafting: DraftingRules;
+}
+
+export interface DraftingRules {
+  on: boolean;
+  /** At most this many drafts per sore spot: the cap that bounds the cost. */
+  perSoreSpot: number;
 }
 
 export const DEFAULT_SETTINGS: TeamSettings = {
@@ -64,6 +74,8 @@ export const DEFAULT_SETTINGS: TeamSettings = {
     '**/*.generated.*',
     '**/__snapshots__/**',
   ],
+  weeklyDigest: false,
+  drafting: { on: true, perSoreSpot: 3 },
 };
 
 /** The two pressure fields, as Jira knows them on this site. */

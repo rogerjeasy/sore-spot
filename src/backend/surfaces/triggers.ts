@@ -79,6 +79,11 @@ export async function onDailySweep(): Promise<void> {
   await enqueue({ type: 'sweep' });
 }
 
+/** Once a week: the digest, when a Jira admin has switched it on. */
+export async function onWeeklyDigest(): Promise<void> {
+  await enqueue({ type: 'digest' });
+}
+
 /** Once an hour: makes sure the tables exist after an upgrade that sent no event. */
 export async function onHourly(): Promise<void> {
   await ensureReady();

@@ -6,7 +6,7 @@
 import type { DeploymentRecord } from '../jira/deployments';
 import { submitDeployment } from '../jira/deployments';
 import type { LinkRequest } from '../jira/writes';
-import { addComment, linkBlockedBy, unlinkBlockedBy } from '../jira/writes';
+import { addComment, linkBlockedBy, notifyAboutIssue, unlinkBlockedBy } from '../jira/writes';
 import { enqueue } from '../jobs/queue';
 import {
   findEffect,
@@ -21,7 +21,8 @@ export type Effect =
   | { kind: 'comment'; issueId: string; lines: string[]; mention?: string }
   | ({ kind: 'link_waiting' } & LinkRequest)
   | ({ kind: 'unlink_waiting' } & LinkRequest)
-  | { kind: 'deployment'; record: DeploymentRecord };
+  | { kind: 'deployment'; record: DeploymentRecord }
+  | { kind: 'notify'; issueId: string; subject: string; lines: string[] };
 
 type Runner<K extends Effect['kind']> = (effect: Extract<Effect, { kind: K }>) => Promise<unknown>;
 
@@ -30,11 +31,12 @@ const RUNNERS: { [K in Effect['kind']]: Runner<K> } = {
   link_waiting: (effect) => linkBlockedBy(effect),
   unlink_waiting: (effect) => unlinkBlockedBy(effect),
   deployment: (effect) => submitDeployment(effect.record),
+  notify: (effect) => notifyAboutIssue(effect.issueId, effect.subject, effect.lines),
 };
 
 const issueOf = (effect: Effect): string => {
   if (effect.kind === 'deployment') return effect.record.issueId;
-  return effect.kind === 'comment' ? effect.issueId : effect.blockedId;
+  return effect.kind === 'comment' || effect.kind === 'notify' ? effect.issueId : effect.blockedId;
 };
 
 /**
