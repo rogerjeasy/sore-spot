@@ -70,6 +70,11 @@ function sanitize(input: TeamSettings): TeamSettings {
       answerLevels,
       clampLevels(input.confirmLevels, DEFAULT_SETTINGS.confirmLevels),
     ),
+    // Hands off is the strictest line, so it never reaches further than an answer is asked.
+    handsOffLevels: Math.min(
+      answerLevels,
+      clampLevels(input.handsOffLevels, DEFAULT_SETTINGS.handsOffLevels),
+    ),
     defaultAudience: ['auto', 'shared', 'limited'].includes(input.defaultAudience)
       ? input.defaultAudience
       : DEFAULT_SETTINGS.defaultAudience,

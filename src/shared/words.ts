@@ -43,6 +43,7 @@ export const ASKED_WORD: Record<Asked, string> = {
   nothing: 'No answer is asked for.',
   answer: 'An answer is asked for.',
   answer_with_confirmation: 'A person must confirm your answer.',
+  person_only: 'Hands off: an agent may not change this code. Give the work to a person.',
 };
 
 /** On a rehearsal the card only says what would be asked, and how to answer for real. */
@@ -52,11 +53,14 @@ export const rehearsalAskLine = (asked: Asked): string =>
 export const AGENT_LINE_WORD: Record<AgentLine, string> = {
   tell: 'Tell',
   confirm: 'Confirm',
+  hands_off: 'Hands off',
 };
 
 export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
   tell: 'The agent reads the card, answers, and carries on.',
   confirm: 'A named person must confirm the agent’s answer before the change is merged.',
+  hands_off:
+    'The agent may not change the code at all. It gives the work to a person, whose own answer is the only one that counts.',
 };
 
 export const LABEL = {

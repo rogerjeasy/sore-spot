@@ -24,6 +24,8 @@ export interface TeamSettings {
   answerLevels: number;
   /** A person must confirm an agent's answer at this many of the most severe levels. */
   confirmLevels: number;
+  /** An agent must hand the work to a person at this many of the most severe levels. */
+  handsOffLevels: number;
   /** "auto": shared, unless the incident carries a security level. */
   defaultAudience: Audience | 'auto';
   /** "auto": on when the site shows no deployment information. */
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: TeamSettings = {
   priorityOrder: [],
   answerLevels: 2,
   confirmLevels: 2,
+  handsOffLevels: 0,
   defaultAudience: 'auto',
   testPipeline: 'auto',
   scanMonths: 24,

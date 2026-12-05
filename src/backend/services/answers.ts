@@ -67,6 +67,16 @@ async function openSoreSpot(soreSpotId: string): Promise<SoreSpotWithState> {
   return soreSpot;
 }
 
+/** At "hands off", an agent's answer is refused: only a person's own answer counts. */
+function refuseHandsOff(soreSpot: SoreSpotWithState, actor: Actor, settings: EffectiveSettings) {
+  if (actor.kind !== 'agent') return;
+  const level = severityLevel(soreSpot, settings.priorityOrder);
+  if (isAnswerAsked(level, settings) && agentLineAt(level, settings) === 'hands_off')
+    throw new UserError(
+      `Hands off: an agent may not change code on the sore spot of ${soreSpot.incidentKey} until its follow-up ships. Give the work to a person; only their own answer counts.`,
+    );
+}
+
 /** At "confirm", an agent's answer waits for a named person. A person's never does. */
 function needsConfirmation(
   soreSpot: SoreSpotWithState,
@@ -163,6 +173,7 @@ export async function giveAnswer(input: AnswerInput): Promise<AnswerRow> {
     openSoreSpot(input.soreSpotId),
     nameWorkItem(input.workItemKey, settings, input.readers),
   ]);
+  refuseHandsOff(soreSpot, input.actor, settings);
   const followUp =
     input.kind === 'waiting' ? await chooseFollowUp(input, soreSpot, settings) : undefined;
   const changeKey = changeKeyOf(change.item.id);

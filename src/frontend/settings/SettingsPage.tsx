@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Heading, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import type { Audience } from '../../shared/domain';
+import { Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { formatDate } from '../../shared/format';
 import type { Switch, TeamSettings } from '../../shared/settings';
-import type { SettingsView } from '../../shared/views/settings';
-import { AGENT_LINE_MEANING, PRESSURE_FIELD_NAME } from '../../shared/words';
+import { PRESSURE_FIELD_NAME } from '../../shared/words';
 import { call } from '../api';
 import { Loading, Notice, Problem, Quiet } from '../components/basics';
 import type { Option } from '../components/Choice';
@@ -12,36 +10,16 @@ import { Choice } from '../components/Choice';
 import { Section } from '../components/Section';
 import { useLoad } from '../hooks/useLoad';
 import { useRun } from '../hooks/useRun';
-import { Fact, Levels, Names } from './fields';
-
-type Change = (changes: Partial<TeamSettings>) => void;
-interface PartProps {
-  view: SettingsView;
-  team: TeamSettings;
-  isDisabled: boolean;
-  change: Change;
-}
-
-const AUDIENCES: ReadonlyArray<Option<Audience | 'auto'>> = [
-  { label: 'Everyone, unless the incident has a security level', value: 'auto' },
-  { label: 'Everyone who works on the code', value: 'shared' },
-  { label: 'Only people who may see the incident', value: 'limited' },
-];
+import { Asking } from './Asking';
+import { Fact, Names } from './fields';
+import type { PartProps } from './Group';
+import { Group } from './Group';
 
 const PIPELINE: ReadonlyArray<Option<Switch>> = [
   { label: 'Offer it only when no pipeline reports to Jira', value: 'auto' },
   { label: 'Always offer it', value: 'on' },
   { label: 'Never offer it', value: 'off' },
 ];
-
-const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Stack space="space.150">
-    <Heading size="xsmall" as="h3">
-      {title}
-    </Heading>
-    {children}
-  </Stack>
-);
 
 const Records = ({ team, isDisabled, change }: PartProps) => (
   <Group title="How this site keeps its records">
@@ -89,44 +67,6 @@ const Records = ({ team, isDisabled, change }: PartProps) => (
       values={team.declinedNames}
       isDisabled={isDisabled}
       onChange={(declinedNames) => change({ declinedNames })}
-    />
-  </Group>
-);
-
-const Asking = ({ view, team, isDisabled, change }: PartProps) => (
-  <Group title="When an answer is asked for, and how far an agent may go alone">
-    <Names
-      id="priority-order"
-      label="Priorities as severity, most severe first"
-      hint={`Left empty, the site’s own order is used: ${view.site.priorityOrder.join(', ')}.`}
-      values={team.priorityOrder}
-      isDisabled={isDisabled}
-      onChange={(priorityOrder) => change({ priorityOrder })}
-    />
-    <Levels
-      id="answer-levels"
-      label="Ask for an answer at this many of the most severe levels"
-      value={team.answerLevels}
-      order={view.priorityOrder}
-      isDisabled={isDisabled}
-      onChange={(answerLevels) => change({ answerLevels })}
-    />
-    <Levels
-      id="confirm-levels"
-      label="A person must confirm an agent’s answer at this many levels"
-      value={team.confirmLevels}
-      order={view.priorityOrder}
-      isDisabled={isDisabled}
-      onChange={(confirmLevels) => change({ confirmLevels })}
-    />
-    <Quiet>{`Confirm: ${AGENT_LINE_MEANING.confirm} Tell: ${AGENT_LINE_MEANING.tell} Both lift by themselves when the sore spot heals.`}</Quiet>
-    <Choice
-      id="default-audience"
-      label="Who may read a new sore spot’s card, until its owner decides"
-      options={AUDIENCES}
-      value={team.defaultAudience}
-      isDisabled={isDisabled}
-      onChange={(defaultAudience) => change({ defaultAudience })}
     />
   </Group>
 );

@@ -5,7 +5,7 @@
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
 import { labelDisagrees, rankFollowUps } from '../../core/ranking';
-import { agentLineAt, isAnswerAsked } from '../../core/threshold';
+import { agentLineAt, agentMustAsk, isAnswerAsked } from '../../core/threshold';
 import type { World } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { FollowUpPressure } from '../../shared/views/pressure';
@@ -55,7 +55,7 @@ function placesAgentsMustAsk(
   const confirming = soreSpots.filter((soreSpot) => {
     const level = severityLevel(soreSpot, settings.priorityOrder);
     const asks = soreSpot.state === 'open' && isAnswerAsked(level, settings);
-    return asks && agentLineAt(level, settings) === 'confirm';
+    return asks && agentMustAsk(agentLineAt(level, settings));
   });
   const ids = new Set(confirming.map((soreSpot) => soreSpot.id));
   const places = entries.filter(

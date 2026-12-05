@@ -35,8 +35,11 @@ export type WorkRoleKind = 'fix' | 'follow_up' | 'cleanup' | 'possible' | 'other
 /** The owner may state that a follow-up will never have code, for example a runbook change. */
 export type CodeStatement = 'unknown' | 'has_code' | 'no_code';
 
-/** How far an agent may go alone in sore code. */
-export type AgentLine = 'tell' | 'confirm';
+/**
+ * How far an agent may go alone in sore code. "hands_off": the agent may not change the
+ * code at all until the follow-up ships, and gives the work to a person.
+ */
+export type AgentLine = 'tell' | 'confirm' | 'hands_off';
 
 /** The five results of a check, for the change as a whole. */
 export type CheckOutcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'cure';
@@ -45,7 +48,7 @@ export type CheckOutcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'c
 export type CardForm = 'full' | 'restricted' | 'note';
 
 /** What a check asks of whoever is making the change. */
-export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation';
+export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation' | 'person_only';
 
 /**
  * Evidence of deployment, by name (architecture, section 7.4).

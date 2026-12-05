@@ -58,6 +58,11 @@ function answerLines(card: CardView): string[] {
     return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
   }
   if (card.asked === 'nothing') return [ASKED_WORD.nothing];
+  if (card.asked === 'person_only')
+    return [
+      ASKED_WORD.person_only,
+      'Do not edit these places. Tell the person you work for, and stop here.',
+    ];
   return [
     ASKED_WORD[card.asked],
     'Answer with one of: not affected, plan changed, waiting. Give one line saying why.',

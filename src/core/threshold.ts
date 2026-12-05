@@ -9,6 +9,8 @@ export interface TeamRules {
   answerLevels: number;
   /** A person must confirm an agent's answer at this many of the most severe levels. */
   confirmLevels: number;
+  /** An agent must hand the work to a person at this many of the most severe levels. */
+  handsOffLevels: number;
 }
 
 /** The threshold: is an answer asked for at this severity? */
@@ -18,8 +20,12 @@ export function isAnswerAsked(level: number, rules: TeamRules): boolean {
 
 /** The line for agents: how far may an agent go alone at this severity? */
 export function agentLineAt(level: number, rules: TeamRules): AgentLine {
+  if (level < rules.handsOffLevels) return 'hands_off';
   return level < rules.confirmLevels ? 'confirm' : 'tell';
 }
+
+/** Above "tell", an agent cannot settle a sore spot by itself: a person must step in. */
+export const agentMustAsk = (line: AgentLine): boolean => line !== 'tell';
 
 export interface AskInput {
   state: SoreSpotState;
@@ -31,10 +37,10 @@ export interface AskInput {
 /** What the check asks of whoever is making the change. Only open sore spots ask. */
 export function whatIsAsked({ state, level, actor, rules }: AskInput): Asked {
   if (state !== 'open' || !isAnswerAsked(level, rules)) return 'nothing';
-  if (actor === 'agent' && agentLineAt(level, rules) === 'confirm') {
-    return 'answer_with_confirmation';
-  }
-  return 'answer';
+  if (actor !== 'agent') return 'answer';
+  const line = agentLineAt(level, rules);
+  if (line === 'hands_off') return 'person_only';
+  return line === 'confirm' ? 'answer_with_confirmation' : 'answer';
 }
 
 export interface AnswerFact {
@@ -44,7 +50,10 @@ export interface AnswerFact {
   confirmed: boolean;
 }
 
-/** A person's answer always stands. An agent's stands once the line for agents is met. */
+/**
+ * A person's answer always stands. An agent's stands once the line for agents is met. At
+ * "hands off" an agent's answer is never taken, so it never reaches this question.
+ */
 export function isAnswerAcceptable(answer: AnswerFact | undefined): boolean {
   if (!answer) return false;
   if (answer.actorKind === 'person') return true;
