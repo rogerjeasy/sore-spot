@@ -20,7 +20,14 @@ export const ConfirmLive = ({ panel, onChanged }: Props) => {
   const { busy, error, run } = useRun();
   const [how, setHow] = useState('');
   const [said, setSaid] = useState<string>();
-  if (!panel.deployment.canConfirm && !said) return null;
+  // Once confirmed, only what was said stays: the form would offer the same step again.
+  if (said)
+    return (
+      <Notice>
+        <Text>{said}</Text>
+      </Notice>
+    );
+  if (!panel.deployment.canConfirm) return null;
   const confirm = async () => {
     const done = await run(async () => {
       const result = await call('confirmLive', { followUpId: panel.followUp.id, how });
@@ -45,11 +52,6 @@ export const ConfirmLive = ({ panel, onChanged }: Props) => {
           Confirm it is live
         </LoadingButton>
       </Inline>
-      {said ? (
-        <Notice>
-          <Text>{said}</Text>
-        </Notice>
-      ) : null}
       <Problem message={error} />
     </Stack>
   );

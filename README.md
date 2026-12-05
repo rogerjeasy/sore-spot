@@ -234,6 +234,9 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
 - The Teamwork Graph chain was read with real data: with Bitbucket connected to Jira, the
   review of a real incident showed its follow-up's merged pull request and production
   deployment, read as the person looking, and recorded that reading as evidence (E2).
+- E4 was seen with the test pipeline switched off: a done follow-up offered "Confirm it is
+  live", and after a named person confirmed it, the panel said "confirmed live by", not
+  "deployed".
 - The Automation action has run from a real rule on the development site: a production
   deployment fired it and the step succeeded.
 - The bridge's Jira side was tested with signed requests: wrong secrets and stale requests
