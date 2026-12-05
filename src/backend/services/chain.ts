@@ -35,14 +35,26 @@ async function shellsOf(soreSpot: SoreSpotWithState): Promise<Shell[]> {
   });
 }
 
-async function fromSnapshot(soreSpotId: string, note: string): Promise<ChainView> {
+const OTHERS_COPY =
+  'Its details were read with another person’s rights, so they are shown only to that person.';
+
+/** A copy holds what the graph showed one person: anyone else sees which work, not the details. */
+const forViewer = (items: ChainItem[], own: boolean): ChainItem[] =>
+  own ? items : items.map((item) => ({ ...item, pullRequests: [], deployments: [] }));
+
+async function fromSnapshot(
+  soreSpotId: string,
+  note: string,
+  viewer: Requester,
+): Promise<ChainView> {
   const snapshot = await latestChainSnapshot(soreSpotId);
   if (!snapshot) return { source: 'none', items: [], note, evidenceFor: [] };
+  const own = !!viewer.accountId && snapshot.readByAccountId === viewer.accountId;
   return {
     source: 'snapshot',
     readAt: snapshot.readAt,
-    items: (snapshot.payload as ChainItem[]) ?? [],
-    note,
+    items: forViewer((snapshot.payload as ChainItem[]) ?? [], own),
+    note: own ? note : `${note} ${OTHERS_COPY}`,
     evidenceFor: [],
   };
 }
@@ -50,8 +62,10 @@ async function fromSnapshot(soreSpotId: string, note: string): Promise<ChainView
 /** A new copy only when the chain changed: "a newer reading is a new row". */
 async function keep(soreSpotId: string, items: ChainItem[], viewer: Requester): Promise<string> {
   const previous = await latestChainSnapshot(soreSpotId);
-  if (previous && JSON.stringify(previous.payload) === JSON.stringify(items))
-    return previous.readAt;
+  const same =
+    previous?.readByAccountId === viewer.accountId &&
+    JSON.stringify(previous?.payload) === JSON.stringify(items);
+  if (previous && same) return previous.readAt;
   return (
     await saveChainSnapshot({
       soreSpotId,
@@ -74,8 +88,8 @@ export async function readChain(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot || !(await mayRead(soreSpot)))
     throw new UserError('This sore spot cannot be read.');
-  if (soreSpot.world === 'sample') return fromSnapshot(soreSpotId, SAMPLE);
-  if (!cloudId) return fromSnapshot(soreSpotId, UNAVAILABLE);
+  if (soreSpot.world === 'sample') return fromSnapshot(soreSpotId, SAMPLE, viewer);
+  if (!cloudId) return fromSnapshot(soreSpotId, UNAVAILABLE, viewer);
   const shells = await shellsOf(soreSpot);
   try {
     const linked = await Promise.all(
@@ -87,6 +101,6 @@ export async function readChain(
     return { source: 'graph', readAt, items, evidenceFor };
   } catch (error) {
     console.warn('chain read failed', error instanceof Error ? error.message : error);
-    return fromSnapshot(soreSpotId, UNAVAILABLE);
+    return fromSnapshot(soreSpotId, UNAVAILABLE, viewer);
   }
 }
