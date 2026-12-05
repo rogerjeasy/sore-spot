@@ -108,4 +108,6 @@ export interface SampleWorld {
   firstCheck: { change: Ref; path: string };
   /** The change where an agent's answer still waits for a person to confirm it. */
   agentAnswer: Ref;
+  /** The follow-up whose deployment closes the three-minute loop. */
+  firstHeal: Ref;
 }

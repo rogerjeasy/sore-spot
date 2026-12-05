@@ -43,10 +43,22 @@ export interface ProjectOption {
   name: string;
 }
 
+/** How far a visitor has walked a path, read from the records, never from clicks. */
+export interface LoopProgress {
+  /** The sore spot was reviewed and is no longer proposed. */
+  reviewed: boolean;
+  /** A person answered a card. */
+  answered: boolean;
+  /** The follow-up shipped and the sore spot healed. */
+  healed: boolean;
+}
+
 export interface StartView {
   scan: ScanView;
   sample: DemoStatus;
   own: DemoStatus;
+  sampleProgress?: LoopProgress;
+  ownProgress?: LoopProgress;
   /** Projects in which the visitor's own incident can be made. */
   projects: ProjectOption[];
   /** How this site marks a follow-up, for someone who makes the incident by hand. */

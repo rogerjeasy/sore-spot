@@ -35,4 +35,4 @@ export const tile = xcss({
   textAlign: 'left',
   backgroundColor: 'elevation.surface.raised',
 });
-export const rankColumn = xcss({ width: '20px', minWidth: '20px' });
+export const numberColumn = xcss({ width: '20px', minWidth: '20px' });

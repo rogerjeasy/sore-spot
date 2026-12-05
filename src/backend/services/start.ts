@@ -11,6 +11,7 @@ import { listProjects } from '../jira/projects';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
 import { readDemoStatus, writeDemoStatus } from '../sample/status';
+import { ownProgress, sampleProgress } from './progress';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { listKnownFiles } from '../store/support/records';
@@ -43,10 +44,13 @@ export async function readStart(): Promise<StartView> {
     readSettings(),
     listProjects('user').catch(() => []),
   ]);
+  const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
     scan,
     sample,
     own,
+    sampleProgress: sampleSteps,
+    ownProgress: ownSteps,
     projects,
     marking: {
       incidentLabels: settings.incidentLabels,

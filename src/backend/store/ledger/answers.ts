@@ -43,6 +43,10 @@ export async function currentAnswers(soreSpotIds: readonly string[]): Promise<An
 export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.change_key = ?'), [changeKey]);
 
+/** The current answers given for one work item, one per sore spot. */
+export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
+  select(toAnswer, latestWhere('a.work_item_id = ?'), [workItemId]);
+
 /** A person stands behind an agent's answer. An answer is confirmed at most once. */
 export async function recordConfirmation(
   confirmation: Omit<ConfirmationRow, 'id' | 'at'>,

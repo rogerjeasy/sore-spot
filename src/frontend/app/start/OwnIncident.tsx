@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Button,
   Inline,
   Label,
   List,
@@ -11,18 +10,18 @@ import {
   Text,
   Textfield,
 } from '@forge/react';
-import type { DemoStatus, OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
-import { Quiet, WorkItemLink } from '../../components/basics';
+import type { OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
+import { Quiet } from '../../components/basics';
 import { Section } from '../../components/Section';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
+import type { MadeProps } from './OwnIncidentMade';
+import { OwnIncidentMade } from './OwnIncidentMade';
 
-interface Props {
-  status: DemoStatus;
+interface Props extends MadeProps {
   projects: ProjectOption[];
   busy: boolean;
   onMake: (input: OwnIncidentInput) => void;
   onRemove: () => void;
-  onReview: (soreSpotId: string) => void;
 }
 
 interface FieldProps {
@@ -137,29 +136,6 @@ const Form = ({
   );
 };
 
-const Made = ({ status, onReview }: Pick<Props, 'status' | 'onReview'>) => {
-  const { incident, fix, followUp, soreSpotId } = status.records ?? {};
-  return (
-    <Stack space="space.100">
-      <Text weight="semibold">Created on this site</Text>
-      {incident ? <WorkItemLink item={incident} withTitle /> : null}
-      {fix ? <WorkItemLink item={fix} withTitle /> : null}
-      {followUp ? <WorkItemLink item={followUp} withTitle /> : null}
-      <Text>
-        A sore spot is proposed. Review it: approve your own words and name a file. Then check a
-        change against that file, and record a deployment on the follow-up.
-      </Text>
-      {soreSpotId ? (
-        <Inline>
-          <Button appearance="primary" onClick={() => onReview(soreSpotId)}>
-            Review your sore spot
-          </Button>
-        </Inline>
-      ) : null}
-    </Stack>
-  );
-};
-
 /** Part three of "Start here": real records from two lines of text, and one button to remove them. */
 export const OwnIncident = (props: Props) => {
   const { status, busy, onRemove } = props;
@@ -174,7 +150,7 @@ export const OwnIncident = (props: Props) => {
         loading="Creating the incident, the fix and the follow-up"
         removing="Removing the records"
       />
-      {ready ? <Made {...props} /> : <Form {...props} />}
+      {ready ? <OwnIncidentMade {...props} /> : <Form {...props} />}
       {ready || status.state === 'failed' ? (
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <LoadingButton appearance="subtle" isLoading={busy} onClick={onRemove}>

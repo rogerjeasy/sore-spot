@@ -51,12 +51,14 @@ function readyStatus(context: LoadContext): DemoStatus {
   const { world, created } = context;
   const change = recordOf(context, world.firstCheck.change);
   const awaiting = recordOf(context, world.agentAnswer);
+  const followUp = recordOf(context, world.firstHeal);
   return {
     state: 'ready',
     projectKey: created.project.key,
     records: {
       change: { id: change.id, key: change.key, title: change.issue.title },
       awaiting: { id: awaiting.id, key: awaiting.key, title: awaiting.issue.title },
+      followUp: { id: followUp.id, key: followUp.key, title: followUp.issue.title },
       path: world.firstCheck.path,
       repository: world.repository,
     },

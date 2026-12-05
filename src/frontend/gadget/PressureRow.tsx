@@ -3,12 +3,12 @@ import { Box, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { compactLine, rankLine } from '../../shared/pressureWords';
 import type { FollowUpPressure } from '../../shared/views/pressure';
 import { Quiet, WorkItemLink } from '../components/basics';
-import { rankColumn } from '../components/styles';
+import { numberColumn } from '../components/styles';
 
 /** One follow-up on a narrow dashboard: its rank, its link, and its counts in one line. */
 export const PressureRow = ({ pressure }: { pressure: FollowUpPressure }) => (
   <Inline space="space.100" alignBlock="start">
-    <Box xcss={rankColumn}>
+    <Box xcss={numberColumn}>
       <Text weight="bold">{String(pressure.rank)}</Text>
     </Box>
     <Stack space="space.025">

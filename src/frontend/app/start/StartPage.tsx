@@ -44,6 +44,7 @@ export const StartPage = () => {
       />
       <SampleWorld
         status={data.sample}
+        progress={data.sampleProgress}
         busy={busy}
         onLoad={act('loadSample')}
         onRemove={act('removeSample')}
@@ -52,11 +53,14 @@ export const StartPage = () => {
       />
       <OwnIncident
         status={data.own}
+        progress={data.ownProgress}
         projects={data.projects}
         busy={busy}
         onMake={make}
         onRemove={act('removeOwnIncident')}
         onReview={(soreSpotId) => navigate(ROUTE.review(soreSpotId))}
+        onCheck={() => navigate(ROUTE.check)}
+        onOpenFollowUp={(followUpId) => navigate(ROUTE.followUp(followUpId))}
       />
     </Stack>
   );

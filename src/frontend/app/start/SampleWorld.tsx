@@ -1,14 +1,17 @@
 import React from 'react';
-import { Button, Inline, List, ListItem, LoadingButton, Stack, Text } from '@forge/react';
+import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
 import type { WorkItemRef } from '../../../shared/views/card';
-import type { DemoStatus } from '../../../shared/views/start';
+import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
 import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
 import { Section } from '../../components/Section';
 import type { CheckPrefill } from '../../links';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
+import type { Step } from './StepList';
+import { StepList } from './StepList';
 
 interface Props {
   status: DemoStatus;
+  progress?: LoopProgress;
   busy: boolean;
   onLoad: () => void;
   onRemove: () => void;
@@ -29,11 +32,36 @@ const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
     </Inline>
   ) : null;
 
-const Steps = ({
-  status,
-  onCheck,
-  onOpenBoard,
-}: Pick<Props, 'status' | 'onCheck' | 'onOpenBoard'>) => {
+const stepsOf = (records: NonNullable<DemoStatus['records']>, progress?: LoopProgress): Step[] => [
+  {
+    key: 'board',
+    text: 'Open the board. The first row is a follow-up that has been open for months, labelled Low, with work waiting for it.',
+  },
+  {
+    key: 'check',
+    text: `Check a change. ${records.change?.key ?? 'A work item'} is about to change a file where no incident ever happened. Answer “Waiting”.`,
+    done: progress?.answered ?? false,
+  },
+  {
+    key: 'deploy',
+    text: `Back on the board, open ${records.followUp?.key ?? 'the first follow-up'} and record a production deployment. Two sore spots heal, and the waiting work is told to go ahead.`,
+    done: progress?.healed ?? false,
+  },
+];
+
+const LOOP_CLOSED = {
+  title: 'You walked the whole loop',
+  children: (
+    <Text>
+      Warned, weighed, healed. The same rules now run on this site’s own incidents. To walk it
+      again, remove the sample world and load it again.
+    </Text>
+  ),
+};
+
+type StepsProps = Pick<Props, 'status' | 'progress' | 'onCheck' | 'onOpenBoard'>;
+
+const Steps = ({ status, progress, onCheck, onOpenBoard }: StepsProps) => {
   const records = status.records ?? {};
   const prefill = {
     workItem: records.change?.key,
@@ -42,26 +70,11 @@ const Steps = ({
   };
   return (
     <Stack space="space.150">
-      <Text weight="semibold">Three steps, about a minute each</Text>
-      <List type="ordered">
-        <ListItem>
-          <Text>
-            Open the board. The first row is a follow-up that has been open for months, labelled
-            Low, with work waiting for it.
-          </Text>
-        </ListItem>
-        <ListItem>
-          <Text>
-            {`Check a change. ${records.change?.key ?? 'A work item'} is about to change a file where no incident ever happened. Answer “Waiting”.`}
-          </Text>
-        </ListItem>
-        <ListItem>
-          <Text>
-            Back on the board, open the first follow-up and record a production deployment. Two sore
-            spots heal, and the waiting work is told to go ahead.
-          </Text>
-        </ListItem>
-      </List>
+      <StepList
+        title="Three steps, about a minute each"
+        steps={stepsOf(records, progress)}
+        closed={LOOP_CLOSED}
+      />
       <Inline space="space.100" shouldWrap>
         <Button appearance="primary" onClick={onOpenBoard}>
           Open the board
@@ -74,7 +87,8 @@ const Steps = ({
 };
 
 /** Part two of "Start here": the whole loop on sample data, in about three minutes. */
-export const SampleWorld = ({ status, busy, onLoad, onRemove, onCheck, onOpenBoard }: Props) => {
+export const SampleWorld = (props: Props) => {
+  const { status, busy, onLoad, onRemove } = props;
   const ready = status.state === 'ready';
   return (
     <Section
@@ -88,7 +102,7 @@ export const SampleWorld = ({ status, busy, onLoad, onRemove, onCheck, onOpenBoa
         loading="Creating the sample project in Jira. This takes about a minute"
         removing="Removing the sample world"
       />
-      {ready ? <Steps status={status} onCheck={onCheck} onOpenBoard={onOpenBoard} /> : null}
+      {ready ? <Steps {...props} /> : null}
       <Inline space="space.100" alignBlock="center" shouldWrap>
         {ready ? null : (
           <LoadingButton
