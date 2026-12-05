@@ -1,0 +1,110 @@
+/**
+ * "Needs a look" on the board: noisy sore spots, files nobody has met for a long time, and
+ * changes in Jira still pending. Read from the ledger when someone looks; nothing is stored.
+ */
+import { isNoisy, staleFiles } from '../../core/attention';
+import type { FileSeen } from '../../core/attention';
+import type { World } from '../../shared/domain';
+import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
+import type { EffectiveSettings } from '../../shared/settings';
+import type {
+  AttentionView,
+  NoisyItem,
+  PendingEffectItem,
+  StaleFilesItem,
+} from '../../shared/views/board';
+import type { ReviewListItem } from '../../shared/views/review';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItems } from '../store/catalogue/workItems';
+import { currentAnswers } from '../store/ledger/answers';
+import { listPendingEffects } from '../store/ledger/effects';
+import { lastTouchPerEntry, touchesSince } from '../store/ledger/touches';
+import type { EffectRow, SoreSpotWithState } from '../store/rows';
+import { groupBy } from './refs';
+import { toListItems } from './reviewView';
+
+const EFFECT_WORD: Record<string, string> = {
+  comment: 'A comment',
+  link_waiting: 'A “waiting” link',
+  unlink_waiting: 'Removing a “waiting” link',
+  deployment: 'A deployment record',
+};
+
+async function noisyIds(soreSpots: readonly SoreSpotWithState[]): Promise<Map<string, number>> {
+  const ids = soreSpots.map((soreSpot) => soreSpot.id);
+  const since = new Date(Date.now() - PRESSURE_WINDOW_DAYS * DAY_MS).toISOString();
+  const [touches, answers] = await Promise.all([touchesSince(ids, since), currentAnswers(ids)]);
+  const touchesOf = groupBy(touches, (touch) => touch.soreSpotId);
+  const noisy = new Map<string, number>();
+  for (const [id, mine] of touchesOf) {
+    const changes = new Set(mine.map((touch) => touch.changeKey));
+    const kinds = answers
+      .filter((answer) => answer.soreSpotId === id && changes.has(answer.changeKey))
+      .map((answer) => answer.kind);
+    if (isNoisy(mine.length, kinds)) noisy.set(id, mine.length);
+  }
+  return noisy;
+}
+
+async function staleOf(soreSpots: readonly SoreSpotWithState[]): Promise<Map<string, FileSeen[]>> {
+  const ids = soreSpots.map((soreSpot) => soreSpot.id);
+  const [entries, last] = await Promise.all([listEntriesOf(ids), lastTouchPerEntry(ids)]);
+  const lastAt = new Map(last.map((touch) => [touch.entryId, touch.lastAt]));
+  const files = entries.filter((entry) => entry.kind === 'file' && entry.status === 'approved');
+  const seen = files.map((entry) => ({
+    soreSpotId: entry.soreSpotId,
+    entryId: entry.id,
+    path: entry.path ?? '',
+    addedAt: entry.addedAt,
+    lastTouchAt: lastAt.get(entry.id),
+  }));
+  const stale = new Set(staleFiles(seen).map((file) => file.entryId));
+  return groupBy(
+    seen.filter((file) => stale.has(file.entryId)),
+    (file) => file.soreSpotId,
+  );
+}
+
+async function pendingEffects(): Promise<PendingEffectItem[]> {
+  // An effect not yet tried is simply in the queue. One that failed is worth showing.
+  const failed = (await listPendingEffects()).filter((effect) => effect.attempts > 0);
+  const items = await findWorkItems([...new Set(failed.flatMap((e) => e.issueId ?? []))]);
+  const keyOf = new Map(items.map((item) => [item.id, item.itemKey]));
+  return failed.map((effect: EffectRow) => ({
+    id: effect.id,
+    what: EFFECT_WORD[effect.kind] ?? effect.kind,
+    workItemKey: effect.issueId ? keyOf.get(effect.issueId) : undefined,
+    attempts: effect.attempts,
+    lastError: effect.lastError,
+    since: effect.createdAt,
+  }));
+}
+
+/** Only sore spots the viewer may read: their counts and paths are part of the story. */
+const listed = (items: readonly ReviewListItem[]) =>
+  new Map(items.filter((item) => !item.restricted).map((item) => [item.soreSpotId, item]));
+
+export async function readAttention(
+  world: World,
+  settings: EffectiveSettings,
+): Promise<AttentionView> {
+  const open = await listSoreSpots({ world, states: ['open'] });
+  const [noisy, stale, pending] = await Promise.all([
+    noisyIds(open),
+    staleOf(open),
+    pendingEffects(),
+  ]);
+  const involved = open.filter((soreSpot) => noisy.has(soreSpot.id) || stale.has(soreSpot.id));
+  const itemOf = listed(await toListItems(involved, settings));
+  const noisyItems: NoisyItem[] = [...noisy].flatMap(([id, touches]) => {
+    const soreSpot = itemOf.get(id);
+    return soreSpot ? [{ soreSpot, touches }] : [];
+  });
+  const staleItems: StaleFilesItem[] = [...stale].flatMap(([id, files]) => {
+    const soreSpot = itemOf.get(id);
+    if (!soreSpot) return [];
+    return [{ soreSpot, paths: files.map((file) => file.path), count: files.length }];
+  });
+  return { noisy: noisyItems, staleFiles: staleItems, pending };
+}

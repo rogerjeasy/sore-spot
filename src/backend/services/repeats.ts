@@ -1,7 +1,7 @@
 /**
  * Repeats, read for the board (architecture, section 22): the matcher's overlap between a
  * later sore spot and an earlier one, and the ledger's record of how the earlier touches
- * were answered. Nothing new is stored.
+ * were answered. Nothing new is stored. Only pairs the viewer may read both sides of are listed.
  */
 import type { Repeat } from '../../core/repeats';
 import { findRepeats } from '../../core/repeats';
@@ -76,7 +76,8 @@ export async function readRepeats(
     const later = itemOf.get(pair.laterId);
     const earlier = itemOf.get(pair.earlierId);
     const counted = answered.get(pair.earlierId);
-    if (!later || !earlier || !counted) return [];
+    // A story outside the viewer's audience is left out whole, counts included.
+    if (!later || !earlier || !counted || later.restricted || earlier.restricted) return [];
     return [toRepeatItem(pair, later, earlier, counted)];
   });
 }
@@ -87,11 +88,10 @@ function toRepeatItem(
   earlier: ReviewListItem,
   counted: Answered,
 ): RepeatItem {
-  const hidden = later.restricted || earlier.restricted;
   return {
     later,
     earlier,
-    paths: hidden ? [] : pair.paths,
+    paths: pair.paths,
     earlierTouches: counted.touches,
     earlierAnswers: counted.answers,
   };

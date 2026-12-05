@@ -24,6 +24,7 @@ import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
 import { HistoryList, HurtsMost, SoreSpotList, WaitingList } from './lists';
+import { Attention, attentionCount } from './Attention';
 import { RepeatsList } from './RepeatsList';
 import { Stopgaps } from './Stopgaps';
 
@@ -106,6 +107,7 @@ const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }
         <Tab>{`Open (${board.open.length})`}</Tab>
         <Tab>{`History (${board.history.length})`}</Tab>
         <Tab>{`Repeats (${board.repeats.length})`}</Tab>
+        <Tab>{`Needs a look (${attentionCount(board.attention)})`}</Tab>
       </TabList>
       <TabPanel>
         <Stack space="space.100">
@@ -143,6 +145,9 @@ const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }
           <Quiet>{SENTENCE.repeatsRule}</Quiet>
           <RepeatsList items={board.repeats} onOpen={review} />
         </Stack>
+      </TabPanel>
+      <TabPanel>
+        <Attention view={board.attention} onOpen={review} />
       </TabPanel>
     </Tabs>
   );

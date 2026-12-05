@@ -14,6 +14,7 @@ import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
 import { toWaitingRef, toWorkItemRef } from './refs';
 import { toListItems } from './reviewView';
+import { readAttention } from './attention';
 import { readRepeats } from './repeats';
 import { readStopgapNotes } from './stopgaps';
 
@@ -98,13 +99,14 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   // Accepted sore spots are still open business; retired ones are history, like healed ones.
   const speaking = [...inState('open'), ...inState('accepted')];
   const ended = [...healed, ...inState('retired')].sort(byNewest);
-  const [waiting, toReview, open, history, stopgaps, repeats] = await Promise.all([
+  const [waiting, toReview, open, history, stopgaps, repeats, attention] = await Promise.all([
     toWaitingItems(book.waiting),
     toListItems(inState('proposed'), settings),
     toListItems(speaking, settings),
     toHistory(ended, settings),
     readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
     readRepeats(world, settings),
+    readAttention(world, settings),
   ]);
   return {
     world,
@@ -117,5 +119,6 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     history,
     stopgaps,
     repeats,
+    attention,
   };
 }

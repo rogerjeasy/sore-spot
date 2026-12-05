@@ -23,3 +23,19 @@ export async function touchesSince(
 /** The touches that already exist for one change. The work item panel starts from these. */
 export const touchesOfChange = (changeKey: string): Promise<TouchRow[]> =>
   select(toRow, 'SELECT * FROM touch WHERE change_key = ?', [changeKey]);
+
+export interface LastTouch {
+  entryId: string;
+  lastAt: string;
+}
+
+const toLastTouch = createMapper<LastTouch>();
+
+/** For each footprint entry of these sore spots, the last time a change met it. */
+export async function lastTouchPerEntry(soreSpotIds: readonly string[]): Promise<LastTouch[]> {
+  if (soreSpotIds.length === 0) return [];
+  const query = `SELECT entry_id, MAX(at) AS last_at FROM touch
+    WHERE sore_spot_id IN (${placeholders(soreSpotIds.length)}) AND entry_id IS NOT NULL
+    GROUP BY entry_id`;
+  return select(toLastTouch, query, [...soreSpotIds]);
+}

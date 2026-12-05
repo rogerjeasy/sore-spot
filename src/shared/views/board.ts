@@ -28,11 +28,41 @@ export interface HistoryItem extends ReviewListItem {
 export interface RepeatItem {
   later: ReviewListItem;
   earlier: ReviewListItem;
-  /** The places they share. Empty when either story is outside the viewer's audience. */
+  /** The places they share. Pairs outside the viewer's audience are not listed at all. */
   paths: string[];
   /** Changes that met the earlier sore spot, and their current answers. */
   earlierTouches: number;
   earlierAnswers: Record<AnswerKind, number>;
+}
+
+/** A sore spot whose recent touches were all answered "not affected". */
+export interface NoisyItem {
+  soreSpot: ReviewListItem;
+  touches: number;
+}
+
+/** A sore spot with files no change has met for a long time. */
+export interface StaleFilesItem {
+  soreSpot: ReviewListItem;
+  paths: string[];
+  count: number;
+}
+
+/** A change in Jira that Sore Spot asked for and could not yet make. It is retried daily. */
+export interface PendingEffectItem {
+  id: string;
+  what: string;
+  workItemKey?: string;
+  attempts: number;
+  lastError?: string;
+  since: string;
+}
+
+/** What the board asks someone to look at: nothing here is urgent, all of it is true. */
+export interface AttentionView {
+  noisy: NoisyItem[];
+  staleFiles: StaleFilesItem[];
+  pending: PendingEffectItem[];
 }
 
 export interface WorldSummary {
@@ -53,6 +83,7 @@ export interface BoardView {
   /** Stopgaps on healed sore spots that are safe to remove, and whether cleanup is open. */
   stopgaps: StopgapNote[];
   repeats: RepeatItem[];
+  attention: AttentionView;
 }
 
 /** Which rows a number opens. */

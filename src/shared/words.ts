@@ -118,6 +118,14 @@ export const SENTENCE = {
     'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
   healedHeading: 'What its shipping changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
+  nothingNeedsALook:
+    'Nothing needs a look: no noisy sore spot, no forgotten file, no change in Jira still pending.',
+  noisyRule:
+    'Every change that met these sore spots in the last 30 days was answered "not affected", at least five of them. Their places probably reach too far: remove the ones that never matter.',
+  staleRule:
+    'No change has met these files for 90 days. They may have been renamed or moved; the owner can correct the path or remove the place.',
+  pendingRule:
+    'Sore Spot asked Jira for these changes and Jira refused or did not answer. The record behind each one stands; the change is retried every day.',
   repeatsRule:
     'A repeat is a later incident on a file or same-cause place that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
