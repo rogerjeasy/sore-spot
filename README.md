@@ -17,7 +17,7 @@ It runs entirely on Forge. Nothing leaves Atlassian.
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Warn**  | A change that touches a sore file gets a card: the incident, what to watch for, the stopgap, what is still open. After a severe incident the card asks for one of three answers: not affected, plan changed, waiting. |
 | **Weigh** | Each run-in, each changed plan and each piece of waiting work is counted against the follow-up. The board ranks follow-ups by a published rule. No score, and no model.                                               |
-| **Heal**  | When every follow-up is done, and deployed if it has code, the sore spot heals. Cards stop. Work that was waiting gets a comment in Jira and its blocking link is removed.                                            |
+| **Heal**  | When every follow-up is done, and deployed if it has code, the sore spot heals. Cards stop. Work that was waiting gets a comment in Jira and its blocking link is removed. The stopgap is flagged as safe to remove.  |
 
 A sore spot has three states: **○ proposed** (read from the records, shown to nobody as a
 warning until the incident's owner approves the words), **● open**, **✓ healed**.
@@ -37,10 +37,12 @@ Open **Apps → Sore Spot → Start here**.
    - record a production deployment on the first follow-up: two sore spots heal, and the
      waiting work is told to go ahead.
 
-   One button removes it all. The sample project goes to Jira's trash.
+   Each step is marked done when the records say it happened, and the page says when the
+   whole loop is walked. One button removes it all. The sample project goes to Jira's trash.
 
 3. **Make your own incident.** Two lines of text become three real work items. From there
-   everything is the ordinary path: review, check, heal.
+   everything is the ordinary path: review, check, heal, with the next step always the one
+   primary button.
 
 Sample and real records never mix in a count, and every sample screen says "Sample data".
 
@@ -51,9 +53,10 @@ Sample and real records never mix in a count, and every sample screen says "Samp
 | Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules        |
 | A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Shown only on work items Sore Spot has marked. |
 | Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", so any board, filter or JQL can sort by pressure              |
+| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers      |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                     |
-| Rovo                          | `rovo:agent`, `action` × 5                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same five tools, and a skill that tells an agent to check before it edits                          |
+| Rovo                          | `rovo:agent`, `action` × 6                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same six tools, and a skill that tells an agent to check before it edits                           |
 | Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
 | Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse for deployments, a daily sweep, a job queue, Forge SQL                     |
 
@@ -66,6 +69,23 @@ cannot drift apart.
 An agent can read a card and answer it. After a severe incident its answer stays
 **unconfirmed** until a named person stands behind it. Both limits are set by a Jira admin
 under Rules, and both lift by themselves when the sore spot heals.
+
+## When the follow-up ships
+
+The follow-up's panel says what its shipping changed: which sore spots healed, which work
+was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,
+on the panel and above the board's history, with one button that opens the cleanup task
+beside the follow-up. That is a named decision, made once. The task is deliberately not
+linked to the incident: an open work item linked to an incident would be proposed as one of
+its follow-ups, and reopen what just healed.
+
+## Which files did the fix change?
+
+Jira cannot see it. The incident's owner names the files at review, or a coding agent that
+has the repository reports them with `report-fix-files`. Reported files arrive as proposed
+places: they warn nobody until the owner approves them. The owner is told on the incident in
+one comment, the board flags the sore spot, and the review lists who reported each file.
+Reporting needs the right to comment on the incident, and only plain paths are accepted.
 
 ## Things it never does
 
@@ -133,5 +153,5 @@ so that the sample world and "Make your own incident" can create a project and a
   it is shown, and it is not counted.
 - The deployment evidence comes from Jira's deployment records. Where no pipeline reports
   to Jira, the test pipeline records a deployment by hand, and the history says who did.
-- The Rovo agent, the actions and the MCP server are declared and share the code path the
-  "Check a change" screen uses. They have not been exercised on a site with Rovo enabled.
+- The Rovo agent, the six actions and the MCP server are declared and share the code paths
+  the screens use. They have not been exercised on a site with Rovo enabled.
