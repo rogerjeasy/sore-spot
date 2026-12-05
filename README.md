@@ -61,6 +61,7 @@ Sample and real records never mix in a count, and every sample screen says "Samp
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                           |
 | Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy     |
 | Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
+| The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge         |
 | Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL         |
 
 ## What a person sees, and what an agent is told
@@ -115,6 +116,27 @@ Reporting needs the right to comment on the incident, and only plain paths are a
 
 Start here lists what is switched off on the site, and what Sore Spot does instead.
 
+## The pull request check
+
+A second Forge app, in `bitbucket/`, checks each pull request with the same check as every
+other surface. It reads the pull request's changed paths and renames from Bitbucket, finds
+the Jira work item in the title or branch, and asks Sore Spot through one address:
+
+- **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
+  "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
+  card, as themselves, and the check reads the new result.
+- **One trust rule:** the address accepts a ping, a check and an answer only, each signed
+  with HMAC-SHA256 over a timestamp and the body, and refused if older than five minutes.
+  A Jira admin pairs under Rules; the secret is shown once and kept encrypted. Pairing again
+  replaces it.
+- **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
+- **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
+  and the check says nothing was checked.
+- **Renames** in a pull request are reported as proposals for the owner, like any other.
+
+The cost, decided on purpose: a public address means the Jira app is not eligible for
+"Runs on Atlassian". A check holds a merge only where the repository makes it required.
+
 ## Things it never does
 
 - It never says code is safe. No card means only that no recorded incident left a sore spot.
@@ -141,6 +163,8 @@ src/
     surfaces/  Entry points: resolvers, agent actions, triggers, the job consumer.
   frontend/    UI Kit: app pages, the work item panel, the admin page, shared components.
 skills/        The skill an outside coding agent loads.
+bitbucket/     The pull request check: its own manifest, the merge check, the card, pairing.
+               It shares src/shared/bridge (the protocol and the signature) with the Jira app.
 manifest.yml   Every module, function and scope.
 ```
 
@@ -167,7 +191,17 @@ npm run check            # typecheck, lint, formatting
 forge lint               # the manifest
 forge deploy -e development
 forge install -e development --product jira --site <your-site>.atlassian.net
+
+cd bitbucket && npm install   # the pull request check, a second app
+forge register "Sore Spot for Bitbucket"
+forge deploy -e development
+forge install -e development --product bitbucket --site <workspace>
 ```
+
+To pair: in Jira, Sore Spot, Rules, choose "Pair with Bitbucket". In Bitbucket, open
+Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address and secret.
+Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
+merge checks. `npm run check` at the top covers both apps.
 
 The app asks for these scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`,
 `manage:jira-configuration`, `manage:jira-project`, `storage:app`,
@@ -176,7 +210,10 @@ Teamwork Graph's `read:graph:issue:jira`, `read:graph:deployment:external` and
 `read:graph:pull-request:external`. `manage:jira-project` exists only so that the sample
 world and "Make your own incident" can create a project and a component. A new scope, or the
 `llm` module, is a major version: deploy with `--approve MAJOR_VERSION_RULE`, then
-`forge install --upgrade`.
+`forge install --upgrade`. So is the bridge's web trigger.
+
+The companion asks for `read:pullrequest:bitbucket`, `read:repository:bitbucket`,
+`read:workspace:bitbucket` and `storage:app`, and may fetch only Forge's web trigger hosts.
 
 ## Known limits
 
@@ -189,5 +226,12 @@ world and "Make your own incident" can create a project and a component. A new s
   the screens use. They have not been exercised on a site with Rovo enabled.
 - The Teamwork Graph query was checked against the live schema, but the development site
   has no linked pull requests or deployments, so E2 has not healed a real follow-up yet.
-- The Automation action has not been run from a real Automation rule.
+- The Automation action has run from a real rule on the development site: a production
+  deployment fired it and the step succeeded.
+- The bridge's Jira side was tested with signed requests: wrong secrets and stale requests
+  are refused, a held change passes once answered. The Bitbucket companion has not yet been
+  installed on a workspace.
+- Jira Service Management's "Major incident" field can be set only on its Premium plan, so
+  a major incident has not been seen on the development site.
+- A Rovo agent needs Rovo credits; the development site (Jira Free) has none.
 - Installing an app that reads the Teamwork Graph needs an organisation admin.
