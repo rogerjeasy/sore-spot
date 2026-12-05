@@ -55,10 +55,13 @@ Sample and real records never mix in a count, and every sample screen says "Samp
 | Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", so any board, filter or JQL can sort by pressure              |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers      |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                     |
-| Rovo                          | `rovo:agent`, `action` × 6                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same six tools, and a skill that tells an agent to check before it edits                           |
+| Rovo                          | `rovo:agent`, `action` × 10                      | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same ten tools, and a skill that tells an agent to check before it edits                           |
+| Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now         |
+| Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                           |
+| Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy     |
 | Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
-| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse for deployments, a daily sweep, a job queue, Forge SQL                     |
+| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL         |
 
 ## What a person sees, and what an agent is told
 
@@ -86,6 +89,31 @@ has the repository reports them with `report-fix-files`. Reported files arrive a
 places: they warn nobody until the owner approves them. The owner is told on the incident in
 one comment, the board flags the sore spot, and the review lists who reported each file.
 Reporting needs the right to comment on the incident, and only plain paths are accepted.
+
+## Beyond the loop
+
+- **Accepted and retired.** A follow-up closed without being done can have its risk accepted
+  until a review date, by a named person with a reason; on that date the sore spot opens
+  again. A sore spot whose code is gone is retired, silent for good, kept in the history.
+- **Repeats.** A new incident on an earlier sore spot's footprint is listed with the earlier
+  answers, on the board's Repeats tab.
+- **Needs a look.** Places every recent change answered "not affected" (noisy), files no
+  check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
+- **The hunt.** The owner asks; a coding agent with the repository takes the brief, searches
+  for the same cause, and reports places, which wait for the owner's approval.
+- **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a cure
+  brief as a comment. An agent assigned sore work is told once what it must not undo.
+- **The proof.** The test that shows a cure works keeps a quiet note after healing.
+- **Renamed files.** An agent reports a rename; the owner confirms; the new path matches as
+  well as the old one, never instead.
+- **Evidence.** Jira's deployment search (E1), the Teamwork Graph read as a person (E2), the
+  test pipeline (E3), and, as the last resort where no record can be written or read, an
+  owner's confirmation (E4). Every screen says which.
+- **Once approved,** changing which work counts as a follow-up, or removing a place, needs a
+  reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
+  list by itself, and waiting work older than 30 days is flagged stale.
+
+Start here lists what is switched off on the site, and what Sore Spot does instead.
 
 ## Things it never does
 
@@ -143,8 +171,12 @@ forge install -e development --product jira --site <your-site>.atlassian.net
 
 The app asks for these scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`,
 `manage:jira-configuration`, `manage:jira-project`, `storage:app`,
-`read:deployment-info:jira`, `write:deployment-info:jira`. `manage:jira-project` exists only
-so that the sample world and "Make your own incident" can create a project and a component.
+`read:deployment-info:jira`, `write:deployment-info:jira`, `send:notification:jira`, and the
+Teamwork Graph's `read:graph:issue:jira`, `read:graph:deployment:external` and
+`read:graph:pull-request:external`. `manage:jira-project` exists only so that the sample
+world and "Make your own incident" can create a project and a component. A new scope, or the
+`llm` module, is a major version: deploy with `--approve MAJOR_VERSION_RULE`, then
+`forge install --upgrade`.
 
 ## Known limits
 
@@ -153,5 +185,9 @@ so that the sample world and "Make your own incident" can create a project and a
   it is shown, and it is not counted.
 - The deployment evidence comes from Jira's deployment records. Where no pipeline reports
   to Jira, the test pipeline records a deployment by hand, and the history says who did.
-- The Rovo agent, the six actions and the MCP server are declared and share the code paths
+- The Rovo agent, the ten actions and the MCP server are declared and share the code paths
   the screens use. They have not been exercised on a site with Rovo enabled.
+- The Teamwork Graph query was checked against the live schema, but the development site
+  has no linked pull requests or deployments, so E2 has not healed a real follow-up yet.
+- The Automation action has not been run from a real Automation rule.
+- Installing an app that reads the Teamwork Graph needs an organisation admin.
