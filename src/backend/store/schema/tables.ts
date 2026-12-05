@@ -146,18 +146,25 @@ const CATALOGUE: Record<string, string> = {
     `done_at ${TIME} NULL`,
     'KEY ix_model_draft_sore_spot (sore_spot_id, requested_at)',
   ]),
-  // A renamed file's new path. It matches in addition to the entry's own path, never instead.
-  footprint_alias: table('footprint_alias', [
+  // A renamed file's new path. Proposed by whoever reported it; it matches, in addition to the
+  // entry's own path and never instead, only once the incident's owner has confirmed it.
+  place_rename: table('place_rename', [
     `id ${ID} PRIMARY KEY`,
     `entry_id ${ID}`,
     `sore_spot_id ${ID}`,
+    'from_path VARCHAR(400) NOT NULL',
     'path VARCHAR(400) NOT NULL',
     'repository VARCHAR(255) NULL',
+    'status VARCHAR(8) NOT NULL',
     `reported_by_account_id ${PERSON}`,
     `reported_by_name ${NAME}`,
     `at ${TIME} NOT NULL`,
-    'UNIQUE KEY uq_footprint_alias (entry_id, path)',
-    'KEY ix_footprint_alias_path (path)',
+    `decided_by_account_id ${PERSON}`,
+    `decided_by_name ${NAME}`,
+    `decided_at ${TIME} NULL`,
+    'UNIQUE KEY uq_place_rename (entry_id, path)',
+    'KEY ix_place_rename_path (path, status)',
+    'KEY ix_place_rename_sore_spot (sore_spot_id, status)',
   ]),
   known_file: table('known_file', [
     `id ${ID} PRIMARY KEY`,

@@ -87,6 +87,8 @@ export interface ReviewView {
   /** The newest hunt for the same cause, if one was asked for. */
   hunt?: HuntView;
   drafting: DraftingView;
+  /** Renames reported for this sore spot's places, not yet decided. */
+  renames: RenameView[];
 }
 
 /** The model's draft of the words, and whether the owner may ask for another. */
@@ -145,6 +147,15 @@ export interface RhymeInput extends FileInput {
   /** One line: why the same cause lives here. */
   reason: string;
   watchFor?: string;
+}
+
+/** A renamed file an agent reported, waiting for the owner to confirm it. */
+export interface RenameView {
+  id: string;
+  from: string;
+  to: string;
+  reportedBy?: PersonRef;
+  at: string;
 }
 
 export interface ReviewInput {

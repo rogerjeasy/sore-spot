@@ -4,7 +4,7 @@ import { matchFootprint } from '../../core/matcher';
 import { normalizePath, serviceKey } from '../../core/paths';
 import { isSilent } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import { aliasesAt } from '../store/catalogue/aliases';
+import { approvedRenamesAt } from '../store/catalogue/renames';
 import { candidateEntries, entriesByIds } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -45,7 +45,7 @@ async function candidatesAt(
 ): Promise<{ entries: FootprintEntryRow[]; facts: FootprintFact[] }> {
   const [direct, aliases] = await Promise.all([
     candidateEntries(paths, serviceKeys),
-    aliasesAt(paths),
+    approvedRenamesAt(paths),
   ]);
   const renamed = await entriesByIds(aliases.map((alias) => alias.entryId));
   const renamedById = new Map(renamed.map((entry) => [entry.id, entry]));

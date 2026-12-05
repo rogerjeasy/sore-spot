@@ -1,15 +1,15 @@
 /** The tool an agent with the repository uses to report a renamed or moved file. */
-import { followRename } from '../services/renames';
-import type { RenameResult } from '../services/renames';
+import type { Rename } from '../services/renames';
+import { reportRename } from '../services/renames';
 import { text, tool } from './actions';
 import { requesterOf } from './requesters';
 
 /** The same reply whatever was found, so the tool reveals nothing about which files are sore. */
-const renderRename = (result: RenameResult): string =>
-  `Thank you. If a sore spot names ${result.from}, it now matches ${result.to} as well. The old path still matches too.`;
+const renderRename = (rename: Rename): string =>
+  `Thank you. If a sore spot names ${rename.from}, its incident's owner is asked to confirm ${rename.to} as its new path. Until then the old path still matches, and the new one does not.`;
 
 export const reportRenamedFile = tool(async (payload, actor) => {
-  const result = await followRename(
+  const result = await reportRename(
     {
       from: text(payload.from),
       to: text(payload.to),

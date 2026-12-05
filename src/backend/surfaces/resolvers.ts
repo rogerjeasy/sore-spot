@@ -27,6 +27,7 @@ import {
 } from '../services/start';
 import { recordDeployment } from '../services/testPipeline';
 import { readChain } from '../services/chain';
+import { decidePlaceRename } from '../services/renames';
 import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
 import { closeHunt, requestHunt } from '../services/hunt';
@@ -133,6 +134,14 @@ const handlers: Handlers = {
     return { message: 'The hunt is closed.' };
   },
   getAgents: (payload) => agentsFor(payload.followUpId),
+  decideRename: async (payload, caller) => ({
+    message: await decidePlaceRename(
+      payload.soreSpotId,
+      payload.renameId,
+      payload.approve === true,
+      await caller.named(),
+    ),
+  }),
   getChain: async (payload, caller) =>
     readChain(payload.soreSpotId, await caller.named(), caller.cloudId),
   requestDraft: async (payload, caller) => {

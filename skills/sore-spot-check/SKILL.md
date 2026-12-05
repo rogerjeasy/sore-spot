@@ -92,8 +92,8 @@ happened there. Take one only with the repository open.
 ## When you rename or move a file
 
 Call `report-renamed-file` with `from` (the old path), `to` (the new path) and, if you know
-it, `repository`. Sore spots that name the old path then match the new one as well, so the
-next change there is still checked. Report only renames you made or can see in the history.
+it, `repository`. The owner of each sore spot that names the old path is asked to confirm
+the new one; once confirmed, it matches as well as the old path. Report only renames you made or can see in the history.
 
 ## What you must never do
 

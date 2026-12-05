@@ -138,15 +138,22 @@ export interface HuntRow {
   world: World;
 }
 
-export interface FootprintAliasRow {
+export type RenameStatus = 'proposed' | 'approved' | 'rejected';
+
+export interface PlaceRenameRow {
   id: string;
   entryId: string;
   soreSpotId: string;
+  fromPath: string;
   path: string;
   repository?: string;
+  status: RenameStatus;
   reportedByAccountId?: string;
   reportedByName?: string;
   at: string;
+  decidedByAccountId?: string;
+  decidedByName?: string;
+  decidedAt?: string;
 }
 
 export interface ModelDraftRow {

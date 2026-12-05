@@ -1,28 +1,28 @@
 /**
  * Following a renamed file (architecture, section 7.6). A code-side source reports that a
- * file moved; every approved place at the old path gains the new path as an alias. The old
- * path keeps matching too, so a report can only widen where a card appears, never silence
- * one. Each sore spot keeps the rename in its history, with who reported it.
+ * file moved; every approved place at the old path gets the new path proposed as an alias.
+ * Like every place an agent reports, it matches nothing until the incident's owner confirms
+ * it on the review page. A confirmed alias matches as well as the old path, never instead.
  */
 import { isPlainPath, normalizePath, normalizeRepository } from '../../core/paths';
 import type { Requester } from '../requester';
-import { addAlias, aliasesAt } from '../store/catalogue/aliases';
 import { candidateEntries, entriesByIds } from '../store/catalogue/footprint';
+import {
+  approvedRenamesAt,
+  findRename,
+  proposeRename,
+  decideRename,
+} from '../store/catalogue/renames';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { recordDecision } from '../store/ledger/decisions';
-import type { FootprintEntryRow } from '../store/rows';
+import type { FootprintEntryRow, SoreSpotWithState } from '../store/rows';
+import { requireOwner } from './owner';
 import { UserError } from './workItems';
 
 export interface Rename {
   from: string;
   to: string;
   repository?: string;
-}
-
-export interface RenameResult {
-  from: string;
-  to: string;
-  followed: boolean;
 }
 
 function cleaned(rename: Rename): Rename {
@@ -36,14 +36,14 @@ function cleaned(rename: Rename): Rename {
 const sameRepository = (entry: FootprintEntryRow, repository?: string): boolean =>
   !repository || !entry.repository || normalizeRepository(entry.repository) === repository;
 
-/** Approved files and same-cause places at the old path, or at an earlier rename of it. */
+/** Approved files and same-cause places at the old path, or at a confirmed earlier rename. */
 async function placesAt(rename: Rename): Promise<FootprintEntryRow[]> {
-  const [direct, aliases] = await Promise.all([
+  const [direct, renamed] = await Promise.all([
     candidateEntries([rename.from], []),
-    aliasesAt([rename.from]),
+    approvedRenamesAt([rename.from]),
   ]);
-  const viaAlias = await entriesByIds(aliases.map((alias) => alias.entryId));
-  const byId = new Map([...direct, ...viaAlias].map((entry) => [entry.id, entry]));
+  const viaRename = await entriesByIds(renamed.map((row) => row.entryId));
+  const byId = new Map([...direct, ...viaRename].map((entry) => [entry.id, entry]));
   return [...byId.values()].filter(
     (entry) =>
       entry.kind !== 'service' &&
@@ -52,36 +52,68 @@ async function placesAt(rename: Rename): Promise<FootprintEntryRow[]> {
   );
 }
 
-async function recordFollowed(soreSpotIds: string[], rename: Rename, by: Requester): Promise<void> {
-  const soreSpots = await findSoreSpots(soreSpotIds);
-  for (const soreSpot of soreSpots) {
+const renameLine = (from: string, to: string): string => `${from} → ${to}`;
+
+async function recordReported(ids: string[], rename: Rename, by: Requester): Promise<void> {
+  for (const soreSpot of await findSoreSpots(ids)) {
     await recordDecision({
       soreSpotId: soreSpot.id,
-      kind: 'follow_rename',
+      kind: 'report_rename',
       byAccountId: by.accountId,
       byName: by.name,
-      detail: { lines: [`${rename.from} → ${rename.to}`] },
+      detail: { lines: [renameLine(rename.from, rename.to)] },
       world: soreSpot.world,
     });
   }
 }
 
-export async function followRename(input: Rename, by: Requester): Promise<RenameResult> {
+/** Proposes the rename wherever the old path is known. Says nothing about where. */
+export async function reportRename(input: Rename, by: Requester): Promise<Rename> {
   const rename = cleaned(input);
-  const entries = await placesAt(rename);
-  const added = new Set<string>();
-  for (const entry of entries) {
-    const written = await addAlias({
+  const proposedFor = new Set<string>();
+  for (const entry of await placesAt(rename)) {
+    const written = await proposeRename({
       entryId: entry.id,
       soreSpotId: entry.soreSpotId,
+      fromPath: entry.path ?? rename.from,
       path: rename.to,
       // A report never moves a place to another repository.
       repository: entry.repository ?? rename.repository,
       reportedByAccountId: by.accountId,
       reportedByName: by.name,
     });
-    if (written) added.add(entry.soreSpotId);
+    if (written) proposedFor.add(entry.soreSpotId);
   }
-  await recordFollowed([...added], rename, by);
-  return { from: rename.from, to: rename.to, followed: entries.length > 0 };
+  await recordReported([...proposedFor], rename, by);
+  return rename;
+}
+
+/** The owner confirms or turns down one proposed rename. */
+export async function decidePlaceRename(
+  soreSpotId: string,
+  renameId: string,
+  approve: boolean,
+  by: Requester,
+): Promise<string> {
+  const soreSpot: SoreSpotWithState = await requireOwner(soreSpotId);
+  const rename = await findRename(renameId);
+  if (!rename || rename.soreSpotId !== soreSpot.id) throw new UserError('This rename is not here.');
+  const status = approve ? 'approved' : 'rejected';
+  const decided = await decideRename(rename.id, {
+    status,
+    decidedByAccountId: by.accountId,
+    decidedByName: by.name,
+  });
+  if (!decided) throw new UserError('This rename was already decided. Reload to see it.');
+  await recordDecision({
+    soreSpotId: soreSpot.id,
+    kind: approve ? 'approve_rename' : 'reject_rename',
+    byAccountId: by.accountId,
+    byName: by.name,
+    detail: { lines: [renameLine(rename.fromPath, rename.path)] },
+    world: soreSpot.world,
+  });
+  return approve
+    ? `${rename.path} now matches as well as ${rename.fromPath}.`
+    : 'The rename was turned down. It matches nothing.';
 }

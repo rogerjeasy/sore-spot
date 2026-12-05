@@ -17,6 +17,7 @@ import { Hunt } from './Hunt';
 import { ModelDraft } from './ModelDraft';
 import { toDraft } from './draft';
 import { History } from './History';
+import { Renames } from './Renames';
 import { ReviewForm } from './ReviewForm';
 
 const Header = ({ view }: { view: ReviewView }) => (
@@ -156,6 +157,7 @@ export const ReviewPage = () => {
       <Said line={review.saved} />
       <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
       <Chain soreSpotId={view.soreSpotId} onEvidence={review.reload} />
+      <Renames view={view} onChanged={review.reload} />
       <Hunt view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />
       <Divider />

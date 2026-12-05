@@ -228,8 +228,8 @@ modules:
       function: run-report-rename
       actionVerb: CREATE
       description: When a file is renamed or moved in the repository, report its old and new
-        path. Every sore spot that names the old path then matches the new one as well. The
-        old path keeps matching, so a report never silences a card.
+        path. Each incident owner whose sore spot names the old path is asked to confirm the
+        new one. The old path keeps matching, so a report never silences a card.
       inputs:
         from:
           title: Old path

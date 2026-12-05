@@ -5,6 +5,7 @@ import { isReportedFile } from '../../shared/domain';
 import { evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
+  RenameView,
   ReviewListItem,
   ReviewPlace,
   ReviewRole,
@@ -14,11 +15,13 @@ import type {
 import { canEdit } from '../jira/viewerReader';
 import { latestCard } from '../store/catalogue/cards';
 import { listEntries, listEntriesOf } from '../store/catalogue/footprint';
+import { renamesOf } from '../store/catalogue/renames';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRoles } from '../store/catalogue/workItems';
 import type {
   CardVersionRow,
   FootprintEntryRow,
+  PlaceRenameRow,
   SoreSpotWithState,
   WorkItemRow,
   WorkRoleRow,
@@ -40,6 +43,14 @@ const toWords = (card: CardVersionRow | undefined): ReviewWords => ({
   version: card?.version ?? 0,
   approvedBy: toPerson(card?.approvedByAccountId, card?.approvedByName),
   approvedAt: card?.approvedAt,
+});
+
+const toRename = (row: PlaceRenameRow): RenameView => ({
+  id: row.id,
+  from: row.fromPath,
+  to: row.path,
+  reportedBy: toPerson(row.reportedByAccountId, row.reportedByName),
+  at: row.at,
 });
 
 const toPlace = (entry: FootprintEntryRow): ReviewPlace => ({
@@ -101,16 +112,18 @@ export async function readReview(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
   if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
-  const [card, roles, entries, history, canDecide, decided, hunt, drafting] = await Promise.all([
-    latestCard(soreSpotId),
-    rolesOf(soreSpot, settings),
-    listEntries(soreSpotId),
-    historyOf(soreSpotId),
-    canEdit(soreSpot.incidentId),
-    readDecided(soreSpot),
-    readHunt(soreSpotId),
-    readDrafting(soreSpotId, settings),
-  ]);
+  const [card, roles, entries, history, canDecide, decided, hunt, drafting, renames] =
+    await Promise.all([
+      latestCard(soreSpotId),
+      rolesOf(soreSpot, settings),
+      listEntries(soreSpotId),
+      historyOf(soreSpotId),
+      canEdit(soreSpot.incidentId),
+      readDecided(soreSpot),
+      readHunt(soreSpotId),
+      readDrafting(soreSpotId, settings),
+      renamesOf(soreSpotId),
+    ]);
   const level = severityLevel(soreSpot, settings.priorityOrder);
   return {
     soreSpotId,
@@ -134,6 +147,7 @@ export async function readReview(
     hunt,
     // The draft's words are the owner's working material: only someone who may decide sees them.
     drafting: canDecide ? drafting : { ...drafting, latest: undefined, failed: undefined },
+    renames: renames.filter((row) => row.status === 'proposed').map(toRename),
   };
 }
 

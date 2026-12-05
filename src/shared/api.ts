@@ -81,6 +81,10 @@ export interface Api {
   getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
   requestDraft: { payload: { soreSpotId: string }; result: Done };
   getChain: { payload: { soreSpotId: string }; result: ChainView };
+  decideRename: {
+    payload: { soreSpotId: string; renameId: string; approve: boolean };
+    result: Done;
+  };
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };

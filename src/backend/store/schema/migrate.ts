@@ -17,7 +17,7 @@ const migrations = Object.entries(TABLES).reduce(
 let ready: Promise<void> | undefined;
 
 /** Raised whenever a table is added. */
-const SCHEMA_FLAG = 'schema:v005';
+const SCHEMA_FLAG = 'schema:v006';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {
