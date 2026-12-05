@@ -14,15 +14,31 @@ const paragraph = (text: string): unknown => ({
   content: [{ type: 'text', text }],
 });
 
-/** A comment in Atlassian's document format, one paragraph per line. */
-export const toDocument = (lines: readonly string[]): unknown => ({
-  type: 'doc',
-  version: 1,
-  content: lines.filter((line) => line.length > 0).map(paragraph),
+/** The first line, addressed to one account: Jira notifies whoever is mentioned. */
+const addressed = (accountId: string, text: string): unknown => ({
+  type: 'paragraph',
+  content: [
+    { type: 'mention', attrs: { id: accountId } },
+    { type: 'text', text: ` ${text}` },
+  ],
 });
 
-export const addComment = (issueId: string, lines: readonly string[]): Promise<unknown> =>
-  jiraPost('app', route`/rest/api/3/issue/${issueId}/comment`, { body: toDocument(lines) });
+/** A comment in Atlassian's document format, one paragraph per line. */
+export const toDocument = (lines: readonly string[], mention?: string): unknown => {
+  const [first, ...rest] = lines.filter((line) => line.length > 0);
+  if (first === undefined) return { type: 'doc', version: 1, content: [] };
+  const head = mention ? addressed(mention, first) : paragraph(first);
+  return { type: 'doc', version: 1, content: [head, ...rest.map(paragraph)] };
+};
+
+export const addComment = (
+  issueId: string,
+  lines: readonly string[],
+  mention?: string,
+): Promise<unknown> =>
+  jiraPost('app', route`/rest/api/3/issue/${issueId}/comment`, {
+    body: toDocument(lines, mention),
+  });
 
 export const setMark = (issueId: string, roles: readonly string[]): Promise<unknown> =>
   jiraPut('app', route`/rest/api/3/issue/${issueId}/properties/${MARK_PROPERTY}`, {

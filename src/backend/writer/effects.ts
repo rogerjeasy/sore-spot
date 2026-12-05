@@ -17,7 +17,8 @@ import {
 } from '../store/ledger/effects';
 
 export type Effect =
-  | { kind: 'comment'; issueId: string; lines: string[] }
+  /** `mention`: an account the comment addresses, such as the agent the work is assigned to. */
+  | { kind: 'comment'; issueId: string; lines: string[]; mention?: string }
   | ({ kind: 'link_waiting' } & LinkRequest)
   | ({ kind: 'unlink_waiting' } & LinkRequest)
   | { kind: 'deployment'; record: DeploymentRecord };
@@ -25,7 +26,7 @@ export type Effect =
 type Runner<K extends Effect['kind']> = (effect: Extract<Effect, { kind: K }>) => Promise<unknown>;
 
 const RUNNERS: { [K in Effect['kind']]: Runner<K> } = {
-  comment: (effect) => addComment(effect.issueId, effect.lines),
+  comment: (effect) => addComment(effect.issueId, effect.lines, effect.mention),
   link_waiting: (effect) => linkBlockedBy(effect),
   unlink_waiting: (effect) => unlinkBlockedBy(effect),
   deployment: (effect) => submitDeployment(effect.record),

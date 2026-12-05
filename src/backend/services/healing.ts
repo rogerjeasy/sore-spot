@@ -3,6 +3,7 @@
  * its effects are separate jobs, each safe to run twice. The card stopping and the line
  * for agents lifting need no work at all: the check reads the state.
  */
+import { agentAssigneeOf } from './agentAssignee';
 import { formatDayMonth, personName } from '../../shared/format';
 import { SENTENCE } from '../../shared/words';
 import { enqueue } from '../jobs/queue';
@@ -53,8 +54,11 @@ export interface Release {
 export async function releaseEntry(entry: WaitingEntryRow, release: Release): Promise<void> {
   const { id: _id, at: _at, ...kept } = entry;
   await recordWaitingEntry({ ...kept, kind: 'released', ref: release.ref });
+  // An agent assigned the waiting work is addressed by name: Sore Spot can signal it, but
+  // cannot start its session (constraint C22).
+  const mention = await agentAssigneeOf(entry.workItemId);
   await requestChange(
-    { kind: 'comment', issueId: entry.workItemId, lines: release.lines },
+    { kind: 'comment', issueId: entry.workItemId, lines: release.lines, mention },
     release.cause,
   );
   await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, release.cause);
