@@ -2,7 +2,7 @@
 # It reads a pull request's changed paths and asks Sore Spot, in Jira, through one signed
 # address. It keeps no sore spot of its own: the Jira app is the only source.
 app:
-  id: ari:cloud:ecosystem::app/REPLACED-BY-FORGE-REGISTER
+  id: ari:cloud:ecosystem::app/4c04f0eb-969b-41b8-a488-35d67202bde5
   runtime:
     name: nodejs22.x
     memoryMB: 256
@@ -55,5 +55,5 @@ permissions:
     fetch:
       backend:
         # Sore Spot's bridge address, made when a Jira admin pairs.
-        - '*.webtrigger.atlassian.app'
-        - '*.hello.atlassian-dev.net'
+        - address: "*.webtrigger.atlassian.app"
+        - address: "*.hello.atlassian-dev.net"
