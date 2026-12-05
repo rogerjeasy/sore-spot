@@ -40,6 +40,12 @@ export interface DeploymentInput {
 }
 
 /** What a state-changing call says back, in one calm line. */
+/** An agent a follow-up may be handed to, as Jira offers it to the viewer. */
+export interface AgentChoice {
+  accountId: string;
+  name: string;
+}
+
 export interface Done {
   message: string;
 }
@@ -71,6 +77,8 @@ export interface Api {
   retireSoreSpot: { payload: RetireInput; result: Done };
   requestHunt: { payload: { soreSpotId: string }; result: Done };
   closeHunt: { payload: { soreSpotId: string }; result: Done };
+  getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
+  handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
 }

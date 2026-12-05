@@ -27,6 +27,7 @@ const DECISION_TITLE: Record<string, string> = {
   request_hunt: 'A hunt for the same cause was asked for',
   close_hunt: 'The hunt was closed before an agent reported',
   report_hunt: 'A hunt proposed places with the same cause, for the owner to approve',
+  hand_to_agent: 'A follow-up was handed to an agent with its cure brief',
   open_cleanup: 'The stopgap may go: cleanup task opened',
   accept_risk: 'Risk accepted until a review date',
   retire: 'Sore spot retired',

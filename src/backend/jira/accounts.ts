@@ -3,7 +3,7 @@
  * type (constraint C22): an app account whose app type is "agent".
  */
 import { route } from '@forge/api';
-import { jiraGet } from './client';
+import { jiraGet, jiraPut } from './client';
 
 interface Account {
   accountType?: string;
@@ -36,3 +36,34 @@ export async function keyOfWorkItem(issueId: string): Promise<string | undefined
     return undefined;
   }
 }
+
+interface AssignableUser {
+  accountId?: string;
+  accountType?: string;
+  displayName?: string;
+}
+
+export interface AgentAccount {
+  accountId: string;
+  name: string;
+}
+
+/**
+ * The agents this viewer may assign the work item to. Jira decides, asked as the viewer;
+ * an agent is an app account whose app type says so.
+ */
+export async function assignableAgents(issueKey: string): Promise<AgentAccount[]> {
+  const users = await jiraGet<AssignableUser[]>(
+    'user',
+    route`/rest/api/3/user/assignable/search?issueKey=${issueKey}&maxResults=100`,
+  );
+  const apps = users.filter((user) => user.accountType === 'app' && user.accountId);
+  const agents = await Promise.all(apps.map((user) => isAgentAccount(user.accountId ?? '')));
+  return apps
+    .filter((_, index) => agents[index])
+    .map((user) => ({ accountId: user.accountId ?? '', name: user.displayName ?? 'An agent' }));
+}
+
+/** Assigns as the viewer, so Jira's own rule on who may assign applies. */
+export const assignAsViewer = (issueId: string, accountId: string): Promise<unknown> =>
+  jiraPut('user', route`/rest/api/3/issue/${issueId}/assignee`, { accountId });

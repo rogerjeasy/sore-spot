@@ -7,6 +7,7 @@ import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
+import { HandToAgent } from './HandToAgent';
 import { HealedOutcome } from './HealedOutcome';
 import { sunken, surface } from './styles';
 
@@ -133,6 +134,9 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
           <Counts panel={panel} narrow={narrow} />
           <Ahead panel={panel} />
           <Rank panel={panel} />
+          {panel.declined || panel.proposedOnly ? null : (
+            <HandToAgent panel={panel} onChanged={onChanged} />
+          )}
         </>
       )}
       {panel.outcome ? (

@@ -1,7 +1,7 @@
 ---
 name: sore-spot-check
 description: Check planned code changes against open sore spots before editing. A sore spot is code an incident left sore because a promised follow-up has not shipped. Use before changing any file, and answer when a check asks for an answer.
-allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt
+allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt get-cure-brief
 ---
 
 # Check before you edit
@@ -65,6 +65,14 @@ If you are asked to look at the change that fixed an incident, call `report-fix-
 with the `incident` key, the `files` the fix changed, and the `repository`. The files are
 proposed to the incident's owner. They warn nobody until the owner approves them, so say
 that plainly. Report only files the fix itself changed.
+
+## When you are asked to build a follow-up
+
+If the work item you are given is a follow-up (a comment may say it was handed to you with
+its brief), call `get-cure-brief` with its key first. Work from the brief: the approved
+words, the places the follow-up protects, and the stopgap. Keep the stopgap working until
+the follow-up ships. You cannot heal the sore spot yourself: it heals when the work is done
+and deployed to production.
 
 ## When you are asked to take a hunt
 

@@ -26,6 +26,7 @@ import {
   requestSampleRemove,
 } from '../services/start';
 import { recordDeployment } from '../services/testPipeline';
+import { agentsFor, handToAgent } from '../services/handOff';
 import { closeHunt, requestHunt } from '../services/hunt';
 import { UserError } from '../services/workItems';
 import { findWorkItem } from '../store/catalogue/workItems';
@@ -129,6 +130,10 @@ const handlers: Handlers = {
     await closeHunt(payload.soreSpotId, await caller.named());
     return { message: 'The hunt is closed.' };
   },
+  getAgents: (payload) => agentsFor(payload.followUpId),
+  handToAgent: async (payload, caller) => ({
+    message: await handToAgent(payload.followUpId, payload.agentAccountId, await caller.named()),
+  }),
   getPanel: (payload, caller) => {
     if (!caller.issue) throw new UserError('This panel belongs on a work item.');
     return readPanel({
