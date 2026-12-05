@@ -22,6 +22,7 @@ import {
 } from '../store/catalogue/modelDrafts';
 import type { ModelDraftRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
+import { claimOnce } from '../store/support/claims';
 import { requireOwner } from './owner';
 import { UserError } from './workItems';
 
@@ -36,6 +37,9 @@ export async function requestDraft(soreSpotId: string, by: Requester): Promise<v
     throw new UserError('A draft is already being written.');
   if (drafts.length >= drafting.perSoreSpot)
     throw new UserError('This sore spot has had all the drafts the rules allow. Write the words.');
+  // Two requests at once both see the same count; only one may claim the next number.
+  if (!(await claimOnce(`draft:${soreSpot.id}:${drafts.length + 1}`)))
+    throw new UserError('A draft is already being written.');
   const draft = await createDraft({
     soreSpotId,
     requestedByAccountId: by.accountId,

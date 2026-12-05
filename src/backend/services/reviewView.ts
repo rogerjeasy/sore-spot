@@ -132,7 +132,8 @@ export async function readReview(
     canDecide,
     decided,
     hunt,
-    drafting,
+    // The draft's words are the owner's working material: only someone who may decide sees them.
+    drafting: canDecide ? drafting : { ...drafting, latest: undefined, failed: undefined },
   };
 }
 
