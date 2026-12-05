@@ -61,6 +61,15 @@ function toSqlValue(value: unknown): SqlValue {
 
 export const placeholders = (count: number): string => Array(count).fill('?').join(', ');
 
+const MAX_ROWS = 1000;
+
+/**
+ * " LIMIT 100". Forge SQL refuses a bound value here, so the number is written into the
+ * statement, after being forced to a whole number in a safe range.
+ */
+export const limitTo = (rows: number): string =>
+  ` LIMIT ${Math.min(Math.max(Math.trunc(rows) || 1, 1), MAX_ROWS)}`;
+
 interface SqlFailure {
   message?: string;
   context?: { debug?: { sqlMessage?: string; message?: string } };

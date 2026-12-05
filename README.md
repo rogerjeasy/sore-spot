@@ -16,8 +16,8 @@ It runs entirely on Forge. Nothing leaves Atlassian.
 | Step      | What happens                                                                                                                                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Warn**  | A change that touches a sore file gets a card: the incident, what to watch for, the stopgap, what is still open. After a severe incident the card asks for one of three answers: not affected, plan changed, waiting. |
-| **Weigh** | Each run-in, each changed plan and each piece of waiting work is counted against the follow-up. The board ranks follow-ups by a published rule. No score, and no model.                                              |
-| **Heal**  | When every follow-up is done, and deployed if it has code, the sore spot heals. Cards stop. Work that was waiting gets a comment in Jira and its blocking link is removed.                                           |
+| **Weigh** | Each run-in, each changed plan and each piece of waiting work is counted against the follow-up. The board ranks follow-ups by a published rule. No score, and no model.                                               |
+| **Heal**  | When every follow-up is done, and deployed if it has code, the sore spot heals. Cards stop. Work that was waiting gets a comment in Jira and its blocking link is removed.                                            |
 
 A sore spot has three states: **○ proposed** (read from the records, shown to nobody as a
 warning until the incident's owner approves the words), **● open**, **✓ healed**.
@@ -38,6 +38,7 @@ Open **Apps → Sore Spot → Start here**.
      waiting work is told to go ahead.
 
    One button removes it all. The sample project goes to Jira's trash.
+
 3. **Make your own incident.** Two lines of text become three real work items. From there
    everything is the ordinary path: review, check, heal.
 
@@ -45,15 +46,15 @@ Sample and real records never mix in a count, and every sample screen says "Samp
 
 ## Where it shows up in Jira
 
-| Place                         | Forge module                                    | What it is for                                                                                         |
-| ----------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Apps → Sore Spot              | `jira:globalPage`                               | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules         |
-| A work item's side panel      | `jira:issueContext`                             | The cards for this work, its answer, what it waits for. Shown only on work items Sore Spot has marked. |
-| Two number fields             | `jira:customField`                              | "Run into (30 days)" and "Work waiting", so any board, filter or JQL can sort by pressure               |
-| Jira's own deployment records | `devops:deploymentInfoProvider`                 | The test pipeline, for sites where no pipeline reports to Jira yet                                     |
-| Rovo                          | `rovo:agent`, `action` × 5                      | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                        | The same five tools, and a skill that tells an agent to check before it edits                          |
-| Settings → Apps               | `jira:adminPage`                                | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
+| Place                         | Forge module                                     | What it is for                                                                                         |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules        |
+| A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Shown only on work items Sore Spot has marked. |
+| Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", so any board, filter or JQL can sort by pressure              |
+| Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                     |
+| Rovo                          | `rovo:agent`, `action` × 5                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same five tools, and a skill that tells an agent to check before it edits                          |
+| Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
 | Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse for deployments, a daily sweep, a job queue, Forge SQL                     |
 
 ## What a person sees, and what an agent is told

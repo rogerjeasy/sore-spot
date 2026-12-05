@@ -3,7 +3,7 @@
  * An effect is requested only after its cause is recorded, and recorded when done.
  * A failed change in Jira never undoes a fact in the ledger.
  */
-import { createMapper, execute, insert, newId, nowIso, select, selectOne } from '../db';
+import { createMapper, execute, insert, limitTo, newId, nowIso, select, selectOne } from '../db';
 import type { EffectRow } from '../rows';
 
 const toRow = createMapper<EffectRow>({ json: ['detail'] });
@@ -42,6 +42,7 @@ export const markEffectFailed = (id: string, error: string): Promise<number> =>
 
 /** What the board lists as pending, and what the sweep retries. */
 export const listPendingEffects = (limit = 100): Promise<EffectRow[]> =>
-  select(toRow, "SELECT * FROM effect WHERE status = 'pending' ORDER BY created_at LIMIT ?", [
-    limit,
-  ]);
+  select(
+    toRow,
+    `SELECT * FROM effect WHERE status = 'pending' ORDER BY created_at${limitTo(limit)}`,
+  );
