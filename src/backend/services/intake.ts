@@ -11,6 +11,7 @@ import { readSettings } from '../store/support/settings';
 import { formSoreSpot } from './formation';
 import { settleForWorkItem } from './lifecycle';
 import { refreshMarks } from './marks';
+import { endWaitingIfOver } from './waitingEnds';
 import { refreshedRow } from './workItems';
 
 /** Refreshes Sore Spot's copy of a work item it already follows, and what that may heal. */
@@ -28,6 +29,8 @@ async function refreshKnown(issueId: string): Promise<void> {
 export async function intake(issueId: string): Promise<void> {
   const settings = await readSettings();
   const record = await readRecord(issueId, settings);
+  // Work that waited and has now ended, or was deleted, leaves the waiting list.
+  await endWaitingIfOver(issueId, record);
   if (!record) return;
   const known = await findSoreSpotByIncident(issueId);
   // A resolved incident proposes a sore spot at once; a known one picks up new linked work.
