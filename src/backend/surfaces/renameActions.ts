@@ -4,11 +4,9 @@ import type { RenameResult } from '../services/renames';
 import { text, tool } from './actions';
 import { requesterOf } from './requesters';
 
-/** Says nothing about which sore spots, so a restricted incident stays unnamed. */
+/** The same reply whatever was found, so the tool reveals nothing about which files are sore. */
 const renderRename = (result: RenameResult): string =>
-  result.followed
-    ? `Sore Spot now matches ${result.to} wherever ${result.from} was a known place. The old path still matches too, and the rename is kept in each sore spot's history with your name.`
-    : `No sore spot names ${result.from}. There was nothing to follow.`;
+  `Thank you. If a sore spot names ${result.from}, it now matches ${result.to} as well. The old path still matches too.`;
 
 export const reportRenamedFile = tool(async (payload, actor) => {
   const result = await followRename(

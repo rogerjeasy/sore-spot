@@ -34,7 +34,8 @@ export type Job =
   | { type: 'agent_assigned'; workItemId: string; accountId: string }
   | { type: 'digest' }
   /** One call to Forge's model, for a draft the owner asked for. */
-  | { type: 'draft'; draftId: string };
+  | { type: 'draft'; draftId: string }
+  | { type: 'look_now'; workItemId: string };
 
 export type JobType = Job['type'];
 

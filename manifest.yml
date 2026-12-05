@@ -247,6 +247,23 @@ modules:
           required: false
           description: The repository the file is in, such as owner/name.
 
+    # For Automation only (the action provider below): a flow's hint that a deployment succeeded.
+    - key: deployment-hint
+      name: Tell Sore Spot a deployment succeeded
+      function: run-deployment-hint
+      actionVerb: TRIGGER
+      description: Sore Spot searches Jira for this work item's production deployment now,
+        instead of at its next pulse. A hint only; Jira's records decide.
+      config:
+        render: native
+        resource: automation
+      inputs:
+        workItemKey:
+          title: Work item
+          type: string
+          required: true
+          description: The key of the work item that was deployed, such as {{issue.key}}.
+
     - key: get-cure-brief
       name: Get a follow-up's cure brief
       function: run-cure-brief
@@ -320,6 +337,11 @@ modules:
         - report-hunt
         - report-renamed-file
         - get-cure-brief
+
+  automation:actionProvider:
+    - key: sore-spot-automation
+      actions:
+        - deployment-hint
 
   rovo:mcp:
     - key: sore-spot-mcp
@@ -437,6 +459,8 @@ modules:
       handler: index.reportFixChangedFiles
     - key: run-report-rename
       handler: index.reportRenamedFile
+    - key: run-deployment-hint
+      handler: index.deploymentHint
     - key: run-hunt-brief
       handler: index.takeHuntBrief
     - key: run-hunt-report
@@ -453,6 +477,8 @@ resources:
     path: src/frontend/admin/index.tsx
   - key: gadget
     path: src/frontend/gadget/index.tsx
+  - key: automation
+    path: src/frontend/automation/index.tsx
 
 permissions:
   scopes:

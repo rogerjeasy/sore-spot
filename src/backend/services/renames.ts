@@ -75,7 +75,8 @@ export async function followRename(input: Rename, by: Requester): Promise<Rename
       entryId: entry.id,
       soreSpotId: entry.soreSpotId,
       path: rename.to,
-      repository: rename.repository ?? entry.repository,
+      // A report never moves a place to another repository.
+      repository: entry.repository ?? rename.repository,
       reportedByAccountId: by.accountId,
       reportedByName: by.name,
     });

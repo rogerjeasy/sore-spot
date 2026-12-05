@@ -7,8 +7,8 @@
 import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import { findDeployed, findRolledBack, findWithCommits } from '../jira/deployments';
-import { listSoreSpots } from '../store/catalogue/soreSpots';
-import { setHasCommits } from '../store/catalogue/workItems';
+import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
+import { listRolesOfWorkItems, setHasCommits } from '../store/catalogue/workItems';
 import { recordEvidence } from '../store/ledger/evidence';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
@@ -86,6 +86,28 @@ async function returnAccepted(settings: EffectiveSettings): Promise<void> {
   );
 }
 
+const WAITING_STATES = ['open', 'proposed', 'accepted'] as const;
+
+/**
+ * The Automation hint (architecture, section 7.5): a flow says a deployment succeeded for
+ * this work item, so the pulse's own search runs for it now. The hint is never evidence;
+ * only what Jira's search finds is.
+ */
+export async function lookNow(workItemId: string): Promise<void> {
+  const settings = await readSettings();
+  const roles = await listRolesOfWorkItems([workItemId]);
+  const soreSpots = (
+    await findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))])
+  ).filter((soreSpot) => (WAITING_STATES as readonly string[]).includes(soreSpot.state));
+  if (soreSpots.length === 0) return;
+  const followUps = unique(await loadFollowUps(soreSpots, settings)).filter(
+    (followUp) => followUp.item.id === workItemId,
+  );
+  if (settings.site.hasCodeHost) await refreshCommits(followUps);
+  const deployed = await findDeployments(followUps);
+  for (const id of deployed) await settleForWorkItem(id, 'lifecycle');
+}
+
 export async function pulse(): Promise<void> {
   const settings = await readSettings();
   // Review dates pass on every site, with or without a pipeline.
@@ -93,7 +115,7 @@ export async function pulse(): Promise<void> {
   // Without a pipeline that reports to Jira, there is nothing for the search to find.
   if (!settings.site.hasDeploymentInfo) return;
   // An accepted sore spot still heals if its work is done and shipped after all.
-  const waiting = await listSoreSpots({ states: ['open', 'proposed', 'accepted'] });
+  const waiting = await listSoreSpots({ states: [...WAITING_STATES] });
   const followUps = unique(await loadFollowUps(waiting, settings));
   if (settings.site.hasCodeHost) await refreshCommits(followUps);
   const deployed = await findDeployments(followUps);

@@ -10,6 +10,7 @@ import { sendWeeklyDigest } from '../services/digest';
 import { runDraft } from '../services/drafter';
 import { refreshPressureFields } from '../services/fields';
 import { formSoreSpot } from '../services/formation';
+import { lookNow } from '../services/pulse';
 import { intake } from '../services/intake';
 import { refreshMarks } from '../services/marks';
 import { makeOwnIncident, removeOwnIncident } from '../services/ownIncident';
@@ -37,6 +38,7 @@ const RUNNERS: { [T in JobType]: Runner<T> } = {
   agent_assigned: (job) => noteAgentAssignee(job.workItemId, job.accountId),
   digest: () => sendWeeklyDigest(),
   draft: (job) => runDraft(job.draftId),
+  look_now: (job) => lookNow(job.workItemId),
 };
 
 interface QueueEvent {
