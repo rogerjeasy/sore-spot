@@ -63,7 +63,7 @@ export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation' | 'person_
  * E1: Jira's search says so. E3: Sore Spot's own record of a deployment it submitted.
  * E4: the incident owner confirms. "history": done before Sore Spot was installed.
  */
-export type EvidenceKind = 'E1' | 'E3' | 'E4' | 'history';
+export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'history';
 export type DeploymentState = 'successful' | 'rolled_back';
 
 /** Jira's three status categories, which is all the lifecycle rule needs of a status. */

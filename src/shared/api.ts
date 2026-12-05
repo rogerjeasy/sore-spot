@@ -7,6 +7,7 @@ import type { AnswerKind, DeploymentState, World } from './domain';
 import type { TeamSettings } from './settings';
 import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/board';
 import type { CheckResult } from './views/card';
+import type { ChainView } from './views/chain';
 import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
 import type { AcceptInput, RetireInput, ReviewInput, ReviewView } from './views/review';
@@ -79,6 +80,7 @@ export interface Api {
   closeHunt: { payload: { soreSpotId: string }; result: Done };
   getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
   requestDraft: { payload: { soreSpotId: string }; result: Done };
+  getChain: { payload: { soreSpotId: string }; result: ChainView };
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };

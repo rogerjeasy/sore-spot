@@ -1,0 +1,92 @@
+/**
+ * The chain reader (architecture, sections 4 and 12; decision Y5). While a person looks at
+ * a sore spot, the Teamwork Graph is read as that person for the fix and the follow-ups.
+ * Sore Spot keeps a copy, because the graph forgets (constraint C6) and cannot be asked in
+ * the background; when the graph cannot answer, the copy is shown with its date.
+ */
+import type { ChainItem, ChainView } from '../../shared/views/chain';
+import type { LinkedCode } from '../jira/teamworkGraph';
+import { readLinkedCode } from '../jira/teamworkGraph';
+import type { Requester } from '../requester';
+import { findSoreSpot } from '../store/catalogue/soreSpots';
+import { findWorkItems, listRoles } from '../store/catalogue/workItems';
+import type { SoreSpotWithState } from '../store/rows';
+import { latestChainSnapshot, saveChainSnapshot } from '../store/support/records';
+import { recordGraphEvidence } from './chainEvidence';
+import { mayRead } from './readers';
+import { toWorkItemRef } from './refs';
+import { UserError } from './workItems';
+
+/** A graph call per work item: the fix and a few follow-ups are enough. */
+const MAX_ITEMS = 8;
+
+type Shell = Omit<ChainItem, keyof LinkedCode>;
+
+async function shellsOf(soreSpot: SoreSpotWithState): Promise<Shell[]> {
+  const roles = (await listRoles(soreSpot.id)).filter(
+    (role) => role.role === 'fix' || role.role === 'follow_up',
+  );
+  const items = new Map(
+    (await findWorkItems(roles.map((role) => role.workItemId))).map((item) => [item.id, item]),
+  );
+  return roles.slice(0, MAX_ITEMS).flatMap((role) => {
+    const item = items.get(role.workItemId);
+    return item ? [{ workItem: toWorkItemRef(item), role: role.role as Shell['role'] }] : [];
+  });
+}
+
+async function fromSnapshot(soreSpotId: string, note: string): Promise<ChainView> {
+  const snapshot = await latestChainSnapshot(soreSpotId);
+  if (!snapshot) return { source: 'none', items: [], note, evidenceFor: [] };
+  return {
+    source: 'snapshot',
+    readAt: snapshot.readAt,
+    items: (snapshot.payload as ChainItem[]) ?? [],
+    note,
+    evidenceFor: [],
+  };
+}
+
+/** A new copy only when the chain changed: "a newer reading is a new row". */
+async function keep(soreSpotId: string, items: ChainItem[], viewer: Requester): Promise<string> {
+  const previous = await latestChainSnapshot(soreSpotId);
+  if (previous && JSON.stringify(previous.payload) === JSON.stringify(items))
+    return previous.readAt;
+  return (
+    await saveChainSnapshot({
+      soreSpotId,
+      source: 'graph',
+      payload: items,
+      readByAccountId: viewer.accountId,
+    })
+  ).readAt;
+}
+
+const UNAVAILABLE =
+  'The Teamwork Graph could not be read just now. This is Sore Spot’s last copy of the chain.';
+const SAMPLE = 'The sample world’s records are not in the Teamwork Graph.';
+
+export async function readChain(
+  soreSpotId: string,
+  viewer: Requester,
+  cloudId?: string,
+): Promise<ChainView> {
+  const soreSpot = await findSoreSpot(soreSpotId);
+  if (!soreSpot || !(await mayRead(soreSpot)))
+    throw new UserError('This sore spot cannot be read.');
+  if (soreSpot.world === 'sample') return fromSnapshot(soreSpotId, SAMPLE);
+  if (!cloudId) return fromSnapshot(soreSpotId, UNAVAILABLE);
+  const shells = await shellsOf(soreSpot);
+  try {
+    const linked = await Promise.all(
+      shells.map((shell) => readLinkedCode(cloudId, shell.workItem.id)),
+    );
+    const items = shells.map((shell, index) => ({ ...shell, ...(linked[index] as LinkedCode) }));
+    const readAt = await keep(soreSpotId, items, viewer);
+    const evidenceFor = await recordGraphEvidence(soreSpot, items, viewer);
+    return { source: 'graph', readAt, items, evidenceFor };
+  } catch (error) {
+    console.warn('chain read failed', error instanceof Error ? error.message : error);
+    return fromSnapshot(soreSpotId, UNAVAILABLE);
+  }
+}

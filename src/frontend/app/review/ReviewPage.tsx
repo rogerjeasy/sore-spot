@@ -11,6 +11,7 @@ import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { useRun } from '../../hooks/useRun';
 import { ROUTE } from '../../links';
+import { Chain } from './Chain';
 import { Decisions } from './Decisions';
 import { Hunt } from './Hunt';
 import { ModelDraft } from './ModelDraft';
@@ -154,6 +155,7 @@ export const ReviewPage = () => {
       <Problem message={review.problem} />
       <Said line={review.saved} />
       <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
+      <Chain soreSpotId={view.soreSpotId} onEvidence={review.reload} />
       <Hunt view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />
       <Divider />

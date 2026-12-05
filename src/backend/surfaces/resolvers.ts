@@ -26,6 +26,7 @@ import {
   requestSampleRemove,
 } from '../services/start';
 import { recordDeployment } from '../services/testPipeline';
+import { readChain } from '../services/chain';
 import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
 import { closeHunt, requestHunt } from '../services/hunt';
@@ -132,6 +133,8 @@ const handlers: Handlers = {
     return { message: 'The hunt is closed.' };
   },
   getAgents: (payload) => agentsFor(payload.followUpId),
+  getChain: async (payload, caller) =>
+    readChain(payload.soreSpotId, await caller.named(), caller.cloudId),
   requestDraft: async (payload, caller) => {
     await requestDraft(payload.soreSpotId, await caller.named());
     return { message: 'Drafting. The draft appears here in a few seconds.' };

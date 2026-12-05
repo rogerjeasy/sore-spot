@@ -20,6 +20,8 @@ export interface Caller {
   /** The person with a name to show. Read only when a call writes a name down. */
   named(): Promise<Requester>;
   issue?: IssueContext;
+  /** The site, for the Teamwork Graph's resource identifiers. */
+  cloudId?: string;
 }
 
 export type Handler<N extends ApiName> = (
@@ -30,16 +32,21 @@ export type Handlers = { [N in ApiName]: Handler<N> };
 
 interface Request {
   payload?: Partial<Envelope<unknown>>;
-  context: { accountId?: string; extension?: { issue?: Partial<IssueContext> } };
+  context: {
+    accountId?: string;
+    cloudId?: string;
+    extension?: { issue?: Partial<IssueContext> };
+  };
 }
 
 function callerOf(request: Request): Caller {
-  const { accountId, extension } = request.context;
+  const { accountId, cloudId, extension } = request.context;
   const issue = extension?.issue;
   return {
     actor: { kind: 'person', accountId },
     named: () => requesterOf(accountId, 'user'),
     issue: issue?.id && issue.key ? { id: String(issue.id), key: issue.key } : undefined,
+    cloudId,
   };
 }
 

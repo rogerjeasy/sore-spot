@@ -434,3 +434,7 @@ permissions:
     - read:deployment-info:jira
     - write:deployment-info:jira
     - send:notification:jira
+    # The Teamwork Graph, read as the person who looks (decision Y5).
+    - read:graph:issue:jira
+    - read:graph:deployment:external
+    - read:graph:pull-request:external

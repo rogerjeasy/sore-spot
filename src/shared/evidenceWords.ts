@@ -12,6 +12,7 @@ function deployedLine(evaluation: Evaluated): string {
   // A record made by hand is a named person's statement, never presented as a pipeline's.
   if (evidence.kind === 'E3' && evidence.by)
     return `${when} · recorded by hand by ${personName(evidence.by)}`;
+  if (evidence.kind === 'E2') return `${when} · seen in the Teamwork Graph`;
   if (evidence.kind === 'E4')
     return `confirmed live by ${personName(evidence.by)}, ${formatDayMonth(evidence.at)}`;
   return when;
