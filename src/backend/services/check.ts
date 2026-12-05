@@ -86,17 +86,21 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     found.isCure || found.planningOnly
       ? 'nothing'
       : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
+  const form = cardFormFor({
+    audience: soreSpot.audience,
+    state: soreSpot.state,
+    access: await accessFor(soreSpot, input.publicOnly),
+  });
+  // An answer's own words, and what it waits for, belong to the story: text written where
+  // anyone may read it leaves them out of a restricted card.
+  const hidden = input.publicOnly === true && form === 'restricted';
   return {
     soreSpot,
     entries: found.entries,
     counts: !found.planningOnly,
-    form: cardFormFor({
-      audience: soreSpot.audience,
-      state: soreSpot.state,
-      access: await accessFor(soreSpot, input.publicOnly),
-    }),
+    form,
     asked,
-    answer: context.answers.get(soreSpot.id),
+    answer: hidden ? undefined : context.answers.get(soreSpot.id),
   };
 }
 
