@@ -62,12 +62,17 @@ const WorldSwitch = ({
   );
 };
 
+/** The tabs a number on top opens: its own rows. */
+const TAB = { hurtsMost: 0, waiting: 1 } as const;
+
 const Numbers = ({
   board,
   onAsk,
+  onTab,
 }: {
   board: BoardView;
   onAsk: (question: NumberQuestion) => void;
+  onTab: (tab: number) => void;
 }) => {
   const { numbers, world } = board;
   const oldest =
@@ -80,10 +85,12 @@ const Numbers = ({
         value={numbers.unfinishedFollowUps}
         label={`unfinished ${wordFor(numbers.unfinishedFollowUps, 'follow-up')}`}
         note={oldest}
+        onOpen={() => onTab(TAB.hurtsMost)}
       />
       <Stat
         value={numbers.workWaiting}
         label={`${wordFor(numbers.workWaiting, 'piece')} of work waiting, across all follow-ups`}
+        onOpen={() => onTab(TAB.waiting)}
       />
       <Stat
         value={numbers.plansChanged}
@@ -95,11 +102,18 @@ const Numbers = ({
   );
 };
 
-const Lists = ({ board, onChanged }: { board: BoardView; onChanged: () => void }) => {
+interface ListsProps {
+  board: BoardView;
+  tab: number;
+  onTab: (tab: number) => void;
+  onChanged: () => void;
+}
+
+const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
   const navigate = useNavigate();
   const review = (soreSpotId: string) => navigate(ROUTE.review(soreSpotId));
   return (
-    <Tabs id="board-lists">
+    <Tabs id="board-lists" selected={tab} onChange={onTab}>
       <TabList>
         <Tab>{`What hurts most (${board.hurtsMost.length})`}</Tab>
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
@@ -162,6 +176,7 @@ export const BoardPage = () => {
   const [world, setWorld] = useState<World | undefined>(worldIn(search));
   const { data, error, loading, reload } = useLoad(() => call('getBoard', { world }), world ?? '');
   const [question, setQuestion] = useState<NumberQuestion>();
+  const [tab, setTab] = useState(0);
   if (loading && !data) return <Loading label="Counting" />;
   if (!data) return <Problem message={error} />;
   return (
@@ -172,9 +187,9 @@ export const BoardPage = () => {
     >
       <Problem message={error} />
       {isEmpty(data) ? <Text>{EMPTY.board}</Text> : null}
-      <Numbers board={data} onAsk={setQuestion} />
+      <Numbers board={data} onAsk={setQuestion} onTab={setTab} />
       <Inline>{loading ? <Loading label="Counting" /> : null}</Inline>
-      <Lists board={data} onChanged={() => void reload()} />
+      <Lists board={data} tab={tab} onTab={setTab} onChanged={() => void reload()} />
       {question ? (
         <NumberRowsDialog question={question} onClose={() => setQuestion(undefined)} />
       ) : null}

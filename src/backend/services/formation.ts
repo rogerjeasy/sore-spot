@@ -22,7 +22,9 @@ import { proposeRole, saveWorkItem } from '../store/catalogue/workItems';
 import { newId, nowIso } from '../store/db';
 import type { SoreSpotRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
+import { isUnfinished, loadFollowUps } from './followUps';
 import { settle } from './lifecycle';
+import { noticeProposed } from './proposedNotice';
 
 export interface Formed {
   soreSpotId: string;
@@ -112,6 +114,21 @@ async function findOrCreate(
   return { soreSpot, created };
 }
 
+const isNewlyProposed = (settled: { state: SoreSpotState; changed: boolean }, created: boolean) =>
+  settled.state === 'proposed' && (created || settled.changed);
+
+/** The owner hears once that a sore spot was proposed, with how much is unfinished. */
+async function tellOwner(
+  soreSpotId: string,
+  incident: IssueFacts,
+  settings: EffectiveSettings,
+): Promise<void> {
+  const proposed = await findSoreSpot(soreSpotId);
+  if (!proposed) return;
+  const followUps = await loadFollowUps([proposed], settings);
+  await noticeProposed(soreSpotId, incident, followUps.filter(isUnfinished).length);
+}
+
 /**
  * Forms, or refreshes, the sore spot of one incident. Returns undefined when the record
  * is outside Sore Spot: not readable by the app, not an incident, or not yet resolved.
@@ -140,5 +157,6 @@ export async function formSoreSpot(
     },
   );
   await enqueue({ type: 'mark', issueIds: [incident.id, ...linkedIds] });
+  if (isNewlyProposed(settled, created)) await tellOwner(soreSpot.id, incident, settings);
   return { soreSpotId: soreSpot.id, state: settled.state, created, world: soreSpot.world };
 }
