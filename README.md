@@ -231,8 +231,9 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
   to Jira, the test pipeline records a deployment by hand, and the history says who did.
 - The Rovo agent, the ten actions and the MCP server are declared and share the code paths
   the screens use. They have not been exercised on a site with Rovo enabled.
-- The Teamwork Graph query was checked against the live schema, but the development site
-  has no linked pull requests or deployments, so E2 has not healed a real follow-up yet.
+- The Teamwork Graph chain was read with real data: with Bitbucket connected to Jira, the
+  review of a real incident showed its follow-up's merged pull request and production
+  deployment, read as the person looking, and recorded that reading as evidence (E2).
 - The Automation action has run from a real rule on the development site: a production
   deployment fired it and the step succeeded.
 - The bridge's Jira side was tested with signed requests: wrong secrets and stale requests

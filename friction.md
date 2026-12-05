@@ -67,5 +67,8 @@ knows which gaps come from the platform and which from the code.
   app, so the Jira app is no longer eligible for the badge. This was chosen on purpose.
 - **Exposing tools to MCP clients** needs an organisation admin to click "Enable tools" in
   Atlassian Administration. It is a person's decision, so it was left to the owner.
-- **Teamwork Graph (E2)** is checked against the live schema, but the development site has no
-  linked pull requests or deployments, so no follow-up has healed through it yet.
+- **Bitbucket Pipelines needs two-step verification** on the account before it can be turned
+  on. It was not turned on, so no pipeline reports deployments to Jira here: production
+  deployments come from Sore Spot's own test pipeline, recorded by hand. Those still reach the
+  Teamwork Graph, which is how the chain (E2) was read with a merged pull request and a
+  production deployment. Healing from a real pipeline's deployment has not been seen.
