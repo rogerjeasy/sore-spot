@@ -14,6 +14,7 @@ import type {
   StaleFilesItem,
 } from '../../shared/views/board';
 import type { ReviewListItem } from '../../shared/views/review';
+import { isJiraAdmin } from '../jira/viewerReader';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems } from '../store/catalogue/workItems';
@@ -66,12 +67,22 @@ async function staleOf(soreSpots: readonly SoreSpotWithState[]): Promise<Map<str
   );
 }
 
-async function pendingEffects(): Promise<PendingEffectItem[]> {
+/**
+ * A failed effect names a work item and carries Jira's own error, which may say more than
+ * the viewer may see. Only a Jira admin, who can act on it, reads the list; others the count.
+ */
+async function pendingEffects(): Promise<Pick<AttentionView, 'pending' | 'pendingHidden'>> {
   // An effect not yet tried is simply in the queue. One that failed is worth showing.
   const failed = (await listPendingEffects()).filter((effect) => effect.attempts > 0);
+  if (failed.length === 0) return { pending: [], pendingHidden: 0 };
+  if (!(await isJiraAdmin())) return { pending: [], pendingHidden: failed.length };
+  return { pending: await toPendingItems(failed), pendingHidden: 0 };
+}
+
+async function toPendingItems(failed: readonly EffectRow[]): Promise<PendingEffectItem[]> {
   const items = await findWorkItems([...new Set(failed.flatMap((e) => e.issueId ?? []))]);
   const keyOf = new Map(items.map((item) => [item.id, item.itemKey]));
-  return failed.map((effect: EffectRow) => ({
+  return failed.map((effect) => ({
     id: effect.id,
     what: EFFECT_WORD[effect.kind] ?? effect.kind,
     workItemKey: effect.issueId ? keyOf.get(effect.issueId) : undefined,
@@ -106,5 +117,5 @@ export async function readAttention(
     if (!soreSpot) return [];
     return [{ soreSpot, paths: files.map((file) => file.path), count: files.length }];
   });
-  return { noisy: noisyItems, staleFiles: staleItems, pending };
+  return { noisy: noisyItems, staleFiles: staleItems, ...pending };
 }

@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { Box, Heading, Stack, Text } from '@forge/react';
-import { formatDate, plural } from '../../../shared/format';
+import { formatDate, plural, wordFor } from '../../../shared/format';
 import type {
   AttentionView,
   NoisyItem,
@@ -92,7 +92,7 @@ const PendingTable = ({ items }: { items: PendingEffectItem[] }) => (
 );
 
 export const attentionCount = (view: AttentionView): number =>
-  view.noisy.length + view.staleFiles.length + view.pending.length;
+  view.noisy.length + view.staleFiles.length + view.pending.length + view.pendingHidden;
 
 export const Attention = ({ view, onOpen }: { view: AttentionView } & OnOpen) =>
   attentionCount(view) === 0 ? (
@@ -108,5 +108,8 @@ export const Attention = ({ view, onOpen }: { view: AttentionView } & OnOpen) =>
       <Part title="Changes in Jira still pending" rule={SENTENCE.pendingRule} items={view.pending}>
         <PendingTable items={view.pending} />
       </Part>
+      {view.pendingHidden > 0 ? (
+        <Quiet>{`${plural(view.pendingHidden, 'change')} in Jira ${wordFor(view.pendingHidden, 'is', 'are')} still pending and retried daily. A Jira admin can see which.`}</Quiet>
+      ) : null}
     </Stack>
   );

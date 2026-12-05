@@ -62,7 +62,10 @@ export interface PendingEffectItem {
 export interface AttentionView {
   noisy: NoisyItem[];
   staleFiles: StaleFilesItem[];
+  /** Listed for Jira admins only. */
   pending: PendingEffectItem[];
+  /** For anyone else: how many there are, so the board does not pretend all is written. */
+  pendingHidden: number;
 }
 
 export interface WorldSummary {
