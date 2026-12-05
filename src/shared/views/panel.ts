@@ -21,8 +21,17 @@ export interface KnownFile {
   label?: string;
 }
 
+/** The quiet mark on a proof: this work shows that an incident's cure works. */
+export interface ProofNote {
+  soreSpotId: string;
+  incident: WorkItemRef;
+  state: SoreSpotState;
+}
+
 export interface PanelView {
   workItem: WorkItemRef;
+  /** Sore spots whose cure this work item proves. Kept after healing. */
+  proofs: ProofNote[];
   incident?: IncidentPanel;
   /** Present when the work item is a follow-up. */
   pressure?: PressurePanel;

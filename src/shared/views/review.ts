@@ -157,6 +157,8 @@ export interface ReviewInput {
   roles: RoleInput[];
   files: FileInput[];
   rhymes: RhymeInput[];
+  /** Once approved, changing which work counts as a follow-up or removing a place needs a reason. */
+  changeReason?: string;
 }
 
 /** One row of the "To review" list. */

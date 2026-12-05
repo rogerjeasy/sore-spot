@@ -38,7 +38,8 @@ export type EntryStatus = 'proposed' | 'approved' | 'removed';
 export type EntrySource = 'records' | 'owner' | 'sample' | 'agent';
 
 /** What a linked work item is to a sore spot. "possible" waits for the owner to say. */
-export type WorkRoleKind = 'fix' | 'follow_up' | 'cleanup' | 'possible' | 'other';
+/** proof: the test or check that shows the cure works. It never decides healing. */
+export type WorkRoleKind = 'fix' | 'follow_up' | 'cleanup' | 'proof' | 'possible' | 'other';
 
 /** The owner may state that a follow-up will never have code, for example a runbook change. */
 export type CodeStatement = 'unknown' | 'has_code' | 'no_code';

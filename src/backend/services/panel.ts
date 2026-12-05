@@ -13,6 +13,7 @@ import { check } from './check';
 import { isUnfinished, loadFollowUps } from './followUps';
 import { historyOf } from './history';
 import { readPressurePanel } from './pressurePanel';
+import { proofsOf } from './proofs';
 
 /** "Healed 15 December 2026. PAY-311 · deployed 15 December." */
 async function healedLine(soreSpotId: string, healedAt: string): Promise<string> {
@@ -65,14 +66,16 @@ export async function readPanel(request: PanelRequest): Promise<PanelView> {
     readers: ['user'],
   });
   const item = await findWorkItem(request.issueId);
-  const [incident, pressure, waiting] = await Promise.all([
+  const [incident, pressure, waiting, proofs] = await Promise.all([
     incidentPanel(request.issueId, settings),
     item ? readPressurePanel(item, settings) : undefined,
     listWaitingOf(request.issueId),
+    proofsOf(request.issueId),
   ]);
   return {
     workItem: result.workItem ?? { id: request.issueId, key: request.issueKey, title: '' },
     incident,
+    proofs,
     pressure,
     check: result,
     waiting: await toWaitingItems(waiting),

@@ -17,6 +17,7 @@ import { useViewerClock } from '../hooks/useViewerClock';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import type { OpenAppPage } from '../hooks/useOpenAppPage';
 import { checkRoute, ROUTE } from '../links';
+import { Proofs } from './Proofs';
 
 type Open = OpenAppPage;
 
@@ -98,6 +99,7 @@ const Body = ({
 }) => (
   <Stack space="space.200">
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
+    {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
     {view.pressure ? <Pressure panel={view.pressure} onChanged={reload} narrow /> : null}
     {view.waiting.length ? <Waiting items={view.waiting} /> : null}
     {view.check.cards.map((card) => (
@@ -140,7 +142,11 @@ export const Panel = () => {
   if (error && !data) return <Problem message={error} />;
   if (!data) return null;
   const nothing =
-    !data.incident && !data.pressure && !data.waiting.length && !data.check.cards.length;
+    !data.incident &&
+    !data.pressure &&
+    !data.proofs.length &&
+    !data.waiting.length &&
+    !data.check.cards.length;
   return (
     <Stack space="space.150">
       <Problem message={error} />

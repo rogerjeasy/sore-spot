@@ -31,6 +31,16 @@ const DECISION_TITLE: Record<string, string> = {
   open_cleanup: 'The stopgap may go: cleanup task opened',
   accept_risk: 'Risk accepted until a review date',
   retire: 'Sore spot retired',
+  change_follow_ups: 'Which work counts as a follow-up was changed',
+  remove_places: 'Places were removed from the sore spot',
+};
+
+/** A decision may keep plain lines of what it changed, after its reason. */
+const detailLines = (detail: unknown): string[] => {
+  const lines = (detail as { lines?: unknown } | undefined)?.lines;
+  return Array.isArray(lines)
+    ? lines.filter((line): line is string => typeof line === 'string')
+    : [];
 };
 
 interface StoredEvidence {
@@ -69,7 +79,7 @@ function fromTransition(transition: TransitionRow, previous?: TransitionRow): Hi
 const fromDecision = (decision: DecisionRow): HistoryEntry => ({
   at: decision.at,
   title: DECISION_TITLE[decision.kind] ?? decision.kind,
-  lines: decision.reason ? [decision.reason] : [],
+  lines: [...(decision.reason ? [decision.reason] : []), ...detailLines(decision.detail)],
   by: toPerson(decision.byAccountId, decision.byName),
 });
 

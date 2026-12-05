@@ -3,7 +3,7 @@
  * work, the footprint, the stopgap and the audience (architecture, section 5.2).
  * Every decision here exists only on a screen, so no agent can make one.
  */
-import type { ReviewInput, RhymeInput, FileInput } from '../../shared/views/review';
+import type { ReviewInput } from '../../shared/views/review';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
 import { saveCardVersion } from '../store/catalogue/cards';
@@ -15,10 +15,10 @@ import { recordDecision } from '../store/ledger/decisions';
 import type { FootprintEntryRow, SoreSpotWithState } from '../store/rows';
 import type { Settled } from './lifecycle';
 import { requireOwner } from './owner';
+import type { Place } from './reviewChanges';
+import { changesOf, placesOf, recordChanges } from './reviewChanges';
 import { settle } from './lifecycle';
 import { UserError } from './workItems';
-
-type Place = (FileInput | RhymeInput) & { kind: 'file' | 'rhyme' };
 
 function validate(input: ReviewInput): void {
   if (!input.whatHappened.trim())
@@ -32,11 +32,6 @@ function validate(input: ReviewInput): void {
   const unnamed = [...input.files, ...input.rhymes].find((place) => !place.path.trim());
   if (unnamed) throw new UserError('Every place needs a file path.');
 }
-
-const placesOf = (input: ReviewInput): Place[] => [
-  ...input.files.map((file) => ({ ...file, kind: 'file' as const })),
-  ...input.rhymes.map((rhyme) => ({ ...rhyme, kind: 'rhyme' as const })),
-];
 
 const describe = (place: Place) => ({
   kind: place.kind,
@@ -113,6 +108,8 @@ export async function approveReview(input: ReviewInput, by: Requester): Promise<
   validate(input);
   const soreSpot = await requireOwner(input.soreSpotId);
   const places = placesOf(input);
+  // Read before anything is saved: what this review changes of what was already decided.
+  const changes = await changesOf(soreSpot, input);
   await saveRoles(input);
   await reconcilePlaces(soreSpot, places, by);
   await updateSoreSpot(soreSpot.id, {
@@ -129,6 +126,7 @@ export async function approveReview(input: ReviewInput, by: Requester): Promise<
     detail: { audience: input.audience, places: places.length, roles: input.roles },
     world: soreSpot.world,
   });
+  await recordChanges(soreSpot, changes, input.changeReason, by);
   const settled = await settle({ soreSpot, current: soreSpot.state }, { cause: 'review' });
   const workItemIds = input.roles.map((role) => role.workItemId);
   await enqueue({ type: 'mark', issueIds: [soreSpot.incidentId, ...workItemIds] });

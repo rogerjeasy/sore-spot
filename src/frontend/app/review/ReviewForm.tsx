@@ -166,6 +166,16 @@ export const ReviewForm = (props: Props) => {
       </Part>
       <Footprint {...props} />
       <Readers {...props} />
+      {view.state === 'proposed' ? null : (
+        <TextInput
+          id="change-reason"
+          label="Why these changes (needed to change which work counts as a follow-up, or to remove a place)"
+          value={draft.changeReason ?? ''}
+          long
+          isDisabled={isDisabled}
+          onChange={(changeReason) => change({ changeReason })}
+        />
+      )}
     </Stack>
   );
 };

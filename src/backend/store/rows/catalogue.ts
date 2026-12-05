@@ -9,6 +9,7 @@ import type {
   SoreSpotState,
   StatusCategory,
   World,
+  WorkRoleKind,
 } from '../../../shared/domain';
 
 export interface SoreSpotRow {
@@ -77,7 +78,7 @@ export interface WorkRoleRow {
   id: string;
   soreSpotId: string;
   workItemId: string;
-  role: 'fix' | 'follow_up' | 'cleanup' | 'possible' | 'other';
+  role: WorkRoleKind;
   codeStatement: CodeStatement;
   status: 'proposed' | 'approved';
   createdAt: string;
