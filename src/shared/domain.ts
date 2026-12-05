@@ -69,3 +69,7 @@ export const DAY_MS = 86_400_000;
 export const PRESSURE_WINDOW_DAYS = 30;
 /** A check never returns more cards than this; the rest are a count. */
 export const MAX_CARDS = 3;
+
+/** A file a coding agent reported as changed by the fix, still waiting for the owner. */
+export const isReportedFile = (place: { source: string; status: string }): boolean =>
+  place.source === 'agent' && place.status === 'proposed';

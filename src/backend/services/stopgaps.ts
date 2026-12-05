@@ -19,9 +19,10 @@ import { findSoreSpot } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRoles } from '../store/catalogue/workItems';
 import { listDecisions, recordDecision } from '../store/ledger/decisions';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
+import { claimOnce, releaseClaim } from '../store/support/claims';
 import { rememberCreated } from '../store/support/records';
 import { isOwnDemoRecord } from './demoRecords';
-import { mayRead } from './readers';
+import { readableIds } from './readers';
 import { toRelatedIncident } from './refs';
 import { UserError } from './workItems';
 
@@ -45,30 +46,32 @@ const hasStopgap = (
   stopgap: string;
 } => soreSpot.state === 'healed' && Boolean(soreSpot.stopgap?.trim());
 
-/** One healed sore spot's stopgap, for a viewer who may read its story. */
-export async function readStopgapNote(
-  soreSpot: SoreSpotWithState,
-): Promise<StopgapNote | undefined> {
-  if (!hasStopgap(soreSpot) || !(await mayRead(soreSpot))) return undefined;
-  const [cleanup, may] = await Promise.all([
-    findCleanup(soreSpot.id),
-    canEdit(soreSpot.incidentId),
-  ]);
+/** The note itself, for a sore spot the viewer is already known to be able to read. */
+async function noteOf(soreSpot: SoreSpotWithState & { stopgap: string }): Promise<StopgapNote> {
+  const cleanup = await findCleanup(soreSpot.id);
+  // The button is offered only while there is no task, so only then is the right asked for.
+  const canOpen = cleanup ? false : await canEdit(soreSpot.incidentId);
   return {
     soreSpotId: soreSpot.id,
     incident: toRelatedIncident(soreSpot),
     stopgap: soreSpot.stopgap,
     cleanup,
-    canOpen: may && !cleanup,
+    canOpen,
   };
 }
 
+/** Healed sore spots' stopgaps, for a viewer who may read their stories. */
 export async function readStopgapNotes(
   soreSpots: readonly SoreSpotWithState[],
 ): Promise<StopgapNote[]> {
-  const notes = await Promise.all(soreSpots.filter(hasStopgap).map(readStopgapNote));
-  return notes.flatMap((note) => note ?? []);
+  const withStopgap = soreSpots.filter(hasStopgap);
+  const readable = await readableIds(withStopgap);
+  return readableStopgapNotes(withStopgap.filter((soreSpot) => readable.has(soreSpot.id)));
 }
+
+/** The same, for sore spots whose reading was already checked. */
+export const readableStopgapNotes = (soreSpots: readonly SoreSpotWithState[]) =>
+  Promise.all(soreSpots.filter(hasStopgap).map(noteOf));
 
 /** The task goes where the follow-up lives: that is where the team plans its code work. */
 async function homeOf(soreSpot: SoreSpotWithState): Promise<WorkItemRow> {
@@ -105,9 +108,9 @@ function descriptionOf(soreSpot: SoreSpotWithState, home: WorkItemRow, by: Reque
   ].join('\n');
 }
 
-async function labelsOf(soreSpot: SoreSpotWithState, home: WorkItemRow): Promise<string[]> {
+function labelsOf(soreSpot: SoreSpotWithState, own: boolean): string[] {
   if (soreSpot.world === 'sample') return [SAMPLE_LABEL, CLEANUP_LABEL];
-  return (await isOwnDemoRecord(home)) ? [OWN_LABEL, CLEANUP_LABEL] : [CLEANUP_LABEL];
+  return own ? [OWN_LABEL, CLEANUP_LABEL] : [CLEANUP_LABEL];
 }
 
 async function createCleanup(soreSpot: SoreSpotWithState, by: Requester): Promise<WorkItemRef> {
@@ -118,15 +121,16 @@ async function createCleanup(soreSpot: SoreSpotWithState, by: Requester): Promis
       `Opening the cleanup task needs the right to create work in ${project.key}.`,
     );
   const title = titleOf(soreSpot);
+  const own = await isOwnDemoRecord(home);
   const created = await createIssue({
     projectId: project.id,
     issueTypeId: await findPlainIssueType(project.id),
     title,
     description: descriptionOf(soreSpot, home, by),
-    labels: await labelsOf(soreSpot, home),
+    labels: labelsOf(soreSpot, own),
   });
   // A task made beside the viewer's own incident goes when that incident is removed.
-  if (await isOwnDemoRecord(home)) {
+  if (own) {
     await rememberCreated({
       origin: 'form',
       batchId: 'own-incident',
@@ -152,14 +156,9 @@ async function requireHealedStopgap(soreSpotId: string): Promise<SoreSpotWithSta
   return soreSpot;
 }
 
-/** Opens the cleanup task once. Asking again returns the task already opened. */
-export async function openCleanupTask(soreSpotId: string, by: Requester): Promise<WorkItemRef> {
-  const soreSpot = await requireHealedStopgap(soreSpotId);
-  const existing = await findCleanup(soreSpotId);
-  if (existing) return existing;
-  const cleanup = await createCleanup(soreSpot, by);
+async function recordOpened(soreSpot: SoreSpotWithState, cleanup: WorkItemRef, by: Requester) {
   await recordDecision({
-    soreSpotId,
+    soreSpotId: soreSpot.id,
     kind: OPENED,
     byAccountId: by.accountId,
     byName: by.name,
@@ -167,5 +166,25 @@ export async function openCleanupTask(soreSpotId: string, by: Requester): Promis
     detail: { issueId: cleanup.id, issueKey: cleanup.key, title: cleanup.title },
     world: soreSpot.world,
   });
+}
+
+/**
+ * Opens the cleanup task once. Asking again returns the task already opened. Two requests
+ * at once meet at the claim: one opens the task, the other is told to look again.
+ */
+export async function openCleanupTask(soreSpotId: string, by: Requester): Promise<WorkItemRef> {
+  const soreSpot = await requireHealedStopgap(soreSpotId);
+  const existing = await findCleanup(soreSpotId);
+  if (existing) return existing;
+  const claim = `${OPENED}:${soreSpotId}`;
+  if (!(await claimOnce(claim)))
+    throw new UserError('The cleanup task is being opened. Reload in a moment to see it.');
+  const cleanup = await createCleanup(soreSpot, by).catch(async (error: unknown) => {
+    // Nothing was made, so the action may be asked for again.
+    await releaseClaim(claim);
+    throw error;
+  });
+  // Once the task exists the claim is kept, so a failure from here on cannot make a second.
+  await recordOpened(soreSpot, cleanup, by);
   return cleanup;
 }

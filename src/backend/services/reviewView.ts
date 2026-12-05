@@ -1,6 +1,7 @@
 /** Reading a sore spot for its review page. */
 import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
+import { isReportedFile } from '../../shared/domain';
 import { evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
@@ -125,9 +126,6 @@ export async function readReview(
   };
 }
 
-const isReported = (entry: FootprintEntryRow): boolean =>
-  entry.source === 'agent' && entry.status === 'proposed';
-
 /** Rows for the board's lists of sore spots: to review, open, and history. */
 export async function toListItems(
   soreSpots: readonly SoreSpotWithState[],
@@ -160,7 +158,7 @@ export async function toListItems(
       restricted: false,
       owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
       services: (entriesOf.get(soreSpot.id) ?? []).flatMap((entry) => entry.serviceName ?? []),
-      reportedFiles: (entriesOf.get(soreSpot.id) ?? []).filter(isReported).length,
+      reportedFiles: (entriesOf.get(soreSpot.id) ?? []).filter(isReportedFile).length,
     };
   });
 }

@@ -269,6 +269,8 @@ const SUPPORT: Record<string, string> = {
     `finished_at ${TIME} NULL`,
     'KEY ix_scan_started (started_at)',
   ]),
+  // A one-time action claims its name first, so two requests at once cannot both run it.
+  claim: table('claim', ['claim_key VARCHAR(191) NOT NULL PRIMARY KEY', `at ${TIME} NOT NULL`]),
 };
 
 /** Every table, in the order the migrations create them. */

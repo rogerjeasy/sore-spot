@@ -46,9 +46,9 @@ type NextStep = 'review' | 'check' | 'deploy' | 'none';
 
 /** The step to do next is the one primary button. */
 const nextStep = (progress?: LoopProgress): NextStep => {
+  if (progress?.healed) return 'none';
   if (!progress?.reviewed) return 'review';
-  if (!progress.answered) return 'check';
-  return progress.healed ? 'none' : 'deploy';
+  return progress.answered ? 'deploy' : 'check';
 };
 
 const Actions = ({ status, progress, onReview, onCheck, onOpenFollowUp }: MadeProps) => {

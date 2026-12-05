@@ -29,13 +29,17 @@ export function normalizePath(path: string): string {
     .replace(/\/{2,}/g, '/');
 }
 
-/** The longest path the store keeps, and the characters a file path may hold. */
+/** The longest path the store keeps. */
 export const MAX_PATH_LENGTH = 400;
-const PLAIN_PATH = /^[\w@+~.\-/ ()[\]]+$/;
+/** Control characters and line breaks: nothing a real file name holds, and unsafe to show. */
+const UNPRINTABLE = /[\u0000-\u001f\u007f]/u;
 
-/** True for a path that can be stored and shown as it is: printable, and not too long. */
+/**
+ * True for a path that can be stored and shown as it is: printable, and not too long.
+ * Real repositories use `$`, `#`, `%` and letters outside ASCII, so those all pass.
+ */
 export const isPlainPath = (path: string): boolean =>
-  path.length <= MAX_PATH_LENGTH && PLAIN_PATH.test(path);
+  path.trim().length > 0 && path.length <= MAX_PATH_LENGTH && !UNPRINTABLE.test(path);
 
 /** A tool's inputs are single values, so a list of paths travels as one string. */
 export function parsePathList(text: string | undefined, limit = 200): string[] {

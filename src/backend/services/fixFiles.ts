@@ -5,7 +5,7 @@
  * The owner is told on the incident itself, in one comment.
  */
 import type { Actor } from '../../shared/domain';
-import { plural } from '../../shared/format';
+import { plural, wordFor } from '../../shared/format';
 import { isPlainPath } from '../../core/paths';
 import { canComment } from '../jira/viewerReader';
 import type { Requester } from '../requester';
@@ -15,6 +15,7 @@ import { findWorkItemByKey } from '../store/catalogue/workItems';
 import { recordDecision } from '../store/ledger/decisions';
 import type { SoreSpotWithState } from '../store/rows';
 import { requestChange } from '../writer/effects';
+import { mayRead } from './readers';
 import { UserError } from './workItems';
 
 /** A fix that changed more files than this is better named by a person, at review. */
@@ -42,7 +43,9 @@ export async function findSoreSpotOfIncident(key: string): Promise<SoreSpotWithS
 }
 
 async function requireOpenToReport(key: string): Promise<SoreSpotWithState> {
-  const soreSpot = await findSoreSpotOfIncident(key);
+  const found = await findSoreSpotOfIncident(key);
+  // Someone who may not read the incident learns nothing, not even that a sore spot exists.
+  const soreSpot = found && (await mayRead(found)) ? found : undefined;
   if (!soreSpot) throw new UserError(`No sore spot is recorded for ${key}.`);
   // The report ends in a comment on the incident, so it needs the right to comment there.
   if (!(await canComment(soreSpot.incidentId)))
@@ -71,7 +74,7 @@ async function tellOwner(soreSpot: SoreSpotWithState, added: string[], decisionI
       kind: 'comment',
       issueId: soreSpot.incidentId,
       lines: [
-        `${plural(added.length, 'file')} this incident's fix changed ${added.length === 1 ? 'was' : 'were'} reported: ${added.join(', ')}.`,
+        `${plural(added.length, 'file')} this incident's fix changed ${wordFor(added.length, 'was', 'were')} reported: ${added.join(', ')}.`,
         'They warn nobody until the incident’s owner approves them in the sore spot’s review.',
         '— Sore Spot',
       ],

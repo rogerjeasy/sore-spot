@@ -12,7 +12,7 @@ import { historyOf } from './history';
 import { readNumberRows } from './numberRows';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
-import { toWorkItemRef } from './refs';
+import { toWaitingRef, toWorkItemRef } from './refs';
 import { toListItems } from './reviewView';
 import { readStopgapNotes } from './stopgaps';
 
@@ -35,8 +35,7 @@ export async function toWaitingItems(entries: readonly WaitingEntryRow[]): Promi
   return entries.flatMap((entry) => {
     const waitingFor = refs.get(entry.followUpId);
     if (!waitingFor) return [];
-    const item = { id: entry.workItemId, key: entry.workItemKey, title: entry.workItemTitle };
-    return [{ ...item, since: entry.at, waitingFor, line: entry.line }];
+    return [{ ...toWaitingRef(entry), since: entry.at, waitingFor, line: entry.line }];
   });
 }
 
@@ -76,7 +75,7 @@ export async function worldSummaries(): Promise<WorldSummary[]> {
 export function preferredWorld(worlds: readonly WorldSummary[], asked?: World): World {
   if (asked) return asked;
   const count = (world: World) => worlds.find((summary) => summary.world === world)?.soreSpots ?? 0;
-  return count('sample') > 0 ? 'sample' : 'real';
+  return count('real') === 0 && count('sample') > 0 ? 'sample' : 'real';
 }
 
 const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>

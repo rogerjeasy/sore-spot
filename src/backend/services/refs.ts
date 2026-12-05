@@ -1,11 +1,18 @@
 /** Small conversions from stored rows to what a view may show. */
 import type { PersonRef, RelatedIncident, WorkItemRef } from '../../shared/views/card';
-import type { SoreSpotRow, WorkItemRow } from '../store/rows';
+import type { SoreSpotRow, WaitingEntryRow, WorkItemRow } from '../store/rows';
 
 export const toWorkItemRef = (item: WorkItemRow): WorkItemRef => ({
   id: item.id,
   key: item.itemKey,
   title: item.title,
+});
+
+/** The work item a waiting entry is about. */
+export const toWaitingRef = (entry: WaitingEntryRow): WorkItemRef => ({
+  id: entry.workItemId,
+  key: entry.workItemKey,
+  title: entry.workItemTitle,
 });
 
 export const toPerson = (accountId?: string, name?: string): PersonRef | undefined =>

@@ -1,7 +1,7 @@
 /**
  * Schema migrations. Every statement is idempotent, so running them twice is harmless.
- * Adding storage later is a major version that every admin must approve again, so the
- * first release already creates every table the design needs.
+ * A migration is named once and never renamed; a new table is a new name, and a new
+ * schema flag makes every installation run the pending ones on its next request.
  */
 import { kvs } from '@forge/kvs';
 import { migrationRunner } from '@forge/sql';
@@ -16,7 +16,8 @@ const migrations = Object.entries(TABLES).reduce(
 
 let ready: Promise<void> | undefined;
 
-const SCHEMA_FLAG = `schema:${VERSION}`;
+/** Raised whenever a table is added. */
+const SCHEMA_FLAG = 'schema:v002';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

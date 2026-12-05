@@ -30,12 +30,13 @@ const StepRow = ({ step, number }: { step: Step; number: number }) => (
 interface Props {
   title: string;
   steps: Step[];
-  /** Said once every step that leaves a record is done. */
+  /** Said once the last step that leaves a record is done. */
   closed?: { title: string; children: ReactNode };
 }
 
+/** The loop is closed by its last recorded step: healing, whether or not a card was answered. */
 const isClosed = (steps: readonly Step[]): boolean =>
-  steps.filter((step) => step.done !== undefined).every((step) => step.done);
+  steps.filter((step) => step.done !== undefined).at(-1)?.done === true;
 
 export const StepList = ({ title, steps, closed }: Props) => (
   <Stack space="space.150">

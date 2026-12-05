@@ -6,8 +6,8 @@ import type { HealingOutcome } from '../../shared/views/healing';
 import { listReleasedBy } from '../store/ledger/waiting';
 import type { SoreSpotWithState } from '../store/rows';
 import { readableIds } from './readers';
-import { toRelatedIncident } from './refs';
-import { readStopgapNotes } from './stopgaps';
+import { toRelatedIncident, toWaitingRef } from './refs';
+import { readableStopgapNotes } from './stopgaps';
 
 export async function readHealingOutcome(
   followUpId: string,
@@ -17,18 +17,14 @@ export async function readHealingOutcome(
   const visible = soreSpots.filter((soreSpot) => readable.has(soreSpot.id));
   const [released, stopgaps] = await Promise.all([
     listReleasedBy(followUpId),
-    readStopgapNotes(visible),
+    readableStopgapNotes(visible),
   ]);
   const inState = (state: SoreSpotWithState['state']) =>
     visible.filter((soreSpot) => soreSpot.state === state).map(toRelatedIncident);
   return {
     healed: inState('healed'),
     stillOpen: inState('open'),
-    toldToGoAhead: released.map((entry) => ({
-      id: entry.workItemId,
-      key: entry.workItemKey,
-      title: entry.workItemTitle,
-    })),
+    toldToGoAhead: released.map(toWaitingRef),
     stopgaps,
   };
 }
