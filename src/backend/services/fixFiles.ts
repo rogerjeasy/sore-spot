@@ -1,0 +1,108 @@
+/**
+ * "Which files did the fix change?" Jira cannot see it (description, section 18.2, item 1).
+ * A coding agent that has the repository reports the paths. They arrive as proposed places:
+ * they match nothing, and warn nobody, until the incident's owner approves them at review.
+ * The owner is told on the incident itself, in one comment.
+ */
+import type { Actor } from '../../shared/domain';
+import { plural } from '../../shared/format';
+import { incidentAccess } from '../jira/viewerReader';
+import type { Requester } from '../requester';
+import { addEntry } from '../store/catalogue/footprint';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItemByKey } from '../store/catalogue/workItems';
+import { recordDecision } from '../store/ledger/decisions';
+import type { SoreSpotWithState } from '../store/rows';
+import { requestChange } from '../writer/effects';
+import { UserError } from './workItems';
+
+/** A fix that changed more files than this is better named by a person, at review. */
+const MAX_FILES = 50;
+
+export interface FixFilesReport {
+  incidentKey: string;
+  paths: readonly string[];
+  repository?: string;
+  actor: Actor;
+  by: Requester;
+}
+
+export interface FixFilesResult {
+  soreSpot: SoreSpotWithState;
+  added: string[];
+  known: string[];
+}
+
+/** The sore spot of an incident, named by its key. Undefined when none is recorded. */
+export async function findSoreSpotOfIncident(key: string): Promise<SoreSpotWithState | undefined> {
+  const wanted = key.trim().toUpperCase();
+  const [incident, soreSpots] = await Promise.all([findWorkItemByKey(wanted), listSoreSpots()]);
+  return soreSpots.find((each) => each.incidentKey === wanted || each.incidentId === incident?.id);
+}
+
+async function requireOpenToReport(key: string): Promise<SoreSpotWithState> {
+  const soreSpot = await findSoreSpotOfIncident(key);
+  if (!soreSpot) throw new UserError(`No sore spot is recorded for ${key}.`);
+  if ((await incidentAccess(soreSpot.incidentId)) !== 'can_read')
+    throw new UserError('Reporting files needs the right to read the incident.');
+  if (soreSpot.state === 'healed')
+    throw new UserError(
+      `The sore spot of ${soreSpot.incidentKey} has healed. Files reported now would warn nobody.`,
+    );
+  return soreSpot;
+}
+
+function requireFew(paths: readonly string[]): void {
+  if (paths.length === 0) throw new UserError('Name the files the fix changed.');
+  if (paths.length > MAX_FILES)
+    throw new UserError(`Report at most ${MAX_FILES} files. Name the ones the fix was about.`);
+}
+
+const byLine = (by: Requester): string => `an agent working for ${by.name ?? 'a named person'}`;
+
+async function tellOwner(soreSpot: SoreSpotWithState, added: string[], decisionId: string) {
+  await requestChange(
+    {
+      kind: 'comment',
+      issueId: soreSpot.incidentId,
+      lines: [
+        `${plural(added.length, 'file')} this incident's fix changed ${added.length === 1 ? 'was' : 'were'} reported: ${added.join(', ')}.`,
+        'They warn nobody until the incident’s owner approves them in the sore spot’s review.',
+        '— Sore Spot',
+      ],
+    },
+    `files:${decisionId}`,
+  );
+}
+
+export async function reportFixFiles(report: FixFilesReport): Promise<FixFilesResult> {
+  requireFew(report.paths);
+  const soreSpot = await requireOpenToReport(report.incidentKey);
+  const added: string[] = [];
+  const known: string[] = [];
+  for (const path of report.paths) {
+    const entry = await addEntry({
+      soreSpotId: soreSpot.id,
+      kind: 'file',
+      repository: report.repository,
+      path,
+      source: 'agent',
+      status: 'proposed',
+      addedByAccountId: report.by.accountId,
+      addedByName: report.by.name,
+    });
+    (entry ? added : known).push(path);
+  }
+  if (added.length === 0) return { soreSpot, added, known };
+  const decision = await recordDecision({
+    soreSpotId: soreSpot.id,
+    kind: 'report_files',
+    byAccountId: report.by.accountId,
+    byName: report.by.name,
+    reason: `${plural(added.length, 'file')} reported by ${byLine(report.by)}: ${added.join(', ')}`,
+    detail: { paths: added, repository: report.repository },
+    world: soreSpot.world,
+  });
+  await tellOwner(soreSpot, added, decision.id);
+  return { soreSpot, added, known };
+}

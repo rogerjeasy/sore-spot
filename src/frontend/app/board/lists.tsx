@@ -1,7 +1,7 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
 import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDate } from '../../../shared/format';
+import { days, formatDate, plural } from '../../../shared/format';
 import { asksLine, rankLine, runIntoLine } from '../../../shared/pressureWords';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../../shared/views/pressure';
@@ -100,7 +100,14 @@ const IncidentCell = ({ item }: { item: ReviewListItem }) =>
       <Quiet>{`Only people who may see the incident can read this. Ask ${item.team}.`}</Quiet>
     </Stack>
   ) : (
-    <WorkItemLink item={item.incident} withTitle />
+    <Stack space="space.025">
+      <WorkItemLink item={item.incident} withTitle />
+      {item.reportedFiles ? (
+        <Inline>
+          <Lozenge appearance="new">{`${plural(item.reportedFiles, 'reported file')} to approve`}</Lozenge>
+        </Inline>
+      ) : null}
+    </Stack>
   );
 
 interface OpenProps {

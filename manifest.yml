@@ -166,6 +166,30 @@ modules:
           required: true
           description: The key of the incident work item.
 
+    - key: report-fix-files
+      name: Report the files a fix changed
+      function: run-report-files
+      actionVerb: CREATE
+      description: After reading an incident's fix in the repository, name the files it
+        changed. They are proposed to the incident's owner, who approves them at review.
+        Until then they warn nobody.
+      inputs:
+        incident:
+          title: Incident
+          type: string
+          required: true
+          description: The key of the incident work item whose fix changed the files.
+        files:
+          title: Files
+          type: string
+          required: true
+          description: The file paths the fix changed, separated by commas or new lines.
+        repository:
+          title: Repository
+          type: string
+          required: false
+          description: The repository the files are in, such as owner/name.
+
   rovo:agent:
     - key: sore-spot-agent
       name: Sore Spot
@@ -186,6 +210,8 @@ modules:
         - For "which follow-ups are under the most pressure", call list-pressure.
         - For "what is waiting for X", call list-waiting.
         - For "what is still unfinished from incident X", call unfinished-from-incident.
+        - When someone names the files an incident's fix changed, call report-fix-files.
+          Say that the files warn nobody until the incident's owner approves them.
 
         Rules you never break:
         - Every statement comes from an action's result. Cite the incident and the follow-up
@@ -208,6 +234,7 @@ modules:
         - list-pressure
         - list-waiting
         - unfinished-from-incident
+        - report-fix-files
 
   rovo:mcp:
     - key: sore-spot-mcp
@@ -218,6 +245,7 @@ modules:
         - list-pressure
         - list-waiting
         - unfinished-from-incident
+        - report-fix-files
 
   rovo:skill:
     - key: sore-spot-check
@@ -227,6 +255,7 @@ modules:
         tools:
           - check-change
           - answer-sore-spot
+          - report-fix-files
 
   # --- Background work ----------------------------------------------------------------------
   trigger:
@@ -300,6 +329,8 @@ modules:
       handler: index.listWaiting
     - key: run-unfinished
       handler: index.unfinishedFromIncident
+    - key: run-report-files
+      handler: index.reportFixChangedFiles
 
 resources:
   - key: app

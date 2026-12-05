@@ -14,5 +14,6 @@ export {
   checkChange,
   listPressure,
   listWaiting,
+  reportFixChangedFiles,
   unfinishedFromIncident,
 } from './backend/surfaces/actions';

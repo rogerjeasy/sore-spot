@@ -3,6 +3,7 @@ import { days, formatDate, personName, plural, times } from '../../shared/format
 import type { BoardView } from '../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure';
 import type { ReviewView } from '../../shared/views/review';
+import type { FixFilesResult } from '../services/fixFiles';
 import { EMPTY, LABEL, STATE_WORD } from '../../shared/words';
 
 const SAMPLE_NOTE = 'These are sample data: Fernhill Tickets is an invented company.';
@@ -70,4 +71,18 @@ export function renderUnfinished(review: ReviewView): string {
     `Ask: ${review.team}.`,
     ...worldNote(review.world),
   ].join('\n');
+}
+
+export function renderFixFiles({ soreSpot, added, known }: FixFilesResult): string {
+  const owner = soreSpot.ownerName ?? 'The incident’s owner';
+  return [
+    added.length
+      ? `Reported for ${soreSpot.incidentKey}: ${added.join(', ')}. ${owner} is told on the incident.`
+      : `Nothing new for ${soreSpot.incidentKey}.`,
+    known.length ? `Already known: ${known.join(', ')}.` : '',
+    'A reported file warns nobody until the incident’s owner approves it at review.',
+    ...(soreSpot.world === 'sample' ? [SAMPLE_NOTE] : []),
+  ]
+    .filter(Boolean)
+    .join('\n');
 }

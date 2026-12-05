@@ -124,4 +124,6 @@ export interface ReviewListItem {
   owner?: PersonRef;
   unfinished: number;
   services: string[];
+  /** Files an agent reported as changed by the fix, waiting for the owner to approve. */
+  reportedFiles?: number;
 }

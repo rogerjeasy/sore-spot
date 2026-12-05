@@ -16,12 +16,11 @@ import { incidentAccess } from '../jira/viewerReader';
 import { giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
+import { findSoreSpotOfIncident, reportFixFiles } from '../services/fixFiles';
 import { readReview } from '../services/reviewView';
 import { UserError } from '../services/workItems';
-import { listSoreSpots } from '../store/catalogue/soreSpots';
-import { findWorkItemByKey } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
-import { renderPressure, renderUnfinished, renderWaiting } from './actionText';
+import { renderFixFiles, renderPressure, renderUnfinished, renderWaiting } from './actionText';
 import { requesterOf } from './requesters';
 import { ensureReady } from './setup';
 
@@ -120,15 +119,25 @@ export const listWaiting = tool(async (payload) => {
 export const unfinishedFromIncident = tool(async (payload) => {
   const key = text(payload.incident).toUpperCase() || payload.context?.jira?.issueKey;
   if (!key) throw new UserError('Name the incident, by its key.');
-  const incident = await findWorkItemByKey(key);
-  const soreSpots = await listSoreSpots();
-  const soreSpot = soreSpots.find(
-    (each) => each.incidentKey === key || each.incidentId === incident?.id,
-  );
+  const soreSpot = await findSoreSpotOfIncident(key);
   if (!soreSpot) return `No sore spot is recorded for ${key}. ${SENTENCE.notSafe}`;
   const limited = soreSpot.audience === 'limited';
   if (limited && (await incidentAccess(soreSpot.incidentId)) !== 'can_read') {
     return `A restricted incident left a sore spot here. Ask: ${soreSpot.team}.`;
   }
   return renderUnfinished(await readReview(soreSpot.id, await readSettings()));
+});
+
+/** An agent that has the repository says which files the fix changed. The owner decides. */
+export const reportFixChangedFiles = tool(async (payload, actor) => {
+  const key = text(payload.incident).toUpperCase() || payload.context?.jira?.issueKey;
+  if (!key) throw new UserError('Name the incident, by its key.');
+  const result = await reportFixFiles({
+    incidentKey: key,
+    paths: parsePathList(text(payload.files)),
+    repository: text(payload.repository) || undefined,
+    actor,
+    by: await requesterOf(actor.accountId),
+  });
+  return renderFixFiles(result);
 });

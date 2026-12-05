@@ -9,6 +9,7 @@ import { Choice, TextInput } from '../../components/Choice';
 import type { Change } from './draft';
 import { replaceAt } from './draft';
 import { PlacesEditor } from './Places';
+import { ReportedFiles } from './ReportedFiles';
 import { Roles } from './Roles';
 
 const AUDIENCES: ReadonlyArray<Option<Audience>> = [
@@ -101,6 +102,7 @@ const Footprint = ({ view, draft, isDisabled, change }: Props) => (
     <Text weight="semibold">Services, from the incident’s own records</Text>
     <Services view={view} />
     <Text weight="semibold">Files the fix changed</Text>
+    <ReportedFiles view={view} />
     <PlacesEditor
       kind="file"
       places={draft.files}

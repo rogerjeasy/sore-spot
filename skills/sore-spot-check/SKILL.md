@@ -1,7 +1,7 @@
 ---
 name: sore-spot-check
 description: Check planned code changes against open sore spots before editing. A sore spot is code an incident left sore because a promised follow-up has not shipped. Use before changing any file, and answer when a check asks for an answer.
-allowed-tools: check-change answer-sore-spot
+allowed-tools: check-change answer-sore-spot report-fix-files
 ---
 
 # Check before you edit
@@ -55,6 +55,13 @@ then call `answer-sore-spot` with the `soreSpotId` from the card, your `workItem
   is merged. You cannot confirm it yourself.
 - Never pick `not affected` to get past a card. If you are not sure, the answer is
   `waiting`, and the person decides.
+
+## When you are shown an incident's fix
+
+If you are asked to look at the change that fixed an incident, call `report-fix-files`
+with the `incident` key, the `files` the fix changed, and the `repository`. The files are
+proposed to the incident's owner. They warn nobody until the owner approves them, so say
+that plainly. Report only files the fix itself changed.
 
 ## What you must never do
 
