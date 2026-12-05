@@ -14,6 +14,14 @@ import { DAY_MS } from '../shared/domain';
 export const NOISY_MINIMUM = 5;
 /** A file unseen for this long is listed for its owner to look at. */
 export const STALE_DAYS = 90;
+/** Waiting work older than this is listed as stale, with its age (description, 13.6). */
+export const STALE_WAITING_DAYS = 30;
+
+export const waitedDays = (since: string, now = Date.now()): number =>
+  Math.max(0, Math.floor((now - new Date(since).getTime()) / DAY_MS));
+
+export const isStaleWaiting = (since: string, now = Date.now()): boolean =>
+  waitedDays(since, now) > STALE_WAITING_DAYS;
 
 /** Every touch in the window has a current answer, and every one of them is "not affected". */
 export function isNoisy(touches: number, answers: readonly AnswerKind[]): boolean {

@@ -72,6 +72,15 @@ export const HurtsMost = ({
   />
 );
 
+/** The date, the age, and a plain flag when it has waited too long. */
+const WaitedFor = ({ item }: { item: WaitingItem }) => (
+  <Stack space="space.025">
+    <Text>{formatDate(item.since)}</Text>
+    <Quiet>{days(item.ageDays)}</Quiet>
+    {item.stale ? <Lozenge appearance="moved">Stale: look again</Lozenge> : null}
+  </Stack>
+);
+
 export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
   <Table
     columns={['Work that cannot go ahead', 'Waiting for', 'Since', 'Why']}
@@ -80,7 +89,7 @@ export const WaitingList = ({ items }: { items: WaitingItem[] }) => (
         `${item.id}-${item.waitingFor.id}`,
         <WorkItemLink item={item} withTitle />,
         <WorkItemLink item={item.waitingFor} withTitle />,
-        <Text>{formatDate(item.since)}</Text>,
+        <WaitedFor item={item} />,
         <Text>{item.line ?? ''}</Text>,
       ),
     )}

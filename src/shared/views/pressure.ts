@@ -16,6 +16,10 @@ export interface PressureCounts {
 
 export interface WaitingItem extends WorkItemRef {
   since: string;
+  /** Whole days it has waited. */
+  ageDays: number;
+  /** Waiting longer than the rule allows: listed with its age, so the team looks again. */
+  stale: boolean;
   waitingFor: WorkItemRef;
   line?: string;
 }

@@ -1,4 +1,5 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
+import { isStaleWaiting, waitedDays } from '../../core/attention';
 import type { World } from '../../shared/domain';
 import { DAY_MS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -37,7 +38,16 @@ export async function toWaitingItems(entries: readonly WaitingEntryRow[]): Promi
   return entries.flatMap((entry) => {
     const waitingFor = refs.get(entry.followUpId);
     if (!waitingFor) return [];
-    return [{ ...toWaitingRef(entry), since: entry.at, waitingFor, line: entry.line }];
+    return [
+      {
+        ...toWaitingRef(entry),
+        since: entry.at,
+        ageDays: waitedDays(entry.at),
+        stale: isStaleWaiting(entry.at),
+        waitingFor,
+        line: entry.line,
+      },
+    ];
   });
 }
 

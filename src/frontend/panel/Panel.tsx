@@ -4,7 +4,7 @@
  */
 import React, { useState } from 'react';
 import { Button, Inline, Stack, Text, TextArea } from '@forge/react';
-import { plural } from '../../shared/format';
+import { days, plural } from '../../shared/format';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
 import { call } from '../api';
@@ -48,6 +48,7 @@ const Waiting = ({ items }: { items: WaitingItem[] }) => (
       <Inline key={item.waitingFor.id} space="space.075" alignBlock="center" shouldWrap>
         <Text weight="semibold">Waiting for</Text>
         <WorkItemLink item={item.waitingFor} withTitle />
+        <Quiet>{`for ${days(item.ageDays)}${item.stale ? ': stale, worth a second look' : ''}`}</Quiet>
       </Inline>
     ))}
     <Quiet>
