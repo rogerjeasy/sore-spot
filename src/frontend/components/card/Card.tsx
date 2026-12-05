@@ -146,7 +146,10 @@ export const FullCard = (props: CardProps) => {
             <Footer card={card} story={story} onOpenReview={onOpenReview} />
           </>
         ) : (
-          <RestrictedBody card={card} />
+          <>
+            <RestrictedBody card={card} />
+            <AnswerSection {...props} />
+          </>
         )}
       </Stack>
     </Box>
@@ -193,7 +196,10 @@ export const CompactCard = (props: CardProps) => {
             </Inline>
           </>
         ) : (
-          <RestrictedBody card={card} />
+          <>
+            <RestrictedBody card={card} />
+            <AnswerSection {...props} />
+          </>
         )}
       </Stack>
       {open ? <FullCardDialog {...props} onClose={() => setOpen(false)} /> : null}

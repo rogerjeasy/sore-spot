@@ -149,7 +149,8 @@ const isPlanningNote = (card: CardView): boolean =>
 export const AnswerSection = (props: AnswerProps) => {
   const { card, workItemKey, onChanged } = props;
   const [changing, setChanging] = useState(false);
-  if (card.state !== 'open' || card.form !== 'full') return null;
+  // A restricted card still says what is asked, and takes the answer (architecture, 15.2).
+  if (card.state !== 'open' || card.form === 'note') return null;
   if (isPlanningNote(card)) return <Quiet>{SENTENCE.planningNote}</Quiet>;
   if (card.currentAnswer && !changing) {
     return (

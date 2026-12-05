@@ -119,7 +119,11 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     team: soreSpot.team,
     asked: request.asked,
     story: request.form === 'restricted' ? undefined : storyOf(request, sources),
-    currentAnswer: request.answer,
+    // What the viewer is asked, and their answer, belong on every form; a key does not.
+    currentAnswer:
+      request.form === 'restricted' && request.answer
+        ? { ...request.answer, waitingFor: undefined }
+        : request.answer,
   };
 }
 
