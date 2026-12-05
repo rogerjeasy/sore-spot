@@ -221,6 +221,9 @@ The companion asks for `read:pullrequest:bitbucket`, `read:repository:bitbucket`
 
 ## Known limits
 
+Features that need a paid plan or paid usage, and what Sore Spot does without them, are in
+[friction.md](friction.md).
+
 - Jira cannot see which files a fix changed, so the incident's owner names them at review.
 - A service on a card is a Jira component. A match on a service alone is a planning note:
   it is shown, and it is not counted.
