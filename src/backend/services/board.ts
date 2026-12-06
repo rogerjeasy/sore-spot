@@ -1,4 +1,5 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
+import { readRecurrence } from './recurrence';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
 import type { World } from '../../shared/domain';
 import { DAY_MS } from '../../shared/domain';
@@ -126,10 +127,11 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
   const worlds = await worldSummaries();
   const world = preferredWorld(worlds, asked);
-  const [book, healing, changed] = await Promise.all([
+  const [book, healing, changed, recurrence] = await Promise.all([
     loadPressure(world, settings),
     readHealing(world),
     readNumberRows({ kind: 'plans_changed', world }),
+    world === 'real' ? readRecurrence() : Promise.resolve(undefined),
   ]);
   const all = healing.soreSpots;
   const inState = (state: SoreSpotWithState['state']) =>
@@ -161,5 +163,6 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     attention,
     debt: debtOf(healing),
     held: heldCount(healing),
+    recurrence,
   };
 }

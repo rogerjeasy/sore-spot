@@ -37,6 +37,8 @@ export interface WaitingItem extends WorkItemRef {
 }
 
 export interface FollowUpPressure extends PressureCounts {
+  /** Incidents of the same kind that came back after the follow-up was opened. */
+  cameBack: number;
   followUp: WorkItemRef;
   world: World;
   ageDays: number;

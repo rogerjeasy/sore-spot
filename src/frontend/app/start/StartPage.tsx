@@ -42,6 +42,7 @@ export const StartPage = () => {
         busy={busy}
         onScan={act('scanSite')}
         onOpenBoard={() => navigate(`${ROUTE.board}?world=real`)}
+        onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))}
       />
       <SampleWorld
         status={data.sample}

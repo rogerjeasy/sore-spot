@@ -19,6 +19,7 @@ export const rankLine = (pressure: FollowUpPressure): string =>
 /** "Run into 15 · 3 waiting · open 173 days · labelled Low", for a narrow place. */
 export const compactLine = (pressure: FollowUpPressure): string =>
   [
+    pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
     `Run into ${pressure.runInto}`,
     `${pressure.workWaiting} waiting`,
     `open ${days(pressure.ageDays)}`,

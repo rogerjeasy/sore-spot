@@ -2,6 +2,7 @@
 import type { SwitchedOffNote } from '../switchedOff';
 import type { WorkItemRef } from './card';
 import type { KnownFile } from './panel';
+import type { RecurrenceView } from './recurrence';
 
 export type DemoKind = 'sample' | 'own';
 export type DemoState = 'absent' | 'loading' | 'ready' | 'removing' | 'failed';
@@ -56,6 +57,8 @@ export interface LoopProgress {
 
 export interface StartView {
   scan: ScanView;
+  /** The site's incidents that keep coming back, read at the last scan. */
+  recurrence?: RecurrenceView;
   sample: DemoStatus;
   own: DemoStatus;
   sampleProgress?: LoopProgress;

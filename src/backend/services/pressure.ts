@@ -2,6 +2,7 @@
  * The pressure service: counts and ranks (architecture, section 9). Pressure is computed
  * when someone looks, from ledger rows. No total is stored as the truth.
  */
+import { readRecurrence } from './recurrence';
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
 import { targetStatus, targetWeeksAt } from '../../core/target';
@@ -79,11 +80,18 @@ interface Unranked extends Omit<FollowUpPressure, 'rank' | 'of' | 'labelCheck'> 
   createdAt: string;
 }
 
+interface PressureContext {
+  settings: EffectiveSettings;
+  now: Date;
+  world: World;
+  cameBack: Readonly<Record<string, number>>;
+}
+
 function measure(
   roles: readonly FollowUp[],
   soreSpots: readonly SoreSpotWithState[],
   ledger: Ledger,
-  context: { settings: EffectiveSettings; now: Date; world: World },
+  context: PressureContext,
 ): Unranked {
   const { item } = roles[0] as FollowUp;
   const mine = soreSpots.filter((soreSpot) =>
@@ -99,6 +107,7 @@ function measure(
   const ageDays = ageInDays(item.createdAt, context.now);
   return {
     ...counts,
+    cameBack: context.cameBack[item.id] ?? 0,
     id: item.id,
     createdAt: item.createdAt,
     followUp: toWorkItemRef(item),
@@ -153,7 +162,8 @@ export async function loadPressure(
     now,
   );
   const perItem = groupBy(followUps, (followUp) => followUp.item.id);
-  const context = { settings, now, world };
+  const recurrence = world === 'real' ? await readRecurrence() : undefined;
+  const context = { settings, now, world, cameBack: recurrence?.byFollowUp ?? {} };
   const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
   return { world, rows: rank(rows, settings), soreSpots, followUps, waiting: ledger.waiting };
 }

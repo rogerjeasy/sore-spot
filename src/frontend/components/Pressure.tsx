@@ -25,6 +25,12 @@ const Summary = ({ panel }: { panel: PressurePanel }) => (
     <Person person={panel.owner} />
     {panel.priorityName ? <Text>{`· labelled ${panel.priorityName}`}</Text> : null}
     {panel.declined ? <Lozenge>Closed without being done</Lozenge> : null}
+    {panel.cameBack ? (
+      <Lozenge
+        appearance="removed"
+        isBold
+      >{`Its incident came back ${times(panel.cameBack)}`}</Lozenge>
+    ) : null}
   </Inline>
 );
 

@@ -43,6 +43,10 @@ export async function readTeamSettings(): Promise<TeamSettings> {
 export const writeTeamSettings = (settings: TeamSettings, by?: string): Promise<void> =>
   write(TEAM, settings, by);
 
+/** A measurement kept between scans, such as the site's recurring incidents. */
+export const readSnapshot = <T>(name: string): Promise<T | undefined> => read<T>(name);
+export const writeSnapshot = (name: string, value: unknown): Promise<void> => write(name, value);
+
 export const readSiteState = (): Promise<SiteState | undefined> => read<SiteState>(SITE);
 export const writeSiteState = (state: SiteState): Promise<void> => write(SITE, state);
 

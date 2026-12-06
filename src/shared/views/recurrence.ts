@@ -1,0 +1,34 @@
+/** Incidents that keep coming back, read from the site's own history (core/recurrence). */
+
+export interface RecurrenceFollowUp {
+  id: string;
+  key: string;
+  title: string;
+  openedAt: string;
+  /** Incidents of the same kind that happened after the follow-up was opened. */
+  cameBackSince: number;
+  soreSpotId: string;
+}
+
+export interface RecurrenceItem {
+  title: string;
+  count: number;
+  firstAt: string;
+  lastAt: string;
+  latestKey: string;
+  /** The oldest unfinished follow-up that answers this kind of incident, if there is one. */
+  followUp?: RecurrenceFollowUp;
+}
+
+export interface RecurrenceView {
+  readAt: string;
+  /** Resolved incidents read. */
+  scanned: number;
+  /** Kinds of incident that happened more than once. */
+  kinds: number;
+  /** Incidents that were a repeat of an earlier one. */
+  repeats: number;
+  items: RecurrenceItem[];
+  /** For the board: per follow-up, how many incidents of its kind came back since it opened. */
+  byFollowUp: Record<string, number>;
+}

@@ -4,6 +4,7 @@ import { days, plural, wordFor } from '../../../shared/format';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { EMPTY } from '../../../shared/words';
 import { Loading, Quiet } from '../../components/basics';
+import { Recurring } from '../../components/Recurring';
 import { Section } from '../../components/Section';
 import { Stat, StatRow } from '../../components/Stat';
 
@@ -12,6 +13,7 @@ interface Props {
   busy: boolean;
   onScan: () => void;
   onOpenBoard: () => void;
+  onOpenFollowUp: (followUpId: string) => void;
 }
 
 const Found = ({ scan }: { scan: ScanView }) => (
@@ -45,7 +47,7 @@ const marksOf = (view: StartView): string => {
 };
 
 /** Part one of "Start here": the site's own incidents. Nothing here is sample data. */
-export const FoundOnSite = ({ view, busy, onScan, onOpenBoard }: Props) => {
+export const FoundOnSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }: Props) => {
   const { scan } = view;
   const reading = scan.status === 'running' || scan.status === 'never';
   return (
@@ -56,6 +58,9 @@ export const FoundOnSite = ({ view, busy, onScan, onOpenBoard }: Props) => {
       {reading ? <Loading label="Reading this site’s incidents" /> : <Found scan={scan} />}
       {scan.status === 'done' && scan.incidentsFound === 0 ? <Text>{EMPTY.board}</Text> : null}
       {scan.status === 'failed' ? <Text>The site could not be read. Try again.</Text> : null}
+      {!reading && view.recurrence ? (
+        <Recurring view={view.recurrence} onOpenFollowUp={onOpenFollowUp} />
+      ) : null}
       {scan.capped ? (
         <Quiet>Only the most recent incidents were read. The limit is set under Rules.</Quiet>
       ) : null}

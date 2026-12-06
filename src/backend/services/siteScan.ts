@@ -19,30 +19,38 @@ import type { ScanProgress } from '../store/support/records';
 import { readSettings } from '../store/support/settings';
 import { loadFollowUps, isUnfinished } from './followUps';
 import { formSoreSpot } from './formation';
+import { measureRecurrence } from './recurrence';
 
 const WEEKS_PER_MONTH = 4.35;
 
 /** Resolved incidents of the last months, however the site keeps its incidents. */
-export function incidentJql(settings: EffectiveSettings): string {
+export function incidentJql(settings: EffectiveSettings, linkedOnly = true): string {
   const kinds = [
     settings.incidentTypes.length ? `issuetype in (${jqlList(settings.incidentTypes)})` : '',
     settings.incidentLabels.length ? `labels in (${jqlList(settings.incidentLabels)})` : '',
   ].filter(Boolean);
   const weeks = Math.ceil(settings.scanMonths * WEEKS_PER_MONTH);
-  // Only incidents with linked work: one without promised nothing, and there is nothing to heal.
-  return `(${kinds.join(' OR ')}) AND statusCategory = Done AND resolved >= -${weeks}w AND issueLinkType is not EMPTY ORDER BY resolved DESC`;
+  // For sore spots, only incidents with linked work: one without promised nothing to heal.
+  const linked = linkedOnly ? ' AND issueLinkType is not EMPTY' : '';
+  return `(${kinds.join(' OR ')}) AND statusCategory = Done AND resolved >= -${weeks}w${linked} ORDER BY resolved DESC`;
 }
 
 /**
  * Jira rejects a search that names a work type the site does not have. Each kind of
  * incident is therefore searched on its own, and a kind the site lacks finds nothing.
  */
-async function findIncidentIds(settings: EffectiveSettings): Promise<string[]> {
-  const single = (change: Partial<EffectiveSettings>) => incidentJql({ ...settings, ...change });
-  const searches = [
+/** One search per kind of incident: Jira rejects a search naming a type the site lacks. */
+export function incidentSearches(settings: EffectiveSettings, linkedOnly = true): string[] {
+  const single = (change: Partial<EffectiveSettings>) =>
+    incidentJql({ ...settings, ...change }, linkedOnly);
+  return [
     ...settings.incidentTypes.map((type) => single({ incidentTypes: [type], incidentLabels: [] })),
     ...(settings.incidentLabels.length ? [single({ incidentTypes: [] })] : []),
   ];
+}
+
+async function findIncidentIds(settings: EffectiveSettings): Promise<string[]> {
+  const searches = incidentSearches(settings);
   const found = new Set<string>();
   for (const jql of searches) {
     try {
@@ -94,6 +102,7 @@ export async function runScan(scanId: string): Promise<void> {
     for (const incidentId of incidentIds.slice(0, settings.scanCap)) {
       await formOne(incidentId, settings);
     }
+    await measureRecurrence(incidentSearches(settings, false), settings);
     await updateScan(scanId, { ...(await summarize()), capped, status: 'done' });
   } catch (error) {
     console.error('site scan failed', error);

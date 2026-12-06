@@ -3,6 +3,7 @@ import type { AnswerKind, World } from '../domain';
 import type { StopgapNote } from './healing';
 import type { DebtPoint, HealingReceipt, HeldCount } from './receipt';
 import type { FollowUpPressure, TouchRow, WaitingItem } from './pressure';
+import type { RecurrenceView } from './recurrence';
 import type { ReviewListItem } from './review';
 
 export interface BoardNumbers {
@@ -94,6 +95,8 @@ export interface BoardView {
   attention: AttentionView;
   /** Follow-up debt, week by week, from the records. Empty when there is nothing yet. */
   debt: DebtPoint[];
+  /** This site's incidents that keep coming back. Never for the sample world. */
+  recurrence?: RecurrenceView;
   held: HeldCount;
 }
 

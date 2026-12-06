@@ -13,6 +13,9 @@ const NEVER_SAFE =
 const worldNote = (world: BoardView['world']): string[] =>
   world === 'sample' ? [SAMPLE_NOTE] : [];
 
+const cameBackPart = (row: FollowUpPressure): string =>
+  row.cameBack ? `its incident came back ${times(row.cameBack)} since it opened, ` : '';
+
 function pressureLine(row: FollowUpPressure): string {
   const owner = row.owner ? `owner ${personName(row.owner)}` : LABEL.noOwner;
   const label = row.priorityName ? `, labelled ${row.priorityName}` : '';
@@ -27,7 +30,7 @@ function pressureLine(row: FollowUpPressure): string {
       : '';
   return (
     `${row.rank}. ${row.followUp.key} ${row.followUp.title}: open ${days(row.ageDays)}, ${owner}${label}. ` +
-    `Shared by ${plural(row.incidents, 'incident')}, ${plural(row.workWaiting, 'work item')} waiting, ` +
+    `Shared by ${plural(row.incidents, 'incident')}, ${cameBackPart(row)}${plural(row.workWaiting, 'work item')} waiting, ` +
     `run into ${times(row.runInto)} in the last 30 days by ${plural(row.byPeople, 'person', 'people')} and ` +
     `${plural(row.byAgents, 'agent')}, ${plural(row.plansChanged, 'plan')} changed.${asks}${state}`
   );
@@ -36,7 +39,7 @@ function pressureLine(row: FollowUpPressure): string {
 export function renderPressure(board: BoardView): string {
   if (board.hurtsMost.length === 0) return [EMPTY.hurtsMost, NEVER_SAFE].join('\n');
   return [
-    'Unfinished follow-ups, ranked by pressure. The rule: incidents that share it, then work waiting, then times run into in the last 30 days, then age.',
+    'Unfinished follow-ups, ranked by pressure. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times run into in the last 30 days, then age.',
     ...board.hurtsMost.map(pressureLine),
     ...worldNote(board.world),
   ].join('\n');

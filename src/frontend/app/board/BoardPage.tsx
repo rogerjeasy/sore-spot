@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Button,
   ButtonGroup,
+  Heading,
   Inline,
   Stack,
   Tab,
@@ -28,6 +29,8 @@ import { Attention, attentionCount } from './Attention';
 import { RepeatsList } from './RepeatsList';
 import { Stopgaps } from './Stopgaps';
 import { Debt } from './Debt';
+import { Headline } from './Headline';
+import { Recurring } from '../../components/Recurring';
 
 const WORLD_NAME: Record<World, string> = { real: 'This site', sample: 'Sample world' };
 
@@ -110,44 +113,65 @@ interface ListsProps {
   onChanged: () => void;
 }
 
+const HurtsPanel = ({ board }: { board: BoardView }) => {
+  const navigate = useNavigate();
+  return (
+    <Stack space="space.100">
+      <Quiet>{SENTENCE.rankingRule}</Quiet>
+      <HurtsMost rows={board.hurtsMost} onOpen={(id) => navigate(ROUTE.followUp(id))} />
+    </Stack>
+  );
+};
+
+/** Proposed and open sore spots in one place: what to review first, then what speaks now. */
+const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => (
+  <Stack space="space.300">
+    {board.toReview.length ? (
+      <Stack space="space.100">
+        <Heading size="xsmall" as="h3">{`To review (${board.toReview.length})`}</Heading>
+        <SoreSpotList
+          items={board.toReview}
+          empty={EMPTY.toReview}
+          action="Review"
+          onOpen={onOpen}
+        />
+      </Stack>
+    ) : null}
+    <Stack space="space.100">
+      <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
+      <SoreSpotList
+        items={board.open}
+        empty="No sore spot is open."
+        action="Open"
+        onOpen={onOpen}
+      />
+    </Stack>
+  </Stack>
+);
+
 const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
   const navigate = useNavigate();
   const review = (soreSpotId: string) => navigate(ROUTE.review(soreSpotId));
+  const needsALook = attentionCount(board.attention);
+  const spots = board.toReview.length + board.open.length;
   return (
     <Tabs id="board-lists" selected={tab} onChange={onTab}>
       <TabList>
         <Tab>{`What hurts most (${board.hurtsMost.length})`}</Tab>
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
-        <Tab>{`To review (${board.toReview.length})`}</Tab>
-        <Tab>{`Open (${board.open.length})`}</Tab>
+        <Tab>{`Sore spots (${spots})`}</Tab>
         <Tab>{`History (${board.history.length})`}</Tab>
         <Tab>{`Repeats (${board.repeats.length})`}</Tab>
-        <Tab>{`Needs a look (${attentionCount(board.attention)})`}</Tab>
+        {needsALook ? <Tab>{`Needs a look (${needsALook})`}</Tab> : null}
       </TabList>
       <TabPanel>
-        <Stack space="space.100">
-          <Quiet>{SENTENCE.rankingRule}</Quiet>
-          <HurtsMost rows={board.hurtsMost} onOpen={(id) => navigate(ROUTE.followUp(id))} />
-        </Stack>
+        <HurtsPanel board={board} />
       </TabPanel>
       <TabPanel>
         <WaitingList items={board.waiting} />
       </TabPanel>
       <TabPanel>
-        <SoreSpotList
-          items={board.toReview}
-          empty={EMPTY.toReview}
-          action="Review"
-          onOpen={review}
-        />
-      </TabPanel>
-      <TabPanel>
-        <SoreSpotList
-          items={board.open}
-          empty="No sore spot is open."
-          action="Open"
-          onOpen={review}
-        />
+        <SoreSpotsPanel board={board} onOpen={review} />
       </TabPanel>
       <TabPanel>
         <Stack space="space.200">
@@ -161,9 +185,11 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
           <RepeatsList items={board.repeats} onOpen={review} />
         </Stack>
       </TabPanel>
-      <TabPanel>
-        <Attention view={board.attention} onOpen={review} />
-      </TabPanel>
+      {needsALook ? (
+        <TabPanel>
+          <Attention view={board.attention} onOpen={review} />
+        </TabPanel>
+      ) : null}
     </Tabs>
   );
 };
@@ -178,6 +204,7 @@ export const BoardPage = () => {
   const { data, error, loading, reload } = useLoad(() => call('getBoard', { world }), world ?? '');
   const [question, setQuestion] = useState<NumberQuestion>();
   const [tab, setTab] = useState(0);
+  const navigate = useNavigate();
   if (loading && !data) return <Loading label="Counting" />;
   if (!data) return <Problem message={error} />;
   return (
@@ -188,7 +215,11 @@ export const BoardPage = () => {
     >
       <Problem message={error} />
       {isEmpty(data) ? <Text>{EMPTY.board}</Text> : null}
+      <Headline board={data} onOpen={(id) => navigate(ROUTE.followUp(id))} />
       <Numbers board={data} onAsk={setQuestion} onTab={setTab} />
+      {data.recurrence ? (
+        <Recurring view={data.recurrence} onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))} />
+      ) : null}
       <Debt points={data.debt} held={data.held} />
       <Inline>{loading ? <Loading label="Counting" /> : null}</Inline>
       <Lists board={data} tab={tab} onTab={setTab} onChanged={() => void reload()} />

@@ -68,6 +68,7 @@ function restingPressure(subject: Subject, settings: EffectiveSettings): FollowU
     plansChanged: 0,
     workWaiting: 0,
     incidents: subject.soreSpots.length,
+    cameBack: 0,
   };
 }
 

@@ -1,12 +1,14 @@
 /**
  * The ranking rule and the label check (architecture, section 9.4).
  * Ranking is a sort, with no score and no weights: incidents that share the follow-up,
- * then work waiting, then times run into, then age. Ties go to the older follow-up.
+ * then incidents of the same kind that came back since it opened, then work waiting, then times run into, then age. Ties go to the older follow-up.
  */
 
 export interface Rankable {
   id: string;
   incidents: number;
+  /** Incidents of the same kind that happened after the follow-up was opened. */
+  cameBack: number;
   workWaiting: number;
   runInto: number;
   ageDays: number;
@@ -15,6 +17,7 @@ export interface Rankable {
 
 const RANKING_ORDER: ReadonlyArray<(item: Rankable) => number> = [
   (item) => item.incidents,
+  (item) => item.cameBack,
   (item) => item.workWaiting,
   (item) => item.runInto,
   (item) => item.ageDays,

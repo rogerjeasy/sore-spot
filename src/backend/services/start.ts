@@ -19,6 +19,7 @@ import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { listKnownFiles } from '../store/support/records';
 import { readSettings } from '../store/support/settings';
 import { scanSummary } from './siteScan';
+import { readRecurrence } from './recurrence';
 import { UserError } from './workItems';
 
 const MAX_TEXT = 200;
@@ -39,17 +40,20 @@ async function scanView(): Promise<ScanView> {
 }
 
 export async function readStart(): Promise<StartView> {
-  const [scan, sample, own, settings, projects, pullRequestCheckPaired] = await Promise.all([
-    scanView(),
-    readDemoStatus('sample'),
-    readDemoStatus('own'),
-    readSettings(),
-    listProjects('user').catch(() => []),
-    isBridgePaired(),
-  ]);
+  const [scan, sample, own, settings, projects, pullRequestCheckPaired, recurrence] =
+    await Promise.all([
+      scanView(),
+      readDemoStatus('sample'),
+      readDemoStatus('own'),
+      readSettings(),
+      listProjects('user').catch(() => []),
+      isBridgePaired(),
+      readRecurrence(),
+    ]);
   const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
     scan,
+    recurrence,
     sample,
     own,
     sampleProgress: sampleSteps,

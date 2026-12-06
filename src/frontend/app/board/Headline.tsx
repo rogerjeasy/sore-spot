@@ -1,0 +1,34 @@
+/**
+ * The board's first line: the one follow-up to ship next, and why, in words a lead can read
+ * aloud. Everything below it is the evidence.
+ */
+import React from 'react';
+import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
+import { compactLine } from '../../../shared/pressureWords';
+import type { BoardView } from '../../../shared/views/board';
+import { TargetMark } from '../../components/Target';
+import { sunken } from '../../components/styles';
+
+export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => {
+  const first = board.hurtsMost[0];
+  if (!first) return null;
+  return (
+    <Box xcss={sunken}>
+      <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
+        <Stack space="space.075">
+          <Text size="small" color="color.text.subtle">
+            Ship this next
+          </Text>
+          <Heading size="medium" as="h3">{`${first.followUp.key} ${first.followUp.title}`}</Heading>
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <TargetMark target={first.target} />
+            <Text>{compactLine(first)}</Text>
+          </Inline>
+        </Stack>
+        <Button appearance="primary" onClick={() => onOpen(first.followUp.id)}>
+          See its pressure
+        </Button>
+      </Inline>
+    </Box>
+  );
+};

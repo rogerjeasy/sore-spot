@@ -33,6 +33,14 @@ const FollowUpCell = ({
   </Stack>
 );
 
+/** The incidents a follow-up answers, and how often its kind came back since it opened. */
+const IncidentsCell = ({ count, cameBack }: { count: number; cameBack?: number }) => (
+  <Stack space="space.025">
+    <Text>{String(count)}</Text>
+    {cameBack ? <Lozenge appearance="removed">{`came back ${cameBack}×`}</Lozenge> : null}
+  </Stack>
+);
+
 export const HurtsMost = ({
   rows,
   onOpen,
@@ -69,7 +77,7 @@ export const HurtsMost = ({
         </Stack>,
         <Person person={pressure.owner} />,
         <Text>{pressure.priorityName ?? '–'}</Text>,
-        <Text>{String(pressure.incidents)}</Text>,
+        <IncidentsCell count={pressure.incidents} cameBack={pressure.cameBack} />,
         <Text>{String(pressure.workWaiting)}</Text>,
         <Text>{runIntoLine(pressure)}</Text>,
         <Text>{String(pressure.plansChanged)}</Text>,
