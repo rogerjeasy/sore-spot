@@ -31,16 +31,17 @@ const Found = ({ scan }: { scan: ScanView }) => (
   </StatRow>
 );
 
+const quoted = (names: readonly string[]): string => names.map((name) => `“${name}”`).join(', ');
+
+/** How this site's records are read, in two short lines. */
 const marksOf = (view: StartView): string => {
   const { marking } = view;
-  const incident = [
-    ...marking.incidentTypes.map((type) => `the work type “${type}”`),
-    ...marking.incidentLabels.map((label) => `the label “${label}”`),
-  ];
-  const problem = marking.followUpTypes.length
-    ? ` or is a ${marking.followUpTypes[marking.followUpTypes.length - 1]}`
-    : '';
-  return `Sore Spot reads an incident from ${incident.join(' or ')}. A linked work item is a follow-up when it carries the label “${marking.followUpLabels[0] ?? 'follow-up'}”${problem}, and the fix when it carries “${marking.fixLabels[0] ?? 'incident-fix'}”. A Jira admin can change this under Rules.`;
+  const incident = quoted([...marking.incidentTypes, ...marking.incidentLabels]);
+  const followUp = quoted([
+    ...marking.followUpLabels.slice(0, 1),
+    ...marking.followUpTypes.slice(-1),
+  ]);
+  return `Incidents: ${incident}. Follow-ups: linked work marked ${followUp}. Change this under Rules.`;
 };
 
 /** Part one of "Start here": the site's own incidents. Nothing here is sample data. */

@@ -34,8 +34,10 @@ warning until the incident's owner approves the words), **● open**, **✓ heal
 
 Open **Apps → Sore Spot → Start here**.
 
-1. **What we found on your site.** Sore Spot reads the site's resolved incidents and the
-   work linked to them. Nothing here is sample data.
+1. **What we found on your site.** Sore Spot reads the site's resolved incidents of the last
+   five years and the work linked to them. On a Jira Service Management site, a Problem
+   linked to an incident is its follow-up, so nothing needs labelling first. Nothing here is
+   sample data.
 2. **See it work in three minutes.** One button creates _Fernhill Tickets_, an invented
    company, as a real Jira project: seven incidents, their follow-ups, and five weeks of
    work that ran into them. Then:
@@ -53,6 +55,9 @@ Open **Apps → Sore Spot → Start here**.
    primary button.
 
 Sample and real records never mix in a count, and every sample screen says "Sample data".
+
+[docs/verification.md](docs/verification.md) records a run on a freshly provisioned demo site
+with seeded data, like a judge's: what it found, what the Rovo agent did, and what was fixed.
 
 ## Where it shows up in Jira
 

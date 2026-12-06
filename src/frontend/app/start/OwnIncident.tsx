@@ -1,15 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Inline,
-  Label,
-  List,
-  ListItem,
-  LoadingButton,
-  Select,
-  Stack,
-  Text,
-  Textfield,
-} from '@forge/react';
+import { Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
 import type { OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
 import { Section } from '../../components/Section';
@@ -44,24 +34,12 @@ const Field = ({ id, label, placeholder, value, onChange }: FieldProps) => (
   </Stack>
 );
 
-const WILL_CREATE = [
-  'one incident, resolved and assigned to you, at this site’s most severe priority, with your first line as its title;',
-  'one work item for the fix, done;',
-  'one work item for the follow-up, open, with your second line as its title;',
-  'the links between them. Nothing else on your site is changed.',
-];
-
+/** What the button makes, in one line: three linked records, and nothing else. */
 const WillCreate = () => (
-  <Stack space="space.050">
-    <Text weight="semibold">Sore Spot will create, as real records on this site:</Text>
-    <List type="unordered">
-      {WILL_CREATE.map((line) => (
-        <ListItem key={line}>
-          <Text>{line}</Text>
-        </ListItem>
-      ))}
-    </List>
-  </Stack>
+  <Text size="small" color="color.text.subtle">
+    Makes three linked records: your incident (resolved, at the most severe priority), its fix
+    (done) and its follow-up (open). Nothing else on the site changes.
+  </Text>
 );
 
 const ProjectField = ({
