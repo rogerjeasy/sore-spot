@@ -38,6 +38,19 @@ export interface TeamSettings {
   weeklyDigest: boolean;
   /** Forge's model drafts a card's words for the owner to edit (decision Y3). */
   drafting: DraftingRules;
+  /**
+   * The target for a follow-up, in weeks. Atlassian's incident handbook gives "priority
+   * actions" an SLO of 4 or 8 weeks: here the levels that ask for an answer get the first.
+   */
+  targetWeeks: TargetWeeks;
+  /** The hunt, the proof, renames, and accepted or retired: off the everyday path unless on. */
+  extras: boolean;
+}
+
+export interface TargetWeeks {
+  /** For follow-ups of incidents at the levels that ask for an answer. */
+  severe: number;
+  other: number;
 }
 
 export interface DraftingRules {
@@ -78,7 +91,13 @@ export const DEFAULT_SETTINGS: TeamSettings = {
   ],
   weeklyDigest: false,
   drafting: { on: true, perSoreSpot: 3, modelClass: 'haiku' },
+  targetWeeks: { severe: 4, other: 8 },
+  extras: false,
 };
+
+/** Where the default target comes from, cited on the Rules page. */
+export const TARGET_SOURCE =
+  'Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks.';
 
 /** The two pressure fields, as Jira knows them on this site. */
 export interface PressureFieldIds {

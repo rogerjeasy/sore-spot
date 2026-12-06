@@ -36,3 +36,4 @@ export const tile = xcss({
   backgroundColor: 'elevation.surface.raised',
 });
 export const numberColumn = xcss({ width: '20px', minWidth: '20px' });
+export const receiptLabel = xcss({ width: '208px', minWidth: '208px' });

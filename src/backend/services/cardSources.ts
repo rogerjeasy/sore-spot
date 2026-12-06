@@ -2,6 +2,8 @@
  * What a batch of cards is built from, read once for all of them: approved words,
  * follow-ups and their pressure, fixes, sibling incidents, and accepted risks.
  */
+import type { HealedBefore } from '../../shared/views/card';
+import { healedBeforeOf } from './healedBefore';
 import type { Asked, CardForm, World } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -45,6 +47,7 @@ export interface Sources {
   withFiles: Set<string>;
   /** The terms of each accepted sore spot in the batch. */
   acceptances: Map<string, AcceptanceTerms>;
+  healedBefore: Map<string, HealedBefore>;
   now: Date;
 }
 
@@ -127,6 +130,7 @@ export async function loadSources(
         .map((entry) => entry.soreSpotId),
     ),
     acceptances: await acceptancesOf(soreSpots),
+    healedBefore: await healedBeforeOf(soreSpots),
     now,
   };
 }

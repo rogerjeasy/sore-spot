@@ -4,6 +4,7 @@
  */
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
+import { targetStatus, targetWeeksAt } from '../../core/target';
 import { labelDisagrees, rankFollowUps } from '../../core/ranking';
 import { agentLineAt, agentMustAsk, isAnswerAsked } from '../../core/threshold';
 import type { World } from '../../shared/domain';
@@ -64,6 +65,15 @@ function placesAgentsMustAsk(
   return new Set(places.map((entry) => entry.placeKey)).size;
 }
 
+/** The target of a follow-up follows the most severe incident it would heal. */
+export function targetOf(
+  soreSpots: readonly SoreSpotWithState[],
+  settings: EffectiveSettings,
+): number {
+  const levels = soreSpots.map((soreSpot) => severityLevel(soreSpot, settings.priorityOrder));
+  return targetWeeksAt(Math.min(...levels, settings.priorityOrder.length), settings);
+}
+
 interface Unranked extends Omit<FollowUpPressure, 'rank' | 'of' | 'labelCheck'> {
   id: string;
   createdAt: string;
@@ -86,13 +96,15 @@ function measure(
     workWaiting: ledger.waiting.filter((entry) => entry.followUpId === item.id).length,
     now: context.now,
   });
+  const ageDays = ageInDays(item.createdAt, context.now);
   return {
     ...counts,
     id: item.id,
     createdAt: item.createdAt,
     followUp: toWorkItemRef(item),
     world: context.world,
-    ageDays: ageInDays(item.createdAt, context.now),
+    ageDays,
+    target: targetStatus(ageDays, targetOf(mine, context.settings)),
     owner: toPerson(item.assigneeAccountId, item.assigneeName),
     priorityName: item.priorityName,
     declined: item.declined,

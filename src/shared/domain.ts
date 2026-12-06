@@ -35,7 +35,8 @@ export interface Actor {
 
 export type FootprintKind = 'service' | 'file' | 'rhyme';
 export type EntryStatus = 'proposed' | 'approved' | 'removed';
-export type EntrySource = 'records' | 'owner' | 'sample' | 'agent';
+/** pull_request: a merged pull request that named the incident, or its fix, changed the file. */
+export type EntrySource = 'records' | 'owner' | 'sample' | 'agent' | 'pull_request';
 
 /** What a linked work item is to a sore spot. "possible" waits for the owner to say. */
 /** proof: the test or check that shows the cure works. It never decides healing. */
@@ -82,6 +83,9 @@ export const PRESSURE_WINDOW_DAYS = 30;
 /** A check never returns more cards than this; the rest are a count. */
 export const MAX_CARDS = 3;
 
-/** A file a coding agent reported as changed by the fix, still waiting for the owner. */
+/**
+ * A file a coding agent, or a merged pull request, reported as changed by the fix, still
+ * waiting for the owner.
+ */
 export const isReportedFile = (place: { source: string; status: string }): boolean =>
-  place.source === 'agent' && place.status === 'proposed';
+  (place.source === 'agent' || place.source === 'pull_request') && place.status === 'proposed';

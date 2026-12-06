@@ -16,6 +16,7 @@ import { Fact, Names } from './fields';
 import type { PartProps } from './Group';
 import { Group } from './Group';
 import { PullRequestCheck } from './PullRequestCheck';
+import { Targets } from './Targets';
 
 const PIPELINE: ReadonlyArray<Option<Switch>> = [
   { label: 'Offer it only when no pipeline reports to Jira', value: 'auto' },
@@ -150,6 +151,7 @@ export const SettingsPage = () => {
       <Stack key={saves} space="space.300">
         <Records {...parts} />
         <Asking {...parts} />
+        <Targets {...parts} />
         <Extras {...parts} />
         <Site {...parts} />
       </Stack>

@@ -7,7 +7,7 @@ import type { Option } from '../../components/Choice';
 import { Choice } from '../../components/Choice';
 import { grow } from '../../components/styles';
 
-const ROLES: ReadonlyArray<Option<WorkRoleKind>> = [
+const ALL_ROLES: ReadonlyArray<Option<WorkRoleKind>> = [
   { label: 'A follow-up', value: 'follow_up' },
   { label: 'The fix', value: 'fix' },
   { label: 'Cleanup, after it heals', value: 'cleanup' },
@@ -21,14 +21,19 @@ const CODE: ReadonlyArray<Option<CodeStatement>> = [
   { label: 'No code, such as a runbook: counts when done', value: 'no_code' },
 ];
 
+/** The proof is an extra: offered when the extras are on, or kept when already chosen. */
+const rolesFor = (extras: boolean, current: WorkRoleKind): ReadonlyArray<Option<WorkRoleKind>> =>
+  extras || current === 'proof' ? ALL_ROLES : ALL_ROLES.filter((role) => role.value !== 'proof');
+
 interface RowProps {
+  extras: boolean;
   role: ReviewRole;
   draft: RoleInput;
   isDisabled: boolean;
   onChange: (changes: Partial<RoleInput>) => void;
 }
 
-const RoleRow = ({ role, draft, isDisabled, onChange }: RowProps) => (
+const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
   <Stack space="space.075">
     <Inline space="space.100" alignBlock="center" shouldWrap>
       <WorkItemLink item={role.workItem} withTitle />
@@ -39,7 +44,7 @@ const RoleRow = ({ role, draft, isDisabled, onChange }: RowProps) => (
       <Box xcss={grow}>
         <Choice
           id={`role-${role.workItem.id}`}
-          options={ROLES}
+          options={rolesFor(extras, draft.role)}
           value={draft.role}
           isDisabled={isDisabled}
           onChange={(value) => onChange({ role: value })}
@@ -62,6 +67,7 @@ const RoleRow = ({ role, draft, isDisabled, onChange }: RowProps) => (
 );
 
 interface Props {
+  extras: boolean;
   roles: ReviewRole[];
   draft: RoleInput[];
   isDisabled: boolean;
@@ -69,7 +75,7 @@ interface Props {
 }
 
 /** The owner confirms which linked work items are the fix and which are follow-ups. */
-export const Roles = ({ roles, draft, isDisabled, onChange }: Props) => {
+export const Roles = ({ extras, roles, draft, isDisabled, onChange }: Props) => {
   if (roles.length === 0) {
     return (
       <Text>
@@ -85,6 +91,7 @@ export const Roles = ({ roles, draft, isDisabled, onChange }: Props) => {
         return input ? (
           <RoleRow
             key={role.workItem.id}
+            extras={extras}
             role={role}
             draft={input}
             isDisabled={isDisabled}

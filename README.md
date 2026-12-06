@@ -29,7 +29,7 @@ Open **Apps → Sore Spot → Start here**.
 1. **What we found on your site.** Sore Spot reads the site's resolved incidents and the
    work linked to them. Nothing here is sample data.
 2. **See it work in three minutes.** One button creates _Fernhill Tickets_, an invented
-   company, as a real Jira project: six incidents, their follow-ups, and five weeks of
+   company, as a real Jira project: seven incidents, their follow-ups, and five weeks of
    work that ran into them. Then:
    - open the board: the first row has been open for months, is labelled Low, and has
      work waiting for it;
@@ -83,6 +83,27 @@ beside the follow-up. That is a named decision, made once. The task is deliberat
 linked to the incident: an open work item linked to an incident would be proposed as one of
 its follow-ups, and reopen what just healed.
 
+## Did the cure hold?
+
+Every open follow-up carries a target. Atlassian's incident handbook gives priority actions
+an SLO of four or eight weeks: four after a severe incident, eight otherwise. The board
+shows "Week 25 of 4" beside each one, and a Jira admin can change both numbers under Rules.
+
+When a sore spot heals, it gets a **healing receipt**: how long the promise took against the
+target, how many times work ran into it while it was open, how many plans changed, and how
+much waiting work was told to go ahead. Every line is a count from the records.
+
+Then Sore Spot keeps watching. If a later incident hurts the same code, the earlier sore
+spot is marked **did not hold**: on its receipt, on the Repeats tab, and on the new card,
+which tells a person and an agent alike that the last cure failed here. A cure that goes 30
+days with no new incident on its code counts as **held**. The board charts follow-up debt
+week by week for the last year, and counts how many cures held. All of it is read from
+incident dates and healings, so a site sees its own history on the day it installs. Nothing
+is estimated.
+
+The sample world includes one re-injury: the search index rebuild healed in April and was
+hurt again in September.
+
 ## Which files did the fix change?
 
 Jira cannot see it. The incident's owner names the files at review, or a coding agent that
@@ -91,25 +112,38 @@ places: they warn nobody until the owner approves them. The owner is told on the
 one comment, the board flags the sore spot, and the review lists who reported each file.
 Reporting needs the right to comment on the incident, and only plain paths are accepted.
 
+Where the Bitbucket companion is paired, the files also arrive by themselves. When a pull
+request is merged and its title or branch names the incident, or the work item that is its
+fix, its changed files are proposed the same way, renamed files under their new path. A
+follow-up is the cure, not the fix, so naming one proposes nothing, and a healed sore spot
+takes nothing. The review says "From pull request #12 in acme/payments", and the owner
+approves them like any reported file, or at once with "Approve all from pull request #12",
+under their own name. A
+pull request of more than 50 files proposes nothing; the comment says to name them at review.
+
 ## Beyond the loop
 
-- **Accepted and retired.** A follow-up closed without being done can have its risk accepted
+Four of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
+under Rules, so a new site sees only the loop. A decision already recorded stays visible
+either way.
+
+- **Accepted and retired** _(Extras)_. A follow-up closed without being done can have its risk accepted
   until a review date, by a named person with a reason; on that date the sore spot opens
   again. A sore spot whose code is gone is retired, silent for good, kept in the history.
 - **Repeats.** A new incident on an earlier sore spot's footprint is listed with the earlier
   answers, on the board's Repeats tab.
 - **Needs a look.** Places every recent change answered "not affected" (noisy), files no
   check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
-- **The hunt.** The owner asks; a coding agent with the repository takes the brief, searches
+- **The hunt** _(Extras)_. The owner asks; a coding agent with the repository takes the brief, searches
   for the same cause, and reports places, which wait for the owner's approval.
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a cure
   brief as a comment. An agent assigned sore work is told once what it must not undo.
-- **The proof.** The test that shows a cure works keeps a quiet note after healing.
-- **Renamed files.** An agent reports a rename; the owner confirms; the new path matches as
+- **The proof** _(Extras)_. The test that shows a cure works keeps a quiet note after healing.
+- **Renamed files** _(Extras)_. An agent reports a rename; the owner confirms; the new path matches as
   well as the old one, never instead.
-- **Evidence.** Jira's deployment search (E1), the Teamwork Graph read as a person (E2), the
-  test pipeline (E3), and, as the last resort where no record can be written or read, an
-  owner's confirmation (E4). Every screen says which.
+- **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, the
+  test pipeline, and, as the last resort where no record can be written or read, an
+  owner's confirmation. A healing always says which of these it rests on.
 - **Once approved,** changing which work counts as a follow-up, or removing a place, needs a
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
   list by itself, and waiting work older than 30 days is flagged stale.
@@ -125,14 +159,17 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
   "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
   card, as themselves, and the check reads the new result.
-- **One trust rule:** the address accepts a ping, a check and an answer only, each signed
-  with HMAC-SHA256 over a timestamp and the body, and refused if older than five minutes.
+- **One trust rule:** the address accepts four kinds of request only: a ping, a check, an
+  answer, and the files of a merged pull request. Each is signed with HMAC-SHA256 over a
+  timestamp and the body, and refused if older than five minutes.
   A Jira admin pairs under Rules; the secret is shown once and kept encrypted. Pairing again
   replaces it.
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
 - **Renames** in a pull request are reported as proposals for the owner, like any other.
+- **A merged pull request** that names an incident, or its fix, sends the files it changed.
+  They are proposals too, and an unpaired workspace sends nothing.
 
 The cost, decided on purpose: a public address means the Jira app is not eligible for
 "Runs on Atlassian". A check holds a merge only where the repository makes it required.

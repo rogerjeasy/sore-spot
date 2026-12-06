@@ -9,15 +9,30 @@ import { TABLES } from './tables';
 
 const VERSION = 'v001';
 
-const migrations = Object.entries(TABLES).reduce(
-  (runner, [name, statement]) => runner.enqueue(`${VERSION}_create_${name}`, statement),
-  migrationRunner,
+/**
+ * Changes to tables that already exist, run in order after every table is created. Each is
+ * safe to run again.
+ */
+const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
+  // A file proposed by a merged pull request has the source 'pull_request': twelve characters.
+  [
+    'v002_widen_footprint_entry_source',
+    'ALTER TABLE footprint_entry MODIFY COLUMN source VARCHAR(16) NOT NULL',
+  ],
+];
+
+const migrations = CHANGES.reduce(
+  (runner, [name, statement]) => runner.enqueue(name, statement),
+  Object.entries(TABLES).reduce(
+    (runner, [name, statement]) => runner.enqueue(`${VERSION}_create_${name}`, statement),
+    migrationRunner,
+  ),
 );
 
 let ready: Promise<void> | undefined;
 
-/** Raised whenever a table is added. */
-const SCHEMA_FLAG = 'schema:v006';
+/** Raised whenever a table or a change is added. */
+const SCHEMA_FLAG = 'schema:v007';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

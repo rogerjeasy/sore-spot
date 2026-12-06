@@ -14,6 +14,18 @@ export interface PressureCounts {
   incidents: number;
 }
 
+/** How late a promise is, against the target from Atlassian's incident handbook. */
+export interface TargetStatus {
+  /** The target in weeks. */
+  weeks: number;
+  /** The week the promise is in now: day 0 to 6 is week 1. */
+  week: number;
+  /** Past the target: the promise is late. */
+  past: boolean;
+  /** Days past the target. Zero while within it. */
+  overDays: number;
+}
+
 export interface WaitingItem extends WorkItemRef {
   since: string;
   /** Whole days it has waited. */
@@ -28,6 +40,8 @@ export interface FollowUpPressure extends PressureCounts {
   followUp: WorkItemRef;
   world: World;
   ageDays: number;
+  /** Weeks open against the target. Says how late; never changes the rank. */
+  target: TargetStatus;
   owner?: PersonRef;
   priorityName?: string;
   declined: boolean;

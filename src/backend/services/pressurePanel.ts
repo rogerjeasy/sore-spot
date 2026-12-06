@@ -1,5 +1,6 @@
 /** The pressure panel on a follow-up's own work item (description, section 8.3). */
 import { ageInDays } from '../../core/pressure';
+import { targetStatus } from '../../core/target';
 import { evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { RelatedIncident } from '../../shared/views/card';
@@ -21,7 +22,7 @@ import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { readHealingOutcome } from './healingOutcome';
-import { loadPressure } from './pressure';
+import { loadPressure, targetOf } from './pressure';
 import { readableIds } from './readers';
 import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
 
@@ -46,12 +47,14 @@ async function loadSubject(
 }
 
 /** A follow-up that already counts has no pressure, and no rank. */
-function restingPressure(subject: Subject): FollowUpPressure {
+function restingPressure(subject: Subject, settings: EffectiveSettings): FollowUpPressure {
   const { item } = subject;
+  const ageDays = ageInDays(item.createdAt, new Date(item.doneAt ?? Date.now()));
   return {
     followUp: toWorkItemRef(item),
     world: item.world,
-    ageDays: ageInDays(item.createdAt, new Date(item.doneAt ?? Date.now())),
+    ageDays,
+    target: targetStatus(ageDays, targetOf(subject.soreSpots, settings)),
     owner: toPerson(item.assigneeAccountId, item.assigneeName),
     priorityName: item.priorityName,
     declined: item.declined,
@@ -156,7 +159,7 @@ export async function readPressurePanel(
   const ranked = book.rows.find((row) => row.followUp.id === item.id);
   const done = subject.followUp.evaluation.counts;
   return {
-    ...(ranked ?? restingPressure(subject)),
+    ...(ranked ?? restingPressure(subject, settings)),
     waitingItems: await toWaitingItems(waiting),
     sharedIncidents: incidents,
     plannedInPath: planned,

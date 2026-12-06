@@ -1,4 +1,5 @@
 /** Reading a sore spot for its review page. */
+import { receiptOf } from './receipts';
 import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import { isReportedFile } from '../../shared/domain';
@@ -112,7 +113,7 @@ export async function readReview(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
   if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
-  const [card, roles, entries, history, canDecide, decided, hunt, drafting, renames] =
+  const [card, roles, entries, history, canDecide, decided, hunt, drafting, renames, receipt] =
     await Promise.all([
       latestCard(soreSpotId),
       rolesOf(soreSpot, settings),
@@ -123,6 +124,7 @@ export async function readReview(
       readHunt(soreSpotId),
       readDrafting(soreSpotId, settings),
       renamesOf(soreSpotId),
+      receiptOf(soreSpot, settings),
     ]);
   const level = severityLevel(soreSpot, settings.priorityOrder);
   return {
@@ -148,6 +150,8 @@ export async function readReview(
     // The draft's words are the owner's working material: only someone who may decide sees them.
     drafting: canDecide ? drafting : { ...drafting, latest: undefined, failed: undefined },
     renames: renames.filter((row) => row.status === 'proposed').map(toRename),
+    extras: settings.extras,
+    receipt,
   };
 }
 

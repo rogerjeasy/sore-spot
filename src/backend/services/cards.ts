@@ -104,6 +104,7 @@ function storyOf(request: CardRequest, sources: Sources): CardStory {
     fix: sources.fixes.get(soreSpot.id),
     servicesOnly: !sources.withFiles.has(soreSpot.id),
     accepted: acceptedOf(sources.acceptances.get(soreSpot.id)),
+    healedBefore: sources.healedBefore.get(soreSpot.id),
   };
 }
 

@@ -88,6 +88,11 @@ export interface Api {
     result: Done;
   };
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
+  /** Every file one merged pull request proposed, approved at once by the owner. */
+  approvePullRequestFiles: {
+    payload: { soreSpotId: string; pullRequest: string };
+    result: Done;
+  };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
   getBridge: { payload: undefined; result: BridgeView };

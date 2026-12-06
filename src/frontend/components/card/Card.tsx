@@ -25,6 +25,7 @@ import { Quiet, Row } from '../basics';
 import { surface } from '../styles';
 import type { AnswerProps } from './Answer';
 import { AnswerSection } from './Answer';
+import { HealedBeforeRow } from './HealedBefore';
 import {
   CardHeader,
   Divider,
@@ -68,6 +69,7 @@ const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean
 
 const FullRows = ({ card, story }: { card: CardView; story: CardStory }) => (
   <>
+    {story.healedBefore ? <HealedBeforeRow before={story.healedBefore} /> : null}
     {story.accepted ? (
       <Row label={LABEL.accepted}>
         <Text>{acceptedLine(story.accepted)}</Text>

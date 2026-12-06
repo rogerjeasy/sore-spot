@@ -1,4 +1,4 @@
-/** Fernhill Tickets: six incidents and what each left behind. Sample data. */
+/** Fernhill Tickets: seven incidents and what each left behind. Sample data. */
 import type { SampleSoreSpot } from '../types';
 
 const MAYA = 'Maya Okafor';
@@ -143,6 +143,31 @@ export const FERNHILL_SORE_SPOTS: SampleSoreSpot[] = [
     roles: [
       { ref: 'refund-fix', role: 'fix' },
       { ref: 'pay311', role: 'follow_up' },
+    ],
+  },
+  {
+    // A re-injury: INC-118 healed on 20 April, and the same code hurt again in September.
+    incident: 'inc168',
+    occurredOn: '2026-09-17',
+    resolvedOn: '2026-09-17',
+    owner: INES,
+    team: 'Search team',
+    audience: 'shared',
+    state: 'open',
+    proposedOn: '2026-11-02',
+    openedOn: '2026-11-05',
+    words: {
+      whatHappened:
+        'The rebuilt index was swapped in before two replicas had caught up. Search showed sold-out events as on sale for 22 minutes, and 410 people reached a checkout that failed.',
+      watchFor:
+        'The swap after a rebuild assumes every replica is current. Do not shorten or remove the wait before the swap.',
+    },
+    stopgap: 'The manual hold in services/search/index_rebuild.py: a person approves every swap.',
+    files: [{ path: 'services/search/index_rebuild.py', label: 'Search index rebuild' }],
+    rhymes: [],
+    roles: [
+      { ref: 'search-fix2', role: 'fix' },
+      { ref: 'search-follow2', role: 'follow_up' },
     ],
   },
   {

@@ -60,6 +60,13 @@ export interface RelatedIncident {
   occurredAt: string;
 }
 
+/** An earlier incident on the same code, whose sore spot had healed: its cure did not hold. */
+export interface HealedBefore extends RelatedIncident {
+  healedAt: string;
+  /** The places the two incidents share. */
+  paths: string[];
+}
+
 /** The approved words and the records around them. Absent on a restricted card. */
 export interface CardStory {
   incident: WorkItemRef & { occurredAt: string };
@@ -79,6 +86,8 @@ export interface CardStory {
   servicesOnly: boolean;
   /** A named person accepted the risk until this date. The card asks for nothing until then. */
   accepted?: { until: string; by?: PersonRef };
+  /** This code healed once before, after an earlier incident, and was hurt again. */
+  healedBefore?: HealedBefore;
 }
 
 export interface AnswerView {

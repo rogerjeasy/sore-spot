@@ -1,4 +1,5 @@
 /** The incident owner's review: the only work Sore Spot asks of anyone. */
+import type { HealingReceipt } from './receipt';
 import type { HuntView } from './hunt';
 import type {
   AgentLine,
@@ -89,6 +90,10 @@ export interface ReviewView {
   drafting: DraftingView;
   /** Renames reported for this sore spot's places, not yet decided. */
   renames: RenameView[];
+  /** The site shows the extras: the hunt, the proof, renames, accepted and retired. */
+  extras: boolean;
+  /** For a healed sore spot: what it cost while open, and whether its cure held. */
+  receipt?: HealingReceipt;
 }
 
 /** The model's draft of the words, and whether the owner may ask for another. */

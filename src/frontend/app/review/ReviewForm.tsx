@@ -158,6 +158,7 @@ export const ReviewForm = (props: Props) => {
         lead="The sore spot stays open until every follow-up is done, and deployed to production if it has code."
       >
         <Roles
+          extras={view.extras}
           roles={view.roles}
           draft={draft.roles}
           isDisabled={isDisabled}

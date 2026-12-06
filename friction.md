@@ -55,8 +55,8 @@ knows which gaps come from the platform and which from the code.
 
 ## Other friction (no plan fixes these)
 
-- **Two Atlassian accounts.** Jira and the Forge apps belong to a second Atlassian account;
-  the Bitbucket workspace is owned by one Atlassian account. The first account was added to the
+- **Two Atlassian accounts.** Jira and the Forge apps belong to one Atlassian account;
+  the Bitbucket workspace is owned by a second one. The first account was added to the
   workspace's admin group so that it can install and pair.
 - **A development app opens only for its owner in Bitbucket.** Bitbucket asks each person to
   "Allow access" before it shows a Forge app's card or settings page, and while the app is in

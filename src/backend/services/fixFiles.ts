@@ -4,7 +4,7 @@
  * they match nothing, and warn nobody, until the incident's owner approves them at review.
  * The owner is told on the incident itself, in one comment.
  */
-import type { Actor } from '../../shared/domain';
+import type { Actor, EntrySource } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
 import { createSilentFileTest, isPlainPath } from '../../core/paths';
 import { readSettings } from '../store/support/settings';
@@ -20,7 +20,7 @@ import { mayRead } from './readers';
 import { UserError } from './workItems';
 
 /** A fix that changed more files than this is better named by a person, at review. */
-const MAX_FILES = 50;
+export const MAX_FILES = 50;
 
 export interface FixFilesReport {
   incidentKey: string;
@@ -30,12 +30,52 @@ export interface FixFilesReport {
   by: Requester;
 }
 
-export interface FixFilesResult {
-  soreSpot: SoreSpotWithState;
+export interface ProposedFiles {
   added: string[];
   known: string[];
   /** Files of a kind that says nothing, such as lock files: never proposed. */
   silent: string[];
+}
+
+export interface FixFilesResult extends ProposedFiles {
+  soreSpot: SoreSpotWithState;
+}
+
+/** Where proposed files came from, and who, if anyone, stands behind them. */
+export interface FileProposal {
+  soreSpot: SoreSpotWithState;
+  paths: readonly string[];
+  repository?: string;
+  source: EntrySource;
+  by: Requester;
+  /** One line kept with each place, such as the pull request that changed it. */
+  reason?: string;
+}
+
+/**
+ * The core both reporters share: silent files are dropped, known places are not added twice,
+ * and every new place is proposed. A proposed place matches nothing until the owner approves.
+ */
+export async function proposeFiles(proposal: FileProposal): Promise<ProposedFiles> {
+  const isSilentFile = createSilentFileTest((await readSettings()).silentFiles);
+  const silent = proposal.paths.filter(isSilentFile);
+  const added: string[] = [];
+  const known: string[] = [];
+  for (const path of proposal.paths.filter((each) => !isSilentFile(each))) {
+    const entry = await addEntry({
+      soreSpotId: proposal.soreSpot.id,
+      kind: 'file',
+      repository: proposal.repository,
+      path,
+      reason: proposal.reason,
+      source: proposal.source,
+      status: 'proposed',
+      addedByAccountId: proposal.by.accountId,
+      addedByName: proposal.by.name,
+    });
+    (entry ? added : known).push(path);
+  }
+  return { added, known, silent };
 }
 
 /** The sore spot of an incident, named by its key. Undefined when none is recorded. */
@@ -89,23 +129,13 @@ async function tellOwner(soreSpot: SoreSpotWithState, added: string[], decisionI
 export async function reportFixFiles(report: FixFilesReport): Promise<FixFilesResult> {
   requireFew(report.paths);
   const soreSpot = await requireOpenToReport(report.incidentKey);
-  const isSilentFile = createSilentFileTest((await readSettings()).silentFiles);
-  const silent = report.paths.filter(isSilentFile);
-  const added: string[] = [];
-  const known: string[] = [];
-  for (const path of report.paths.filter((each) => !isSilentFile(each))) {
-    const entry = await addEntry({
-      soreSpotId: soreSpot.id,
-      kind: 'file',
-      repository: report.repository,
-      path,
-      source: 'agent',
-      status: 'proposed',
-      addedByAccountId: report.by.accountId,
-      addedByName: report.by.name,
-    });
-    (entry ? added : known).push(path);
-  }
+  const { added, known, silent } = await proposeFiles({
+    soreSpot,
+    paths: report.paths,
+    repository: report.repository,
+    source: 'agent',
+    by: report.by,
+  });
   if (added.length === 0) return { soreSpot, added, known, silent };
   const decision = await recordDecision({
     soreSpotId: soreSpot.id,

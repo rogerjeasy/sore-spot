@@ -1,7 +1,7 @@
 /**
- * What the Bitbucket companion and Sore Spot say to each other. The bridge accepts three
- * requests and nothing else: a ping when an admin pairs, a check, and an answer.
- * Pure types and parsing, so both apps can share them.
+ * What the Bitbucket companion and Sore Spot say to each other. The bridge accepts four
+ * requests and nothing else: a ping when an admin pairs, a check, an answer, and the files a
+ * merged pull request changed. Pure types and parsing, so both apps can share them.
  */
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
@@ -35,7 +35,24 @@ export interface BridgeAnswerRequest extends Signed {
   reason: string;
 }
 
-export type BridgeRequest = { kind: 'ping' } | BridgeCheckRequest | BridgeAnswerRequest;
+/**
+ * A merged pull request that names an incident, or the work item that fixed it: the files it
+ * changed. They arrive as proposed places, for the incident's owner to approve.
+ */
+export interface BridgeFixFilesRequest {
+  kind: 'fix_files';
+  repository: string;
+  pullRequestId: number;
+  title: string;
+  link?: string;
+  /** The Jira work item keys named in the title or the source branch. */
+  keys: string[];
+  /** What the pull request left in place: the new path of a rename, never a deleted file. */
+  paths: string[];
+}
+
+export type BridgeRequest =
+  { kind: 'ping' } | BridgeCheckRequest | BridgeAnswerRequest | BridgeFixFilesRequest;
 
 /** One sore spot on the pull request, in the form its audience allows. */
 export interface BridgeCard {
@@ -57,12 +74,21 @@ export interface BridgeCheckReply {
   workItemKey?: string;
 }
 
-export type BridgeReply = { kind: 'ping'; ok: true } | BridgeCheckReply;
+/** How many sore spots the pull request reached, and how many files it proposed. */
+export interface BridgeFixFilesReply {
+  kind: 'fix_files';
+  soreSpots: number;
+  proposed: number;
+}
+
+export type BridgeReply = { kind: 'ping'; ok: true } | BridgeCheckReply | BridgeFixFilesReply;
 
 export class BridgeRequestError extends Error {}
 
 const MAX_PATHS = 500;
 const MAX_TEXT = 500;
+const MAX_KEYS = 10;
+const WORK_ITEM_KEY = /^[A-Z][A-Z0-9_]{0,9}-[1-9]\d*$/;
 
 const asText = (value: unknown, max = MAX_TEXT): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -121,16 +147,51 @@ const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerReq
 
 type Shared = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'accountId'>;
 
+const asKeys = (value: unknown): string[] => [
+  ...new Set(
+    (Array.isArray(value) ? value : [])
+      .map((key) => asText(key, 64).toUpperCase())
+      .filter((key) => WORK_ITEM_KEY.test(key)),
+  ),
+];
+
+function asPullRequestId(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
+    throw new BridgeRequestError('The request names no pull request.');
+  return value;
+}
+
+/** Only a web address is kept as a link: it is shown to people. */
+const asLink = (value: unknown): string | undefined => {
+  const link = asText(value);
+  return link.startsWith('https://') ? link : undefined;
+};
+
+const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFilesRequest => ({
+  kind: 'fix_files',
+  repository: shared.repository,
+  pullRequestId: asPullRequestId(raw.pullRequestId),
+  title: asText(raw.title),
+  link: asLink(raw.link),
+  keys: asKeys(raw.keys).slice(0, MAX_KEYS),
+  paths: shared.paths,
+});
+
+const KINDS = new Set(['check', 'answer', 'fix_files']);
+
 /** Keeps only what a request may hold, whatever it carried. */
 export function parseBridgeRequest(body: string): BridgeRequest {
   const raw = readJson(body);
   if (raw.kind === 'ping') return { kind: 'ping' };
-  if (raw.kind !== 'check' && raw.kind !== 'answer')
-    throw new BridgeRequestError('The bridge accepts a ping, a check and an answer only.');
+  if (typeof raw.kind !== 'string' || !KINDS.has(raw.kind))
+    throw new BridgeRequestError(
+      'The bridge accepts a ping, a check, an answer and the files of a merged pull request only.',
+    );
   const shared: Shared = {
     repository: required(asText(raw.repository), 'repository'),
     paths: asPaths(raw.paths),
     accountId: asText(raw.accountId, 128) || undefined,
   };
+  if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);
 }

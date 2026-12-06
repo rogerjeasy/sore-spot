@@ -1,6 +1,7 @@
 /** The board: three numbers and four lists (description, section 8.7). */
 import type { AnswerKind, World } from '../domain';
 import type { StopgapNote } from './healing';
+import type { DebtPoint, HealingReceipt, HeldCount } from './receipt';
 import type { FollowUpPressure, TouchRow, WaitingItem } from './pressure';
 import type { ReviewListItem } from './review';
 
@@ -19,6 +20,8 @@ export interface HistoryItem extends ReviewListItem {
   healedBy: string[];
   /** Days from the incident to the healing. */
   tookDays: number;
+  /** For a healed sore spot the viewer may read: what it cost, and whether its cure held. */
+  receipt?: HealingReceipt;
 }
 
 /**
@@ -33,6 +36,8 @@ export interface RepeatItem {
   /** Changes that met the earlier sore spot, and their current answers. */
   earlierTouches: number;
   earlierAnswers: Record<AnswerKind, number>;
+  /** The earlier sore spot had healed before the later incident: its cure did not hold. */
+  reinjured?: { daysAfterHealing: number; healedAt: string };
 }
 
 /** A sore spot whose recent touches were all answered "not affected". */
@@ -87,6 +92,9 @@ export interface BoardView {
   stopgaps: StopgapNote[];
   repeats: RepeatItem[];
   attention: AttentionView;
+  /** Follow-up debt, week by week, from the records. Empty when there is nothing yet. */
+  debt: DebtPoint[];
+  held: HeldCount;
 }
 
 /** Which rows a number opens. */

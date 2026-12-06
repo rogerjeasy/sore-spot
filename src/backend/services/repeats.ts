@@ -25,13 +25,17 @@ const BEGINNING = '1970-01-01T00:00:00.000Z';
 const isMatchingPlace = (entry: FootprintEntryRow): boolean =>
   entry.kind !== 'service' && entry.status === 'approved' && Boolean(entry.path);
 
-async function pairsIn(soreSpots: readonly SoreSpotWithState[]): Promise<Repeat[]> {
+/** Every repeat among these sore spots, newest first, with no limit. */
+export async function allRepeatsIn(soreSpots: readonly SoreSpotWithState[]): Promise<Repeat[]> {
   const entries = await listEntriesOf(soreSpots.map((soreSpot) => soreSpot.id));
   const places = entries
     .filter(isMatchingPlace)
     .map((entry) => ({ soreSpotId: entry.soreSpotId, path: normalizePath(entry.path ?? '') }));
-  return findRepeats(soreSpots, places).slice(0, REPEATS_LIMIT);
+  return findRepeats(soreSpots, places);
 }
+
+const pairsIn = async (soreSpots: readonly SoreSpotWithState[]): Promise<Repeat[]> =>
+  (await allRepeatsIn(soreSpots)).slice(0, REPEATS_LIMIT);
 
 type Answered = { touches: number; answers: Record<AnswerKind, number> };
 

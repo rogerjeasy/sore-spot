@@ -6,7 +6,9 @@ import type { ReviewInput, ReviewView } from '../../../shared/views/review';
 import { call } from '../../api';
 import { Loading, Notice, Problem, Quiet, SampleTag, WorkItemLink } from '../../components/basics';
 import { Divider } from '../../components/card/parts';
+import { Lifecycle } from '../../components/Lifecycle';
 import { Mark } from '../../components/Mark';
+import { Receipt } from '../../components/Receipt';
 import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { useRun } from '../../hooks/useRun';
@@ -41,6 +43,12 @@ function stateLine(view: ReviewView): string {
   if (view.state === 'open')
     return 'This sore spot is open. Its card appears wherever a change touches it.';
   return 'This sore spot is proposed. It stays a quiet note until its incident’s owner approves it here.';
+}
+
+/** Whether the cure held: known once it held long enough, or once it was hurt again. */
+function heldOf(view: ReviewView): boolean | undefined {
+  if (view.receipt?.reinjured) return false;
+  return view.receipt?.heldDays !== undefined ? true : undefined;
 }
 
 const approveLabel = (view: ReviewView): string =>
@@ -114,6 +122,15 @@ const Said = ({ line }: { line?: string }) =>
     </Notice>
   ) : null;
 
+/** The extras, where a Jira admin turned them on: renames and the hunt. */
+const ExtraParts = ({ view, onChanged }: { view: ReviewView; onChanged: () => void }) =>
+  view.extras ? (
+    <>
+      <Renames view={view} onChanged={onChanged} />
+      <Hunt view={view} onChanged={onChanged} />
+    </>
+  ) : null;
+
 /** The incident owner's review: the only work Sore Spot asks of anyone. */
 export const ReviewPage = () => {
   const { soreSpotId = '' } = useParams();
@@ -131,7 +148,9 @@ export const ReviewPage = () => {
       aside={<SampleTag world={view.world} />}
     >
       <Header view={view} />
+      <Lifecycle state={view.state} held={heldOf(view)} />
       <Said line={stateLine(view)} />
+      {view.receipt ? <Receipt receipt={view.receipt} /> : null}
       {view.canDecide ? null : (
         <Quiet>
           Reviewing a sore spot needs the right to edit its incident. You can read it here.
@@ -157,8 +176,7 @@ export const ReviewPage = () => {
       <Said line={review.saved} />
       <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
       <Chain soreSpotId={view.soreSpotId} onEvidence={review.reload} />
-      <Renames view={view} onChanged={review.reload} />
-      <Hunt view={view} onChanged={review.reload} />
+      <ExtraParts view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />
       <Divider />
       <Text weight="semibold">History</Text>

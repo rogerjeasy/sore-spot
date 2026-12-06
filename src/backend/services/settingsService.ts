@@ -1,6 +1,6 @@
 /** Reading and changing the team's rules. A change needs a Jira admin, checked each time. */
 import { route } from '@forge/api';
-import type { DraftingRules, TeamSettings } from '../../shared/settings';
+import type { DraftingRules, TargetWeeks, TeamSettings } from '../../shared/settings';
 import { DEFAULT_SETTINGS } from '../../shared/settings';
 import type { SettingsView } from '../../shared/views/settings';
 import { jiraGet } from '../jira/client';
@@ -89,6 +89,19 @@ function sanitize(input: TeamSettings): TeamSettings {
     silentFiles: cleanNames(input.silentFiles),
     weeklyDigest: input.weeklyDigest === true,
     drafting: cleanDrafting(input.drafting),
+    targetWeeks: cleanTarget(input.targetWeeks),
+    extras: input.extras === true,
+  };
+}
+
+const clampWeeks = (value: number | undefined, fallback: number): number =>
+  Math.min(52, Math.max(1, Math.round(value ?? fallback) || fallback));
+
+function cleanTarget(input: TargetWeeks | undefined): TargetWeeks {
+  const fallback = DEFAULT_SETTINGS.targetWeeks;
+  return {
+    severe: clampWeeks(input?.severe, fallback.severe),
+    other: clampWeeks(input?.other, fallback.other),
   };
 }
 

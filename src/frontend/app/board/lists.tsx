@@ -10,6 +10,8 @@ import { EMPTY } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Mark } from '../../components/Mark';
 import { Table } from '../../components/Table';
+import { TargetMark } from '../../components/Target';
+import { HeldMark, TargetVerdict } from '../../components/Receipt';
 import { IncidentCell, NOT_SHOWN, OpenCell, row } from './cells';
 
 const FollowUpCell = ({
@@ -59,7 +61,12 @@ export const HurtsMost = ({
           {asksLine(pressure) ? <Quiet>{asksLine(pressure)}</Quiet> : null}
           {rankLine(pressure) ? <Quiet>{rankLine(pressure)}</Quiet> : null}
         </Stack>,
-        <Text>{days(pressure.ageDays)}</Text>,
+        <Stack space="space.050">
+          <Text>{days(pressure.ageDays)}</Text>
+          <Inline>
+            <TargetMark target={pressure.target} />
+          </Inline>
+        </Stack>,
         <Person person={pressure.owner} />,
         <Text>{pressure.priorityName ?? '–'}</Text>,
         <Text>{String(pressure.incidents)}</Text>,
@@ -122,6 +129,22 @@ export const SoreSpotList = ({ items, empty, action, onOpen }: SoreSpotListProps
   />
 );
 
+/** How long the promise took, against the target, and whether the cure held. */
+const TookCell = ({ item }: { item: HistoryItem }) =>
+  item.restricted ? (
+    <Text>{NOT_SHOWN}</Text>
+  ) : (
+    <Stack space="space.050">
+      <Text>{days(item.tookDays)}</Text>
+      {item.receipt ? (
+        <Inline space="space.050" shouldWrap>
+          <TargetVerdict receipt={item.receipt} />
+          <HeldMark receipt={item.receipt} />
+        </Inline>
+      ) : null}
+    </Stack>
+  );
+
 export const HistoryList = ({
   items,
   onOpen,
@@ -149,7 +172,7 @@ export const HistoryList = ({
             <Text key={line}>{line}</Text>
           ))}
         </Stack>,
-        <Text>{item.restricted ? NOT_SHOWN : days(item.tookDays)}</Text>,
+        <TookCell item={item} />,
         <OpenCell item={item} action="Open" onOpen={onOpen} />,
       ),
     )}

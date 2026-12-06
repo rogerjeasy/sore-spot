@@ -3,9 +3,9 @@
  * already marked, and how the changes that met the earlier one were answered.
  */
 import React from 'react';
-import { Stack, Text } from '@forge/react';
+import { Inline, Lozenge, Stack, Text } from '@forge/react';
 import { ANSWER_KINDS } from '../../../shared/domain';
-import { plural } from '../../../shared/format';
+import { days, formatDate, plural } from '../../../shared/format';
 import type { RepeatItem } from '../../../shared/views/board';
 import { ANSWER_WORD, EMPTY } from '../../../shared/words';
 import { Quiet } from '../../components/basics';
@@ -24,8 +24,18 @@ const answeredLines = (item: RepeatItem): string[] => {
 
 const EarlierCell = ({ item }: { item: RepeatItem }) => (
   <Stack space="space.025">
-    <Mark state={item.earlier.state} />
+    <Inline space="space.050" shouldWrap>
+      <Mark state={item.earlier.state} />
+      {item.reinjured ? (
+        <Lozenge appearance="removed" isBold>
+          Did not hold
+        </Lozenge>
+      ) : null}
+    </Inline>
     <IncidentCell item={item.earlier} />
+    {item.reinjured ? (
+      <Quiet>{`Healed on ${formatDate(item.reinjured.healedAt)}, hurt again ${days(item.reinjured.daysAfterHealing)} later.`}</Quiet>
+    ) : null}
   </Stack>
 );
 

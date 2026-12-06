@@ -8,6 +8,7 @@ import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
 import { matchedLine } from './placeWords';
 import { acceptedLine } from './pressureWords';
+import { healedBeforeLine } from './healingWords';
 
 const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   nothing: 'nothing recorded here',
@@ -44,6 +45,7 @@ function storyLines(card: CardView): string[] {
   }
   if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
   if (story.watchFor) lines.push(`Watch for: ${asSentence(story.watchFor)}`);
+  if (story.healedBefore) lines.push(healedBeforeLine(story.healedBefore));
   if (story.accepted) lines.push(`${LABEL.accepted}: ${acceptedLine(story.accepted)}`);
   if (story.servicesOnly)
     lines.push('No file was named: this sore spot sits on the affected services only.');

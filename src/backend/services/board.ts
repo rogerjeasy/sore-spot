@@ -3,7 +3,13 @@ import { isStaleWaiting, waitedDays } from '../../core/attention';
 import type { World } from '../../shared/domain';
 import { DAY_MS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import type { BoardNumbers, BoardView, HistoryItem, WorldSummary } from '../../shared/views/board';
+import type {
+  BoardNumbers,
+  BoardView,
+  HistoryItem,
+  RepeatItem,
+  WorldSummary,
+} from '../../shared/views/board';
 import type { WaitingItem } from '../../shared/views/pressure';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems } from '../store/catalogue/workItems';
@@ -18,6 +24,8 @@ import { toListItems } from './reviewView';
 import { readAttention } from './attention';
 import { readRepeats } from './repeats';
 import { readStopgapNotes } from './stopgaps';
+import type { Healing } from './receipts';
+import { debtOf, heldCount, readHealing, receiptsFor } from './receipts';
 
 const HISTORY_LIMIT = 50;
 
@@ -54,11 +62,13 @@ export async function toWaitingItems(entries: readonly WaitingEntryRow[]): Promi
 async function toHistory(
   healed: readonly SoreSpotWithState[],
   settings: EffectiveSettings,
+  healing: Healing,
 ): Promise<HistoryItem[]> {
   const recent = healed.slice(0, HISTORY_LIMIT);
-  const [items, histories] = await Promise.all([
+  const [items, histories, receipts] = await Promise.all([
     toListItems(recent, settings),
     Promise.all(recent.map((soreSpot) => historyOf(soreSpot.id))),
+    receiptsFor(recent, healing, settings),
   ]);
   return items.map((item, index) => {
     const soreSpot = recent[index] as SoreSpotWithState;
@@ -72,6 +82,7 @@ async function toHistory(
       healedAt: soreSpot.stateAt,
       healedBy: item.restricted ? [] : (healing?.lines ?? []),
       tookDays: item.restricted ? 0 : Math.max(0, Math.round(took / DAY_MS)),
+      receipt: item.restricted ? undefined : receipts.get(soreSpot.id),
     };
   });
 }
@@ -91,6 +102,23 @@ export function preferredWorld(worlds: readonly WorldSummary[], asked?: World): 
   return count('real') === 0 && count('sample') > 0 ? 'sample' : 'real';
 }
 
+/** A repeat whose earlier sore spot had healed before the later incident: it did not hold. */
+function markReinjured(repeats: readonly RepeatItem[], healing: Healing): RepeatItem[] {
+  return repeats.map((repeat) => {
+    const found = healing.reinjuries.find(
+      (each) =>
+        each.earlierId === repeat.earlier.soreSpotId && each.laterId === repeat.later.soreSpotId,
+    );
+    const earlier = healing.soreSpots.find((each) => each.id === repeat.earlier.soreSpotId);
+    return found && earlier
+      ? {
+          ...repeat,
+          reinjured: { daysAfterHealing: found.daysAfterHealing, healedAt: earlier.stateAt },
+        }
+      : repeat;
+  });
+}
+
 const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>
   b.stateAt.localeCompare(a.stateAt);
 
@@ -98,11 +126,12 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
   const worlds = await worldSummaries();
   const world = preferredWorld(worlds, asked);
-  const [book, all, changed] = await Promise.all([
+  const [book, healing, changed] = await Promise.all([
     loadPressure(world, settings),
-    listSoreSpots({ world }),
+    readHealing(world),
     readNumberRows({ kind: 'plans_changed', world }),
   ]);
+  const all = healing.soreSpots;
   const inState = (state: SoreSpotWithState['state']) =>
     all.filter((soreSpot) => soreSpot.state === state);
   const healed = inState('healed').sort(byNewest);
@@ -113,7 +142,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     toWaitingItems(book.waiting),
     toListItems(inState('proposed'), settings),
     toListItems(speaking, settings),
-    toHistory(ended, settings),
+    toHistory(ended, settings, healing),
     readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
     readRepeats(world, settings),
     readAttention(world, settings),
@@ -128,7 +157,9 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     open,
     history,
     stopgaps,
-    repeats,
+    repeats: markReinjured(repeats, healing),
     attention,
+    debt: debtOf(healing),
+    held: heldCount(healing),
   };
 }

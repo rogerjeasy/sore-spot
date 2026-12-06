@@ -169,7 +169,7 @@ export const Decisions = ({ view, onChanged }: Props) => {
     setSaid(message);
     onChanged();
   };
-  const offers = view.canDecide && !view.decided;
+  const offers = view.extras && view.canDecide && !view.decided;
   return (
     <Stack space="space.200">
       {view.decided ? <DecidedNote decided={view.decided} /> : null}
@@ -179,7 +179,7 @@ export const Decisions = ({ view, onChanged }: Props) => {
         </Notice>
       ) : null}
       {offers && canAccept(view) ? <AcceptForm view={view} onDecided={decided} /> : null}
-      {view.canDecide && canRetire(view) && view.state !== 'retired' ? (
+      {view.extras && view.canDecide && canRetire(view) && view.state !== 'retired' ? (
         <RetireForm view={view} onDecided={decided} />
       ) : null}
     </Stack>

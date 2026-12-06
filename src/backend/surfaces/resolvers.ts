@@ -33,6 +33,7 @@ import { decidePlaceRename } from '../services/renames';
 import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
 import { closeHunt, requestHunt } from '../services/hunt';
+import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { UserError } from '../services/workItems';
 import { findWorkItem } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
@@ -152,6 +153,9 @@ const handlers: Handlers = {
       payload.approve === true,
       await caller.named(),
     ),
+  }),
+  approvePullRequestFiles: async (payload, caller) => ({
+    message: await approvePullRequestFiles(payload, await caller.named()),
   }),
   getChain: async (payload, caller) =>
     readChain(payload.soreSpotId, await caller.named(), caller.cloudId),

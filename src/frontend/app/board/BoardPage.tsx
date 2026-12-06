@@ -27,6 +27,7 @@ import { HistoryList, HurtsMost, SoreSpotList, WaitingList } from './lists';
 import { Attention, attentionCount } from './Attention';
 import { RepeatsList } from './RepeatsList';
 import { Stopgaps } from './Stopgaps';
+import { Debt } from './Debt';
 
 const WORLD_NAME: Record<World, string> = { real: 'This site', sample: 'Sample world' };
 
@@ -188,6 +189,7 @@ export const BoardPage = () => {
       <Problem message={error} />
       {isEmpty(data) ? <Text>{EMPTY.board}</Text> : null}
       <Numbers board={data} onAsk={setQuestion} onTab={setTab} />
+      <Debt points={data.debt} held={data.held} />
       <Inline>{loading ? <Loading label="Counting" /> : null}</Inline>
       <Lists board={data} tab={tab} onTab={setTab} onChanged={() => void reload()} />
       {question ? (

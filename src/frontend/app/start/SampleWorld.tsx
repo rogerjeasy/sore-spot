@@ -20,7 +20,7 @@ interface Props {
 }
 
 const ABOUT =
-  'Fernhill Tickets is an invented company that sells tickets online. Its six incidents, their follow-ups and five weeks of work that ran into them are created as real Jira records in one sample project, labelled as sample data on every screen.';
+  'Fernhill Tickets is an invented company that sells tickets online. Its seven incidents, their follow-ups and five weeks of work that ran into them are created as real Jira records in one sample project, labelled as sample data on every screen.';
 
 /** A fourth thing to see, outside the three steps: the line that holds an agent back. */
 const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>

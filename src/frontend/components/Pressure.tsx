@@ -11,6 +11,7 @@ import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './
 import { HandToAgent } from './HandToAgent';
 import { HealedOutcome } from './HealedOutcome';
 import { sunken, surface } from './styles';
+import { TargetBar } from './Target';
 
 interface Props {
   panel: PressurePanel;
@@ -133,6 +134,7 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
       {panel.done ? null : (
         <>
           <Summary panel={panel} />
+          {panel.declined ? null : <TargetBar target={panel.target} />}
           <Counts panel={panel} narrow={narrow} />
           <Ahead panel={panel} />
           <Rank panel={panel} />

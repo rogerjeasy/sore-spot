@@ -31,9 +31,17 @@ modules:
       resolver:
         function: settings-resolver
       title: Sore Spot for Bitbucket
+  trigger:
+    # A merged pull request that names an incident, or its fix, proposes the files it changed.
+    - key: sore-spot-fix-files
+      function: send-fix-files
+      events:
+        - avi:bitbucket:fulfilled:pullrequest
   function:
     - key: run-merge-check
       handler: index.mergeCheck
+    - key: send-fix-files
+      handler: index.fixFilesTrigger
     - key: card-resolver
       handler: index.cardResolver
     - key: settings-resolver
@@ -55,5 +63,5 @@ permissions:
     fetch:
       backend:
         # Sore Spot's bridge address, made when a Jira admin pairs.
-        - address: "*.webtrigger.atlassian.app"
-        - address: "*.hello.atlassian-dev.net"
+        - address: '*.webtrigger.atlassian.app'
+        - address: '*.hello.atlassian-dev.net'

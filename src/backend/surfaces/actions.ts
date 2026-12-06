@@ -61,6 +61,16 @@ export function tool(action: Action) {
 const workItemOf = (payload: ActionPayload): string | undefined =>
   text(payload.workItem) || payload.context?.jira?.issueKey || undefined;
 
+const EXTRAS_OFF =
+  'This is one of Sore Spot’s extras, and they are turned off on this site. A Jira admin can turn them on under Rules. Nothing was recorded.';
+
+/** A tool for one of the extras: it answers only where a Jira admin turned the extras on. */
+export function extraTool(action: Action) {
+  return tool(async (payload, actor) =>
+    (await readSettings()).extras ? action(payload, actor) : EXTRAS_OFF,
+  );
+}
+
 export const checkChange = tool(async (payload, actor) => {
   const paths = parsePathList(text(payload.files));
   const workItemKey = workItemOf(payload);

@@ -19,10 +19,17 @@ export interface PullRequestChange {
   renames: BridgeRename[];
   workItemKey?: string;
   authorAccountId?: string;
+  title: string;
+  link?: string;
+  /** Every work item key the title and the branch name, title first. */
+  workItemKeys: string[];
+  /** What the change left in place: the new path of a rename, never a deleted file. */
+  keptPaths: string[];
 }
 
 interface PullRequest {
   title?: string;
+  links?: { html?: { href?: string } };
   author?: { account_id?: string };
   source?: { branch?: { name?: string } };
   destination?: { repository?: { full_name?: string } };
@@ -41,6 +48,7 @@ interface DiffPage {
 
 const MAX_PAGES = 10;
 const WORK_ITEM_KEY = /\b([A-Z][A-Z0-9_]{0,9}-[1-9]\d*)\b/;
+const WORK_ITEM_KEYS = new RegExp(WORK_ITEM_KEY.source, 'g');
 
 async function getJson<T>(path: Route): Promise<T> {
   const response = await api.asApp().requestBitbucket(path);
@@ -72,11 +80,30 @@ const renamesOf = (entries: readonly DiffEntry[]): BridgeRename[] =>
     .filter((entry) => entry.status === 'renamed' && entry.old?.path && entry.new?.path)
     .map((entry) => ({ from: entry.old?.path ?? '', to: entry.new?.path ?? '' }));
 
+const keptPathsOf = (entries: readonly DiffEntry[]): string[] => [
+  ...new Set(
+    entries
+      .filter((entry) => entry.status !== 'removed')
+      .map((entry) => entry.new?.path)
+      .filter(Boolean) as string[],
+  ),
+];
+
+const namedIn = (pullRequest: PullRequest): string[] => [
+  pullRequest.title ?? '',
+  pullRequest.source?.branch?.name ?? '',
+];
+
 /** The work item is named in the title first, as Jira itself reads it, then in the branch. */
 const workItemKeyOf = (pullRequest: PullRequest): string | undefined =>
-  [pullRequest.title, pullRequest.source?.branch?.name]
-    .map((text) => (text ?? '').match(WORK_ITEM_KEY)?.[1])
+  namedIn(pullRequest)
+    .map((text) => text.match(WORK_ITEM_KEY)?.[1])
     .find(Boolean);
+
+/** By the same rule, every key named: a fix's pull request may name its incident and itself. */
+const workItemKeysOf = (pullRequest: PullRequest): string[] => [
+  ...new Set(namedIn(pullRequest).flatMap((text) => text.match(WORK_ITEM_KEYS) ?? [])),
+];
 
 export async function readChange(ref: PullRequestRef): Promise<PullRequestChange> {
   const [pullRequest, entries] = await Promise.all([
@@ -91,5 +118,9 @@ export async function readChange(ref: PullRequestRef): Promise<PullRequestChange
     renames: renamesOf(entries),
     workItemKey: workItemKeyOf(pullRequest),
     authorAccountId: pullRequest.author?.account_id,
+    title: pullRequest.title ?? '',
+    link: pullRequest.links?.html?.href,
+    workItemKeys: workItemKeysOf(pullRequest),
+    keptPaths: keptPathsOf(entries),
   };
 }

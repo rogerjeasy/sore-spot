@@ -9,6 +9,7 @@ import { BRIDGE_HEADER, isSignedBridgeBody } from '../../shared/bridge/signature
 import { setClock } from '../clock';
 import { readBridgeSecret } from '../services/bridgePairing';
 import { answerPullRequest, checkPullRequest } from '../services/pullRequestCheck';
+import { receivePullRequestFiles } from '../services/pullRequestFiles';
 import { UserError } from '../services/workItems';
 import { requesterOf } from './requesters';
 import { ensureReady } from './setup';
@@ -38,6 +39,8 @@ async function handle(request: BridgeRequest): Promise<BridgeReply> {
   if (request.kind === 'ping') return { kind: 'ping', ok: true };
   await ensureReady();
   await setClock();
+  // A merged pull request's files: the app acts, and no person stands behind the request.
+  if (request.kind === 'fix_files') return receivePullRequestFiles(request);
   const by = await requesterOf(request.accountId);
   return request.kind === 'check' ? checkPullRequest(request, by) : answerPullRequest(request, by);
 }
