@@ -1,0 +1,47 @@
+# Sore Spot privacy policy
+
+Sore Spot is a Forge app for Jira and Jira Service Management, with a companion Forge app
+for Bitbucket. Both run entirely on Atlassian's Forge platform. This page says what they
+read, what they keep, and where it stays.
+
+## What Sore Spot reads
+
+- Incidents in the site's Jira and Jira Service Management, the work items linked to them,
+  and the deployment records Jira holds for those work items.
+- The Teamwork Graph's pull requests and deployments for an incident's fix and follow-ups,
+  read as the person looking at them, so it shows only what that person may already see.
+- In Bitbucket, where the companion app is installed and paired: a pull request's title,
+  branch and changed file paths. It never reads file contents.
+
+## What Sore Spot keeps
+
+In the app's own Forge SQL database and Forge storage, on the site where it is installed:
+
+- the words an incident's owner approves for a card, and the file paths of the code it
+  concerns;
+- the answers people and coding agents give to a card, and the decisions recorded in the
+  app (approvals, acceptances, renames);
+- Atlassian account IDs and display names, as Jira gives them, of the people who own,
+  approve, answer, report or decide, so each record says who stood behind it;
+- incident and work item keys, titles, statuses and dates, copied from Jira so the board
+  can count them;
+- the app's settings.
+
+Sore Spot keeps no passwords, email addresses, or contents of source files.
+
+## Where it goes
+
+Nowhere outside Atlassian. Sore Spot sends no data to any server of its own or of a third
+party. The Jira app and the Bitbucket app talk to each other only through a signed Forge web
+trigger, which Atlassian hosts. The optional first draft of a card's words is written by
+Forge's own language model, which Atlassian hosts. Sore Spot has no analytics or tracking.
+
+## How long it stays
+
+Records stay while the app is installed, because a sore spot's history is the point of the
+app. A Jira admin can remove the sample world from inside the app. When the app is
+uninstalled, Atlassian deletes its storage under Forge's data retention rules.
+
+## Contact
+
+Questions or requests: open an issue at https://github.com/rogerjeasy/sore-spot/issues.
