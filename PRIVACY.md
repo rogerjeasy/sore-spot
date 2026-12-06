@@ -36,6 +36,13 @@ party. The Jira app and the Bitbucket app talk to each other only through a sign
 trigger, which Atlassian hosts. The optional first draft of a card's words is written by
 Forge's own language model, which Atlassian hosts. Sore Spot has no analytics or tracking.
 
+## Logs
+
+Like every Forge app, Sore Spot writes app logs that Atlassian holds. The vendor uses them
+only to troubleshoot. They record which operation failed and its error, sometimes with a
+work item key, not the words of cards or answers. A site admin can turn off the vendor's access to these logs,
+or view and download them, from admin.atlassian.com.
+
 ## How long it stays
 
 Records stay while the app is installed, because a sore spot's history is the point of the
