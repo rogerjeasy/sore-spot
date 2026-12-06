@@ -98,6 +98,30 @@ async function addLinkedWork(
   return linked.map((record) => record.id);
 }
 
+async function hasLinkedWork(incident: IssueFacts, settings: EffectiveSettings): Promise<boolean> {
+  if (incident.links.length === 0) return false;
+  const linked = await readRecords(
+    incident.links.map((link) => link.issue.id),
+    settings,
+  );
+  const linkTypeOf = new Map(incident.links.map((link) => [link.issue.id, link.linkType]));
+  return linked.some(
+    (record) => proposeRoleOf(record, linkTypeOf.get(record.id) ?? '', settings) !== 'other',
+  );
+}
+
+/**
+ * A resolved incident, not sample data (the sample loader loads that whole), that promised
+ * something. One with no linked work promised nothing, so there is nothing to heal: its sore
+ * spot forms when work is linked to it, as the link event brings formation back here.
+ */
+async function isFormable(incident: IssueFacts, settings: EffectiveSettings): Promise<boolean> {
+  if (!isIncident(incident, settings) || incident.statusCategory !== 'done') return false;
+  if (incident.labels.includes(SAMPLE_LABEL)) return false;
+  if (await findSoreSpotByIncident(incident.id)) return true;
+  return hasLinkedWork(incident, settings);
+}
+
 async function findOrCreate(
   incident: IssueFacts,
   options: Required<FormOptions>,
@@ -140,10 +164,7 @@ export async function formSoreSpot(
 ): Promise<Formed | undefined> {
   const settings = options.settings ?? (await readSettings());
   const incident = await readRecord(incidentId, settings);
-  if (!incident || !isIncident(incident, settings) || incident.statusCategory !== 'done')
-    return undefined;
-  // Sample records are loaded whole by the sample loader; formation leaves them alone.
-  if (incident.labels.includes(SAMPLE_LABEL)) return undefined;
+  if (!incident || !(await isFormable(incident, settings))) return undefined;
   const { soreSpot, created } = await findOrCreate(incident, { ...options, settings });
   if (soreSpot.world === 'sample') return undefined;
   await addServices(soreSpot.id, incident);
@@ -158,6 +179,9 @@ export async function formSoreSpot(
     },
   );
   await enqueue({ type: 'mark', issueIds: [incident.id, ...linkedIds] });
-  if (isNewlyProposed(settled, created)) await tellOwner(soreSpot.id, incident, settings);
+  // The site scan reads history: the owners of old incidents are not messaged on install day.
+  // They find their proposals on the board; a newly resolved incident tells its owner once.
+  if (options.origin !== 'scan' && isNewlyProposed(settled, created))
+    await tellOwner(soreSpot.id, incident, settings);
   return { soreSpotId: soreSpot.id, state: settled.state, created, world: soreSpot.world };
 }

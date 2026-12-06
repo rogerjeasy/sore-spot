@@ -30,7 +30,14 @@ async function write(name: string, value: unknown, updatedBy?: string): Promise<
 }
 
 export async function readTeamSettings(): Promise<TeamSettings> {
-  return { ...DEFAULT_SETTINGS, ...(await read<Partial<TeamSettings>>(TEAM)) };
+  const stored = (await read<Partial<TeamSettings>>(TEAM)) ?? {};
+  // A rule saved before a field existed keeps its values and takes the new field's default.
+  return {
+    ...DEFAULT_SETTINGS,
+    ...stored,
+    followUpMarking: { ...DEFAULT_SETTINGS.followUpMarking, ...stored.followUpMarking },
+    fixMarking: { ...DEFAULT_SETTINGS.fixMarking, ...stored.fixMarking },
+  };
 }
 
 export const writeTeamSettings = (settings: TeamSettings, by?: string): Promise<void> =>

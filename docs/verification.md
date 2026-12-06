@@ -1,0 +1,65 @@
+# Verification on a site like a judge's
+
+On 6 December 2026, Sore Spot was installed from production onto a fresh Forge demo site
+(`forge site provision`). The site comes seeded with a company's Jira and Jira Service
+Management data, Rovo, Operations and Assets, the same kind of site judges are given. The
+app was used there as a judge would, from Start here, without setting anything up.
+
+## The site's own data
+
+| What the site holds                       | Count |
+| ----------------------------------------- | ----- |
+| Resolved incidents                        | 7,966 |
+| Incidents with linked work                | 68    |
+| Of those, resolved in the last five years | 17    |
+| Work items with commits                   | 25    |
+| Work items carrying a "follow-up" label   | 0     |
+
+The seeded incidents follow Jira Service Management's own path: an incident "is caused by"
+a Problem, and the root cause is fixed there. Nobody labels follow-ups.
+
+## What the first run showed, and what was fixed
+
+1. **The first read failed.** It turned every resolved incident in the window into a sore
+   spot, up to 500, most with no linked work. Those arrived "healed" with nothing behind
+   them, and the queue refused the flood of jobs they started ("400 Bad Request").
+   _Fixed:_ an incident with no linked work promised nothing and is not a sore spot; its
+   sore spot forms when work is linked to it. The read asks Jira only for incidents with
+   links, looks back five years, removes empty sore spots an older read left, and a single
+   incident that cannot be read no longer stops it.
+2. **No follow-up was recognised.** _Fixed:_ a linked Problem is a follow-up by default, on
+   any Jira Service Management site. A Jira admin can change the work types under Rules.
+3. **The read would have messaged the owners of years-old incidents on install day.**
+   _Fixed:_ only a newly resolved incident tells its owner. The read's proposals wait on
+   the board.
+4. **The sample world could not heal.** The site reports deployments from its own
+   pipeline, so "Record a production deployment" was refused on the sample follow-up, and a
+   judge could not finish the three-minute walk. _Fixed:_ records Sore Spot made itself
+   (the sample world and "Make your own incident") can always be deployed by hand, on any
+   site, and the panel says why.
+
+## After the fixes, on the same site
+
+- **Start here, part 1** read the site in about a minute: 5 incidents with unfinished
+  linked work, the oldest open 1,954 days. The board ranked 7 real follow-ups from the
+  site's own data, among them a Problem for "Billing system is sending duplicate bills to
+  customers", open 586 days, shown as week 84 of a 4-week target.
+- **The Rovo agent ran.** In Rovo, the Sore Spot agent answered "Which follow-ups are under
+  the most pressure?" with the site's own ranked follow-ups and owners.
+- **An agent checked a change before editing.** Asked "I'm working on FERN-29 and I'm about
+  to change jobs/venue_payouts.py. What should I know before I edit it?", the agent called
+  the check and returned both sore spots on that file: what happened, what to watch for,
+  the stopgap and the unfinished follow-up.
+- **An agent answered a card.** Told to answer "waiting", the agent asked Rovo's
+  confirmation, recorded the answer, and said a person must confirm it on FERN-29 before
+  the change is merged: the rule for severe incidents.
+- **The sample world loaded** as a real Jira project and **healed**: recording FERN-15's
+  production deployment healed 2 sore spots ("Deployment recorded by hand. 2 sore spots
+  healed.").
+
+## Not verified here
+
+- A coding agent outside Atlassian through the Atlassian MCP server: the server is off for
+  each app until a site admin allows it in Atlassian Administration.
+- The Bitbucket companion: judges' sites have no Bitbucket. It was verified on a Bitbucket
+  workspace of its own.

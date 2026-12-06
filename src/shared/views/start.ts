@@ -67,6 +67,7 @@ export interface StartView {
     incidentLabels: string[];
     incidentTypes: string[];
     followUpLabels: string[];
+    followUpTypes: string[];
     fixLabels: string[];
   };
   testPipelineOn: boolean;

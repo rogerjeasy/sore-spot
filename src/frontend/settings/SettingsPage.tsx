@@ -57,6 +57,14 @@ const Records = ({ team, isDisabled, change }: PartProps) => (
       onChange={(linkTypes) => change({ followUpMarking: { ...team.followUpMarking, linkTypes } })}
     />
     <Names
+      id="follow-up-types"
+      label="Work types that are a follow-up wherever they are linked"
+      hint="Jira Service Management's Problem is here by default: the root cause is fixed there."
+      values={team.followUpMarking.workTypes}
+      isDisabled={isDisabled}
+      onChange={(workTypes) => change({ followUpMarking: { ...team.followUpMarking, workTypes } })}
+    />
+    <Names
       id="fix-labels"
       label="Labels that mark the fix"
       values={team.fixMarking.labels}

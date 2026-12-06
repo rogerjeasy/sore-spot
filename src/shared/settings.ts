@@ -3,10 +3,12 @@ import type { Audience } from './domain';
 
 export type Switch = 'auto' | 'on' | 'off';
 
-/** How a team marks one kind of linked work: by a label, by a link type, or both. */
+/** How a team marks one kind of linked work: by a label, a link type or a work type. */
 export interface MarkingRule {
   labels: string[];
   linkTypes: string[];
+  /** Work types that are this kind of work wherever they are linked, such as a Problem. */
+  workTypes: string[];
 }
 
 export interface TeamSettings {
@@ -64,8 +66,14 @@ export interface DraftingRules {
 export const DEFAULT_SETTINGS: TeamSettings = {
   incidentTypes: ['[System] Incident', 'Incident'],
   incidentLabels: ['incident'],
-  followUpMarking: { labels: ['follow-up', 'incident-follow-up'], linkTypes: [] },
-  fixMarking: { labels: ['incident-fix'], linkTypes: [] },
+  // Jira Service Management's own path: an incident is caused by a Problem, and the Problem
+  // is where the root cause is fixed. So a linked Problem is a follow-up on any JSM site.
+  followUpMarking: {
+    labels: ['follow-up', 'incident-follow-up'],
+    linkTypes: [],
+    workTypes: ['[System] Problem', 'Problem'],
+  },
+  fixMarking: { labels: ['incident-fix'], linkTypes: [], workTypes: [] },
   declinedNames: ["Won't Do", "Won't Fix", 'Declined', 'Cancelled', 'Canceled'],
   priorityOrder: [],
   answerLevels: 2,
@@ -73,7 +81,7 @@ export const DEFAULT_SETTINGS: TeamSettings = {
   handsOffLevels: 0,
   defaultAudience: 'auto',
   testPipeline: 'auto',
-  scanMonths: 24,
+  scanMonths: 60,
   scanCap: 500,
   silentFiles: [
     '**/package-lock.json',

@@ -77,6 +77,8 @@ export interface DeploymentStatus {
   latest?: { state: 'successful' | 'rolled_back'; line: string; at: string };
   /** In the sample world the button also moves the follow-up to done, and says so. */
   alsoMovesToDone: boolean;
+  /** A sample or "Make your own incident" record: no real pipeline deploys it, on any site. */
+  demo: boolean;
 }
 
 /** One row behind a pressure number. Changes and answers, never a list of people. */

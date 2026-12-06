@@ -59,6 +59,7 @@ export async function readStart(): Promise<StartView> {
       incidentLabels: settings.incidentLabels,
       incidentTypes: settings.incidentTypes,
       followUpLabels: settings.followUpMarking.labels,
+      followUpTypes: settings.followUpMarking.workTypes,
       fixLabels: settings.fixMarking.labels,
     },
     testPipelineOn: settings.testPipelineOn,

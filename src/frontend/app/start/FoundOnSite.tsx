@@ -37,7 +37,10 @@ const marksOf = (view: StartView): string => {
     ...marking.incidentTypes.map((type) => `the work type “${type}”`),
     ...marking.incidentLabels.map((label) => `the label “${label}”`),
   ];
-  return `Sore Spot reads an incident from ${incident.join(' or ')}. A linked work item is a follow-up when it carries the label “${marking.followUpLabels[0] ?? 'follow-up'}”, and the fix when it carries “${marking.fixLabels[0] ?? 'incident-fix'}”. A Jira admin can change this under Rules.`;
+  const problem = marking.followUpTypes.length
+    ? ` or is a ${marking.followUpTypes[marking.followUpTypes.length - 1]}`
+    : '';
+  return `Sore Spot reads an incident from ${incident.join(' or ')}. A linked work item is a follow-up when it carries the label “${marking.followUpLabels[0] ?? 'follow-up'}”${problem}, and the fix when it carries “${marking.fixLabels[0] ?? 'incident-fix'}”. A Jira admin can change this under Rules.`;
 };
 
 /** Part one of "Start here": the site's own incidents. Nothing here is sample data. */

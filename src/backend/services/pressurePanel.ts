@@ -104,7 +104,8 @@ function refusal(
   settings: EffectiveSettings,
   context: { may: boolean; demo: boolean },
 ) {
-  if (!settings.testPipelineOn)
+  // Sample and "Make your own incident" records have no real pipeline, on any site.
+  if (!settings.testPipelineOn && !context.demo)
     return 'A pipeline reports deployments to Jira on this site, so none is recorded by hand.';
   if (!context.may) return 'Recording a deployment needs the right to edit the incident.';
   if (subject.item.declined)
@@ -134,12 +135,13 @@ async function deploymentStatus(
   return {
     canConfirm,
     canRecord: reason === undefined && !evaluation.counts,
-    canRollBack: settings.testPipelineOn && may && deployedByHand,
+    canRollBack: (settings.testPipelineOn || demo) && may && deployedByHand,
     reason: evaluation.counts ? undefined : reason,
     latest: evidence
       ? { state: evidence.state, line: evidenceLine(evaluation), at: evidence.at }
       : undefined,
     alsoMovesToDone: demo && subject.item.statusCategory !== 'done',
+    demo,
   };
 }
 

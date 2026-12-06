@@ -52,7 +52,8 @@ async function loadSubject(followUpId: string): Promise<Subject> {
 
 /** Anyone who may edit the incident may record a deployment for its follow-up. */
 async function requireRight(subject: Subject, settings: EffectiveSettings): Promise<void> {
-  if (!settings.testPipelineOn) {
+  // Sample and "Make your own incident" records have no real pipeline, on any site.
+  if (!settings.testPipelineOn && !(await isOwnDemoRecord(subject.item))) {
     throw new UserError(
       'The test pipeline is off on this site. A pipeline reports deployments to Jira here.',
     );

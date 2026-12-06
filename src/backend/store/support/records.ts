@@ -117,3 +117,19 @@ export async function removeSoreSpotRows(
     await remove('deployment_evidence', { workItemId: id });
   }
 }
+
+const toId = createMapper<{ id: string }>();
+
+/**
+ * Sore spots an earlier site scan made for incidents that promised nothing: no linked work,
+ * and nothing recorded against them since. They carry no history worth keeping.
+ */
+export const listEmptyScanned = (): Promise<{ id: string }[]> =>
+  select(
+    toId,
+    `SELECT s.id FROM sore_spot s WHERE s.world = 'real' AND s.origin = 'scan'
+      AND NOT EXISTS (SELECT 1 FROM work_role r WHERE r.sore_spot_id = s.id)
+      AND NOT EXISTS (SELECT 1 FROM touch t WHERE t.sore_spot_id = s.id)
+      AND NOT EXISTS (SELECT 1 FROM card_version c WHERE c.sore_spot_id = s.id)
+      AND NOT EXISTS (SELECT 1 FROM decision d WHERE d.sore_spot_id = s.id)`,
+  );

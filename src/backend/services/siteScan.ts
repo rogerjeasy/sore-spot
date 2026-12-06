@@ -8,7 +8,13 @@ import type { EffectiveSettings } from '../../shared/settings';
 import { jqlList, searchIssues } from '../jira/issues';
 import { enqueue } from '../jobs/queue';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
-import { latestScan, startScan, updateScan } from '../store/support/records';
+import {
+  latestScan,
+  listEmptyScanned,
+  removeSoreSpotRows,
+  startScan,
+  updateScan,
+} from '../store/support/records';
 import type { ScanProgress } from '../store/support/records';
 import { readSettings } from '../store/support/settings';
 import { loadFollowUps, isUnfinished } from './followUps';
@@ -23,7 +29,8 @@ export function incidentJql(settings: EffectiveSettings): string {
     settings.incidentLabels.length ? `labels in (${jqlList(settings.incidentLabels)})` : '',
   ].filter(Boolean);
   const weeks = Math.ceil(settings.scanMonths * WEEKS_PER_MONTH);
-  return `(${kinds.join(' OR ')}) AND statusCategory = Done AND resolved >= -${weeks}w ORDER BY resolved DESC`;
+  // Only incidents with linked work: one without promised nothing, and there is nothing to heal.
+  return `(${kinds.join(' OR ')}) AND statusCategory = Done AND resolved >= -${weeks}w AND issueLinkType is not EMPTY ORDER BY resolved DESC`;
 }
 
 /**
@@ -59,15 +66,33 @@ async function summarize(): Promise<ScanProgress> {
   return { incidentsFound: soreSpots.length, withUnfinished, oldestUnfinishedAt: oldest };
 }
 
+/** One incident that cannot be read now does not stop the scan; the sweep comes back to it. */
+async function formOne(incidentId: string, settings: EffectiveSettings): Promise<void> {
+  try {
+    await formSoreSpot(incidentId, { origin: 'scan', settings });
+  } catch (error) {
+    console.warn(
+      `scan: incident ${incidentId} skipped`,
+      error instanceof Error ? error.message : error,
+    );
+  }
+}
+
+/** An earlier scan kept incidents that promised nothing. They go, so history stays honest. */
+async function pruneEmptyScanned(): Promise<void> {
+  for (const { id } of await listEmptyScanned()) await removeSoreSpotRows(id, []);
+}
+
 export async function runScan(scanId: string): Promise<void> {
   // Reading the site again starts with a fresh look at its fields, pipelines and code hosts.
   await refreshSite();
   const settings = await readSettings();
   try {
+    await pruneEmptyScanned();
     const incidentIds = await findIncidentIds(settings);
     const capped = incidentIds.length > settings.scanCap;
     for (const incidentId of incidentIds.slice(0, settings.scanCap)) {
-      await formSoreSpot(incidentId, { origin: 'scan', settings });
+      await formOne(incidentId, settings);
     }
     await updateScan(scanId, { ...(await summarize()), capped, status: 'done' });
   } catch (error) {

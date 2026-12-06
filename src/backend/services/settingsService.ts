@@ -57,10 +57,12 @@ function sanitize(input: TeamSettings): TeamSettings {
     followUpMarking: {
       labels: cleanNames(input.followUpMarking?.labels),
       linkTypes: cleanNames(input.followUpMarking?.linkTypes),
+      workTypes: cleanNames(input.followUpMarking?.workTypes),
     },
     fixMarking: {
       labels: cleanNames(input.fixMarking?.labels),
       linkTypes: cleanNames(input.fixMarking?.linkTypes),
+      workTypes: cleanNames(input.fixMarking?.workTypes),
     },
     declinedNames: cleanNames(input.declinedNames),
     priorityOrder: cleanNames(input.priorityOrder),

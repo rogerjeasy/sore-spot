@@ -16,6 +16,7 @@ export interface RecordFact {
 export interface Marking {
   labels: readonly string[];
   linkTypes: readonly string[];
+  workTypes?: readonly string[];
 }
 
 export interface RecordRules {
@@ -53,7 +54,9 @@ export function isDeclined(record: RecordFact, declinedNames: readonly string[])
 }
 
 const isMarked = (marking: Marking, record: RecordFact, linkType: string): boolean =>
-  sharesAny(marking.labels, record.labels) || includesName(marking.linkTypes, linkType);
+  sharesAny(marking.labels, record.labels) ||
+  includesName(marking.linkTypes, linkType) ||
+  includesName(marking.workTypes ?? [], record.issueType);
 
 /**
  * Proposes what a linked work item is to an incident. The owner confirms at review.
