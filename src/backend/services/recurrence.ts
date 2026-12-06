@@ -8,12 +8,12 @@ import type { Recurrence, Sighting } from '../../core/recurrence';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { RecurrenceFollowUp, RecurrenceView } from '../../shared/views/recurrence';
 import type { IssueFacts } from '../jira/issueFacts';
-import { searchIssues } from '../jira/issues';
+import { jqlList, searchIssues } from '../jira/issues';
 import { SAMPLE_LABEL } from '../keys';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import type { SoreSpotWithState } from '../store/rows';
 import { nowIso } from '../store/db';
-import { readSnapshot, writeSnapshot } from '../store/support/settings';
+import { readSettings, readSnapshot, writeSnapshot } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
 
@@ -124,5 +124,45 @@ export async function measureRecurrence(
   await writeSnapshot(SNAPSHOT, view);
 }
 
-export const readRecurrence = (): Promise<RecurrenceView | undefined> =>
-  readSnapshot<RecurrenceView>(SNAPSHOT);
+/** The keys among these that the viewer may open in Jira, asked of Jira as the viewer. */
+async function visibleToViewer(keys: readonly string[]): Promise<Set<string>> {
+  if (keys.length === 0) return new Set();
+  const seen = await searchIssues(`key in (${jqlList(keys)})`, {
+    as: 'user',
+    limit: keys.length,
+  }).catch(() => []);
+  return new Set(seen.map((issue) => issue.key));
+}
+
+/**
+ * The snapshot is measured as the app, so it is cut down to what this viewer may open: an
+ * incident they cannot see is left out, and so is a follow-up they cannot see. Where a Jira
+ * admin chose that new sore spots are limited, nothing is shown at all.
+ */
+export async function readRecurrence(): Promise<RecurrenceView | undefined> {
+  const [view, settings] = await Promise.all([
+    readSnapshot<RecurrenceView>(SNAPSHOT),
+    readSettings(),
+  ]);
+  if (!view || settings.defaultAudience === 'limited') return undefined;
+  const keys = view.items.flatMap((item) => [item.latestKey, item.followUp?.key ?? []].flat());
+  const visible = await visibleToViewer([...new Set(keys)]);
+  const items = view.items
+    .filter((item) => visible.has(item.latestKey))
+    .map((item) =>
+      item.followUp && !visible.has(item.followUp.key) ? { ...item, followUp: undefined } : item,
+    );
+  const shownFollowUps = new Set(
+    items.flatMap((item) => (item.followUp ? [item.followUp.id] : [])),
+  );
+  const byFollowUp = Object.fromEntries(
+    Object.entries(view.byFollowUp).filter(([id]) => shownFollowUps.has(id)),
+  );
+  return { ...view, items, byFollowUp };
+}
+
+/** The came-back counts only, for ranking, which every viewer of the board already shares. */
+export async function readCameBack(): Promise<Record<string, number>> {
+  const view = await readSnapshot<RecurrenceView>(SNAPSHOT);
+  return view?.byFollowUp ?? {};
+}

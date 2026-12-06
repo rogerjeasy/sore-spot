@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
+import { Button, Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
 import type { OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
 import { Section } from '../../components/Section';
@@ -118,6 +118,7 @@ const Form = ({
 export const OwnIncident = (props: Props) => {
   const { status, busy, onRemove } = props;
   const ready = status.state === 'ready';
+  const [open, setOpen] = useState(false);
   return (
     <Section
       title="3. Make your own incident"
@@ -128,7 +129,13 @@ export const OwnIncident = (props: Props) => {
         loading="Creating the incident, the fix and the follow-up"
         removing="Removing the records"
       />
-      {ready ? <OwnIncidentMade {...props} /> : <Form {...props} />}
+      {ready ? <OwnIncidentMade {...props} /> : null}
+      {!ready && (open || status.state !== 'absent') ? <Form {...props} /> : null}
+      {!ready && !open && status.state === 'absent' ? (
+        <Inline>
+          <Button onClick={() => setOpen(true)}>Write your own incident</Button>
+        </Inline>
+      ) : null}
       {ready || status.state === 'failed' ? (
         <Inline space="space.100" alignBlock="center" shouldWrap>
           <LoadingButton appearance="subtle" isLoading={busy} onClick={onRemove}>

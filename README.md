@@ -24,7 +24,7 @@ It runs entirely on Forge. Nothing leaves Atlassian.
 | Step      | What happens                                                                                                                                                                                                          |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Warn**  | A change that touches a sore file gets a card: the incident, what to watch for, the stopgap, what is still open. After a severe incident the card asks for one of three answers: not affected, plan changed, waiting. |
-| **Weigh** | Each run-in, each changed plan and each piece of waiting work is counted against the follow-up. The board ranks follow-ups by a published rule. No score, and no model.                                               |
+| **Weigh** | Each run-in, each changed plan, each piece of waiting work and each incident that came back is counted against the follow-up. The board ranks follow-ups by a published rule. No score, and no model.                 |
 | **Heal**  | When every follow-up is done, and deployed if it has code, the sore spot heals. Cards stop. Work that was waiting gets a comment in Jira and its blocking link is removed. The stopgap is flagged as safe to remove.  |
 
 A sore spot has three states: **○ proposed** (read from the records, shown to nobody as a
@@ -38,6 +38,14 @@ Open **Apps → Sore Spot → Start here**.
    five years and the work linked to them. On a Jira Service Management site, a Problem
    linked to an incident is its follow-up, so nothing needs labelling first. Nothing here is
    sample data.
+
+   It also reads the 1,000 most recent resolved incidents and finds the ones that **keep
+   coming back**: incidents whose titles read the same once ticket numbers and tool tags are
+   taken out. Each kind is matched to its unfinished follow-up, and the page says it plainly,
+   for example "Billing system is sending duplicate bills to customers came back 161 times
+   after MOBL-37 was opened to stop it." Each viewer sees only incidents they may open in
+   Jira.
+
 2. **See it work in three minutes.** One button creates _Fernhill Tickets_, an invented
    company, as a real Jira project: seven incidents, their follow-ups, and five weeks of
    work that ran into them. Then:

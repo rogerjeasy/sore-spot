@@ -81,7 +81,7 @@ export const Recurring = ({ view, onOpenFollowUp }: Props) => {
         <Worst key={item.title} item={item} onOpen={onOpenFollowUp} />
       ))}
       <Quiet>
-        {`Read from the ${view.scanned} most recent resolved incidents on ${formatDate(view.readAt)}. Two incidents repeat when their titles read the same once numbers and tags are taken out. Incidents with a security level are left out.`}
+        {`From the ${view.scanned} most recent resolved incidents, read ${formatDate(view.readAt)}. Titles match once numbers and tags are taken out. Restricted incidents are left out.`}
       </Quiet>
     </Stack>
   );

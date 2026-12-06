@@ -57,6 +57,19 @@ a Problem, and the root cause is fixed there. Nobody labels follow-ups.
   production deployment healed 2 sore spots ("Deployment recorded by hand. 2 sore spots
   healed.").
 
+## Incidents that keep coming back
+
+A later pass added a second read of the same site: the 1,000 most recent resolved incidents,
+grouped by title once numbers and tags are taken out. On this site, 985 of them were a
+repeat of an earlier one, in six kinds. One kind, "Billing system is sending duplicate bills
+to customers", came back 161 times after its follow-up MOBL-37 was opened, and MOBL-37 has
+been open 1,269 days. The board now ranks that follow-up first and opens on it: "Ship this
+next". The other five kinds have no unfinished follow-up linked, and the chart shows them in
+gray.
+
+The grouping is by title, so it is only as good as the site's titles: two different faults
+with the same title count as one kind. The rule is printed under the chart.
+
 ## Not verified here
 
 - A coding agent outside Atlassian through the Atlassian MCP server: the server is off for

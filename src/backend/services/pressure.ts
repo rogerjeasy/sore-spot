@@ -2,7 +2,7 @@
  * The pressure service: counts and ranks (architecture, section 9). Pressure is computed
  * when someone looks, from ledger rows. No total is stored as the truth.
  */
-import { readRecurrence } from './recurrence';
+import { readCameBack } from './recurrence';
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
 import { targetStatus, targetWeeksAt } from '../../core/target';
@@ -162,8 +162,8 @@ export async function loadPressure(
     now,
   );
   const perItem = groupBy(followUps, (followUp) => followUp.item.id);
-  const recurrence = world === 'real' ? await readRecurrence() : undefined;
-  const context = { settings, now, world, cameBack: recurrence?.byFollowUp ?? {} };
+  const cameBack = world === 'real' ? await readCameBack() : {};
+  const context = { settings, now, world, cameBack };
   const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
   return { world, rows: rank(rows, settings), soreSpots, followUps, waiting: ledger.waiting };
 }

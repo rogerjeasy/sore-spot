@@ -20,7 +20,7 @@ const Found = ({ scan }: { scan: ScanView }) => (
   <StatRow>
     <Stat
       value={scan.incidentsFound}
-      label={`resolved ${wordFor(scan.incidentsFound, 'incident')} on this site`}
+      label={`resolved ${wordFor(scan.incidentsFound, 'incident')} with linked work`}
     />
     <Stat
       value={scan.withUnfinished}
