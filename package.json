@@ -1,6 +1,6 @@
 {
   "name": "sore-spot",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "An incident is over when its follow-up ships. Until then, the code says so. A Forge app for Jira.",
   "license": "MIT",
