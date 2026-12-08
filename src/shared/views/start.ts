@@ -11,6 +11,11 @@ export interface DemoStatus {
   state: DemoState;
   /** One line when something went wrong, or about what was built. */
   message?: string;
+  /**
+   * What was under way when it failed. A load that failed keeps what it made, and loading
+   * again picks up where it stopped; a removal that failed is removed again.
+   */
+  failedWhile?: 'loading' | 'removing';
   since?: string;
   /** The Jira project that holds the records. */
   projectKey?: string;
@@ -89,6 +94,10 @@ export interface StartView {
   /** What is switched off on this site, and what to do about each. */
   switchedOff: SwitchedOffNote[];
   siteUrl: string;
+  /** Loading and removing the sample world make and trash a Jira project: a Jira admin only. */
+  canManageSample: boolean;
+  /** Reading the site again reads every incident as the app: a Jira admin only. */
+  canScan: boolean;
 }
 
 export interface OwnIncidentInput {

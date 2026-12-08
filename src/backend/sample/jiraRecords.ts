@@ -1,6 +1,8 @@
 /** The sample world's real Jira records: one project, its components, work items and links. */
 import type { StatusCategory } from '../../shared/domain';
 import { ANSWER_WORD } from '../../shared/words';
+import { JiraError } from '../jira/client';
+import { jqlText, searchIssues } from '../jira/issues';
 import type { ProjectRef } from '../jira/projects';
 import {
   createComponent,
@@ -11,6 +13,15 @@ import {
 import type { CreatedIssue } from '../jira/writes';
 import { linkBlockedBy, linkRelated, moveToCategory, setResolution } from '../jira/writes';
 import type { Requester } from '../requester';
+import type { LoadProgress, MadeRecord } from './resume';
+import {
+  isResumed,
+  LINKS_DONE,
+  madeIssues,
+  missingIssues,
+  missingServices,
+  stillToMove,
+} from './resume';
 import type { PastChange, Ref, SampleIssue, SampleTouch, SampleWorld } from './types';
 
 export interface CreatedRecord extends CreatedIssue {
@@ -81,25 +92,40 @@ const describe = (issue: SampleIssue): string =>
     .filter(Boolean)
     .join('\n');
 
+/** Work items per request, and per line written down: a failure loses at most one batch. */
+const ISSUES_PER_BATCH = 50;
+
 async function createRecords(
   world: SampleWorld,
-  project: ProjectRef,
+  plan: RecordPlan,
 ): Promise<Map<Ref, CreatedRecord>> {
-  const issueTypeId = await findPlainIssueType(project.id);
+  const { project, progress, remember } = plan;
   const issues = [...world.issues, ...pastIssues(world)];
-  const created = await createIssues(
-    issues.map((issue) => ({
-      projectId: project.id,
-      issueTypeId,
-      title: issue.title,
-      description: describe(issue),
-      labels: issue.labels,
-      components: issue.services,
-      priorityName: issue.priority,
-    })),
-  );
+  const missing = missingIssues(issues, progress);
+  const issueTypeId = missing.length ? await findPlainIssueType(project.id) : '';
+  for (let start = 0; start < missing.length; start += ISSUES_PER_BATCH) {
+    const batch = missing.slice(start, start + ISSUES_PER_BATCH);
+    const created = await createIssues(
+      batch.map((issue) => ({
+        projectId: project.id,
+        issueTypeId,
+        title: issue.title,
+        description: describe(issue),
+        labels: issue.labels,
+        components: issue.services,
+        priorityName: issue.priority,
+      })),
+    );
+    for (const made of madeIssues(batch, created)) {
+      await remember(made);
+      progress.issues.set(made.title as Ref, { id: made.recordId, key: made.recordKey as string });
+    }
+  }
   return new Map(
-    issues.map((issue, index) => [issue.ref, { ...(created[index] as CreatedIssue), issue }]),
+    issues.flatMap((issue) => {
+      const made = progress.issues.get(issue.ref);
+      return made ? [[issue.ref, { ...made, issue }] as const] : [];
+    }),
   );
 }
 
@@ -122,8 +148,26 @@ async function linkRecords(world: SampleWorld, records: Map<Ref, CreatedRecord>)
   );
 }
 
-async function moveRecords(records: Map<Ref, CreatedRecord>): Promise<void> {
-  const moving = [...records.values()].filter((record) => record.issue.status !== 'todo');
+/**
+ * Where a load is resumed, some work items have moved already, and Jira offers no
+ * transition to the status they are in. One search reads where they all are now.
+ */
+async function currentCategories(
+  project: ProjectRef,
+  records: Map<Ref, CreatedRecord>,
+): Promise<Map<string, string>> {
+  const found = await searchIssues(`project = ${jqlText(project.key)}`, {
+    as: 'app',
+    limit: records.size,
+  });
+  return new Map(found.map((issue) => [issue.id, issue.statusCategory]));
+}
+
+async function moveRecords(
+  records: Map<Ref, CreatedRecord>,
+  current: Map<string, string>,
+): Promise<void> {
+  const moving = stillToMove([...records.values()], current);
   await inBatches(moving, async (record) => {
     const moved = await moveToCategory(record.id, record.issue.status);
     if (!moved)
@@ -131,7 +175,7 @@ async function moveRecords(records: Map<Ref, CreatedRecord>): Promise<void> {
   });
   // A declined follow-up shows the "accepted" decision. Where the site will not take the
   // resolution, the item stays plainly done and the rest of the story is unchanged.
-  const declined = moving.filter((record) => record.issue.declined);
+  const declined = [...records.values()].filter((record) => record.issue.declined);
   await inBatches(declined, (record) =>
     setResolution(record.id, DECLINED_RESOLUTION).catch((error: unknown) =>
       console.warn(`sample: ${record.key} kept its resolution: ${String(error)}`),
@@ -171,13 +215,39 @@ export async function createProjectFor(world: SampleWorld, by: Requester): Promi
   }
 }
 
+export interface RecordPlan {
+  project: ProjectRef;
+  /** What an earlier, failed load already made. It is not made again. */
+  progress: LoadProgress;
+  /** Writes down one record as soon as Jira has made it. */
+  remember: (record: MadeRecord) => Promise<unknown>;
+}
+
+/** A component made by a load that stopped before writing it down is already there. */
+async function createMissingComponents(world: SampleWorld, plan: RecordPlan): Promise<void> {
+  const { project, progress, remember } = plan;
+  await inBatches(missingServices(world.services, progress), async (name) => {
+    try {
+      await createComponent(project.key, name);
+    } catch (error) {
+      if (!(isResumed(progress) && error instanceof JiraError && error.status === 400)) throw error;
+    }
+    await remember({ kind: 'component', recordId: name, recordKey: name });
+  });
+}
+
 export async function createJiraRecords(
   world: SampleWorld,
-  project: ProjectRef,
+  plan: RecordPlan,
 ): Promise<CreatedWorld> {
-  await inBatches(world.services, (name) => createComponent(project.key, name));
-  const records = await createRecords(world, project);
-  await linkRecords(world, records);
-  await moveRecords(records);
+  const { project, progress, remember } = plan;
+  const resumed = isResumed(progress) && progress.issues.size > 0;
+  await createMissingComponents(world, plan);
+  const records = await createRecords(world, plan);
+  if (!progress.linked) {
+    await linkRecords(world, records);
+    await remember({ kind: 'link', recordId: LINKS_DONE });
+  }
+  await moveRecords(records, resumed ? await currentCategories(project, records) : new Map());
   return { project, records };
 }

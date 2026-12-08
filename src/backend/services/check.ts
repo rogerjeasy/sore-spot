@@ -17,6 +17,7 @@ import { currentAnswersOfChange } from '../store/ledger/answers';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { toAnswerViews } from './answerViews';
+import { browsableIncidents } from './readers';
 import type { CardRequest } from './cards';
 import { buildCards } from './cards';
 import { changeKeyOf } from './changes';
@@ -49,19 +50,50 @@ interface Context {
   input: CheckInput;
   settings: EffectiveSettings;
   answers: Map<string, AnswerView>;
+  /** The incidents the viewer may open, asked of Jira once for the whole check. */
+  browsable?: Set<string>;
 }
 
 /**
- * May the viewer read this sore spot's story? In the sample world the restriction is part
- * of the story: a limited card is shown as someone outside its audience would see it.
+ * A person is looking: the result is drawn for them and is not written where others read
+ * it. Then every sore spot, shared or limited, is shown in full only if they may open its
+ * incident, as on every other screen (readers.ts). Without a viewer, as on the pull request
+ * check, a shared sore spot speaks and a limited one takes its restricted form.
  */
+export const hasViewer = (input: Pick<CheckInput, 'readers' | 'publicOnly'>): boolean =>
+  input.publicOnly !== true && input.readers.includes('user');
+
+/** In the sample world the restriction is part of the story, whoever looks. */
+const restrictedByStory = (soreSpot: SoreSpotWithState): boolean =>
+  needsAccessCheck(soreSpot.audience) && soreSpot.world === 'sample';
+
+/** One batched search, as the viewer, for every incident behind the cards. Failure grants none. */
+async function browsableFor(found: readonly Found[], input: CheckInput) {
+  if (!hasViewer(input)) return undefined;
+  const asked = found
+    .map((each) => each.soreSpot)
+    .filter((soreSpot) => !restrictedByStory(soreSpot));
+  return browsableIncidents(asked.map((soreSpot) => soreSpot.incidentId));
+}
+
+/** May the viewer read this sore spot's story? */
 function accessFor(
   soreSpot: SoreSpotWithState,
-  publicOnly = false,
+  context: Context,
 ): Promise<IncidentAccess> | IncidentAccess {
+  if (restrictedByStory(soreSpot)) return 'cannot_read';
+  if (context.browsable)
+    return context.browsable.has(soreSpot.incidentId) ? 'can_read' : 'cannot_read';
   if (!needsAccessCheck(soreSpot.audience)) return 'can_read';
-  if (publicOnly || soreSpot.world === 'sample') return 'cannot_read';
+  if (context.input.publicOnly) return 'cannot_read';
   return incidentAccess(soreSpot.incidentId);
+}
+
+/** With a viewer, the incident's own audience decides, so a shared sore spot is asked too. */
+async function formOf(soreSpot: SoreSpotWithState, context: Context) {
+  const access = await accessFor(soreSpot, context);
+  const audience = context.browsable ? 'limited' : soreSpot.audience;
+  return cardFormFor({ audience, state: soreSpot.state, access });
 }
 
 /** The current answer this change has given, per sore spot. */
@@ -86,11 +118,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     found.isCure || found.planningOnly
       ? 'nothing'
       : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
-  const form = cardFormFor({
-    audience: soreSpot.audience,
-    state: soreSpot.state,
-    access: await accessFor(soreSpot, input.publicOnly),
-  });
+  const form = await formOf(soreSpot, context);
   // An answer's own words, and what it waits for, belong to the story: text written where
   // anyone may read it leaves them out of a restricted card.
   const hidden = input.publicOnly === true && form === 'restricted';
@@ -135,7 +163,8 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     findTouched(input, change, settings),
     answersOf(change),
   ]);
-  const context: Context = { input, settings, answers };
+  const browsable = await browsableFor(touched.found, input);
+  const context: Context = { input, settings, answers, browsable };
   const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
   const rehearsal = input.preview === true || change === undefined;
   if (!rehearsal && change) await recordTouches(requests, change, input);
@@ -144,7 +173,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
   const ref = change ? toWorkItemRef(change.item) : undefined;
   return {
     outcome: outcomeOf(requests, isCure),
-    cards: await buildCards(shown, settings),
+    cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
     moreCount: more,
     rehearsal,
     matchedByPathOnly: touched.matchedByPathOnly,

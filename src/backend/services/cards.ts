@@ -14,7 +14,7 @@ import type {
 } from '../../shared/views/card';
 import type { CardVersionRow, FootprintEntryRow, SoreSpotWithState } from '../store/rows';
 import type { AcceptanceTerms } from './acceptanceTerms';
-import type { CardRequest, Sources } from './cardSources';
+import type { CardRequest, SourceOptions, Sources } from './cardSources';
 import { loadSources } from './cardSources';
 import type { FollowUp } from './followUps';
 import type { PressureBook } from './pressure';
@@ -132,8 +132,9 @@ function toCard(request: CardRequest, sources: Sources): CardView {
 export async function buildCards(
   requests: readonly CardRequest[],
   settings: EffectiveSettings,
+  options: SourceOptions = {},
 ): Promise<CardView[]> {
   if (requests.length === 0) return [];
-  const sources = await loadSources(requests, settings);
+  const sources = await loadSources(requests, settings, options);
   return requests.map((request) => toCard(request, sources));
 }

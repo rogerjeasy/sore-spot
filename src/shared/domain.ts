@@ -33,10 +33,17 @@ export interface Actor {
   accountId?: string;
 }
 
-export type FootprintKind = 'service' | 'file' | 'rhyme';
+/**
+ * repo: a whole repository, with no file, read from a deployment's change record. Like a
+ * service, a match on it alone is a note for planning: shown, never counted.
+ */
+export type FootprintKind = 'service' | 'file' | 'rhyme' | 'repo';
 export type EntryStatus = 'proposed' | 'approved' | 'removed';
-/** pull_request: a merged pull request that named the incident, or its fix, changed the file. */
-export type EntrySource = 'records' | 'owner' | 'sample' | 'agent' | 'pull_request';
+/**
+ * pull_request: a merged pull request that named the incident, or its fix, changed the file.
+ * deployment: a change record linked to the fix or a follow-up named the repository.
+ */
+export type EntrySource = 'records' | 'owner' | 'sample' | 'agent' | 'pull_request' | 'deployment';
 
 /** What a linked work item is to a sore spot. "possible" waits for the owner to say. */
 /** proof: the test or check that shows the cure works. It never decides healing. */
@@ -64,9 +71,16 @@ export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation' | 'person_
  * Evidence of deployment, by name (architecture, section 7.4).
  * E1: Jira's search says so. E3: Sore Spot's own record of a deployment it submitted.
  * E4: the incident owner confirms. "history": done before Sore Spot was installed.
+ * E5: a Jira Service Management change record, linked through "Deployments", that reached
+ * production and is done.
  */
-export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'history';
+export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'history';
 export type DeploymentState = 'successful' | 'rolled_back';
+/**
+ * What a piece of evidence says. "elsewhere" is a change record that deployed only to Test or
+ * Staging: it is evidence that the work is not yet in production, and never counts.
+ */
+export type EvidenceState = DeploymentState | 'elsewhere';
 
 /** Jira's three status categories, which is all the lifecycle rule needs of a status. */
 export type StatusCategory = 'todo' | 'in_progress' | 'done';

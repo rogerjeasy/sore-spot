@@ -131,7 +131,12 @@ async function deploymentStatus(
   const reason = refusal(subject, settings, { may, demo });
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
   const canConfirm = await confirmOffered(
-    { item: subject.item, counts: evaluation.counts, mayDecide: may },
+    {
+      item: subject.item,
+      counts: evaluation.counts,
+      mayDecide: may,
+      evidenceKind: evidence?.kind,
+    },
     settings,
   );
   return {

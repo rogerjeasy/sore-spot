@@ -93,6 +93,11 @@ export interface Api {
     payload: { soreSpotId: string; pullRequest: string };
     result: Done;
   };
+  /** A repository a deployment record proposed, approved or turned down by the owner. */
+  decideRepositoryPlace: {
+    payload: { soreSpotId: string; entryId: string; approve: boolean };
+    result: Done;
+  };
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
   getBridge: { payload: undefined; result: BridgeView };

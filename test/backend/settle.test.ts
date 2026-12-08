@@ -192,6 +192,45 @@ describe('waiting work follows the follow-up it waits for', () => {
     ).toBe(false);
   });
 
+  it('names the change record a release rests on (E5)', async () => {
+    const readHow = 'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)';
+    state.followUps = [
+      followUp('x', {
+        statusCategory: 'done',
+        doneAt: '2026-11-01T00:00:00.000Z',
+        evidence: { kind: 'E5', state: 'successful', at: DEPLOYED_AT, readHow },
+      }),
+    ];
+    state.waitingFor.set('x', [waitingEntry('100', 'x')]);
+    const settled = await settle(subject('open'), { cause: 'lifecycle' });
+    expect(settled).toMatchObject({ state: 'healed', changed: true });
+    const comment = state.changes.find((change) => change.effect.kind === 'comment');
+    expect(comment?.effect.lines).toEqual([
+      'OPS-x is in production. This work can go ahead.',
+      `${readHow}.`,
+      '— Sore Spot',
+    ]);
+  });
+
+  it('does not release work for a follow-up deployed only to Test', async () => {
+    state.followUps = [
+      followUp('x', {
+        statusCategory: 'done',
+        doneAt: '2026-11-01T00:00:00.000Z',
+        evidence: {
+          kind: 'E5',
+          state: 'elsewhere',
+          at: DEPLOYED_AT,
+          readHow: 'Deployed to Test by ITO-179; not yet to Production',
+        },
+      }),
+    ];
+    state.waitingFor.set('x', [waitingEntry('100', 'x')]);
+    const settled = await settle(subject('open'), { cause: 'lifecycle' });
+    expect(settled).toMatchObject({ state: 'open', changed: false });
+    expect(state.changes).toEqual([]);
+  });
+
   it('is released with the healing when the last follow-up ships', async () => {
     state.followUps = [shipped('x')];
     state.waitingFor.set('x', [waitingEntry('100', 'x')]);

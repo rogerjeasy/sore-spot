@@ -1,0 +1,218 @@
+/**
+ * Change records (evidence E5). Jira Service Management mirrors each Bitbucket Pipelines
+ * deployment as a "[System] Change" work item, linked to the work it deployed through the
+ * "Deployments" link type. Its summary reads `Deployment 14 for "Billing: branches:master" to
+ * Production`, and its description `Pipeline: Billing: branches:master Environment: Production`.
+ * Here are the plain rules that read one. No platform, and nothing is guessed: a summary that
+ * does not read like a deployment says nothing.
+ */
+import type { StatusCategory } from '../shared/domain';
+import { normalizeRepository } from './paths';
+
+export type EnvironmentKind = 'production' | 'staging' | 'test' | 'other';
+
+export interface DeploymentChange {
+  /** "14" in "Deployment 14 for ...". Missing when only the description could be read. */
+  number?: number;
+  /** The repository the pipeline ran in, as written: "Billing". */
+  repository: string;
+  /** What started the pipeline, as written: "branches:master", "pullrequests:**". */
+  trigger?: string;
+  /** "Billing:master", or "Billing:pullrequests:**" when no branch is named. */
+  pipeline: string;
+  /** The environment as written: "Test", "Production". */
+  environment: string;
+  environmentKind: EnvironmentKind;
+}
+
+/** A change record as Jira shows it, reduced to what the rule needs. */
+export interface ChangeRecordFact {
+  id: string;
+  key: string;
+  summary: string;
+  description?: string;
+  statusCategory: StatusCategory;
+  /** Jira holds a resolution for it. */
+  resolved: boolean;
+  resolvedAt?: string;
+}
+
+export interface ReadChange extends ChangeRecordFact {
+  deployment: DeploymentChange;
+}
+
+const QUOTE = `"'“”‘’`;
+const QUOTED = new RegExp(
+  `^deployment\\s+#?(\\d+)\\s+for\\s+[${QUOTE}]\\s*([^${QUOTE}]+?)\\s*[${QUOTE}]\\s*to\\s+(.+?)$`,
+  'i',
+);
+const UNQUOTED = /^deployment\s+#?(\d+)\s+for\s+(\S.*?)\s+to\s+(\S.*?)$/i;
+const DESCRIBED = /pipeline\s*:\s*(.+?)\s+environment\s*:\s*(.+?)$/i;
+
+/** A name holds at least one letter or digit: quotes and punctuation alone name nothing. */
+const NAMED = /[\p{L}\p{N}]/u;
+
+const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
+const trimEnd = (text: string): string => text.replace(/[\s.,;:]+$/, '').trim();
+
+/** "Production" is production; "pre-production" and "non-production" are not. */
+export function environmentKindOf(environment: string): EnvironmentKind {
+  const name = environment.trim().toLowerCase();
+  if (/\bpre[-_\s]?prod/.test(name)) return 'staging';
+  if (/\bnon[-_\s]?prod/.test(name)) return 'other';
+  if (/\bprod(uction)?\b/.test(name) || name === 'prd') return 'production';
+  if (/\bstag(e|ing)\b/.test(name)) return 'staging';
+  if (/\b(test|testing|qa|uat)\b/.test(name)) return 'test';
+  return 'other';
+}
+
+/** "Billing: branches:master" → repository "Billing", trigger "branches:master". */
+function splitPipeline(
+  text: string,
+): Pick<DeploymentChange, 'repository' | 'trigger' | 'pipeline'> {
+  const [head = '', ...rest] = squash(text).split(':');
+  const repository = head.trim();
+  const trigger =
+    rest
+      .join(':')
+      .replace(/\s*:\s*/g, ':')
+      .trim() || undefined;
+  const branch = trigger && /^branches:(.+)$/i.exec(trigger)?.[1];
+  const ref = branch || trigger;
+  return { repository, trigger, pipeline: ref ? `${repository}:${ref}` : repository };
+}
+
+function build(
+  pipeline: string,
+  environment: string,
+  number?: number,
+): DeploymentChange | undefined {
+  const parts = splitPipeline(pipeline);
+  const name = trimEnd(squash(environment));
+  if (!NAMED.test(parts.repository) || !NAMED.test(name)) return undefined;
+  return { ...parts, number, environment: name, environmentKind: environmentKindOf(name) };
+}
+
+function fromSummary(summary: string): DeploymentChange | undefined {
+  const text = squash(summary);
+  const match = QUOTED.exec(text) ?? UNQUOTED.exec(text);
+  if (!match) return undefined;
+  const [, number = '', pipeline = '', environment = ''] = match;
+  return build(pipeline, environment, Number(number));
+}
+
+function fromDescription(description: string | undefined): DeploymentChange | undefined {
+  const match = DESCRIBED.exec(squash(description ?? ''));
+  if (!match) return undefined;
+  const [, pipeline = '', environment = ''] = match;
+  // The description's last field is the environment; anything after its first word is prose.
+  const first = squash(environment).split(' ')[0] ?? '';
+  return build(pipeline, first);
+}
+
+/**
+ * What deployment a change record stands for, read from its summary, or from its description
+ * when the summary was edited. Undefined when neither reads like a deployment.
+ */
+export function parseDeploymentChange(
+  summary: string,
+  description?: string,
+): DeploymentChange | undefined {
+  return fromSummary(summary) ?? fromDescription(description);
+}
+
+/** "Deployments" is the link type Jira Service Management uses; matched by name, any case. */
+export const isDeploymentsLink = (linkTypeName: string): boolean =>
+  /^\s*deployments?\s*$/i.test(linkTypeName);
+
+export const readChange = (fact: ChangeRecordFact): ReadChange | undefined => {
+  const deployment = parseDeploymentChange(fact.summary, fact.description);
+  return deployment ? { ...fact, deployment } : undefined;
+};
+
+/** A change record is finished when its status is done, or Jira holds a resolution. */
+export const isFinished = (change: ChangeRecordFact): boolean =>
+  change.statusCategory === 'done' || change.resolved;
+
+/** "successful": live in production. "elsewhere": deployed, but only to Test or Staging. */
+export type ChangeVerdict = { state: 'successful' | 'elsewhere'; change: ReadChange };
+
+const NEARNESS: Record<EnvironmentKind, number> = { production: 3, staging: 2, test: 1, other: 0 };
+
+const time = (change: ReadChange): number => new Date(change.resolvedAt ?? 0).getTime() || 0;
+
+/** The nearest environment first, then the newest, then the highest deployment number. */
+const nearestFirst = (a: ReadChange, b: ReadChange): number =>
+  NEARNESS[b.deployment.environmentKind] - NEARNESS[a.deployment.environmentKind] ||
+  time(b) - time(a) ||
+  (b.deployment.number ?? 0) - (a.deployment.number ?? 0);
+
+/**
+ * What a work item's change records say. A finished change to production is evidence that it
+ * is live. A finished change to any other environment says only where it got to. A change that
+ * is not finished says nothing: it did not deploy.
+ */
+export function changeVerdict(changes: readonly ReadChange[]): ChangeVerdict | undefined {
+  const [nearest] = changes.filter(isFinished).sort(nearestFirst);
+  if (!nearest) return undefined;
+  const live = nearest.deployment.environmentKind === 'production';
+  return { state: live ? 'successful' : 'elsewhere', change: nearest };
+}
+
+/** A change record's id, kept with the evidence so that a new record is told from an old one. */
+export const changeSeq = (change: Pick<ChangeRecordFact, 'id'>): number | undefined =>
+  /^\d{1,15}$/.test(change.id) ? Number(change.id) : undefined;
+
+/** The latest evidence a follow-up already has, as far as precedence needs it. */
+export interface HeldEvidence {
+  kind: string;
+  state: string;
+  deploymentSeq?: number;
+}
+
+/**
+ * Should this verdict be recorded as evidence E5? Records that a pipeline or a person wrote
+ * come first: Jira's deployment search (E1), the Teamwork Graph (E2) and the test pipeline (E3)
+ * are never overwritten, so a rollback they saw stays a rollback. An owner's confirmation (E4)
+ * is the last resort, and gives way only to a change record that reached production. A change
+ * record replaces its own earlier reading only when it says something new.
+ */
+export function recordsChangeEvidence(
+  held: HeldEvidence | undefined,
+  verdict: ChangeVerdict | undefined,
+): boolean {
+  if (!verdict) return false;
+  if (!held || held.kind === 'history') return true;
+  if (held.kind === 'E4') return verdict.state === 'successful';
+  if (held.kind !== 'E5') return false;
+  return held.state !== verdict.state || held.deploymentSeq !== changeSeq(verdict.change);
+}
+
+export interface RepositoryPlace {
+  /** As the pipeline names it: "Billing". */
+  repository: string;
+  /** "Deployment 14 of Billing:master, ITO-181" */
+  reason: string;
+}
+
+const deploymentName = (change: ReadChange): string =>
+  change.deployment.number === undefined
+    ? `A deployment of ${change.deployment.pipeline}`
+    : `Deployment ${change.deployment.number} of ${change.deployment.pipeline}`;
+
+/**
+ * The repositories a work item's change records name, one place each, never a file. The reason
+ * names the deployment nearest production, so the owner sees the strongest record first.
+ */
+export function repositoryPlaces(changes: readonly ReadChange[]): RepositoryPlace[] {
+  const places = new Map<string, RepositoryPlace>();
+  for (const change of [...changes].sort(nearestFirst)) {
+    const key = normalizeRepository(change.deployment.repository) ?? '';
+    if (places.has(key)) continue;
+    places.set(key, {
+      repository: change.deployment.repository,
+      reason: `${deploymentName(change)}, ${change.key}`,
+    });
+  }
+  return [...places.values()];
+}

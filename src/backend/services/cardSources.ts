@@ -23,6 +23,7 @@ import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
+import { readableIds } from './readers';
 import { groupBy, toWorkItemRef } from './refs';
 
 export interface CardRequest {
@@ -51,18 +52,37 @@ export interface Sources {
   now: Date;
 }
 
+export interface SourceOptions {
+  /**
+   * A person is looking. Then another incident is named on a card only if they may open it
+   * in Jira, asked as them in one batched search.
+   */
+  viewer?: boolean;
+}
+
+/** Of these shared sore spots, the ones whose incident may be named to whoever is looking. */
+async function nameable(
+  shared: readonly SoreSpotWithState[],
+  options: SourceOptions,
+): Promise<SoreSpotWithState[]> {
+  if (!options.viewer || shared.length === 0) return [...shared];
+  const readable = await readableIds(shared);
+  return shared.filter((soreSpot) => readable.has(soreSpot.id));
+}
+
 /** Other incidents whose sore spot the same follow-up would heal. Shared stories only. */
 async function relatedIncidents(
   followUps: readonly FollowUp[],
+  options: SourceOptions,
 ): Promise<Map<string, SoreSpotWithState[]>> {
   const itemIds = [...new Set(followUps.map((followUp) => followUp.item.id))];
   const sharedRoles = await listRolesOfWorkItems(itemIds);
   const others = await findSoreSpots([...new Set(sharedRoles.map((role) => role.soreSpotId))]);
-  const shareable = new Map(
-    others
-      .filter((soreSpot) => soreSpot.audience === 'shared')
-      .map((soreSpot) => [soreSpot.id, soreSpot]),
+  const named = await nameable(
+    others.filter((soreSpot) => soreSpot.audience === 'shared'),
+    options,
   );
+  const shareable = new Map(named.map((soreSpot) => [soreSpot.id, soreSpot]));
   const related = new Map<string, SoreSpotWithState[]>();
   for (const followUp of followUps) {
     const siblings = sharedRoles
@@ -105,6 +125,7 @@ async function acceptancesOf(
 export async function loadSources(
   requests: readonly CardRequest[],
   settings: EffectiveSettings,
+  options: SourceOptions = {},
 ): Promise<Sources> {
   const soreSpots = requests.map((request) => request.soreSpot);
   const ids = soreSpots.map((soreSpot) => soreSpot.id);
@@ -123,7 +144,7 @@ export async function loadSources(
     roles,
     fixes: await fixesOf(roles),
     books: new Map(books.map((book) => [book.world, book])),
-    related: await relatedIncidents(followUps),
+    related: await relatedIncidents(followUps, options),
     withFiles: new Set(
       entries
         .filter((entry) => entry.kind !== 'service' && entry.status === 'approved')

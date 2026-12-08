@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FootprintFact } from '../../src/core/matcher';
-import { matchFootprint } from '../../src/core/matcher';
+import { isPlanningMatch, matchFootprint, repositoryKeysOf } from '../../src/core/matcher';
 
 const file = (change: Partial<FootprintFact> = {}): FootprintFact => ({
   entryId: 'e1',
@@ -120,5 +120,74 @@ describe('matchFootprint: exact matching of approved places', () => {
       places({ repository: undefined, paths: [], services: ['Payments'] }),
     );
     expect(byService.matchedByPathOnly).toBe(false);
+  });
+});
+
+describe('matchFootprint: a whole repository from a deployment record', () => {
+  const repo = (change: Partial<FootprintFact> = {}): FootprintFact =>
+    file({ kind: 'repo', repository: 'billing', path: undefined, ...change });
+
+  const cases: Array<[string, Partial<FootprintFact>, ReturnType<typeof places>, boolean]> = [
+    [
+      'a change naming files in that repository, by owner and name',
+      {},
+      places({ repository: 'acme/billing', paths: ['src/invoice.ts'] }),
+      true,
+    ],
+    [
+      'the repository by its name alone',
+      {},
+      places({ repository: 'Billing', paths: ['src/invoice.ts'] }),
+      true,
+    ],
+    [
+      'a Bitbucket address',
+      {},
+      places({ repository: 'https://bitbucket.org/acme/billing.git', paths: ['a.ts'] }),
+      true,
+    ],
+    ['another repository', {}, places({ repository: 'acme/mobile' }), false],
+    ['a name that only contains it', {}, places({ repository: 'acme/billing-ui' }), false],
+    ['no repository named: never by path', {}, places({ repository: undefined }), false],
+    [
+      'still proposed: warns nobody',
+      { status: 'proposed' },
+      places({ repository: 'acme/billing' }),
+      false,
+    ],
+    [
+      'an owner on the place must agree',
+      { repository: 'acme/billing' },
+      places({ repository: 'other/billing' }),
+      false,
+    ],
+  ];
+  it.each(cases)('%s', (_label, entry, change, matched) => {
+    expect(matchFootprint([repo(entry)], change).matches.length > 0).toBe(matched);
+  });
+
+  it('is a planning note, never by path, and a file beside it is not', () => {
+    const byRepository = matchFootprint([repo()], places({ repository: 'acme/billing' }));
+    expect(byRepository.matchedByPathOnly).toBe(false);
+    expect(isPlanningMatch(byRepository.matches[0]?.entries ?? [])).toBe(true);
+    const withFile = matchFootprint(
+      [repo(), file({ entryId: 'e2', repository: 'acme/billing' })],
+      places({ repository: 'acme/billing' }),
+    );
+    expect(isPlanningMatch(withFile.matches[0]?.entries ?? [])).toBe(false);
+  });
+
+  it('a service alone is a planning note too', () => {
+    expect(isPlanningMatch([{ kind: 'service' }])).toBe(true);
+    expect(isPlanningMatch([{ kind: 'rhyme' }])).toBe(false);
+  });
+
+  it('asks for a repository under both of its names', () => {
+    expect(repositoryKeysOf('https://bitbucket.org/acme/billing.git')).toEqual([
+      'acme/billing',
+      'billing',
+    ]);
+    expect(repositoryKeysOf('Billing')).toEqual(['billing']);
+    expect(repositoryKeysOf(undefined)).toEqual([]);
   });
 });

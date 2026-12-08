@@ -15,6 +15,7 @@ import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { dueForReview } from './acceptance';
+import { watchChangeRecords } from './deploymentChanges';
 import { settleForWorkItem, settleSoreSpots } from './lifecycle';
 
 const E1_SUCCESS = 'Jira’s search found a successful deployment to production for this work item.';
@@ -108,15 +109,33 @@ export async function lookNow(workItemId: string): Promise<void> {
   for (const id of deployed) await settleForWorkItem(id, 'lifecycle');
 }
 
+/**
+ * Evidence E5: a follow-up whose change record reached only Test or Staging is asked again
+ * whether one has reached production since. A change record moving on tells Sore Spot nothing,
+ * so it is read here, on every site, with or without a pipeline. Follow-ups never deployed
+ * anywhere cost nothing: they are read when they change.
+ */
+async function watchShortOfProduction(followUps: readonly FollowUp[]): Promise<void> {
+  const short = followUps.filter(
+    ({ evaluation }) =>
+      evaluation.verdict === 'awaiting_deployment' &&
+      evaluation.evidence?.kind === 'E5' &&
+      evaluation.evidence.state === 'elsewhere',
+  );
+  const moved = await watchChangeRecords(short.map((followUp) => followUp.item.id));
+  for (const workItemId of moved) await settleForWorkItem(workItemId, 'lifecycle');
+}
+
 export async function pulse(): Promise<void> {
   const settings = await readSettings();
   // Review dates pass on every site, with or without a pipeline.
   await returnAccepted(settings);
-  // Without a pipeline that reports to Jira, there is nothing for the search to find.
-  if (!settings.site.hasDeploymentInfo) return;
   // An accepted sore spot still heals if its work is done and shipped after all.
   const waiting = await listSoreSpots({ states: [...WAITING_STATES] });
   const followUps = unique(await loadFollowUps(waiting, settings));
+  await watchShortOfProduction(followUps);
+  // Without a pipeline that reports to Jira, there is nothing for the search to find.
+  if (!settings.site.hasDeploymentInfo) return;
   if (settings.site.hasCodeHost) await refreshCommits(followUps);
   const deployed = await findDeployments(followUps);
   for (const workItemId of deployed) await settleForWorkItem(workItemId, 'lifecycle');

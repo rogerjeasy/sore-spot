@@ -16,13 +16,14 @@ export interface TouchContext {
   surface: Surface;
 }
 
-/** The file the change touched, in preference to a service it also names. */
+/** The file the change touched, in preference to a service or a whole repository. */
 const entryOf = (request: CardRequest) =>
-  request.entries.find((entry) => entry.kind !== 'service') ?? request.entries[0];
+  request.entries.find((entry) => entry.kind === 'file' || entry.kind === 'rhyme') ??
+  request.entries[0];
 
 const placeOf = (request: CardRequest): string => {
   const entry = entryOf(request);
-  return entry?.path ?? entry?.serviceName ?? '';
+  return entry?.path ?? entry?.serviceName ?? entry?.repository ?? '';
 };
 
 /** The follow-ups whose two fields in Jira may now be out of date. */

@@ -15,18 +15,34 @@ export async function readDemoStatus(kind: DemoKind): Promise<DemoStatus> {
   const status = (await kvs.get<DemoStatus>(keyOf(kind))) ?? ABSENT;
   const busy = status.state === 'loading' || status.state === 'removing';
   const stale = busy && Date.now() - new Date(status.since ?? 0).getTime() > STALE_MS;
-  return stale
-    ? { ...status, state: 'failed', message: 'This took too long and was stopped. Try again.' }
-    : status;
+  if (!stale) return status;
+  return {
+    ...status,
+    state: 'failed',
+    failedWhile: status.state === 'removing' ? 'removing' : 'loading',
+    message: 'This took too long and was stopped. Try again.',
+  };
 }
 
 export const writeDemoStatus = (kind: DemoKind, status: DemoStatus): Promise<void> =>
   kvs.set(keyOf(kind), { ...status, since: new Date().toISOString() });
 
+const REMOVED = 'What was started has been removed. Try again.';
+
 /** What the screen says about a failure. Jira's own reply stays in the log. */
-export function describeFailure(error: unknown): string {
+export function describeFailure(error: unknown, afterwards = REMOVED): string {
   if (error instanceof JiraError) {
-    return `Jira refused a request Sore Spot needs (status ${error.status}). What was started has been removed. Try again.`;
+    return `Jira refused a request Sore Spot needs (status ${error.status}). ${afterwards}`;
   }
   return error instanceof Error ? error.message : String(error);
+}
+
+/** A load that failed keeps what it made, and says so: trying again picks up from there. */
+export function describeLoadFailure(error: unknown, projectKey?: string): string {
+  const kept = projectKey
+    ? `What was made so far stays in Jira project ${projectKey}. Try again to pick up where it stopped.`
+    : 'Try again.';
+  if (error instanceof JiraError) return describeFailure(error, kept);
+  const reason = error instanceof Error ? error.message : String(error);
+  return `${reason.replace(/\.?$/, '.')} ${kept}`;
 }

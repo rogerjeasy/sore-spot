@@ -20,7 +20,8 @@ change that looks harmless can bring the incident back.
 2. Read the result. It begins with one line:
    - `Result: nothing recorded here` — no recorded incident has left a sore spot in these
      files. This does not mean the code is safe. Carry on as you would.
-   - `Result: note` — read the card and carry on. No answer is asked for.
+   - `Result: note` — read the card, then do the work you were asked to do, keeping what
+     "Watch for" says. No answer is asked for. A note is never a reason to stop.
    - `Result: answer needed` — read every card, then answer each one (below).
    - `Result: waiting` — this work is already waiting for a follow-up. Do not make the
      change. Tell the person you work for what it is waiting for.
@@ -38,7 +39,8 @@ change that looks harmless can bring the incident back.
 - **Same cause** means no incident happened in this file. It carries the sore spot
   because the same cause lives here. Treat it exactly like the original place.
 - **Stopgap** is the only protection until the follow-up ships. Do not remove,
-  loosen or route around it.
+  loosen or route around it. You may change the code around it, as long as it keeps
+  protecting against what happened.
 - **Still open** is the follow-up that would heal the sore spot.
 
 ## How to answer
@@ -47,17 +49,25 @@ When a card asks for an answer, decide which one of the three is true for your c
 then call `answer-sore-spot` with the `soreSpotId` from the card, your `workItem`, the
 `answer`, and a one-line `reason` in plain words.
 
-| Answer | Use it when |
-| --- | --- |
-| `not affected` | Your change does not weaken what protects against this. Say why. |
+| Answer         | Use it when                                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `not affected` | Your change does not weaken what protects against this. Say why.                                                                      |
 | `plan changed` | You were going to do something that would have brought this back, and you changed the plan. Say what you planned and what you do now. |
-| `waiting` | The work cannot be done safely until the follow-up ships. Stop, and tell the person. |
+| `waiting`      | The work you were asked for cannot be done at all without removing or weakening the protection. Stop, and tell the person.            |
+
+The card is there so the work gets done without bringing the incident back, not so the
+work stops. Most changes can keep the protection: do the work, keep the stopgap working,
+keep what "Watch for" says, and answer `not affected` or `plan changed`. Answer `waiting`
+only when the request itself is to remove or bypass the protection, or cannot be met
+without doing so.
 
 - If the card says a person must confirm your answer, prepare the change, and say
   clearly that a named person must confirm the answer on the work item before the change
   is merged. You cannot confirm it yourself.
-- Never pick `not affected` to get past a card. If you are not sure, the answer is
-  `waiting`, and the person decides.
+- Never pick `not affected` to get past a card. If you are not sure whether your change
+  weakens the protection, change your plan so it clearly does not, and answer
+  `plan changed` saying what you kept. If no such plan exists, answer `waiting`, and the
+  person decides.
 
 ## When you are shown an incident's fix
 

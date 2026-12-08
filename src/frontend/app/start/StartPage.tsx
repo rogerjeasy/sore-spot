@@ -50,6 +50,7 @@ export const StartPage = () => {
         status={data.sample}
         progress={data.sampleProgress}
         busy={busy}
+        canManage={data.canManageSample}
         onLoad={act('loadSample')}
         onRemove={act('removeSample')}
         onCheck={(prefill) => navigate(checkRoute(prefill))}

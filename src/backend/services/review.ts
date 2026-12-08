@@ -46,7 +46,10 @@ async function reconcilePlaces(
   wanted: readonly Place[],
   by: Requester,
 ): Promise<void> {
-  const existing = (await listEntries(soreSpot.id)).filter((entry) => entry.kind !== 'service');
+  // Services and whole repositories come from records and are decided on their own.
+  const existing = (await listEntries(soreSpot.id)).filter(
+    (entry) => entry.kind === 'file' || entry.kind === 'rhyme',
+  );
   const existingByKey = new Map(
     existing.map((entry: FootprintEntryRow) => [entry.placeKey, entry]),
   );

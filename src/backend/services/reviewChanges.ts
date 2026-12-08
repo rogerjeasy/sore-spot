@@ -59,7 +59,9 @@ async function roleChanges(input: ReviewInput): Promise<string[]> {
 async function removedPlaces(input: ReviewInput): Promise<string[]> {
   const wanted = new Set(placesOf(input).map((place) => placeKeyOf(place)));
   return (await listEntries(input.soreSpotId))
-    .filter((entry) => entry.kind !== 'service' && entry.status === 'approved')
+    .filter(
+      (entry) => (entry.kind === 'file' || entry.kind === 'rhyme') && entry.status === 'approved',
+    )
     .filter((entry) => !wanted.has(entry.placeKey))
     .map((entry) => entry.path ?? entry.placeKey);
 }

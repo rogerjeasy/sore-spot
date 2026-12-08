@@ -1,10 +1,12 @@
 /**
  * The dashboard gadget: the first rows of "What hurts most", for a team's own dashboard.
- * The same ranking as the board, read from the same pressure book, and nothing else.
+ * The same ranking as the board, read from the same pressure book, and nothing else: linked
+ * incidents and alerts are taken out first, as on the board.
  */
 import type { GadgetView } from '../../shared/views/board';
 import { readSettings } from '../store/support/settings';
 import { numbersOf, preferredWorld, worldSummaries } from './board';
+import { splitNoise } from './linkedNoise';
 import { readNumberRows } from './numberRows';
 import { loadPressure } from './pressure';
 
@@ -18,9 +20,10 @@ export async function readHurtsMost(limit: number): Promise<GadgetView> {
     readNumberRows({ kind: 'plans_changed', world }),
   ]);
   const rows = Math.min(Math.max(1, Math.floor(limit) || 1), MAX_ROWS);
+  const { ranked } = splitNoise(book, settings);
   return {
     world,
-    numbers: numbersOf(book, changed.rows.length),
-    top: book.rows.slice(0, rows),
+    numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
+    top: ranked.slice(0, rows),
   };
 }

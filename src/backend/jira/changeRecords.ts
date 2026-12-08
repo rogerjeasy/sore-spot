@@ -1,0 +1,101 @@
+/**
+ * Change records: the "[System] Change" work items Jira Service Management keeps for each
+ * Bitbucket Pipelines deployment, linked to the work they deployed through "Deployments".
+ * Two bounded searches at most: the links of the work items, then the change records they
+ * name. Read as the app in the background and as the person on a screen, like every read.
+ */
+import { route } from '@forge/api';
+import type { ChangeRecordFact } from '../../core/changeRecords';
+import { isDeploymentsLink } from '../../core/changeRecords';
+import type { As } from './client';
+import { jiraPost } from './client';
+import { toIssueSummary } from './issueFacts';
+import { adfToText } from './incidentText';
+
+const FIELDS = [
+  'issuelinks',
+  'status',
+  'summary',
+  'description',
+  'issuetype',
+  'resolution',
+  'resolutiondate',
+];
+/** One search page: a sore spot's fix and follow-ups, or the change records they name. */
+const MAX_IDS = 100;
+const ID = /^\d{1,18}$/;
+
+type Json = Record<string, unknown>;
+const asJson = (value: unknown): Json =>
+  value && typeof value === 'object' ? (value as Json) : {};
+const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+
+async function searchByIds(ids: readonly string[], as: As): Promise<Json[]> {
+  const wanted = [...new Set(ids)].filter((id) => ID.test(id)).slice(0, MAX_IDS);
+  if (wanted.length === 0) return [];
+  const page = await jiraPost<{ issues?: unknown[] }>(as, route`/rest/api/3/search/jql`, {
+    jql: `issue in (${wanted.join(', ')})`,
+    fields: FIELDS,
+    maxResults: wanted.length,
+  });
+  return asList(page.issues).map(asJson);
+}
+
+/** The work items this one is linked to through "Deployments", in either direction. */
+function deploymentLinks(issue: Json): string[] {
+  return asList(asJson(issue.fields).issuelinks).flatMap((raw) => {
+    const link = asJson(raw);
+    if (!isDeploymentsLink(String(asJson(link.type).name ?? ''))) return [];
+    const other = asJson(link.inwardIssue ?? link.outwardIssue);
+    return typeof other.id === 'string' ? [other.id] : [];
+  });
+}
+
+const descriptionText = (value: unknown): string | undefined => {
+  if (typeof value === 'string') return value;
+  const text = adfToText(value as Parameters<typeof adfToText>[0]).trim();
+  return text || undefined;
+};
+
+const isoOrUndefined = (value: unknown): string | undefined => {
+  const time = typeof value === 'string' ? new Date(value) : undefined;
+  return time && !Number.isNaN(time.getTime()) ? time.toISOString() : undefined;
+};
+
+function toChangeRecord(issue: Json): ChangeRecordFact {
+  const fields = asJson(issue.fields);
+  const summary = toIssueSummary(issue);
+  return {
+    id: summary.id,
+    key: summary.key,
+    summary: summary.title,
+    description: descriptionText(fields.description),
+    statusCategory: summary.statusCategory,
+    resolved: fields.resolution !== null && fields.resolution !== undefined,
+    resolvedAt: isoOrUndefined(fields.resolutiondate),
+  };
+}
+
+/**
+ * The change records each work item is linked to through "Deployments". A work item with none,
+ * or one the reader may not see, is left out. Records the reader may not see are left out too.
+ */
+export async function readChangeRecords(
+  workItemIds: readonly string[],
+  as: As,
+): Promise<Map<string, ChangeRecordFact[]>> {
+  const linksOf = new Map(
+    (await searchByIds(workItemIds, as)).map((issue) => [String(issue.id), deploymentLinks(issue)]),
+  );
+  const changeIds = [...new Set([...linksOf.values()].flat())];
+  if (changeIds.length === 0) return new Map();
+  const changes = new Map(
+    (await searchByIds(changeIds, as)).map((issue) => [String(issue.id), toChangeRecord(issue)]),
+  );
+  const result = new Map<string, ChangeRecordFact[]>();
+  for (const [workItemId, ids] of linksOf) {
+    const found = ids.flatMap((id) => changes.get(id) ?? []);
+    if (found.length > 0) result.set(workItemId, found);
+  }
+  return result;
+}

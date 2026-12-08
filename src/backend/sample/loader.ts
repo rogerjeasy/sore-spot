@@ -18,10 +18,10 @@ import { createStoryClock } from './dates';
 import type { CreatedWorld } from './jiraRecords';
 import { createJiraRecords, createProjectFor } from './jiraRecords';
 import { loadLedger } from './ledgerLoader';
-import { describeFailure, readDemoStatus, writeDemoStatus } from './status';
+import type { MadeRecord } from './resume';
+import { isResumed, progressOf, SAMPLE_BATCH } from './resume';
+import { describeFailure, describeLoadFailure, readDemoStatus, writeDemoStatus } from './status';
 import type { SampleWorld } from './types';
-
-const BATCH = 'fernhill';
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Replaces each story key, such as PAY-311, with the key Jira gave that record. */
@@ -95,36 +95,53 @@ async function removeRows(): Promise<void> {
   );
 }
 
-async function undo(project: ProjectRef | undefined): Promise<void> {
-  await removeRows();
-  await forgetCreated('sample');
-  if (project) await trashProject(project.id).catch(() => undefined);
+const remember = (record: MadeRecord): Promise<boolean> =>
+  rememberCreated({ origin: 'sample', batchId: SAMPLE_BATCH, ...record });
+
+async function startProject(world: SampleWorld, by: Requester): Promise<ProjectRef> {
+  const project = await createProjectFor(world, by);
+  await remember({
+    kind: 'project',
+    recordId: project.id,
+    recordKey: project.key,
+    title: project.name,
+  });
+  return project;
 }
 
+/**
+ * Builds the sample world, or finishes one an earlier load left half made. The Jira records
+ * already made are kept and not made again. Sore Spot's own rows are written again in full,
+ * so a resumed load never leaves half a sore spot behind.
+ */
 export async function loadSampleWorld(by: Requester, world: SampleWorld = FERNHILL): Promise<void> {
-  // A job may be delivered twice. Only the first delivery finds the world still loading.
+  // A job may be delivered twice. Only the first delivery finds the world loading with no
+  // project yet: it writes the project down at once, whether it makes it or resumes it.
   const status = await readDemoStatus('sample');
   if (status.state !== 'loading' || status.projectKey) return;
-  let project: ProjectRef | undefined;
+  let projectKey: string | undefined;
   try {
-    project = await createProjectFor(world, by);
-    await writeDemoStatus('sample', { state: 'loading', projectKey: project.key });
-    await rememberCreated({
-      origin: 'sample',
-      batchId: BATCH,
-      kind: 'project',
-      recordId: project.id,
-      recordKey: project.key,
-    });
-    const context = toContext(world, await createJiraRecords(world, project));
+    const progress = progressOf(await listCreated('sample'), world.project.name);
+    const project = progress.project ?? (await startProject(world, by));
+    projectKey = project.key;
+    await writeDemoStatus('sample', { state: 'loading', projectKey });
+    const context = toContext(
+      world,
+      await createJiraRecords(world, { project, progress, remember }),
+    );
+    if (isResumed(progress)) await removeRows();
     await loadCatalogue(context);
     await loadLedger(context);
     await refreshJiraCopies(context);
     await writeDemoStatus('sample', readyStatus(context));
   } catch (error) {
     console.error('The sample world could not be loaded.', error);
-    await undo(project);
-    await writeDemoStatus('sample', { state: 'failed', message: describeFailure(error) });
+    await writeDemoStatus('sample', {
+      state: 'failed',
+      failedWhile: 'loading',
+      projectKey,
+      message: describeLoadFailure(error, projectKey),
+    });
   }
 }
 
@@ -143,6 +160,10 @@ export async function removeSampleWorld(deleteRecords: boolean): Promise<void> {
     await writeDemoStatus('sample', { state: 'absent' });
   } catch (error) {
     console.error('The sample world could not be removed.', error);
-    await writeDemoStatus('sample', { state: 'failed', message: describeFailure(error) });
+    await writeDemoStatus('sample', {
+      state: 'failed',
+      failedWhile: 'removing',
+      message: describeFailure(error, 'Remove it again to finish.'),
+    });
   }
 }

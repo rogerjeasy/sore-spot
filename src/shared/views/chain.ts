@@ -36,4 +36,11 @@ export interface ChainView {
   note?: string;
   /** Follow-ups this reading found deployed to production: evidence E2. */
   evidenceFor: string[];
+  /**
+   * Change records linked through "Deployments", read just now as the viewer: one line per
+   * work item, "PLAT-12 · Deployed to Test by ITO-179; not yet to Production".
+   */
+  changeRecords?: string[];
+  /** The change records gave new evidence (E5) or proposed a repository: read the review again. */
+  changeRecordsNoted?: number;
 }

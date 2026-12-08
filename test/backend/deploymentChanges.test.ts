@@ -1,0 +1,215 @@
+/**
+ * Change records read as evidence (E5) and as proposed repositories, with Jira and the store
+ * replaced. Each test sets up the records the reading meets.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ChangeRecordFact } from '../../src/core/changeRecords';
+
+const state = vi.hoisted(() => ({
+  changes: new Map<string, ChangeRecordFact[]>(),
+  readAs: [] as string[],
+  failRead: false,
+  roles: [] as Array<{ soreSpotId: string; workItemId: string; role: string }>,
+  items: [] as Array<{ id: string; itemKey: string; statusCategory: string; declined: boolean }>,
+  held: [] as Array<{ workItemId: string; kind: string; state: string; deploymentSeq?: number }>,
+  soreSpots: [] as Array<{ id: string; state: string; world: string }>,
+  evidence: [] as Array<Record<string, unknown>>,
+  entries: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock('../../src/backend/jira/changeRecords', () => ({
+  readChangeRecords: async (ids: string[], as: string) => {
+    state.readAs.push(as);
+    if (state.failRead) throw new Error('Jira GET failed with 503');
+    return new Map([...state.changes].filter(([id]) => ids.includes(id)));
+  },
+}));
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  listRolesOf: async () => state.roles,
+  findWorkItems: async (ids: string[]) =>
+    state.items.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, world: 'real' })),
+}));
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  latestEvidence: async (ids: string[]) => state.held.filter((row) => ids.includes(row.workItemId)),
+  recordEvidence: async (row: Record<string, unknown>) => {
+    state.evidence.push(row);
+    return row;
+  },
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpots: async (ids: string[]) => state.soreSpots.filter((each) => ids.includes(each.id)),
+}));
+vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  addEntry: async (entry: Record<string, unknown>) => {
+    const known = state.entries.some(
+      (each) => each.soreSpotId === entry.soreSpotId && each.repository === entry.repository,
+    );
+    if (known) return undefined;
+    state.entries.push(entry);
+    return entry;
+  },
+}));
+
+const { noteChangeRecords, watchChangeRecords } =
+  await import('../../src/backend/services/deploymentChanges');
+
+const record = (key: string, environment: string, number: number, done = true) => ({
+  id: key.replace(/\D/g, ''),
+  key,
+  summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
+  statusCategory: done ? ('done' as const) : ('in_progress' as const),
+  resolved: done,
+});
+
+const TEST = record('ITO-179', 'Test', 13);
+const PRODUCTION = record('ITO-181', 'Production', 14);
+
+beforeEach(() => {
+  state.changes = new Map();
+  state.readAs = [];
+  state.failRead = false;
+  state.roles = [
+    { soreSpotId: 's1', workItemId: 'fix', role: 'fix' },
+    { soreSpotId: 's1', workItemId: 'f1', role: 'follow_up' },
+  ];
+  state.items = [
+    { id: 'fix', itemKey: 'PLAT-11', statusCategory: 'done', declined: false },
+    { id: 'f1', itemKey: 'PLAT-12', statusCategory: 'done', declined: false },
+  ];
+  state.held = [];
+  state.soreSpots = [{ id: 's1', state: 'open', world: 'real' }];
+  state.evidence = [];
+  state.entries = [];
+});
+
+describe('noteChangeRecords: evidence E5', () => {
+  it('a Test-only deployment is recorded as not yet in production, never as deployed', async () => {
+    state.changes.set('f1', [TEST]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([
+      expect.objectContaining({
+        workItemId: 'f1',
+        kind: 'E5',
+        state: 'elsewhere',
+        readHow: 'Deployed to Test by ITO-179; not yet to Production',
+        deploymentSeq: 179,
+      }),
+    ]);
+    expect(reading.lines).toEqual(['PLAT-12 · Deployed to Test by ITO-179; not yet to Production']);
+  });
+
+  it('a finished change to production is recorded as deployed, with the change named', async () => {
+    state.changes.set('f1', [TEST, PRODUCTION]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([
+      expect.objectContaining({
+        kind: 'E5',
+        state: 'successful',
+        readHow: 'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
+      }),
+    ]);
+    expect(reading.evidenceFor).toEqual(['f1']);
+  });
+
+  it('records nothing over evidence a pipeline wrote', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.held = [{ workItemId: 'f1', kind: 'E1', state: 'rolled_back' }];
+    expect((await noteChangeRecords(['s1'], 'app')).evidenceFor).toEqual([]);
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('records nothing when the reading says what was already recorded', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.held = [{ workItemId: 'f1', kind: 'E5', state: 'successful', deploymentSeq: 181 }];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('a follow-up not done in Jira gets no evidence, whatever was deployed', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.items[1] = { ...state.items[1]!, statusCategory: 'in_progress' };
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('the fix is never evidence: only follow-ups heal', async () => {
+    state.changes.set('fix', [PRODUCTION]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('reads as the person on a screen, and as the app in the background', async () => {
+    await noteChangeRecords(['s1'], 'user');
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.readAs).toEqual(['user', 'app']);
+  });
+
+  it('a failed read records nothing and says so', async () => {
+    state.failRead = true;
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(reading).toMatchObject({ failed: true, evidenceFor: [], proposed: 0 });
+    expect(state.evidence).toEqual([]);
+  });
+});
+
+describe('noteChangeRecords: repositories, proposed for the owner', () => {
+  it('proposes the repository the fix was deployed from, whole, with the deployment named', async () => {
+    state.changes.set('fix', [PRODUCTION]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.entries).toEqual([
+      {
+        soreSpotId: 's1',
+        kind: 'repo',
+        repository: 'Billing',
+        label: 'Billing',
+        reason: 'Deployment 14 of Billing:master, ITO-181',
+        source: 'deployment',
+        status: 'proposed',
+      },
+    ]);
+    expect(reading.proposed).toBe(1);
+  });
+
+  it('proposes each repository once, however many records name it', async () => {
+    state.changes.set('fix', [TEST]);
+    state.changes.set('f1', [PRODUCTION]);
+    await noteChangeRecords(['s1'], 'app');
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.entries).toHaveLength(1);
+    expect(state.entries[0]?.reason).toBe('Deployment 14 of Billing:master, ITO-181');
+  });
+
+  it('a healed sore spot takes nothing', async () => {
+    state.changes.set('fix', [PRODUCTION]);
+    state.soreSpots = [{ id: 's1', state: 'healed', world: 'real' }];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.entries).toEqual([]);
+  });
+
+  it('a summary that is not a deployment proposes nothing', async () => {
+    state.changes.set('fix', [{ ...PRODUCTION, summary: 'Rotate the database password' }]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.entries).toEqual([]);
+    expect(reading.lines).toEqual([]);
+  });
+});
+
+describe('watchChangeRecords: the pulse asks again about work left short of production', () => {
+  it('records production once it is reached', async () => {
+    state.changes.set('f1', [TEST, PRODUCTION]);
+    state.held = [{ workItemId: 'f1', kind: 'E5', state: 'elsewhere', deploymentSeq: 179 }];
+    expect(await watchChangeRecords(['f1'])).toEqual(['f1']);
+    expect(state.readAs).toEqual(['app']);
+  });
+
+  it('changes nothing while it is still only in Test', async () => {
+    state.changes.set('f1', [TEST]);
+    state.held = [{ workItemId: 'f1', kind: 'E5', state: 'elsewhere', deploymentSeq: 179 }];
+    expect(await watchChangeRecords(['f1'])).toEqual([]);
+  });
+
+  it('reads nothing when nothing is short of production', async () => {
+    expect(await watchChangeRecords([])).toEqual([]);
+    expect(state.readAs).toEqual([]);
+  });
+});

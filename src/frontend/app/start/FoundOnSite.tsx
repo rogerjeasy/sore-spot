@@ -76,10 +76,13 @@ export const FoundOnSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }:
           <Button appearance="primary" isDisabled={scan.incidentsFound === 0} onClick={onOpenBoard}>
             {`Open ${plural(scan.withUnfinished, 'proposed sore spot')}`}
           </Button>
-          <LoadingButton isLoading={busy} onClick={onScan}>
-            Read the site again
-          </LoadingButton>
+          {view.canScan ? (
+            <LoadingButton isLoading={busy} onClick={onScan}>
+              Read the site again
+            </LoadingButton>
+          ) : null}
         </Inline>
+        {view.canScan ? null : <Quiet>A Jira admin can read the site again.</Quiet>}
         <Quiet>{marksOf(view)}</Quiet>
       </Stack>
     </Section>

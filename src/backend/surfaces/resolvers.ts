@@ -34,6 +34,7 @@ import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
 import { closeHunt, requestHunt } from '../services/hunt';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
+import { decideRepositoryPlace } from '../services/repositoryPlaces';
 import { UserError } from '../services/workItems';
 import { findWorkItem } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
@@ -156,6 +157,12 @@ const handlers: Handlers = {
   }),
   approvePullRequestFiles: async (payload, caller) => ({
     message: await approvePullRequestFiles(payload, await caller.named()),
+  }),
+  decideRepositoryPlace: async (payload, caller) => ({
+    message: await decideRepositoryPlace(
+      { ...payload, approve: payload.approve === true },
+      await caller.named(),
+    ),
   }),
   getChain: async (payload, caller) =>
     readChain(payload.soreSpotId, await caller.named(), caller.cloudId),

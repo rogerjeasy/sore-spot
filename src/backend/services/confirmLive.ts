@@ -4,6 +4,7 @@
  * the test pipeline's record failed, or the site has neither a pipeline nor the test one.
  * It is a named person's statement, and every screen says "confirmed live by", never "deployed".
  */
+import type { EvidenceKind } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
@@ -32,13 +33,19 @@ interface Offer {
   item: WorkItemRow;
   counts: boolean;
   mayDecide: boolean;
+  /** The kind of the follow-up's latest evidence, if it has any. */
+  evidenceKind?: EvidenceKind;
 }
 
-/** Whether "Confirm it is live" is offered on this follow-up. */
+/**
+ * Whether "Confirm it is live" is offered on this follow-up. Not where a change record was read
+ * for it (E5): a record says where it runs, and a person's word does not overrule it.
+ */
 export async function confirmOffered(offer: Offer, settings: EffectiveSettings): Promise<boolean> {
   const { item } = offer;
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
+  if (offer.evidenceKind === 'E5') return false;
   return recordsUnavailable(item, settings);
 }
 
@@ -55,6 +62,7 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     item,
     soreSpots,
     counts: followUp?.evaluation.counts ?? false,
+    evidenceKind: followUp?.evaluation.evidence?.kind,
     may: rights.some(Boolean),
   };
 }
@@ -67,7 +75,12 @@ export async function confirmLive(
   const settings = await readSettings();
   const subject = await loadFollowUp(followUpId, settings);
   const offered = await confirmOffered(
-    { item: subject.item, counts: subject.counts, mayDecide: subject.may },
+    {
+      item: subject.item,
+      counts: subject.counts,
+      mayDecide: subject.may,
+      evidenceKind: subject.evidenceKind,
+    },
     settings,
   );
   if (!offered)

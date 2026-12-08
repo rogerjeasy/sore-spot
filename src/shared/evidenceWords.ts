@@ -1,9 +1,33 @@
 /** How a follow-up's state and its evidence are put into words. Sore Spot always says how. */
+import type { ChangeVerdict, ReadChange } from '../core/changeRecords';
 import type { FollowUpEvaluation } from '../core/lifecycle';
 import { formatDayMonth, personName } from './format';
 import { SENTENCE } from './words';
 
 type Evaluated = Pick<FollowUpEvaluation, 'verdict' | 'evidence' | 'doneAt'>;
+
+const deploymentOf = (change: ReadChange): string =>
+  change.deployment.number === undefined
+    ? change.deployment.pipeline
+    : `Deployment ${change.deployment.number} of ${change.deployment.pipeline}`;
+
+/** Evidence E5: "Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)" */
+export const deployedByChange = (change: ReadChange): string =>
+  `Deployed to ${change.deployment.environment} by change ${change.key} (${deploymentOf(change)})`;
+
+/** A change record that stopped short of production: "Deployed to Test by ITO-179; not yet to Production" */
+export const notYetInProduction = (change: ReadChange): string =>
+  `Deployed to ${change.deployment.environment} by ${change.key}; not yet to Production`;
+
+/** What a work item's change records say, in one line: live, or how far it got. */
+export const changeVerdictWords = (verdict: ChangeVerdict): string =>
+  verdict.state === 'successful'
+    ? deployedByChange(verdict.change)
+    : notYetInProduction(verdict.change);
+
+/** Change records that are not finished say nothing about where the code runs. */
+export const unfinishedChangesWords = (changes: readonly ReadChange[]): string =>
+  `Linked to ${changes.map((change) => `${change.key} (${change.deployment.environment})`).join(', ')}; not finished, so nothing is deployed yet`;
 
 function deployedLine(evaluation: Evaluated): string {
   const evidence = evaluation.evidence;
@@ -15,13 +39,21 @@ function deployedLine(evaluation: Evaluated): string {
   if (evidence.kind === 'E2') return `${when} · seen in the Teamwork Graph`;
   if (evidence.kind === 'E4')
     return `confirmed live by ${personName(evidence.by)}, ${formatDayMonth(evidence.at)}`;
+  // A change record's own words were kept when it was read: which change, which pipeline.
+  if (evidence.kind === 'E5') return evidence.readHow;
   return when;
 }
+
+/** Done, and not live: a change record may say how far the work got. */
+const awaitingLine = (evaluation: Evaluated): string =>
+  evaluation.evidence?.kind === 'E5' && evaluation.evidence.state === 'elsewhere'
+    ? evaluation.evidence.readHow
+    : 'done · not yet deployed to production';
 
 const WORDS: Record<FollowUpEvaluation['verdict'], (evaluation: Evaluated) => string> = {
   not_done: () => 'not done',
   declined: () => 'closed without being done',
-  awaiting_deployment: () => 'done · not yet deployed to production',
+  awaiting_deployment: awaitingLine,
   rolled_back: () => 'deployment rolled back',
   done_no_code: (evaluation) =>
     evaluation.doneAt ? `done ${formatDayMonth(evaluation.doneAt)}` : 'done',

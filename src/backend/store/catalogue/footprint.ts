@@ -16,6 +16,7 @@ export interface NewPlace {
 /** The natural key of a place within one sore spot. */
 export function placeKeyOf(place: NewPlace): string {
   if (place.kind === 'service') return `service:${serviceKey(place.serviceName ?? '')}`;
+  if (place.kind === 'repo') return `repo:${normalizeRepository(place.repository) ?? ''}`;
   return `file:${normalizeRepository(place.repository) ?? ''}|${normalizePath(place.path ?? '')}`;
 }
 
@@ -56,14 +57,18 @@ export async function listEntriesOf(soreSpotIds: readonly string[]): Promise<Foo
 export async function candidateEntries(
   paths: readonly string[],
   serviceKeys: readonly string[],
+  repositoryKeys: readonly string[] = [],
 ): Promise<FootprintEntryRow[]> {
   const conditions: string[] = [];
   if (paths.length) conditions.push(`path IN (${placeholders(paths.length)})`);
   if (serviceKeys.length) conditions.push(`service_key IN (${placeholders(serviceKeys.length)})`);
+  // A whole repository, read from a deployment record: it has no path to be found by.
+  if (repositoryKeys.length)
+    conditions.push(`(kind = 'repo' AND repository IN (${placeholders(repositoryKeys.length)}))`);
   if (conditions.length === 0) return [];
   const query = `SELECT * FROM footprint_entry
     WHERE status = 'approved' AND (${conditions.join(' OR ')})`;
-  return select(toRow, query, [...paths, ...serviceKeys]);
+  return select(toRow, query, [...paths, ...serviceKeys, ...repositoryKeys]);
 }
 
 export async function entriesByIds(ids: readonly string[]): Promise<FootprintEntryRow[]> {

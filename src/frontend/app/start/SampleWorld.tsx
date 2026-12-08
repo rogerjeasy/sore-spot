@@ -8,11 +8,14 @@ import type { CheckPrefill } from '../../links';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
 import type { Step } from './StepList';
 import { StepList } from './StepList';
+import { TryRovo } from './TryRovo';
 
 interface Props {
   status: DemoStatus;
   progress?: LoopProgress;
   busy: boolean;
+  /** Only a Jira admin may load or remove it; the server asks again. */
+  canManage: boolean;
   onLoad: () => void;
   onRemove: () => void;
   onCheck: (prefill: CheckPrefill) => void;
@@ -82,13 +85,58 @@ const Steps = ({ status, progress, onCheck, onOpenBoard }: StepsProps) => {
         <Button onClick={() => onCheck(prefill)}>Check a change</Button>
       </Inline>
       <AgentAnswer item={records.awaiting} />
+      <TryRovo records={records} />
     </Stack>
   );
 };
 
+type ActionProps = Pick<Props, 'status' | 'busy' | 'onLoad' | 'onRemove'>;
+
+/**
+ * The buttons. A load that failed kept what it made, so "Try again" picks up where it
+ * stopped. A removal that failed is finished by removing again.
+ */
+const Actions = ({ status, busy, onLoad, onRemove }: ActionProps) => {
+  const ready = status.state === 'ready';
+  const failed = status.state === 'failed';
+  const removalFailed = failed && status.failedWhile === 'removing';
+  const loadLabel = failed ? 'Try again' : 'Load the sample world';
+  return (
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      {ready || removalFailed ? null : (
+        <LoadingButton
+          appearance="primary"
+          isLoading={busy}
+          isDisabled={isBusy(status)}
+          onClick={onLoad}
+        >
+          {loadLabel}
+        </LoadingButton>
+      )}
+      {ready || failed ? (
+        <LoadingButton
+          appearance={removalFailed ? 'primary' : 'subtle'}
+          isLoading={busy}
+          onClick={onRemove}
+        >
+          Remove the sample world
+        </LoadingButton>
+      ) : null}
+      {(ready || failed) && status.projectKey ? (
+        <Quiet>{`Jira project ${status.projectKey}. Removing moves it to Jira’s trash.`}</Quiet>
+      ) : null}
+    </Inline>
+  );
+};
+
+const ADMIN_ONLY = {
+  load: 'A Jira admin can load the sample world.',
+  remove: 'A Jira admin can remove the sample world.',
+};
+
 /** Part two of "Start here": the whole loop on sample data, in about three minutes. */
 export const SampleWorld = (props: Props) => {
-  const { status, busy, onLoad, onRemove } = props;
+  const { status } = props;
   const ready = status.state === 'ready';
   return (
     <Section
@@ -103,26 +151,11 @@ export const SampleWorld = (props: Props) => {
         removing="Removing the sample world"
       />
       {ready ? <Steps {...props} /> : null}
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        {ready ? null : (
-          <LoadingButton
-            appearance="primary"
-            isLoading={busy}
-            isDisabled={isBusy(status)}
-            onClick={onLoad}
-          >
-            Load the sample world
-          </LoadingButton>
-        )}
-        {ready || status.state === 'failed' ? (
-          <LoadingButton appearance="subtle" isLoading={busy} onClick={onRemove}>
-            Remove the sample world
-          </LoadingButton>
-        ) : null}
-        {ready && status.projectKey ? (
-          <Quiet>{`Jira project ${status.projectKey}. Removing moves it to Jira’s trash.`}</Quiet>
-        ) : null}
-      </Inline>
+      {props.canManage ? (
+        <Actions {...props} />
+      ) : (
+        <Quiet>{ready ? ADMIN_ONLY.remove : ADMIN_ONLY.load}</Quiet>
+      )}
     </Section>
   );
 };

@@ -39,6 +39,9 @@ const DECISION_TITLE: Record<string, string> = {
     'A follow-up was confirmed live by a named person (no deployment record could be used)',
   approve_rename: 'A renamed file is followed: its new path matches as well',
   reject_rename: 'A reported rename was turned down',
+  approve_repository:
+    'A repository from a deployment record was approved: a change there gets a planning note',
+  reject_repository: 'A repository from a deployment record was turned down',
 };
 
 /** A decision may keep plain lines of what it changed, after its reason. */

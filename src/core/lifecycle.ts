@@ -7,15 +7,15 @@
  */
 import type {
   CodeStatement,
-  DeploymentState,
   EvidenceKind,
+  EvidenceState,
   SoreSpotState,
   StatusCategory,
 } from '../shared/domain';
 
 export interface DeploymentEvidence {
   kind: EvidenceKind;
-  state: DeploymentState;
+  state: EvidenceState;
   at: string;
   /** How the evidence was read, in plain words. Stored with the transition. */
   readHow: string;
@@ -76,9 +76,14 @@ export function hasCode(fact: FollowUpFact, site: SiteFacts): boolean {
   return fact.hasCommits;
 }
 
-/** History: on a site with no deployment information, work done before the install counts. */
+/**
+ * History: on a site with no deployment information, work done before the install counts.
+ * A change record that deployed it only to Test or Staging is deployment information for this
+ * very work item: done in Jira is then not healed, however old the work.
+ */
 function isHistory(fact: FollowUpFact, site: SiteFacts): boolean {
   if (site.hasDeploymentInfo || !fact.doneAt) return false;
+  if (fact.evidence?.state === 'elsewhere') return false;
   return new Date(fact.doneAt).getTime() < new Date(site.installedAt).getTime();
 }
 

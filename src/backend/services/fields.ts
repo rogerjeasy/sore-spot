@@ -9,6 +9,7 @@ import type { EffectiveSettings } from '../../shared/settings';
 import { setAppField } from '../jira/writes';
 import { findWorkItems, listFollowUpRoles } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
+import { splitNoise } from './linkedNoise';
 import type { PressureBook } from './pressure';
 import { fieldCountsOf, loadPressure } from './pressure';
 
@@ -20,7 +21,10 @@ interface FieldValues {
 const cacheKey = (followUpId: string): string => `fields:${followUpId}`;
 const EMPTY: FieldValues = { runInto: null, workWaiting: null };
 
-/** On a follow-up that counts, the fields are empty, not zero: it has no pressure to rank. */
+/**
+ * On work that does not count, the fields are empty, not zero: it has no pressure to rank.
+ * Linked incidents and alerts are not follow-ups, as on the board, so theirs are empty too.
+ */
 const valuesOf = (book: PressureBook, followUpId: string): FieldValues =>
   fieldCountsOf(book, followUpId) ?? EMPTY;
 
@@ -42,12 +46,18 @@ async function writeFields(
   await kvs.set(cacheKey(followUpId), values);
 }
 
+/** The pressure book with linked incidents and alerts taken out, as the board ranks it. */
+async function rankedBook(world: World, settings: EffectiveSettings): Promise<PressureBook> {
+  const book = await loadPressure(world, settings);
+  return { ...book, rows: splitNoise(book, settings).ranked };
+}
+
 export async function refreshPressureFields(followUpIds: readonly string[]): Promise<void> {
   const settings = await readSettings();
   const items = await findWorkItems([...new Set(followUpIds)]);
   const books = new Map<World, PressureBook>();
   for (const item of items) {
-    const book = books.get(item.world) ?? (await loadPressure(item.world, settings));
+    const book = books.get(item.world) ?? (await rankedBook(item.world, settings));
     books.set(item.world, book);
     try {
       await writeFields(item.id, valuesOf(book, item.id), settings);

@@ -20,6 +20,7 @@ import {
   ASKED_WORD,
   LABEL,
   rehearsalAskLine,
+  REPOSITORY_PLACE,
   SENTENCE,
 } from '../../../shared/words';
 import { call } from '../../api';
@@ -142,16 +143,25 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
   );
 };
 
-/** A note at the planning moment: the work only names a sore service, and nothing is asked. */
+/**
+ * A note at the planning moment: the work only names a sore service, or is only in a sore
+ * repository (matched by repository only), and nothing is asked.
+ */
 const isPlanningNote = (card: CardView): boolean =>
-  card.places.length > 0 && card.places.every((place) => place.kind === 'service');
+  card.places.length > 0 &&
+  card.places.every((place) => place.kind === 'service' || place.kind === 'repo');
+
+const planningLine = (card: CardView): string =>
+  card.places.some((place) => place.kind === 'repo')
+    ? REPOSITORY_PLACE.planningNote
+    : SENTENCE.planningNote;
 
 export const AnswerSection = (props: AnswerProps) => {
   const { card, workItemKey, onChanged } = props;
   const [changing, setChanging] = useState(false);
   // A restricted card still says what is asked, and takes the answer (architecture, 15.2).
   if (card.state !== 'open' || card.form === 'note') return null;
-  if (isPlanningNote(card)) return <Quiet>{SENTENCE.planningNote}</Quiet>;
+  if (isPlanningNote(card)) return <Quiet>{planningLine(card)}</Quiet>;
   if (card.currentAnswer && !changing) {
     return (
       <Stack space="space.075">

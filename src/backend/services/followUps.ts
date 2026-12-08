@@ -15,6 +15,7 @@ import { approvedCards } from '../store/catalogue/cards';
 import { findWorkItems, listRolesOf, saveWorkItem } from '../store/catalogue/workItems';
 import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotRow, WorkItemRow, WorkRoleRow } from '../store/rows';
+import { noteChangeRecords } from './deploymentChanges';
 import { refreshedRow } from './workItems';
 
 export interface FollowUp {
@@ -69,7 +70,10 @@ async function refreshFromJira(ids: readonly string[], settings: EffectiveSettin
 }
 
 export interface LoadOptions {
-  /** Read each follow-up from Jira first. Decisions do; screens use the cached copy. */
+  /**
+   * Read each follow-up from Jira first, with the change records it was deployed by. Decisions
+   * do; screens use the cached copy.
+   */
   fresh?: boolean;
 }
 
@@ -84,7 +88,11 @@ export async function loadFollowUps(
   const reviewed = new Set(cards.map((card) => card.soreSpotId));
   const followUpRoles = roles.filter((role) => isFollowUpRole(role, reviewed.has(role.soreSpotId)));
   const itemIds = [...new Set(followUpRoles.map((role) => role.workItemId))];
-  if (options.fresh) await refreshFromJira(itemIds, settings);
+  if (options.fresh) {
+    await refreshFromJira(itemIds, settings);
+    // Change records linked through "Deployments" are evidence too (E5), read as the app.
+    await noteChangeRecords(soreSpotIds, 'app');
+  }
   const [items, evidence] = await Promise.all([findWorkItems(itemIds), latestEvidence(itemIds)]);
   const itemById = new Map(items.map((item) => [item.id, item]));
   const evidenceById = new Map(evidence.map((row) => [row.workItemId, row]));

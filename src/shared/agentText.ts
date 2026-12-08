@@ -19,6 +19,13 @@ const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   hands_off: 'hands off: an agent may not change this code',
 };
 
+/** A note asks nothing: the agent carries on. Trial 1 showed agents stopping on notes. */
+const AGENT_GO_AHEAD = 'Do the work you were asked for, keeping what "Watch for" says.';
+
+/** Trial 1 showed agents answering "waiting" to safe work; the card exists so work is done safely. */
+const AGENT_KEEP_AND_DO =
+  'Most changes can keep the protection: do the work, keep the stopgap working, and answer not affected or plan changed. Answer waiting only if the work cannot be done without removing or weakening the protection.';
+
 const ownerOf = (line: FollowUpLine): string =>
   line.owner ? `owner ${personName(line.owner)}` : LABEL.noOwner;
 
@@ -70,10 +77,11 @@ function answerLines(card: CardView): string[] {
     const state = answer.unconfirmed ? ' It is unconfirmed: a person must confirm it.' : '';
     return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
   }
-  if (card.asked === 'nothing') return [ASKED_WORD.nothing];
+  if (card.asked === 'nothing') return [ASKED_WORD.nothing, AGENT_GO_AHEAD];
   return [
     ASKED_WORD[card.asked],
     'Answer with one of: not affected, plan changed, waiting. Give one line saying why.',
+    AGENT_KEEP_AND_DO,
   ];
 }
 

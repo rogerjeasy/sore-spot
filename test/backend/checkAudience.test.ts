@@ -1,0 +1,144 @@
+/** A check's cards follow the same audience rule as every other screen. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SoreSpotWithState } from '../../src/backend/store/rows';
+import { DEFAULT_SETTINGS } from '../../src/shared/settings';
+
+const jira = vi.hoisted(() => ({
+  visible: new Set<string>(),
+  searches: [] as string[],
+  single: [] as string[],
+  found: [] as { soreSpot: unknown; entries: []; isCure: boolean; planningOnly: boolean }[],
+  options: [] as unknown[],
+}));
+
+vi.mock('../../src/backend/jira/issues', () => ({
+  searchIssues: async (jql: string, options: { as: string }) => {
+    jira.searches.push(`${options.as}: ${jql}`);
+    const ids = /id in \(([^)]*)\)/.exec(jql)?.[1]?.split(', ') ?? [];
+    return ids.filter((id) => jira.visible.has(id)).map((id) => ({ id }));
+  },
+}));
+vi.mock('../../src/backend/jira/viewerReader', () => ({
+  incidentAccess: async (id: string) => {
+    jira.single.push(id);
+    return 'unknown';
+  },
+}));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => DEFAULT_SETTINGS,
+}));
+vi.mock('../../src/backend/store/ledger/answers', () => ({
+  currentAnswersOfChange: async () => [],
+}));
+vi.mock('../../src/backend/services/answerViews', () => ({ toAnswerViews: async () => new Map() }));
+vi.mock('../../src/backend/services/changes', () => ({ changeKeyOf: (id: string) => id }));
+vi.mock('../../src/backend/services/checkMatch', () => ({
+  findTouched: async () => ({ found: jira.found, matchedByPathOnly: false }),
+}));
+vi.mock('../../src/backend/services/refs', () => ({ toWorkItemRef: () => undefined }));
+vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
+vi.mock('../../src/backend/services/workItems', () => ({ nameWorkItem: async () => undefined }));
+vi.mock('../../src/backend/services/cards', () => ({
+  buildCards: async (
+    requests: { soreSpot: { id: string }; form: string }[],
+    _s: unknown,
+    options: unknown,
+  ) => {
+    jira.options.push(options);
+    return requests.map((request) => ({ soreSpotId: request.soreSpot.id, form: request.form }));
+  },
+}));
+
+const { check, hasViewer } = await import('../../src/backend/services/check');
+
+const soreSpot = (
+  id: string,
+  incidentId: string,
+  audience: 'shared' | 'limited',
+  world: 'real' | 'sample' = 'real',
+): SoreSpotWithState => ({
+  id,
+  incidentId,
+  incidentKey: `INC-${incidentId}`,
+  incidentTitle: 'Bills sent twice',
+  projectKey: 'INC',
+  priorityName: 'High',
+  isMajor: false,
+  hasSecurityLevel: audience === 'limited',
+  occurredAt: '2026-10-01T00:00:00.000Z',
+  team: 'Payments',
+  audience,
+  world,
+  origin: 'scan',
+  createdAt: '2026-10-02T00:00:00.000Z',
+  state: 'open',
+  stateAt: '2026-10-03T00:00:00.000Z',
+});
+
+const touching = (...soreSpots: SoreSpotWithState[]) =>
+  soreSpots.map((each) => ({
+    soreSpot: each,
+    entries: [] as [],
+    isCure: false,
+    planningOnly: false,
+  }));
+
+const person = {
+  actor: { kind: 'person' as const },
+  surface: 'check_screen' as const,
+  paths: ['a.py'],
+};
+
+beforeEach(() => {
+  Object.assign(jira, { visible: new Set(), searches: [], single: [], found: [], options: [] });
+});
+
+const formsOf = (cards: unknown[]) =>
+  Object.fromEntries(
+    (cards as { soreSpotId: string; form: string }[]).map((c) => [c.soreSpotId, c.form]),
+  );
+
+describe('check: the cards a viewer sees', () => {
+  it('shows a shared incident the viewer cannot open as a restricted card', async () => {
+    jira.visible = new Set(['1']);
+    jira.found = touching(soreSpot('a', '1', 'shared'), soreSpot('b', '2', 'shared'));
+    const result = await check({ ...person, readers: ['user'] });
+    expect(formsOf(result.cards)).toEqual({ a: 'full', b: 'restricted' });
+  });
+
+  it('asks Jira once for all the cards, as the viewer', async () => {
+    jira.visible = new Set(['1', '2', '3']);
+    jira.found = touching(
+      soreSpot('a', '1', 'shared'),
+      soreSpot('b', '2', 'limited'),
+      soreSpot('c', '3', 'shared'),
+    );
+    const result = await check({ ...person, readers: ['user'] });
+    expect(jira.searches).toEqual(['user: id in (1, 2, 3)']);
+    expect(jira.single).toEqual([]);
+    expect(formsOf(result.cards)).toEqual({ a: 'full', b: 'full', c: 'full' });
+    expect(jira.options).toEqual([{ viewer: true }]);
+  });
+
+  it('keeps a limited sample card restricted, as its story says', async () => {
+    jira.visible = new Set(['1']);
+    jira.found = touching(soreSpot('a', '1', 'limited', 'sample'));
+    const result = await check({ ...person, readers: ['user'] });
+    expect(formsOf(result.cards)).toEqual({ a: 'restricted' });
+  });
+
+  it('without a viewer, a shared card speaks and a limited one is restricted, asking nothing', async () => {
+    jira.found = touching(soreSpot('a', '1', 'shared'), soreSpot('b', '2', 'limited'));
+    const result = await check({ ...person, readers: ['app'], publicOnly: true });
+    expect(formsOf(result.cards)).toEqual({ a: 'full', b: 'restricted' });
+    expect(jira.searches).toEqual([]);
+    expect(jira.options).toEqual([{ viewer: false }]);
+  });
+
+  it('has a viewer only when a person reads and the result is not written for everyone', () => {
+    expect(hasViewer({ readers: ['user'] })).toBe(true);
+    expect(hasViewer({ readers: ['user', 'app'] })).toBe(true);
+    expect(hasViewer({ readers: ['app'] })).toBe(false);
+    expect(hasViewer({ readers: ['user'], publicOnly: true })).toBe(false);
+  });
+});

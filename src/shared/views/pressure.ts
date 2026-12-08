@@ -1,5 +1,5 @@
 /** What an unfinished follow-up is costing, counted (architecture, section 9.3). */
-import type { AnswerKind, ActorKind, World } from '../domain';
+import type { AnswerKind, ActorKind, EvidenceState, World } from '../domain';
 import type { PersonRef, RelatedIncident, WorkItemRef } from './card';
 import type { HealingOutcome } from './healing';
 
@@ -76,7 +76,7 @@ export interface DeploymentStatus {
   canConfirm: boolean;
   /** Why the button is not offered, in one line. */
   reason?: string;
-  latest?: { state: 'successful' | 'rolled_back'; line: string; at: string };
+  latest?: { state: EvidenceState; line: string; at: string };
   /** In the sample world the button also moves the follow-up to done, and says so. */
   alsoMovesToDone: boolean;
   /** A sample or "Make your own incident" record: no real pipeline deploys it, on any site. */

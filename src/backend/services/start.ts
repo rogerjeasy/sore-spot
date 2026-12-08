@@ -41,7 +41,7 @@ async function scanView(): Promise<ScanView> {
 }
 
 export async function readStart(): Promise<StartView> {
-  const [scan, sample, own, settings, projects, pullRequestCheckPaired, recurrence] =
+  const [scan, sample, own, settings, projects, pullRequestCheckPaired, recurrence, admin] =
     await Promise.all([
       scanView(),
       readDemoStatus('sample'),
@@ -50,6 +50,7 @@ export async function readStart(): Promise<StartView> {
       listProjects('user').catch(() => []),
       isBridgePaired(),
       readRecurrence(),
+      isJiraAdmin(),
     ]);
   const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
@@ -70,15 +71,21 @@ export async function readStart(): Promise<StartView> {
     testPipelineOn: settings.testPipelineOn,
     switchedOff: switchedOffNotes(settings, { pullRequestCheckPaired }),
     siteUrl: settings.site.baseUrl,
+    // The same question the server asks again before anything is queued.
+    canManageSample: admin,
+    canScan: admin,
   };
 }
 
 async function requireIdle(kind: DemoKind, wanted: 'absent' | 'present'): Promise<void> {
-  const { state } = await readDemoStatus(kind);
+  const { state, failedWhile } = await readDemoStatus(kind);
   if (state === 'loading' || state === 'removing')
     throw new UserError('This is already under way. It takes about a minute.');
   if (wanted === 'absent' && state === 'ready')
     throw new UserError('This is already here. Remove it first.');
+  // A removal that stopped halfway is finished by removing again, never by loading over it.
+  if (wanted === 'absent' && state === 'failed' && failedWhile === 'removing')
+    throw new UserError('The sample world was only partly removed. Remove it again first.');
 }
 
 /**
@@ -89,6 +96,10 @@ export async function requireJiraAdmin(what: string): Promise<void> {
   if (!(await isJiraAdmin())) throw new UserError(`${what} needs a Jira admin.`);
 }
 
+/**
+ * A load that failed kept what it made, so loading again resumes it. The status starts with
+ * no project key either way: the job sets one when it starts, which stops a second delivery.
+ */
 export async function requestSampleLoad(by: Requester): Promise<void> {
   await requireJiraAdmin('Loading the sample world');
   await requireIdle('sample', 'absent');

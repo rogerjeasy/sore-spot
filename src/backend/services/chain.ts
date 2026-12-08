@@ -13,6 +13,8 @@ import { findWorkItems, listRoles } from '../store/catalogue/workItems';
 import type { SoreSpotWithState } from '../store/rows';
 import { latestChainSnapshot, saveChainSnapshot } from '../store/support/records';
 import { recordGraphEvidence } from './chainEvidence';
+import { noteChangeRecords } from './deploymentChanges';
+import { settleForWorkItem } from './lifecycle';
 import { mayRead } from './readers';
 import { toWorkItemRef } from './refs';
 import { UserError } from './workItems';
@@ -80,6 +82,21 @@ const UNAVAILABLE =
   'The Teamwork Graph could not be read just now. This is Sore Spot’s last copy of the chain.';
 const SAMPLE = 'The sample world’s records are not in the Teamwork Graph.';
 
+const CHANGES_UNREAD = 'Jira Service Management’s change records could not be read just now.';
+
+/**
+ * The change records of the fix and the follow-ups, read as the person looking (evidence E5).
+ * What is new is recorded, and the follow-ups it moved are evaluated again.
+ */
+async function readChanges(soreSpot: SoreSpotWithState): Promise<Partial<ChainView>> {
+  const reading = await noteChangeRecords([soreSpot.id], 'user');
+  for (const workItemId of reading.evidenceFor) await settleForWorkItem(workItemId, 'lifecycle');
+  return {
+    changeRecords: reading.failed ? [CHANGES_UNREAD] : reading.lines,
+    changeRecordsNoted: reading.evidenceFor.length + reading.proposed,
+  };
+}
+
 export async function readChain(
   soreSpotId: string,
   viewer: Requester,
@@ -89,6 +106,16 @@ export async function readChain(
   if (!soreSpot || !(await mayRead(soreSpot)))
     throw new UserError('This sore spot cannot be read.');
   if (soreSpot.world === 'sample') return fromSnapshot(soreSpotId, SAMPLE, viewer);
+  const changes = await readChanges(soreSpot);
+  return { ...(await readGraph(soreSpot, viewer, cloudId)), ...changes };
+}
+
+async function readGraph(
+  soreSpot: SoreSpotWithState,
+  viewer: Requester,
+  cloudId?: string,
+): Promise<ChainView> {
+  const soreSpotId = soreSpot.id;
   if (!cloudId) return fromSnapshot(soreSpotId, UNAVAILABLE, viewer);
   const shells = await shellsOf(soreSpot);
   try {

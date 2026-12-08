@@ -2,8 +2,8 @@
 import type {
   ActorKind,
   AnswerKind,
-  DeploymentState,
   EvidenceKind,
+  EvidenceState,
   SoreSpotState,
   Surface,
   World,
@@ -106,7 +106,7 @@ export interface EvidenceRow {
   id: string;
   workItemId: string;
   kind: EvidenceKind;
-  state: DeploymentState;
+  state: EvidenceState;
   readHow: string;
   byAccountId?: string;
   byName?: string;

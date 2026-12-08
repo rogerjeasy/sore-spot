@@ -57,18 +57,38 @@ const sourceLine = (view: ChainView): string =>
       ? `Sore Spot’s copy, from ${formatDate(view.readAt)}.`
       : '';
 
+/** Change records in Jira Service Management, linked through "Deployments", read as you. */
+const ChangeRecords = ({ lines }: { lines: readonly string[] }) =>
+  lines.length > 0 ? (
+    <Stack space="space.050">
+      <Text weight="semibold">Change records, read just now as you</Text>
+      {lines.map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
+      <Quiet>
+        Only a finished change to Production counts as deployed. Done in Jira is not healed.
+      </Quiet>
+    </Stack>
+  ) : null;
+
 interface Props {
   soreSpotId: string;
   /** The reading recorded new evidence: the sore spot may have changed state. */
   onEvidence: () => void;
 }
 
+/** What the reading recorded: graph evidence (E2), and change-record evidence or places (E5). */
+const recordedBy = (data: ChainView | undefined) => ({
+  found: data?.evidenceFor.length ?? 0,
+  noted: data?.changeRecordsNoted ?? 0,
+});
+
 export const Chain = ({ soreSpotId, onEvidence }: Props) => {
   const { data, error, loading } = useLoad(() => call('getChain', { soreSpotId }), soreSpotId);
-  const found = data?.evidenceFor.length ?? 0;
+  const { found, noted } = recordedBy(data);
   useEffect(() => {
-    if (found > 0) onEvidence();
-  }, [found]);
+    if (found > 0 || noted > 0) onEvidence();
+  }, [found, noted]);
   return (
     <Stack space="space.100">
       <Heading size="xsmall" as="h3">
@@ -83,6 +103,7 @@ export const Chain = ({ soreSpotId, onEvidence }: Props) => {
       {data?.items.map((item) => (
         <Item key={item.workItem.id} item={item} />
       ))}
+      <ChangeRecords lines={data?.changeRecords ?? []} />
     </Stack>
   );
 };

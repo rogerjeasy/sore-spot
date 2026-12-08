@@ -1,6 +1,6 @@
 /** The first half of a check: which sore spots does this change touch? */
 import type { FootprintFact } from '../../core/matcher';
-import { matchFootprint } from '../../core/matcher';
+import { isPlanningMatch, matchFootprint, repositoryKeysOf } from '../../core/matcher';
 import { normalizePath, serviceKey } from '../../core/paths';
 import { isSilent } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -25,7 +25,8 @@ export interface Found {
   /** The change is itself a follow-up of this sore spot. */
   isCure: boolean;
   /**
-   * The change only names a sore service, and no check has found a sore file for it.
+   * The change only names a sore service, or is in a sore repository with no file named
+   * (matched by repository only), and no check has found a sore file for it.
    * This is the planning moment: the card is a note, and nothing is counted or asked.
    */
   planningOnly: boolean;
@@ -42,9 +43,10 @@ const toFact = (entry: FootprintEntryRow): FootprintFact => ({ ...entry, entryId
 async function candidatesAt(
   paths: readonly string[],
   serviceKeys: readonly string[],
+  repository?: string,
 ): Promise<{ entries: FootprintEntryRow[]; facts: FootprintFact[] }> {
   const [direct, aliases] = await Promise.all([
-    candidateEntries(paths, serviceKeys),
+    candidateEntries(paths, serviceKeys, repositoryKeysOf(repository)),
     approvedRenamesAt(paths),
   ]);
   const renamed = await entriesByIds(aliases.map((alias) => alias.entryId));
@@ -83,7 +85,7 @@ export async function findTouched(
   const paths = places.paths.map(normalizePath);
   const services = change?.services ?? [];
   const [candidates, known] = await Promise.all([
-    candidatesAt(paths, services.map(serviceKey)),
+    candidatesAt(paths, services.map(serviceKey), places.repository),
     knownOf(change),
   ]);
   const result = matchFootprint(
@@ -108,7 +110,7 @@ export async function findTouched(
         soreSpot,
         entries,
         isCure: known.cure.has(soreSpot.id) && soreSpot.state === 'open',
-        planningOnly: !touchedBefore && entries.every((entry) => entry.kind === 'service'),
+        planningOnly: !touchedBefore && isPlanningMatch(entries),
       };
     });
   return { found, matchedByPathOnly: result.matchedByPathOnly };

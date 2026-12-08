@@ -1,0 +1,36 @@
+/** After the sample world loads: the same answers, asked of the Sore Spot agent in Rovo. */
+import React from 'react';
+import { CodeBlock, Stack, Text } from '@forge/react';
+import type { DemoStatus } from '../../../shared/views/start';
+import { Quiet } from '../../components/basics';
+
+type Records = NonNullable<DemoStatus['records']>;
+
+/** The prompts, with the keys Jira gave the sample records on this site. */
+export function rovoPrompts(records: Records): string[] {
+  const prompts = ['Which follow-ups are under the most pressure?'];
+  if (records.change?.key && records.path) {
+    prompts.push(
+      `I'm working on ${records.change.key} and I'm about to change ${records.path}. What should I know before I edit it?`,
+    );
+  }
+  return prompts;
+}
+
+const Prompt = ({ text }: { text: string }) => (
+  <CodeBlock text={text} language="text" showLineNumbers={false} shouldWrapLongLines />
+);
+
+export const TryRovo = ({ records }: { records: Records }) => (
+  <Stack space="space.100">
+    <Text weight="semibold">Try it with Rovo</Text>
+    <Text>
+      Open Ask Rovo in Jira’s top bar, choose Agents, then Sore Spot, and paste one of these. It
+      answers from the same records as these pages.
+    </Text>
+    {rovoPrompts(records).map((text) => (
+      <Prompt key={text} text={text} />
+    ))}
+    <Quiet>Rovo needs to be switched on for this site, and its agents use Rovo credits.</Quiet>
+  </Stack>
+);

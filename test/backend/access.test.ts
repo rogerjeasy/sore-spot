@@ -109,6 +109,22 @@ describe('the sample world and the site scan need a Jira admin', () => {
   });
 });
 
+describe('a sample load that failed', () => {
+  it('is loaded again, which resumes it', async () => {
+    jira.admin = true;
+    jira.demo = { state: 'failed', failedWhile: 'loading' } as typeof jira.demo;
+    await start.requestSampleLoad({ accountId: 'u' });
+    expect(jira.queued).toEqual([expect.objectContaining({ type: 'sample_load' })]);
+  });
+  it('is never loaded over a removal that stopped halfway', async () => {
+    jira.admin = true;
+    jira.demo = { state: 'failed', failedWhile: 'removing' } as typeof jira.demo;
+    await expect(start.requestSampleLoad({ accountId: 'u' })).rejects.toThrow(/Remove it again/);
+    await start.requestSampleRemove();
+    expect(jira.queued).toEqual([expect.objectContaining({ type: 'sample_remove' })]);
+  });
+});
+
 describe('making your own incident needs the right to create work in the project', () => {
   it('is refused without it', async () => {
     await expect(start.requestOwnIncident(FORM, { accountId: 'u' })).rejects.toThrow(

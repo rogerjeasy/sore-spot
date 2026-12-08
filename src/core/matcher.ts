@@ -57,9 +57,32 @@ function fileMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
   return places.repository === entryRepository;
 }
 
+/**
+ * The names under which a repository can be asked for: "acme/billing" and "billing". A
+ * pipeline names a repository by its name alone, Bitbucket by its owner and name.
+ */
+export function repositoryKeysOf(address: string | undefined): string[] {
+  const full = normalizeRepository(address);
+  if (!full) return [];
+  const name = full.split('/').pop() ?? full;
+  return [...new Set([full, name])];
+}
+
+/**
+ * A whole repository, read from a deployment record. It matches a change in that repository,
+ * named by owner and name, or by its name alone where the record gave no owner. Never a path.
+ */
+function repositoryMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
+  const wanted = normalizeRepository(entry.repository);
+  if (!wanted || !places.repository) return false;
+  if (wanted.includes('/')) return places.repository === wanted;
+  return repositoryKeysOf(places.repository).includes(wanted);
+}
+
 function entryMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
   // A footprint entry affects matching only when its status is "approved".
   if (entry.status !== 'approved') return false;
+  if (entry.kind === 'repo') return repositoryMatches(entry, places);
   if (entry.kind === 'service') {
     return entry.serviceName !== undefined && places.services.has(serviceKey(entry.serviceName));
   }
@@ -86,9 +109,16 @@ export function matchFootprint(
 ): MatchResult {
   const normalized = normalizePlaces(places, createSilentFileTest(silentFiles));
   const matched = entries.filter((entry) => entryMatches(entry, normalized));
-  const fileHit = matched.some((entry) => entry.kind !== 'service');
+  const fileHit = matched.some((entry) => entry.kind === 'file' || entry.kind === 'rhyme');
   return {
     matches: groupBySoreSpot(matched),
     matchedByPathOnly: fileHit && !normalized.repository,
   };
 }
+
+/**
+ * A match on services or whole repositories alone names where work is planned, not which code
+ * it changes: a note for planning, shown and never counted. Empty entries are planning too.
+ */
+export const isPlanningMatch = (entries: ReadonlyArray<{ kind: FootprintKind }>): boolean =>
+  entries.every((entry) => entry.kind === 'service' || entry.kind === 'repo');

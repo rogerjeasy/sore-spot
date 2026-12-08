@@ -56,7 +56,14 @@ Open **Apps → Sore Spot → Start here**.
      waiting work is told to go ahead.
 
    Each step is marked done when the records say it happened, and the page says when the
-   whole loop is walked. One button removes it all. The sample project goes to Jira's trash.
+   whole loop is walked. Then the same questions can be asked of the Sore Spot agent in
+   Rovo (Ask Rovo → Agents → Sore Spot), with prompts ready to copy that use the keys Jira
+   gave the sample records. One button removes it all. The sample project goes to Jira's
+   trash.
+
+   Loading and removing the sample world, and reading the site again, need a Jira admin;
+   anyone else is told so instead of shown the button. If a load stops halfway, the project
+   and records already made are kept, and "Try again" picks up where it stopped.
 
 3. **Make your own incident.** Two lines of text become three real work items. From there
    everything is the ordinary path: review, check, heal, with the next step always the one
@@ -69,21 +76,21 @@ with seeded data, like a judge's: what it found, what the Rovo agent did, and wh
 
 ## Where it shows up in Jira
 
-| Place                         | Forge module                                     | What it is for                                                                                         |
-| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules        |
-| A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Shown only on work items Sore Spot has marked. |
-| Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", so any board, filter or JQL can sort by pressure              |
-| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers      |
-| Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                     |
-| Rovo                          | `rovo:agent`, `action` × 10                      | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"    |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same ten tools, and a skill that tells an agent to check before it edits                           |
-| Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now         |
-| Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                           |
-| Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy     |
-| Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone   |
-| The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge         |
-| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL         |
+| Place                         | Forge module                                     | What it is for                                                                                        |
+| ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules       |
+| A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
+| Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts    |
+| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
+| Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                    |
+| Rovo                          | `rovo:agent`, `action` × 10                      | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same ten tools, and a skill that tells an agent to check before it edits                          |
+| Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now        |
+| Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                          |
+| Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy    |
+| Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone  |
+| The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge        |
+| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL        |
 
 ## What a person sees, and what an agent is told
 
@@ -142,6 +149,13 @@ approves them like any reported file, or at once with "Approve all from pull req
 under their own name. A
 pull request of more than 50 files proposes nothing; the comment says to name them at review.
 
+Where Jira Service Management mirrors Bitbucket Pipelines deployments as "[System] Change"
+work items, linked to the work they deployed through the "Deployments" link type, the
+repository each one names is proposed too: `repository: Billing`, a whole repository with no
+file, "From Deployment 14 of Billing:master, ITO-181". The owner approves or turns it down.
+Approved, a change in that repository gets a planning note, **matched by repository only**:
+shown, never counted, like a service. Naming the files is what makes it count.
+
 ## Beyond the loop
 
 Four of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
@@ -163,8 +177,14 @@ either way.
 - **Renamed files** _(Extras)_. An agent reports a rename; the owner confirms; the new path matches as
   well as the old one, never instead.
 - **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, the
-  test pipeline, and, as the last resort where no record can be written or read, an
-  owner's confirmation. A healing always says which of these it rests on.
+  test pipeline, a change record, and, as the last resort where no record can be written or
+  read, an owner's confirmation. A healing always says which of these it rests on.
+- **Change records** (E5). A done follow-up linked through "Deployments" to a finished
+  change whose environment is Production counts as deployed: "Deployed to Production by
+  change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
+  and the panel says so: "Deployed to Test by ITO-179; not yet to Production". Done in Jira
+  is not healed. A pipeline's or the graph's record is never overwritten by one, and where a
+  change record was read, the owner's confirmation is not offered.
 - **Once approved,** changing which work counts as a follow-up, or removing a place, needs a
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
   list by itself, and waiting work older than 30 days is flagged stale.
@@ -237,6 +257,10 @@ A few choices worth knowing:
 - **Effects can be run again.** Healing writes comments and removes links through effects
   that are safe to repeat, and every unchanged evaluation of a healed sore spot finishes
   what an earlier run left undone.
+- **A missed event is caught the next day.** The daily sweep evaluates every living sore
+  spot again, and the site's healed ones too: those healed in the last 180 days, and older
+  ones whose follow-ups changed since, at most 200 a day. A follow-up reopened without an
+  event still reopens its sore spot.
 - **The layers are enforced.** ESLint forbids `core` from importing the platform, `shared`
   from importing `@forge/*`, and the frontend from importing the backend. It also caps file
   length (220 lines), function length (60), parameters (4) and complexity (12).
@@ -245,7 +269,7 @@ A few choices worth knowing:
 
 ```bash
 npm install
-npm run check            # typecheck, lint, formatting
+npm run check            # typecheck, lint, formatting, and the tests
 forge lint               # the manifest
 forge deploy -e development
 forge install -e development --product jira --site <your-site>.atlassian.net
@@ -260,6 +284,10 @@ To pair: in Jira, Sore Spot, Rules, choose "Pair with Bitbucket". In Bitbucket, 
 Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address and secret.
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
+
+Tests: over 450 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+the shared words and bridge protocol, and the backend's access checks, retries, resumable
+sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in them calls a site.
 
 While the companion is a development app, Bitbucket shows its pages only to the app's owner,
 who must also be a workspace admin: Bitbucket asks each person to allow the app first, and
@@ -285,6 +313,11 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
 - Jira cannot see which files a fix changed, so the incident's owner names them at review.
 - A service on a card is a Jira component. A match on a service alone is a planning note:
   it is shown, and it is not counted.
+- A repository read from a change record is a whole repository: a match on it alone is a
+  planning note too. A pipeline names a repository by its name ("Billing"), so it matches
+  `acme/billing` by that name. Change records are read in the background when a sore spot is
+  evaluated, on the review as the person looking, and every five minutes for work a change
+  left short of production.
 - The deployment evidence comes from Jira's deployment records. Where no pipeline reports
   to Jira, the test pipeline records a deployment by hand, and the history says who did.
 - The Rovo agent, the ten actions and the MCP server are declared and share the code paths

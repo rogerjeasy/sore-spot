@@ -209,3 +209,18 @@ export const PRESSURE_FIELD_NAME = {
   runInto: 'Sore Spot: run into (30 days)',
   workWaiting: 'Sore Spot: work waiting',
 } as const;
+
+/**
+ * A place read from a deployment's change record: a whole repository, never a file. Like a
+ * service, a match on it alone is a note for planning, shown and never counted.
+ */
+export const REPOSITORY_PLACE = {
+  matchedOnly: 'Matched by repository only',
+  planningNote:
+    'Matched by repository only. A deployment record names this repository, and no file of it, so this is a note for planning: nothing is asked and nothing is counted.',
+  proposedTitle: 'Repositories from deployment records, waiting for you',
+  proposedLead:
+    'A change record in Jira Service Management deployed the fix or a follow-up from these repositories. No file is named, so once approved a change there gets a planning note only: shown, never counted. Name the files below to make it count.',
+  approvedLead:
+    'Approved repositories: a change there gets a planning note, matched by repository only.',
+} as const;

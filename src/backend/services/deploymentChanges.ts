@@ -1,0 +1,159 @@
+/**
+ * Evidence E5 and repository places, read from Jira Service Management's change records: the
+ * "[System] Change" work items that mirror Bitbucket Pipelines deployments and are linked to
+ * the work they deployed through "Deployments".
+ *
+ * A done follow-up whose change record reached production and is finished counts as deployed.
+ * One that reached only Test or Staging does not, and its panel says how far it got. The
+ * repositories those records name are proposed as places, whole repositories with no file,
+ * waiting for the owner like any reported file. Reading never decides: the lifecycle rule does.
+ */
+import type { ReadChange } from '../../core/changeRecords';
+import {
+  changeSeq,
+  changeVerdict,
+  readChange,
+  recordsChangeEvidence,
+  repositoryPlaces,
+} from '../../core/changeRecords';
+import { isSilent } from '../../shared/domain';
+import { changeVerdictWords, unfinishedChangesWords } from '../../shared/evidenceWords';
+import { readChangeRecords } from '../jira/changeRecords';
+import type { As } from '../jira/client';
+import { addEntry } from '../store/catalogue/footprint';
+import { findSoreSpots } from '../store/catalogue/soreSpots';
+import { findWorkItems, listRolesOf } from '../store/catalogue/workItems';
+import { latestEvidence, recordEvidence } from '../store/ledger/evidence';
+import type { WorkRoleRow } from '../store/rows';
+
+type Changes = Map<string, ReadChange[]>;
+
+/** The roles whose deployments are read: the fix, and the follow-ups, confirmed or possible. */
+const READ = new Set(['fix', 'follow_up', 'possible']);
+const EVIDENCE = new Set(['follow_up', 'possible']);
+
+async function readParsed(workItemIds: readonly string[], as: As): Promise<Changes> {
+  const parsed: Changes = new Map();
+  if (workItemIds.length === 0) return parsed;
+  for (const [id, facts] of await readChangeRecords(workItemIds, as)) {
+    const read = facts.flatMap((fact) => readChange(fact) ?? []);
+    if (read.length > 0) parsed.set(id, read);
+  }
+  return parsed;
+}
+
+/**
+ * Records evidence E5 for each done follow-up whose change records say something new, and
+ * returns their ids. Evidence a pipeline or a person wrote keeps its precedence.
+ */
+async function recordChangeEvidence(followUpIds: readonly string[], changes: Changes) {
+  const ids = followUpIds.filter((id) => changes.has(id));
+  if (ids.length === 0) return [];
+  const [items, held] = await Promise.all([findWorkItems(ids), latestEvidence(ids)]);
+  const heldById = new Map(held.map((row) => [row.workItemId, row]));
+  const recorded: string[] = [];
+  for (const item of items.filter((each) => each.statusCategory === 'done' && !each.declined)) {
+    const verdict = changeVerdict(changes.get(item.id) ?? []);
+    if (!verdict || !recordsChangeEvidence(heldById.get(item.id), verdict)) continue;
+    // Dated when read, like the pulse's evidence, so the newest reading is always the current one.
+    await recordEvidence({
+      workItemId: item.id,
+      kind: 'E5',
+      state: verdict.state,
+      readHow: changeVerdictWords(verdict),
+      deploymentSeq: changeSeq(verdict.change),
+      world: item.world,
+    });
+    recorded.push(item.id);
+  }
+  return recorded;
+}
+
+/**
+ * Proposes the repositories a sore spot's fix and follow-ups were deployed from. Proposed
+ * places warn nobody until the owner approves them; one already decided is never proposed again.
+ * A silent sore spot, or one not yet evaluated, takes nothing.
+ */
+async function proposeRepositories(roles: readonly WorkRoleRow[], changes: Changes) {
+  const soreSpots = (await findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))]))
+    .filter((soreSpot) => soreSpot.world === 'real' && !isSilent(soreSpot.state))
+    .map((soreSpot) => soreSpot.id);
+  let added = 0;
+  for (const soreSpotId of soreSpots) {
+    const ofSoreSpot = roles.filter((role) => role.soreSpotId === soreSpotId);
+    const read = ofSoreSpot.flatMap((role) => changes.get(role.workItemId) ?? []);
+    for (const place of repositoryPlaces(read)) {
+      const entry = await addEntry({
+        soreSpotId,
+        kind: 'repo',
+        repository: place.repository,
+        label: place.repository,
+        reason: place.reason,
+        source: 'deployment',
+        status: 'proposed',
+      });
+      if (entry) added += 1;
+    }
+  }
+  return added;
+}
+
+async function linesOf(changes: Changes): Promise<string[]> {
+  const items = await findWorkItems([...changes.keys()]);
+  return items.map((item) => {
+    const read = changes.get(item.id) ?? [];
+    const verdict = changeVerdict(read);
+    return `${item.itemKey} · ${verdict ? changeVerdictWords(verdict) : unfinishedChangesWords(read)}`;
+  });
+}
+
+export interface ChangeReading {
+  /** Follow-ups whose evidence this reading changed. */
+  evidenceFor: string[];
+  /** Repository places newly proposed. */
+  proposed: number;
+  /** One line per work item with change records: "PLAT-12 · Deployed to Test by ITO-179; ...". */
+  lines: string[];
+  /** The records could not be read. Nothing was recorded, and nothing is claimed. */
+  failed: boolean;
+}
+
+const NOTHING: ChangeReading = { evidenceFor: [], proposed: 0, lines: [], failed: false };
+
+/**
+ * Reads the change records of these sore spots' fixes and follow-ups, records what is new as
+ * evidence and as proposed places, and says what it read. A failed read changes nothing.
+ */
+export async function noteChangeRecords(
+  soreSpotIds: readonly string[],
+  as: As,
+): Promise<ChangeReading> {
+  try {
+    const roles = (await listRolesOf(soreSpotIds)).filter((role) => READ.has(role.role));
+    const changes = await readParsed([...new Set(roles.map((role) => role.workItemId))], as);
+    if (changes.size === 0) return NOTHING;
+    const followUpIds = roles
+      .filter((role) => EVIDENCE.has(role.role))
+      .map((role) => role.workItemId);
+    const evidenceFor = await recordChangeEvidence([...new Set(followUpIds)], changes);
+    const proposed = await proposeRepositories(roles, changes);
+    return { evidenceFor, proposed, lines: await linesOf(changes), failed: false };
+  } catch (error) {
+    console.warn('change records unread', error instanceof Error ? error.message : error);
+    return { ...NOTHING, failed: true };
+  }
+}
+
+/**
+ * The pulse's question for follow-ups a change record left short of production: has one
+ * reached it since? Returns the follow-ups whose evidence changed. A failed read changes nothing.
+ */
+export async function watchChangeRecords(followUpIds: readonly string[]): Promise<string[]> {
+  if (followUpIds.length === 0) return [];
+  try {
+    return await recordChangeEvidence(followUpIds, await readParsed(followUpIds, 'app'));
+  } catch (error) {
+    console.warn('change records unread', error instanceof Error ? error.message : error);
+    return [];
+  }
+}
