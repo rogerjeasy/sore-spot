@@ -20,6 +20,7 @@ const FIELDS = [
   'issuetype',
   'resolution',
   'resolutiondate',
+  'project',
 ];
 /** One search page: a sore spot's fix and follow-ups, or the change records they name. */
 const MAX_IDS = 100;
@@ -62,6 +63,19 @@ const isoOrUndefined = (value: unknown): string | undefined => {
   return time && !Number.isNaN(time.getTime()) ? time.toISOString() : undefined;
 };
 
+/**
+ * Only a real change record counts: a change work type in a Jira Service Management project.
+ * Anyone may link an ordinary work item through "Deployments"; that must not heal anything.
+ * A change record made by hand in a service project is trusted like an owner's confirmation:
+ * the person needs the service project's permission, and the history names the record.
+ */
+export function isServiceChangeRecord(issue: Json): boolean {
+  const fields = asJson(issue.fields);
+  const workType = String(asJson(fields.issuetype).name ?? '');
+  const projectType = String(asJson(fields.project).projectTypeKey ?? '');
+  return /\bchange\b/i.test(workType) && projectType === 'service_desk';
+}
+
 function toChangeRecord(issue: Json): ChangeRecordFact {
   const fields = asJson(issue.fields);
   const summary = toIssueSummary(issue);
@@ -90,7 +104,9 @@ export async function readChangeRecords(
   const changeIds = [...new Set([...linksOf.values()].flat())];
   if (changeIds.length === 0) return new Map();
   const changes = new Map(
-    (await searchByIds(changeIds, as)).map((issue) => [String(issue.id), toChangeRecord(issue)]),
+    (await searchByIds(changeIds, as))
+      .filter(isServiceChangeRecord)
+      .map((issue) => [String(issue.id), toChangeRecord(issue)]),
   );
   const result = new Map<string, ChangeRecordFact[]>();
   for (const [workItemId, ids] of linksOf) {
