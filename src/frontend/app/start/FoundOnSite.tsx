@@ -73,9 +73,11 @@ export const FoundOnSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }:
       ) : null}
       <Stack space="space.100">
         <Inline space="space.100" shouldWrap>
-          <Button appearance="primary" isDisabled={scan.incidentsFound === 0} onClick={onOpenBoard}>
-            {`Open ${plural(scan.withUnfinished, 'proposed sore spot')}`}
-          </Button>
+          {scan.withUnfinished > 0 ? (
+            <Button appearance="primary" onClick={onOpenBoard}>
+              {`Open ${plural(scan.withUnfinished, 'proposed sore spot')}`}
+            </Button>
+          ) : null}
           {view.canScan ? (
             <LoadingButton isLoading={busy} onClick={onScan}>
               Read the site again
