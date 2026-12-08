@@ -6,7 +6,11 @@
 import { cameBackSince, findRecurrences, normalizeTitle } from '../../core/recurrence';
 import type { Recurrence, Sighting } from '../../core/recurrence';
 import type { EffectiveSettings } from '../../shared/settings';
-import type { RecurrenceFollowUp, RecurrenceView } from '../../shared/views/recurrence';
+import type {
+  RecurrenceFollowUp,
+  RecurrenceItem,
+  RecurrenceView,
+} from '../../shared/views/recurrence';
 import type { IssueFacts } from '../jira/issueFacts';
 import { jqlList, searchIssues } from '../jira/issues';
 import { SAMPLE_LABEL } from '../keys';
@@ -16,10 +20,12 @@ import { nowIso } from '../store/db';
 import { readSettings, readSnapshot, writeSnapshot } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
+import { isLinkedNoise } from './linkedNoise';
 
 const SNAPSHOT = 'recurrence';
 const READ_LIMIT = 1000;
 const SHOWN = 8;
+const OTHERS_SHOWN = 5;
 
 const toSighting = (issue: IssueFacts): Sighting | undefined =>
   issue.hasSecurityLevel || issue.labels.includes(SAMPLE_LABEL)
@@ -59,11 +65,12 @@ async function readSightings(
 const oldestFirst = (a: FollowUp, b: FollowUp): number =>
   a.item.createdAt.localeCompare(b.item.createdAt);
 
-function followUpOf(
+/** Every unfinished follow-up of a sore spot whose incident is of this kind, oldest first. */
+function followUpsOf(
   recurrence: Recurrence,
   soreSpots: readonly SoreSpotWithState[],
   unfinished: readonly FollowUp[],
-): RecurrenceFollowUp | undefined {
+): FollowUp[] {
   const ids = new Set(recurrence.sightings.map((sighting) => sighting.id));
   const matching = new Set(
     soreSpots
@@ -74,17 +81,50 @@ function followUpOf(
       )
       .map((soreSpot) => soreSpot.id),
   );
-  const open = unfinished.filter((followUp) => matching.has(followUp.soreSpotId)).sort(oldestFirst);
-  const first = open[0];
-  if (!first) return undefined;
-  return {
-    id: first.item.id,
-    key: first.item.itemKey,
-    title: first.item.title,
-    openedAt: first.item.createdAt,
-    cameBackSince: cameBackSince(recurrence, first.item.createdAt),
-    soreSpotId: first.soreSpotId,
-  };
+  const found = unfinished.filter((followUp) => matching.has(followUp.soreSpotId));
+  const once = new Map(found.map((followUp) => [followUp.item.id, followUp]));
+  return [...once.values()].sort(oldestFirst);
+}
+
+const toShown = (recurrence: Recurrence, first: FollowUp): RecurrenceFollowUp => ({
+  id: first.item.id,
+  key: first.item.itemKey,
+  title: first.item.title,
+  openedAt: first.item.createdAt,
+  cameBackSince: cameBackSince(recurrence, first.item.createdAt),
+  soreSpotId: first.soreSpotId,
+});
+
+interface Matched {
+  recurrence: Recurrence;
+  followUps: FollowUp[];
+}
+
+/** Each unfinished follow-up of a kind is credited with the repeats since it was opened. */
+function creditsOf(matched: readonly Matched[]): Record<string, number> {
+  const credits: Record<string, number> = {};
+  for (const { recurrence, followUps } of matched) {
+    for (const followUp of followUps) {
+      const id = followUp.item.id;
+      credits[id] = (credits[id] ?? 0) + cameBackSince(recurrence, followUp.item.createdAt);
+    }
+  }
+  return credits;
+}
+
+/** Kinds with an unfinished follow-up lead; kinds without one are kept for a collapsed line. */
+function shownItems(matched: readonly Matched[]): RecurrenceItem[] {
+  const toItem = ({ recurrence, followUps }: Matched): RecurrenceItem => ({
+    title: recurrence.title,
+    count: recurrence.count,
+    firstAt: recurrence.firstAt,
+    lastAt: recurrence.lastAt,
+    latestKey: recurrence.latestKey,
+    followUp: followUps[0] ? toShown(recurrence, followUps[0]) : undefined,
+  });
+  const withFollowUp = matched.filter((each) => each.followUps.length > 0);
+  const without = matched.filter((each) => each.followUps.length === 0);
+  return [...withFollowUp.slice(0, SHOWN), ...without.slice(0, OTHERS_SHOWN)].map(toItem);
 }
 
 /** Measures the site's recurring incidents and keeps the result for Start here and the board. */
@@ -97,29 +137,22 @@ export async function measureRecurrence(
   const soreSpots = (await listSoreSpots({ world: 'real' })).filter(
     (soreSpot) => soreSpot.audience === 'shared',
   );
-  const unfinished = (await loadFollowUps(soreSpots, settings)).filter(isUnfinished);
+  // An incident or an alert linked as work is not a promise, so it is never credited.
+  const unfinished = (await loadFollowUps(soreSpots, settings)).filter(
+    (followUp) => isUnfinished(followUp) && !isLinkedNoise(followUp.item, settings),
+  );
   const matched = recurrences.map((recurrence) => ({
     recurrence,
-    followUp: followUpOf(recurrence, soreSpots, unfinished),
+    followUps: followUpsOf(recurrence, soreSpots, unfinished),
   }));
-  const byFollowUp: Record<string, number> = {};
-  for (const { followUp } of matched) {
-    if (followUp) byFollowUp[followUp.id] = (byFollowUp[followUp.id] ?? 0) + followUp.cameBackSince;
-  }
   const view: RecurrenceView = {
     readAt: nowIso(),
     scanned: sightings.length,
     kinds: recurrences.length,
     repeats: recurrences.reduce((sum, recurrence) => sum + recurrence.count - 1, 0),
-    items: matched.slice(0, SHOWN).map(({ recurrence, followUp }) => ({
-      title: recurrence.title,
-      count: recurrence.count,
-      firstAt: recurrence.firstAt,
-      lastAt: recurrence.lastAt,
-      latestKey: recurrence.latestKey,
-      followUp,
-    })),
-    byFollowUp,
+    items: shownItems(matched),
+    withoutFollowUp: matched.filter((each) => each.followUps.length === 0).length,
+    byFollowUp: creditsOf(matched),
   };
   await writeSnapshot(SNAPSHOT, view);
 }

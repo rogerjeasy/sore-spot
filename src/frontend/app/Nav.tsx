@@ -1,6 +1,7 @@
 import React from 'react';
-import { Button, ButtonGroup, Inline, Text } from '@forge/react';
+import { Button, ButtonGroup, Inline, Stack, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
+import { DEFINITION } from '../../shared/words';
 import { ROUTE } from '../links';
 
 const PAGES = [
@@ -13,26 +14,36 @@ const PAGES = [
 const isCurrent = (pathname: string, route: string): boolean =>
   pathname === route || (route === ROUTE.start && (pathname === '/' || pathname === ''));
 
-/** The same four places on every page. Jira already shows the app's name above it. */
+const Pages = ({ pathname, onGo }: { pathname: string; onGo: (route: string) => void }) => (
+  <ButtonGroup label="Sore Spot pages">
+    {PAGES.map((page) => (
+      <Button
+        key={page.route}
+        isSelected={isCurrent(pathname, page.route)}
+        onClick={() => onGo(page.route)}
+      >
+        {page.title}
+      </Button>
+    ))}
+  </ButtonGroup>
+);
+
+/**
+ * The same four places on every page, and the one definition under Jira's own title for the
+ * app, so nobody has to guess what a sore spot is.
+ */
 export const Nav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
-    <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.150">
-      <Text color="color.text.subtle">
-        An incident is not over when service is restored. It is over when the follow-up ships.
-      </Text>
-      <ButtonGroup label="Sore Spot pages">
-        {PAGES.map((page) => (
-          <Button
-            key={page.route}
-            isSelected={isCurrent(pathname, page.route)}
-            onClick={() => navigate(page.route)}
-          >
-            {page.title}
-          </Button>
-        ))}
-      </ButtonGroup>
-    </Inline>
+    <Stack space="space.100">
+      <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.150">
+        <Text weight="medium">
+          An incident is not over when service is restored. It is over when the follow-up ships.
+        </Text>
+        <Pages pathname={pathname} onGo={navigate} />
+      </Inline>
+      <Text color="color.text.subtle">{DEFINITION}</Text>
+    </Stack>
   );
 };

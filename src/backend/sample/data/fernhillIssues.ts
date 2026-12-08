@@ -1,6 +1,7 @@
 /** Fernhill Tickets: the Jira records of the sample world. Sample data, invented for the demo. */
 import type { SampleIssue } from '../types';
 import { SAMPLE_LABEL as SAMPLE } from '../../keys';
+import { FERNHILL_STORIES } from './fernhillStories';
 
 const incident = (issue: Omit<SampleIssue, 'kind' | 'status' | 'labels'>): SampleIssue => ({
   ...issue,
@@ -15,7 +16,7 @@ const work = (issue: Omit<SampleIssue, 'kind' | 'labels'> & { marks?: string[] }
 const FOLLOW_UP = ['follow-up'];
 const FIX = ['incident-fix'];
 
-export const FERNHILL_ISSUES: SampleIssue[] = [
+const STORY_ISSUES: SampleIssue[] = [
   // Incidents
   incident({
     ref: 'inc109',
@@ -311,3 +312,9 @@ export const FERNHILL_ISSUES: SampleIssue[] = [
     createdOn: '2026-12-03',
   }),
 ];
+
+/** Every record with its part of the story as its description. */
+export const FERNHILL_ISSUES: SampleIssue[] = STORY_ISSUES.map((issue) => ({
+  ...issue,
+  description: FERNHILL_STORIES[issue.ref],
+}));

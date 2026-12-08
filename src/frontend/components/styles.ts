@@ -35,5 +35,18 @@ export const tile = xcss({
   textAlign: 'left',
   backgroundColor: 'elevation.surface.raised',
 });
+export const compactTile = xcss({
+  borderColor: 'color.border',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderRadius: 'border.radius.200',
+  paddingBlock: 'space.100',
+  paddingInline: 'space.150',
+  width: '30%',
+  minWidth: '180px',
+  flexGrow: '1',
+  textAlign: 'left',
+  backgroundColor: 'elevation.surface.raised',
+});
 export const numberColumn = xcss({ width: '20px', minWidth: '20px' });
 export const receiptLabel = xcss({ width: '208px', minWidth: '208px' });

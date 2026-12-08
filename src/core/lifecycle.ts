@@ -112,6 +112,10 @@ export interface LifecycleContext {
   fromScan?: boolean;
   /** For an accepted sore spot: its review date has not yet been reached. */
   acceptanceActive?: boolean;
+  /** For a healed sore spot: the follow-ups that counted when it healed (see countedAtHealing). */
+  healedWith?: readonly string[];
+  /** When Sore Spot was installed. Work done before it is history and never reopens a healing. */
+  installedAt?: string;
 }
 
 export interface LifecycleResult {
@@ -119,6 +123,28 @@ export interface LifecycleResult {
   changed: boolean;
   followUps: FollowUpEvaluation[];
 }
+
+const time = (iso: string | undefined): number => (iso ? new Date(iso).getTime() : NaN);
+
+/**
+ * Does this follow-up take a healing back? A healing is not a verdict for ever: it reopens when
+ * the deployment it rested on is rolled back, when a follow-up is linked that is not finished,
+ * and when a follow-up that counted is reopened or closed without being done. One that is
+ * still done and merely has no deployment on record keeps the healing when it already counted
+ * at the healing, or was done before Sore Spot was installed (history): reading a pipeline
+ * that arrived later must not reopen years of history.
+ */
+function reopensHealing(evaluation: FollowUpEvaluation, context: LifecycleContext): boolean {
+  if (evaluation.counts) return false;
+  if (evaluation.verdict !== 'awaiting_deployment') return true;
+  if (context.healedWith?.includes(evaluation.workItemId)) return false;
+  const doneBeforeInstall = time(evaluation.doneAt) < time(context.installedAt);
+  return !doneBeforeInstall;
+}
+
+/** Before the owner approves, a sore spot can only be proposed, or arrive healed from the scan. */
+const unapprovedState = (context: LifecycleContext, everyFollowUpCounts: boolean): SoreSpotState =>
+  context.fromScan && everyFollowUpCounts ? 'healed' : 'proposed';
 
 function nextState(
   context: LifecycleContext,
@@ -133,15 +159,28 @@ function nextState(
     return context.acceptanceActive ? 'accepted' : 'open';
   }
   if (context.current === 'healed') {
-    // A healed sore spot reopens in one case: the deployment that healed it is rolled back.
-    const rolledBack = evaluations.some((evaluation) => evaluation.verdict === 'rolled_back');
-    return rolledBack ? 'open' : 'healed';
+    const reopened = evaluations.some((evaluation) => reopensHealing(evaluation, context));
+    if (!reopened) return 'healed';
+    return context.approved ? 'open' : 'proposed';
   }
-  if (!context.approved) {
-    return context.fromScan && everyFollowUpCounts ? 'healed' : 'proposed';
-  }
-  // Every open sore spot names at least one unfinished follow-up. With none, it is history.
+  if (!context.approved) return unapprovedState(context, everyFollowUpCounts);
+  // Every open sore spot names at least one unfinished follow-up. An approved sore spot with
+  // none promised nothing, so there is nothing to heal: it is history. A sore spot forms only
+  // once work is linked, and a follow-up linked later takes it back to open.
   return everyFollowUpCounts ? 'healed' : 'open';
+}
+
+/**
+ * The follow-ups that counted when a sore spot healed, read from what the healing transition
+ * kept (the evaluations the rule saw). Anything unreadable gives none.
+ */
+export function countedAtHealing(evidence: unknown): string[] {
+  const followUps = (evidence as { followUps?: unknown } | null | undefined)?.followUps;
+  if (!Array.isArray(followUps)) return [];
+  return followUps.flatMap((followUp: unknown) => {
+    const { workItemId, counts } = (followUp ?? {}) as { workItemId?: unknown; counts?: unknown };
+    return typeof workItemId === 'string' && counts === true ? [workItemId] : [];
+  });
 }
 
 /** Decides the state from follow-ups the rule has already evaluated. */

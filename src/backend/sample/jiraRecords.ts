@@ -1,5 +1,6 @@
 /** The sample world's real Jira records: one project, its components, work items and links. */
 import type { StatusCategory } from '../../shared/domain';
+import { ANSWER_WORD } from '../../shared/words';
 import type { ProjectRef } from '../jira/projects';
 import {
   createComponent,
@@ -41,6 +42,13 @@ function statusOfPast(touch: SampleTouch): StatusCategory {
   return touch.answer && touch.answer.kind !== 'waiting' ? 'done' : 'in_progress';
 }
 
+/** A past change's description: the file it changed, and how it was answered. */
+function pastStory(touch: SampleTouch): string {
+  const changed = `A change to ${touch.place}, made while an incident's follow-up for that code was unfinished.`;
+  if (!touch.answer) return `${changed} It has not been answered yet.`;
+  return `${changed}\nWhen it was checked, it was answered “${ANSWER_WORD[touch.answer.kind]}”: ${touch.answer.line}`;
+}
+
 /** Every change that ran into a sore spot is a work item too, so every row can be opened. */
 function pastIssues(world: SampleWorld): SampleIssue[] {
   return world.touches.flatMap((touch) => {
@@ -48,12 +56,30 @@ function pastIssues(world: SampleWorld): SampleIssue[] {
     const status = statusOfPast(touch);
     const { storyKey, title } = touch.change;
     const done = status === 'done' ? { doneOn: touch.on } : {};
-    return [{ ref: storyKey, storyKey, title, kind: 'work', status, createdOn: touch.on, ...done }];
+    const description = pastStory(touch);
+    return [
+      {
+        ref: storyKey,
+        storyKey,
+        title,
+        description,
+        kind: 'work',
+        status,
+        createdOn: touch.on,
+        ...done,
+      },
+    ];
   });
 }
 
+/** Its part of the story, then the line that says what it is. */
 const describe = (issue: SampleIssue): string =>
-  `Sample data for Sore Spot. Fernhill Tickets is an invented company; in its story this is ${issue.storyKey}.`;
+  [
+    issue.description ?? '',
+    `Sample data for Sore Spot. Fernhill Tickets is an invented company; in its story this is ${issue.storyKey}.`,
+  ]
+    .filter(Boolean)
+    .join('\n');
 
 async function createRecords(
   world: SampleWorld,

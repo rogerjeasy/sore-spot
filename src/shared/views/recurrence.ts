@@ -16,7 +16,10 @@ export interface RecurrenceItem {
   firstAt: string;
   lastAt: string;
   latestKey: string;
-  /** The oldest unfinished follow-up that answers this kind of incident, if there is one. */
+  /**
+   * The oldest unfinished follow-up that answers this kind of incident, if there is one.
+   * Every other unfinished follow-up of the kind is credited on the board as well.
+   */
   followUp?: RecurrenceFollowUp;
 }
 
@@ -28,7 +31,10 @@ export interface RecurrenceView {
   kinds: number;
   /** Incidents that were a repeat of an earlier one. */
   repeats: number;
+  /** Kinds with an unfinished follow-up first, then a few without one. */
   items: RecurrenceItem[];
+  /** Kinds that came back with no unfinished follow-up linked. Absent on an older reading. */
+  withoutFollowUp?: number;
   /** For the board: per follow-up, how many incidents of its kind came back since it opened. */
   byFollowUp: Record<string, number>;
 }

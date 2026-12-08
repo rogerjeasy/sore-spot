@@ -26,7 +26,19 @@ export interface DemoStatus {
     path?: string;
     repository?: string;
     soreSpotId?: string;
+    /** Ready-made changes to check with one click, each with what it shows. */
+    examples?: CheckExample[];
   };
+}
+
+/** A change from the sample story, ready to check: a work item, the file it changes, and why. */
+export interface CheckExample {
+  /** Absent for a rehearsal: nothing is counted. */
+  workItem?: WorkItemRef;
+  path: string;
+  repository: string;
+  /** What this check shows, in one line. */
+  note: string;
 }
 
 export interface ScanView {

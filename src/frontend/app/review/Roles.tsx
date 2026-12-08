@@ -11,7 +11,7 @@ const ALL_ROLES: ReadonlyArray<Option<WorkRoleKind>> = [
   { label: 'A follow-up', value: 'follow_up' },
   { label: 'The fix', value: 'fix' },
   { label: 'Cleanup, after it heals', value: 'cleanup' },
-  { label: 'The proof: a test or check that shows the cure works', value: 'proof' },
+  { label: 'Cure test: a test or check that shows the cure works', value: 'proof' },
   { label: 'Not part of this', value: 'other' },
 ];
 

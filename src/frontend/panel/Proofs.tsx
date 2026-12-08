@@ -1,4 +1,4 @@
-/** The quiet mark on a proof: this work shows that an incident's cure works. */
+/** The quiet mark on a cure test: this work shows that an incident's cure works. */
 import React from 'react';
 import { Inline, Stack, Text } from '@forge/react';
 import type { ProofNote } from '../../shared/views/panel';
@@ -15,7 +15,7 @@ export const Proofs = ({ notes }: { notes: ProofNote[] }) => (
     {notes.map((note) => (
       <Stack key={note.soreSpotId} space="space.050">
         <Inline space="space.075" alignBlock="center" shouldWrap>
-          <Text weight="semibold">The proof of a cure</Text>
+          <Text weight="semibold">A test that guards a cure</Text>
           <Mark state={note.state} />
           <WorkItemLink item={note.incident} withTitle />
         </Inline>

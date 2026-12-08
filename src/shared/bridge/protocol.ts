@@ -11,7 +11,17 @@ export interface BridgeRename {
   to: string;
 }
 
-/** Who acted, as Bitbucket names them: Atlassian account ids are the same in every product. */
+/**
+ * Who acted, as Bitbucket names them: Atlassian account ids are the same in every product.
+ *
+ * The trust boundary: the account id is said by the paired companion, inside a body signed
+ * with the shared secret, and the companion reads it from Forge's own context in Bitbucket
+ * (the person on the card, or the pull request's author), never from what a user typed. So
+ * Sore Spot trusts it exactly as far as it trusts the holder of the secret. It does not trust
+ * it further: a malformed id is dropped here, an id Jira does not know as an active person is
+ * dropped on arrival, and no viewer crosses the bridge, so nothing is ever read as that person
+ * and every limited sore spot takes its restricted form.
+ */
 interface Signed {
   accountId?: string;
 }
@@ -89,6 +99,13 @@ const MAX_PATHS = 500;
 const MAX_TEXT = 500;
 const MAX_KEYS = 10;
 const WORK_ITEM_KEY = /^[A-Z][A-Z0-9_]{0,9}-[1-9]\d*$/;
+/** Atlassian account ids: "5b10ac8d82e05b22cc7d4ef5", "557058:f58131cb-...", "qm:...". */
+const ACCOUNT_ID = /^[A-Za-z0-9:_-]{1,128}$/;
+
+const asAccountId = (value: unknown): string | undefined => {
+  const id = asText(value, 128);
+  return ACCOUNT_ID.test(id) ? id : undefined;
+};
 
 const asText = (value: unknown, max = MAX_TEXT): string =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -190,7 +207,7 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   const shared: Shared = {
     repository: required(asText(raw.repository), 'repository'),
     paths: asPaths(raw.paths),
-    accountId: asText(raw.accountId, 128) || undefined,
+    accountId: asAccountId(raw.accountId),
   };
   if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);

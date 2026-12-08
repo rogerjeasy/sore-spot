@@ -11,6 +11,7 @@ import { useRun } from '../../hooks/useRun';
 import { checkRoute, ROUTE } from '../../links';
 import { isBusy } from './DemoStatusLine';
 import { FoundOnSite } from './FoundOnSite';
+import { HowItWorks } from './HowItWorks';
 import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
 import { SwitchedOff } from './SwitchedOff';
@@ -37,6 +38,7 @@ export const StartPage = () => {
   return (
     <Stack space="space.300">
       <Problem message={failed ?? error} />
+      <HowItWorks />
       <FoundOnSite
         view={data}
         busy={busy}

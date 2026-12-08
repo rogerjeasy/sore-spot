@@ -8,8 +8,10 @@
 import api from '@forge/api';
 import type { Route } from '@forge/api';
 
+import type { Method } from './retry';
+import { nextDelay, retryAfterMs } from './retry';
+
 export type As = 'app' | 'user';
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
 
 /** A request Jira refused. Logs carry the status and nothing of the content. */
 export class JiraError extends Error {
@@ -34,13 +36,47 @@ export class JiraError extends Error {
 const MAX_DETAIL = 300;
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 
-async function send(as: As, method: Method, path: Route, body?: unknown): Promise<Response> {
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+type JiraResponse = Awaited<ReturnType<ReturnType<typeof api.asApp>['requestJira']>>;
+
+/**
+ * Sends one request, and again when Jira is busy or briefly failing (see retry.ts): honours
+ * Retry-After, backs off, and gives up after three attempts or eight seconds of waiting.
+ */
+async function sendWithRetry(
+  as: As,
+  method: Method,
+  path: Route,
+  body?: unknown,
+): Promise<JiraResponse> {
   const requester = as === 'app' ? api.asApp() : api.asUser();
-  const response = await requester.requestJira(path, {
+  const init = {
     method,
     headers: JSON_HEADERS,
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  };
+  let waited = 0;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await requester.requestJira(path, init);
+    if (response.ok) return response;
+    const retryAfter = retryAfterMs(response.headers?.get?.('retry-after'));
+    const delay = nextDelay({
+      status: response.status,
+      method,
+      path: path.value,
+      attempt,
+      retryAfter,
+      waited,
+    });
+    if (delay === undefined) return response;
+    await wait(delay);
+    waited += delay;
+  }
+}
+
+async function send(as: As, method: Method, path: Route, body?: unknown): Promise<Response> {
+  const response = await sendWithRetry(as, method, path, body);
   if (!response.ok) {
     const detail = (await response.text()).slice(0, MAX_DETAIL);
     throw new JiraError(response.status, method, detail);

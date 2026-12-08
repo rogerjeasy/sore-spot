@@ -1,27 +1,28 @@
 /**
- * Incidents that keep coming back, read from the site's own history: a bar for each kind of
- * incident that happened more than once, and, beside the worst, the follow-up still open
- * that would have stopped it. The plainest proof of what an unshipped follow-up costs.
+ * Incidents that keep coming back, read from the site's own history. The kinds that still
+ * have an unfinished follow-up lead, with the follow-up that would have stopped them; kinds
+ * nobody promised to fix are folded into one line, so helpdesk noise does not lead.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { Box, Button, HorizontalBarChart, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDate, times } from '../../shared/format';
+import { age, formatDate, plural, times } from '../../shared/format';
 import type { RecurrenceItem, RecurrenceView } from '../../shared/views/recurrence';
 import { Quiet } from './basics';
 import { sunken } from './styles';
 
-const SERIES = { open: 'Follow-up still open', none: 'No open follow-up' } as const;
 const SHORT = 44;
 const CHART_ROWS = 6;
 
 const shortTitle = (title: string): string =>
   title.length > SHORT ? `${title.slice(0, SHORT - 1).trimEnd()}…` : title;
 
+const cameBack = (item: RecurrenceItem): number => item.followUp?.cameBackSince ?? 0;
+
 const toRows = (items: readonly RecurrenceItem[]) =>
   items.slice(0, CHART_ROWS).map((item) => ({
     kind: shortTitle(item.title),
-    count: item.count,
-    status: item.followUp ? SERIES.open : SERIES.none,
+    count: cameBack(item),
+    series: 'Came back after its follow-up was opened',
   }));
 
 const ageOf = (iso: string): number =>
@@ -31,7 +32,7 @@ const ageOf = (iso: string): number =>
 const verdict = (item: RecurrenceItem): string => {
   const followUp = item.followUp;
   if (!followUp) return `${item.title}: ${times(item.count)}, last on ${formatDate(item.lastAt)}.`;
-  return `“${item.title}” came back ${times(followUp.cameBackSince)} after ${followUp.key} was opened to stop it. ${followUp.key} has been open ${days(ageOf(followUp.openedAt))}.`;
+  return `“${item.title}” came back ${times(followUp.cameBackSince)} after ${followUp.key} was opened to stop it. ${followUp.key} has been open ${age(ageOf(followUp.openedAt))}.`;
 };
 
 const Worst = ({ item, onOpen }: { item: RecurrenceItem; onOpen: (id: string) => void }) => (
@@ -40,7 +41,7 @@ const Worst = ({ item, onOpen }: { item: RecurrenceItem; onOpen: (id: string) =>
       <Stack space="space.050">
         <Inline space="space.075" alignBlock="center">
           <Lozenge appearance="removed" isBold>
-            {`Came back ${times(item.followUp?.cameBackSince ?? item.count)}`}
+            {`Came back ${times(cameBack(item))}`}
           </Lozenge>
         </Inline>
         <Text>{verdict(item)}</Text>
@@ -54,32 +55,58 @@ const Worst = ({ item, onOpen }: { item: RecurrenceItem; onOpen: (id: string) =>
   </Box>
 );
 
+/** Kinds that came back with nobody's promise attached: one line, opened on request. */
+const Others = ({ items, count }: { items: RecurrenceItem[]; count: number }) => {
+  const [open, setOpen] = useState(false);
+  if (count === 0) return null;
+  const line = `${plural(count, 'other kind')} of incident came back with no follow-up linked.`;
+  return (
+    <Stack space="space.075">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Quiet>{line}</Quiet>
+        {items.length ? (
+          <Button appearance="subtle" spacing="compact" onClick={() => setOpen(!open)}>
+            {open ? 'Hide them' : 'Show them'}
+          </Button>
+        ) : null}
+      </Inline>
+      {open
+        ? items.map((item) => (
+            <Quiet key={item.title}>{`${item.title}: ${times(item.count)}`}</Quiet>
+          ))
+        : null}
+    </Stack>
+  );
+};
+
 interface Props {
   view: RecurrenceView;
   onOpenFollowUp: (followUpId: string) => void;
 }
 
 export const Recurring = ({ view, onOpenFollowUp }: Props) => {
-  if (view.items.length === 0) return null;
-  const withOpen = view.items.filter((item) => item.followUp).slice(0, 2);
+  const lead = view.items.filter((item) => item.followUp && cameBack(item) > 0);
+  const others = view.items.filter((item) => !item.followUp);
+  const otherCount = view.withoutFollowUp ?? others.length;
+  if (lead.length === 0 && otherCount === 0) return null;
   return (
     <Stack space="space.150">
-      <HorizontalBarChart
-        data={toRows(view.items)}
-        xAccessor="kind"
-        yAccessor="count"
-        colorAccessor="status"
-        colorPalette={[
-          { key: SERIES.open, value: '#C9372C' },
-          { key: SERIES.none, value: '#8590A2' },
-        ]}
-        height={Math.max(180, 44 * Math.min(view.items.length, CHART_ROWS))}
-        title="Incidents that keep coming back"
-        subtitle={`${times(view.repeats)} an incident here was a repeat of an earlier one`}
-      />
-      {withOpen.map((item) => (
+      {lead.length ? (
+        <HorizontalBarChart
+          data={toRows(lead)}
+          xAccessor="kind"
+          yAccessor="count"
+          colorAccessor="series"
+          colorPalette={[{ key: 'Came back after its follow-up was opened', value: '#C9372C' }]}
+          height={Math.max(140, 44 * Math.min(lead.length, CHART_ROWS))}
+          title="Incidents that came back while their follow-up was unfinished"
+          subtitle="Each bar counts repeats after the follow-up was opened to stop them"
+        />
+      ) : null}
+      {lead.slice(0, 2).map((item) => (
         <Worst key={item.title} item={item} onOpen={onOpenFollowUp} />
       ))}
+      <Others items={others} count={otherCount} />
       <Quiet>
         {`From the ${view.scanned} most recent resolved incidents, read ${formatDate(view.readAt)}. Titles match once numbers and tags are taken out. Restricted incidents are left out.`}
       </Quiet>

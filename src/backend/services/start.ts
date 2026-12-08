@@ -10,6 +10,7 @@ import type {
   StartView,
 } from '../../shared/views/start';
 import { listProjects } from '../jira/projects';
+import { canCreateIn, canEdit, isJiraAdmin } from '../jira/viewerReader';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
 import { readDemoStatus, writeDemoStatus } from '../sample/status';
@@ -80,13 +81,23 @@ async function requireIdle(kind: DemoKind, wanted: 'absent' | 'present'): Promis
     throw new UserError('This is already here. Remove it first.');
 }
 
+/**
+ * The sample world makes and removes a whole Jira project, as the app. Only a Jira admin may
+ * ask for that: the app's own rights must not become every viewer's.
+ */
+export async function requireJiraAdmin(what: string): Promise<void> {
+  if (!(await isJiraAdmin())) throw new UserError(`${what} needs a Jira admin.`);
+}
+
 export async function requestSampleLoad(by: Requester): Promise<void> {
+  await requireJiraAdmin('Loading the sample world');
   await requireIdle('sample', 'absent');
   await writeDemoStatus('sample', { state: 'loading' });
   await enqueue({ type: 'sample_load', by });
 }
 
 export async function requestSampleRemove(): Promise<void> {
+  await requireJiraAdmin('Removing the sample world');
   await requireIdle('sample', 'present');
   await writeDemoStatus('sample', { state: 'removing' });
   await enqueue({ type: 'sample_remove', deleteRecords: true });
@@ -106,14 +117,25 @@ function validate(input: OwnIncidentInput): OwnIncidentInput {
   return form;
 }
 
+/**
+ * The records are made by the app, later, on a queue. So the viewer's own right to create work
+ * in the chosen project is asked of Jira now, as the viewer: the app's rights are not theirs.
+ */
 export async function requestOwnIncident(input: OwnIncidentInput, by: Requester): Promise<void> {
   const form = validate(input);
+  if (!(await canCreateIn(form.projectId)))
+    throw new UserError('You cannot create work items in that project. Choose another.');
   await requireIdle('own', 'absent');
   await writeDemoStatus('own', { state: 'loading' });
   await enqueue({ type: 'own_incident', form, by });
 }
 
+/** Whoever may edit the incident that was made, or a Jira admin, may remove what was made. */
 export async function requestOwnRemove(): Promise<void> {
+  const { records } = await readDemoStatus('own');
+  const incidentId = records?.incident?.id;
+  const allowed = (incidentId && (await canEdit(incidentId))) || (await isJiraAdmin());
+  if (!allowed) throw new UserError('Removing this incident needs the right to edit it.');
   await requireIdle('own', 'present');
   await writeDemoStatus('own', { state: 'removing' });
   await enqueue({ type: 'own_incident_remove' });

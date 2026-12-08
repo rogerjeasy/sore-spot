@@ -3,7 +3,7 @@
  * Fernhill Tickets as real Jira records and as rows marked "sample"; one removes it all.
  * Sample and real records never mix in a count.
  */
-import type { DemoStatus } from '../../shared/views/start';
+import type { CheckExample, DemoStatus } from '../../shared/views/start';
 import type { ProjectRef } from '../jira/projects';
 import { trashProject } from '../jira/projects';
 import { enqueue } from '../jobs/queue';
@@ -47,6 +47,15 @@ function toContext(world: SampleWorld, created: CreatedWorld): LoadContext {
   };
 }
 
+function examplesOf(context: LoadContext): CheckExample[] {
+  const { world } = context;
+  return world.checkExamples.map((example) => {
+    const change = example.change ? recordOf(context, example.change) : undefined;
+    const workItem = change && { id: change.id, key: change.key, title: change.issue.title };
+    return { workItem, path: example.path, repository: world.repository, note: example.note };
+  });
+}
+
 function readyStatus(context: LoadContext): DemoStatus {
   const { world, created } = context;
   const change = recordOf(context, world.firstCheck.change);
@@ -61,6 +70,7 @@ function readyStatus(context: LoadContext): DemoStatus {
       followUp: { id: followUp.id, key: followUp.key, title: followUp.issue.title },
       path: world.firstCheck.path,
       repository: world.repository,
+      examples: examplesOf(context),
     },
   };
 }

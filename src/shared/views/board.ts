@@ -85,6 +85,8 @@ export interface BoardView {
   worlds: WorldSummary[];
   numbers: BoardNumbers;
   hurtsMost: FollowUpPressure[];
+  /** Linked work that is itself an incident or a monitoring alert: listed apart, never ranked. */
+  linked: FollowUpPressure[];
   waiting: WaitingItem[];
   toReview: ReviewListItem[];
   open: ReviewListItem[];

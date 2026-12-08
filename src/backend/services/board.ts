@@ -25,6 +25,7 @@ import { toListItems } from './reviewView';
 import { readAttention } from './attention';
 import { readRepeats } from './repeats';
 import { readStopgapNotes } from './stopgaps';
+import { splitNoise } from './linkedNoise';
 import type { Healing } from './receipts';
 import { debtOf, heldCount, readHealing, receiptsFor } from './receipts';
 
@@ -133,6 +134,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     readNumberRows({ kind: 'plans_changed', world }),
     world === 'real' ? readRecurrence() : Promise.resolve(undefined),
   ]);
+  const { ranked, linked } = splitNoise(book, settings);
   const all = healing.soreSpots;
   const inState = (state: SoreSpotWithState['state']) =>
     all.filter((soreSpot) => soreSpot.state === state);
@@ -152,8 +154,9 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   return {
     world,
     worlds,
-    numbers: numbersOf(book, changed.rows.length),
-    hurtsMost: book.rows,
+    numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
+    hurtsMost: ranked,
+    linked,
     waiting,
     toReview,
     open,

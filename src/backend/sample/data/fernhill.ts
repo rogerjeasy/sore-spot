@@ -30,6 +30,26 @@ export const FERNHILL: SampleWorld = {
   soreSpots: FERNHILL_SORE_SPOTS,
   touches: FERNHILL_TOUCHES,
   firstCheck: { change: 'pay360', path: 'jobs/venue_payouts.py' },
+  checkExamples: [
+    {
+      change: 'pay360',
+      path: 'jobs/venue_payouts.py',
+      note: 'No incident ever happened in this file, but it repeats payment requests like the code behind the double charges did.',
+    },
+    {
+      change: 'chk907',
+      path: 'services/checkout/payment_retry.py',
+      note: 'This task would remove the stopgap that stops customers being charged twice.',
+    },
+    {
+      path: 'services/search/index_rebuild.py',
+      note: 'No work item: a rehearsal. The search sore spot speaks, and nothing is counted.',
+    },
+    {
+      path: 'services/promotions/apply_code.py',
+      note: 'Its sore spot healed when the fix shipped, so the check stays quiet.',
+    },
+  ],
   agentAnswer: 'pay352',
   firstHeal: 'pay311',
 };

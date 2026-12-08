@@ -1,5 +1,7 @@
 /** How dates, counts and people are put into words. One place, so every surface agrees. */
 import type { PersonRef } from './views/card';
+import type { TargetStatus } from './views/pressure';
+import { LATE } from './words';
 
 const DAY_MONTH: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' };
 const FULL: Intl.DateTimeFormatOptions = { ...DAY_MONTH, year: 'numeric' };
@@ -48,6 +50,27 @@ export const plural = (count: number, singular: string, pluralForm = `${singular
 export const times = (count: number): string => plural(count, 'time');
 
 export const days = (count: number): string => plural(count, 'day');
+
+const DAYS_IN_MONTH = 30.44;
+const DAYS_IN_YEAR = 365.25;
+
+/** A long stretch in the unit a person would use: "9 months", "5 years". */
+export function span(dayCount: number): string {
+  const count = Math.max(0, Math.round(dayCount));
+  if (count < 60) return plural(Math.max(1, Math.round(count / 7)), 'week');
+  if (count < 2 * DAYS_IN_YEAR) return plural(Math.round(count / DAYS_IN_MONTH), 'month');
+  return plural(Math.floor(count / DAYS_IN_YEAR), 'year');
+}
+
+/** An age: in days for the first year, where a day still matters, then in months or years. */
+export const age = (dayCount: number): string =>
+  dayCount < DAYS_IN_YEAR ? days(Math.round(dayCount)) : span(dayCount);
+
+/** Within three times its target a promise is counted in weeks; beyond that, in plain time. */
+export function lateness(target: TargetStatus): string {
+  if (!target.past || target.week <= 3 * target.weeks) return LATE.week(target.week, target.weeks);
+  return LATE.past(span(target.overDays), target.weeks);
+}
 
 export const personName = (person: PersonRef | undefined, fallback = 'a former user'): string =>
   person?.name ?? fallback;

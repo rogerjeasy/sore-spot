@@ -1,5 +1,5 @@
 /** The lines that put a follow-up's pressure into words, wherever it is listed. */
-import { days, formatDate, personName, plural } from './format';
+import { age, formatDate, personName, plural } from './format';
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
@@ -22,7 +22,7 @@ export const compactLine = (pressure: FollowUpPressure): string =>
     pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
     `Run into ${pressure.runInto}`,
     `${pressure.workWaiting} waiting`,
-    `open ${days(pressure.ageDays)}`,
+    `open ${age(pressure.ageDays)}`,
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',
   ]
     .filter(Boolean)

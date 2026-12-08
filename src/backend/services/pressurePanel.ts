@@ -22,6 +22,7 @@ import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { readHealingOutcome } from './healingOutcome';
+import { splitNoise } from './linkedNoise';
 import { loadPressure, targetOf } from './pressure';
 import { readableIds } from './readers';
 import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
@@ -159,7 +160,11 @@ export async function readPressurePanel(
     sharedIncidents(subject.soreSpots),
     deploymentStatus(subject, settings),
   ]);
-  const ranked = book.rows.find((row) => row.followUp.id === item.id);
+  // The same ranking as the board: an incident or an alert linked as work is never ranked.
+  const { ranked: rows, linked } = splitNoise(book, settings);
+  const isItem = (row: FollowUpPressure) => row.followUp.id === item.id;
+  const asLinked = linked.find(isItem);
+  const ranked = rows.find(isItem) ?? (asLinked && { ...asLinked, rank: 0, of: 0 });
   const done = subject.followUp.evaluation.counts;
   return {
     ...(ranked ?? restingPressure(subject, settings)),

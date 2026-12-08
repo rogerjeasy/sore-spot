@@ -7,7 +7,6 @@ import { agentAssigneeOf } from './agentAssignee';
 import { formatDayMonth, personName } from '../../shared/format';
 import { SENTENCE } from '../../shared/words';
 import { enqueue } from '../jobs/queue';
-import { latestTransition } from '../store/ledger/transitions';
 import { listReleasedBy, listWaitingFor, recordWaitingEntry } from '../store/ledger/waiting';
 import type { TransitionRow, WaitingEntryRow } from '../store/rows';
 import { requestChange } from '../writer/effects';
@@ -64,22 +63,33 @@ export async function releaseEntry(entry: WaitingEntryRow, release: Release): Pr
   await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, release.cause);
 }
 
-const release = (entry: WaitingEntryRow, followUp: FollowUp, transition: TransitionRow) =>
+/**
+ * What a release or a hold follows from: the transition when the sore spot changed state,
+ * otherwise the follow-up's own shipping (or rollback), named by the follow-up.
+ */
+const refOf = (followUp: FollowUp, transition?: TransitionRow): string =>
+  transition?.id ?? `follow-up:${followUp.item.id}`;
+
+/** Names the shipping or the rollback, so each is written once however often it is read. */
+const momentOf = (followUp: FollowUp, transition?: TransitionRow): string =>
+  `${followUp.item.id}:${followUp.evaluation.evidence?.at ?? followUp.evaluation.doneAt ?? refOf(followUp, transition)}`;
+
+const release = (entry: WaitingEntryRow, followUp: FollowUp, transition?: TransitionRow) =>
   releaseEntry(entry, {
     lines: goAheadLines(followUp),
-    cause: `go:${followUp.evaluation.evidence?.at ?? transition.id}`,
-    ref: transition.id,
+    cause: `go:${momentOf(followUp, transition)}`,
+    ref: refOf(followUp, transition),
   });
 
 /** A rollback reverses the release: the work that was told to go ahead is told to stop. */
 async function holdAgain(
   entry: WaitingEntryRow,
   followUp: FollowUp,
-  transition: TransitionRow,
+  transition?: TransitionRow,
 ): Promise<void> {
   const { id: _id, at: _at, ...kept } = entry;
-  await recordWaitingEntry({ ...kept, kind: 'added', ref: transition.id });
-  const cause = `stop:${transition.id}`;
+  await recordWaitingEntry({ ...kept, kind: 'added', ref: refOf(followUp, transition) });
+  const cause = `stop:${momentOf(followUp, transition)}`;
   await requestChange(
     { kind: 'comment', issueId: entry.workItemId, lines: stopLines(followUp) },
     cause,
@@ -101,48 +111,60 @@ export async function refreshJiraCopies(
   await enqueue({ type: 'mark', issueIds: [...new Set(touchedIds)] });
 }
 
-export async function afterHealing(
-  transition: TransitionRow,
+/**
+ * Work waits for one follow-up, not for the whole sore spot: it is told to go ahead as soon
+ * as the follow-up it waits for counts as shipped (done, and deployed if it has code), even
+ * while another follow-up keeps the sore spot open.
+ */
+async function releaseShipped(
   followUps: readonly FollowUp[],
-): Promise<void> {
-  const counted = uniqueByItem(followUps).filter((followUp) => followUp.evaluation.counts);
+  transition?: TransitionRow,
+): Promise<WaitingEntryRow[]> {
   const released: WaitingEntryRow[] = [];
-  for (const followUp of counted) {
+  for (const followUp of followUps.filter((each) => each.evaluation.counts)) {
     const waiting = await listWaitingFor(followUp.item.id);
     for (const entry of waiting) await release(entry, followUp, transition);
     released.push(...waiting);
   }
-  await refreshJiraCopies(counted, released);
+  return released;
 }
 
-/**
- * A healing whose effects were cut short is finished at the next evaluation: work still
- * waiting for a follow-up that counts is told to go ahead. With nothing waiting, this
- * reads one list per follow-up and writes nothing.
- */
-export async function finishHealing(
-  soreSpotId: string,
-  followUps: readonly FollowUp[],
-): Promise<void> {
-  const counted = uniqueByItem(followUps).filter((followUp) => followUp.evaluation.counts);
-  const waiting = await Promise.all(counted.map((followUp) => listWaitingFor(followUp.item.id)));
-  if (waiting.flat().length === 0) return;
-  const transition = await latestTransition(soreSpotId);
-  if (transition?.state === 'healed') await afterHealing(transition, followUps);
-}
+/** Work that left the list because it ended on its own was not released by a shipping. */
+const releasedByShipping = (entry: WaitingEntryRow): boolean => !entry.ref.startsWith('ended:');
 
-export async function afterReopening(
-  transition: TransitionRow,
+/** A rolled-back follow-up takes back the go-ahead it gave, whatever the sore spot's state. */
+async function holdRolledBack(
   followUps: readonly FollowUp[],
-): Promise<void> {
-  const rolledBack = uniqueByItem(followUps).filter(
-    (followUp) => followUp.evaluation.verdict === 'rolled_back',
-  );
+  transition?: TransitionRow,
+): Promise<WaitingEntryRow[]> {
   const held: WaitingEntryRow[] = [];
-  for (const followUp of rolledBack) {
-    const released = await listReleasedBy(followUp.item.id);
+  for (const followUp of followUps.filter((each) => each.evaluation.verdict === 'rolled_back')) {
+    const released = (await listReleasedBy(followUp.item.id)).filter(releasedByShipping);
     for (const entry of released) await holdAgain(entry, followUp, transition);
     held.push(...released);
   }
-  await refreshJiraCopies(rolledBack, held);
+  return held;
+}
+
+/**
+ * Runs at every evaluation of a sore spot, after any transition: waiting work is released by
+ * the follow-up it waits for, and held again when that follow-up's deployment is rolled back.
+ * A healing whose effects were cut short is finished here too. With nothing to move, it reads
+ * one list per shipped or rolled-back follow-up and writes nothing.
+ */
+export async function settleWaiting(
+  followUps: readonly FollowUp[],
+  transition?: TransitionRow,
+): Promise<void> {
+  const unique = uniqueByItem(followUps);
+  const moved = [
+    ...(await releaseShipped(unique, transition)),
+    ...(await holdRolledBack(unique, transition)),
+  ];
+  // A change of state always refreshes the follow-ups' copies; otherwise only what moved.
+  if (!transition && moved.length === 0) return;
+  const touched = transition
+    ? unique
+    : unique.filter((followUp) => moved.some((entry) => entry.followUpId === followUp.item.id));
+  await refreshJiraCopies(touched, moved);
 }

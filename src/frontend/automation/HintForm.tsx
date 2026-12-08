@@ -35,8 +35,8 @@ export const HintForm = ({ inputs, invalid }: Props) => {
       <Stack space="space.100">
         <Text>
           Use this after a deployment succeeds. Sore Spot then searches Jira for that work item’s
-          production deployment at once, instead of at its next pulse. The flow is only a hint: what
-          heals a sore spot is what Jira’s own records show.
+          production deployment at once, instead of at its next regular check. The flow is only a
+          hint: what heals a sore spot is what Jira’s own records show.
         </Text>
         <Label labelFor={field.id ?? 'workItemKey'}>Work item</Label>
         <Textfield

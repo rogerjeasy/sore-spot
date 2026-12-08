@@ -13,7 +13,7 @@ const WEEKS: ReadonlyArray<Option<string>> = ['1', '2', '3', '4', '6', '8', '12'
 
 const ON_OFF: ReadonlyArray<Option<'on' | 'off'>> = [
   { label: 'Off: only the warning, the pressure and the healing', value: 'off' },
-  { label: 'On: also the hunt, the proof, renames, accepted and retired', value: 'on' },
+  { label: 'On: also the hunt, cure tests, renames, accepted and retired', value: 'on' },
 ];
 
 export const Targets = ({ team, isDisabled, change }: PartProps) => (

@@ -1,0 +1,170 @@
+import { describe, expect, it } from 'vitest';
+import { BridgeRequestError, parseBridgeRequest } from '../../src/shared/bridge/protocol';
+import {
+  BRIDGE_HEADER,
+  bridgeHeaders,
+  FRESH_FOR_MS,
+  isSignedBridgeBody,
+  REMEMBER_FOR_SECONDS,
+  replayKey,
+  signBridgeBody,
+} from '../../src/shared/bridge/signature';
+
+const SECRET = 'a'.repeat(64);
+const NOW = 1_800_000_000_000;
+const BODY = JSON.stringify({ kind: 'check', repository: 'acme/api', paths: ['a.ts'] });
+
+const signed = (change: { secret?: string; at?: number; body?: string } = {}) => {
+  const timestamp = String(change.at ?? NOW);
+  return {
+    timestamp,
+    signature: signBridgeBody(change.secret ?? SECRET, timestamp, BODY),
+    body: change.body ?? BODY,
+  };
+};
+
+describe('isSignedBridgeBody: the one trust rule', () => {
+  it.each([
+    ['valid and fresh', signed(), true],
+    ['signed with the wrong secret', signed({ secret: 'b'.repeat(64) }), false],
+    ['stale: older than five minutes', signed({ at: NOW - FRESH_FOR_MS - 1 }), false],
+    ['just inside five minutes old', signed({ at: NOW - FRESH_FOR_MS }), true],
+    ['from the future, beyond five minutes', signed({ at: NOW + FRESH_FOR_MS + 1 }), false],
+    ['a little in the future (clock skew)', signed({ at: NOW + 1000 }), true],
+    ['tampered body', signed({ body: BODY.replace('a.ts', 'b.ts') }), false],
+    ['no signature', { ...signed(), signature: undefined }, false],
+    ['no timestamp', { ...signed(), timestamp: undefined }, false],
+    ['timestamp not a number', { ...signed(), timestamp: 'yesterday' }, false],
+    ['signature not hex', { ...signed(), signature: 'z'.repeat(64) }, false],
+    ['signature too short', { ...signed(), signature: 'ab' }, false],
+    [
+      'signature in upper case hex',
+      { ...signed(), signature: signed().signature.toUpperCase() },
+      false,
+    ],
+  ])('%s: %s', (_label, request, accepted) => {
+    expect(isSignedBridgeBody(SECRET, request, NOW)).toBe(accepted);
+  });
+
+  it('a timestamp moved forward does not keep an old signature valid', () => {
+    const original = signed({ at: NOW - FRESH_FOR_MS - 10 });
+    expect(isSignedBridgeBody(SECRET, { ...original, timestamp: String(NOW) }, NOW)).toBe(false);
+  });
+
+  it('headers carry a timestamp and a signature the receiver accepts', () => {
+    const headers = bridgeHeaders(SECRET, BODY, NOW);
+    expect(
+      isSignedBridgeBody(
+        SECRET,
+        {
+          timestamp: headers[BRIDGE_HEADER.timestamp],
+          signature: headers[BRIDGE_HEADER.signature],
+          body: BODY,
+        },
+        NOW,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe('replay guard keys', () => {
+  it('one key per signature, short and safe for KVS', () => {
+    const one = replayKey(signed().signature);
+    expect(one).toMatch(/^bridge-seen:[0-9a-f]{48}$/);
+    expect(replayKey(signed().signature)).toBe(one);
+    expect(replayKey(signed({ at: NOW + 1 }).signature)).not.toBe(one);
+  });
+  it('a signature is remembered at least as long as its request is fresh, both ways', () => {
+    expect(REMEMBER_FOR_SECONDS * 1000).toBeGreaterThan(2 * FRESH_FOR_MS);
+  });
+});
+
+describe('parseBridgeRequest: keeps only what a request may hold', () => {
+  it('reads a check', () => {
+    const request = parseBridgeRequest(
+      JSON.stringify({
+        kind: 'check',
+        repository: ' acme/api ',
+        paths: ['a.ts', '', 7, 'b.ts'],
+        renames: [{ from: 'x', to: 'y' }, { from: 'same', to: 'same' }, { from: 'only' }],
+        workItemKey: 'OPS-1',
+        accountId: '557058:f58131cb-b67d-43c7-b30d-6b58d40bd077',
+        extra: 'ignored',
+      }),
+    );
+    expect(request).toEqual({
+      kind: 'check',
+      repository: 'acme/api',
+      paths: ['a.ts', 'b.ts'],
+      renames: [{ from: 'x', to: 'y' }],
+      workItemKey: 'OPS-1',
+      accountId: '557058:f58131cb-b67d-43c7-b30d-6b58d40bd077',
+    });
+  });
+  it.each([
+    ['a plain account id', '5b10ac8d82e05b22cc7d4ef5', '5b10ac8d82e05b22cc7d4ef5'],
+    ['an id with spaces and quotes', 'abc" OR 1=1', undefined],
+    ['an id with a path', '../admin', undefined],
+    ['no id', undefined, undefined],
+    ['not a string', 42, undefined],
+  ])('account id: %s', (_label, accountId, kept) => {
+    const request = parseBridgeRequest(
+      JSON.stringify({ kind: 'check', repository: 'r', paths: [], accountId }),
+    );
+    expect(request.kind === 'check' ? request.accountId : 'not a check').toBe(kept);
+  });
+  it('reads an answer, and refuses one without a reason or a known kind', () => {
+    const base = {
+      kind: 'answer',
+      repository: 'r',
+      paths: [],
+      workItemKey: 'OPS-2',
+      soreSpotId: 's',
+      reason: 'safe',
+    };
+    expect(parseBridgeRequest(JSON.stringify({ ...base, answer: 'waiting' }))).toMatchObject({
+      answer: 'waiting',
+    });
+    expect(() => parseBridgeRequest(JSON.stringify({ ...base, answer: 'yolo' }))).toThrow(
+      BridgeRequestError,
+    );
+    expect(() =>
+      parseBridgeRequest(JSON.stringify({ ...base, answer: 'waiting', reason: ' ' })),
+    ).toThrow(/reason/);
+  });
+  it('reads a merged pull request, keeping only real work item keys', () => {
+    const request = parseBridgeRequest(
+      JSON.stringify({
+        kind: 'fix_files',
+        repository: 'r',
+        paths: ['a.ts'],
+        pullRequestId: 12,
+        title: 't',
+        link: 'javascript:alert(1)',
+        keys: ['ops-1', 'OPS-1', 'nope', 'OPS-0'],
+      }),
+    );
+    expect(request).toMatchObject({
+      kind: 'fix_files',
+      pullRequestId: 12,
+      keys: ['OPS-1'],
+      link: undefined,
+    });
+  });
+  it.each([
+    ['not JSON', 'nope', /not a JSON object/],
+    ['an array', '[1]', /bridge accepts/],
+    ['an unknown kind', '{"kind":"delete_everything"}', /bridge accepts/],
+    ['no repository', '{"kind":"check","paths":[]}', /repository/],
+    [
+      'a bad pull request id',
+      '{"kind":"fix_files","repository":"r","pullRequestId":-1}',
+      /pull request/,
+    ],
+  ])('refuses %s', (_label, body, message) => {
+    expect(() => parseBridgeRequest(body)).toThrow(message);
+  });
+  it('a ping is a ping', () => {
+    expect(parseBridgeRequest('{"kind":"ping","anything":1}')).toEqual({ kind: 'ping' });
+  });
+});

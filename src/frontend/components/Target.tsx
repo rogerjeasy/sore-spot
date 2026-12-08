@@ -4,12 +4,12 @@
  */
 import React from 'react';
 import { Inline, Lozenge, ProgressBar, Stack, Tooltip } from '@forge/react';
-import { plural } from '../../shared/format';
+import { lateness, plural, span } from '../../shared/format';
 import type { TargetStatus } from '../../shared/views/pressure';
 import { Quiet } from './basics';
 
-export const targetLabel = (target: TargetStatus): string =>
-  `Week ${target.week} of ${target.weeks}`;
+/** "Week 6 of 4" while that still reads plainly; "5 years past its 4-week target" beyond it. */
+export const targetLabel = (target: TargetStatus): string => lateness(target);
 
 const TIP =
   'The target comes from Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks. A Jira admin can change it under Rules.';
@@ -30,7 +30,7 @@ export const TargetBar = ({ target }: { target: TargetStatus }) => {
         <TargetMark target={target} />
         <Quiet>
           {target.past
-            ? `${plural(target.overDays, 'day')} past the target of ${plural(target.weeks, 'week')}.`
+            ? `${target.overDays < 60 ? plural(target.overDays, 'day') : span(target.overDays)} past the target of ${plural(target.weeks, 'week')}.`
             : `Within the target of ${plural(target.weeks, 'week')}.`}
         </Quiet>
       </Inline>

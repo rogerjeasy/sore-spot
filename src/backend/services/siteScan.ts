@@ -6,6 +6,8 @@
 import { refreshSite } from './sweep';
 import type { EffectiveSettings } from '../../shared/settings';
 import { jqlList, searchIssues } from '../jira/issues';
+import { isJiraAdmin } from '../jira/viewerReader';
+import { UserError } from './workItems';
 import { enqueue } from '../jobs/queue';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import {
@@ -119,6 +121,15 @@ export async function requestScan(requestedBy?: string): Promise<void> {
   if (running) return;
   const scan = await startScan(requestedBy);
   await enqueue({ type: 'scan', scanId: scan.id });
+}
+
+/**
+ * A scan asked for from a screen. It reads every incident on the site as the app, so only a
+ * Jira admin may start one. Install and readiness start theirs without a viewer.
+ */
+export async function requestScanByViewer(accountId?: string): Promise<void> {
+  if (!(await isJiraAdmin())) throw new UserError('Reading the site again needs a Jira admin.');
+  await requestScan(accountId);
 }
 
 /** The latest scan, with its counts brought up to date. */

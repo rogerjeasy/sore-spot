@@ -6,17 +6,32 @@
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 const SCP_LIKE = /^[^@/]+@([^:]+):(.+)$/;
 
-/** Host, owner and name, lower case, with no scheme, credentials or ".git" suffix. */
+/** A first segment that names a server: it holds a dot or a port, or is the local machine. */
+const HOST = /^(?:localhost|[^/]*[.:][^/]*)$/i;
+
+/**
+ * Owner and name, lower case, with no scheme, credentials, host or ".git" suffix. Bitbucket
+ * names a repository "acme/api"; an agent may say "https://bitbucket.org/acme/api.git" or
+ * "git@bitbucket.org:acme/api.git". All of them are one repository, so all of them give
+ * "acme/api". A host is dropped only when an owner and a name follow it, so "my.team/api"
+ * keeps its owner, and a nested group ("gitlab.com/group/sub/api") keeps every level.
+ */
 export function normalizeRepository(address: string | undefined): string | undefined {
   const trimmed = address?.trim();
   if (!trimmed) return undefined;
   const scp = SCP_LIKE.exec(trimmed);
   const withoutScheme = scp ? `${scp[1]}/${scp[2]}` : trimmed.replace(SCHEME, '');
   const withoutUser = withoutScheme.replace(/^[^@/]+@/, '');
-  return withoutUser
-    .replace(/\.git$/i, '')
+  const segments = withoutUser
     .replace(/\/+$/, '')
-    .toLowerCase();
+    .replace(/\.git$/i, '')
+    .toLowerCase()
+    .split('/')
+    .filter(Boolean);
+  const [first] = segments;
+  const hosted = segments.length >= 3 && first !== undefined && HOST.test(first);
+  const identity = (hosted ? segments.slice(1) : segments).join('/');
+  return identity || undefined;
 }
 
 /** Relative to the repository's root, with forward slashes. Case is kept: paths are exact. */
@@ -62,12 +77,23 @@ export function serviceKey(name: string): string {
   return name.trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
+const escapeRegExp = (text: string): string => text.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * A glob, read one token at a time: `**\/` is any number of whole directories, `**` is
+ * anything, `*` is anything within one name, `?` is one character within one name.
+ */
 function globToRegExp(glob: string): RegExp {
-  const escaped = glob.replace(/[.+^${}()|[\]\\]/g, '\\$&');
-  const pattern = escaped
-    .replace(/\*\*\//g, '(?:.*/)?')
-    .replace(/\*\*/g, '.*')
-    .replace(/\*/g, '[^/]*');
+  const tokens = glob.match(/\*\*\/|\*\*|\*|\?|[^*?]+/g) ?? [];
+  const pattern = tokens
+    .map((token) => {
+      if (token === '**/') return '(?:[^/]*/)*';
+      if (token === '**') return '.*';
+      if (token === '*') return '[^/]*';
+      if (token === '?') return '[^/]';
+      return escapeRegExp(token);
+    })
+    .join('');
   return new RegExp(`^${pattern}$`);
 }
 

@@ -2,7 +2,7 @@
 import { ConfirmLive } from './ConfirmLive';
 import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDayMonth, plural, times } from '../../shared/format';
+import { age, formatDayMonth, plural, times } from '../../shared/format';
 import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
@@ -21,7 +21,7 @@ interface Props {
 
 const Summary = ({ panel }: { panel: PressurePanel }) => (
   <Inline space="space.075" alignBlock="baseline" shouldWrap>
-    <Text>{`Open ${days(panel.ageDays)} ·`}</Text>
+    <Text>{`Open ${age(panel.ageDays)} ·`}</Text>
     <Person person={panel.owner} />
     {panel.priorityName ? <Text>{`· labelled ${panel.priorityName}`}</Text> : null}
     {panel.declined ? <Lozenge>Closed without being done</Lozenge> : null}

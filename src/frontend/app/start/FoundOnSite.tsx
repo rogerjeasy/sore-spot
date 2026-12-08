@@ -1,8 +1,8 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import { days, plural, wordFor } from '../../../shared/format';
+import { age, plural, wordFor } from '../../../shared/format';
 import type { ScanView, StartView } from '../../../shared/views/start';
-import { EMPTY } from '../../../shared/words';
+import { EMPTY, NEXT_STEP } from '../../../shared/words';
 import { Loading, Quiet } from '../../components/basics';
 import { Recurring } from '../../components/Recurring';
 import { Section } from '../../components/Section';
@@ -27,11 +27,18 @@ const Found = ({ scan }: { scan: ScanView }) => (
       label={`${wordFor(scan.withUnfinished, 'has', 'have')} linked work that is still unfinished`}
     />
     <Stat
-      value={scan.oldestDays === undefined ? '–' : days(scan.oldestDays)}
+      value={scan.oldestDays === undefined ? '–' : age(scan.oldestDays)}
       label="the age of the oldest unfinished linked work"
     />
   </StatRow>
 );
+
+/** When the counts are zero, one line says what to do next. */
+const NextStep = ({ scan }: { scan: ScanView }) => {
+  if (scan.incidentsFound === 0) return <Text>{EMPTY.board}</Text>;
+  if (scan.withUnfinished === 0) return <Text>{NEXT_STEP.nothingUnfinished}</Text>;
+  return <Text>{NEXT_STEP.noCountsYet}</Text>;
+};
 
 const quoted = (names: readonly string[]): string => names.map((name) => `“${name}”`).join(', ');
 
@@ -56,7 +63,7 @@ export const FoundOnSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }:
       lead="Read from the incidents this site already holds. Nothing here is sample data."
     >
       {reading ? <Loading label="Reading this site’s incidents" /> : <Found scan={scan} />}
-      {scan.status === 'done' && scan.incidentsFound === 0 ? <Text>{EMPTY.board}</Text> : null}
+      {scan.status === 'done' ? <NextStep scan={scan} /> : null}
       {scan.status === 'failed' ? <Text>The site could not be read. Try again.</Text> : null}
       {!reading && view.recurrence ? (
         <Recurring view={view.recurrence} onOpenFollowUp={onOpenFollowUp} />

@@ -3,20 +3,20 @@
  * the transition with what the rule saw, and starts the effects of the change.
  * No surface and no model can cause a transition (architecture, section 7.2).
  */
-import { decideLifecycle } from '../../core/lifecycle';
+import { countedAtHealing, decideLifecycle } from '../../core/lifecycle';
 import type { SoreSpotState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import { approvedCards } from '../store/catalogue/cards';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { nowIso } from '../store/db';
-import { appendTransition } from '../store/ledger/transitions';
+import { appendTransition, latestTransition } from '../store/ledger/transitions';
 import type { SoreSpotRow, TransitionCause, TransitionRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { isAcceptanceActive, readAcceptance } from './acceptanceTerms';
-import { afterHealing, afterReopening, finishHealing } from './healing';
+import { settleWaiting } from './healing';
 
 export interface Settled {
   soreSpotId: string;
@@ -43,23 +43,21 @@ const evidenceOf = (subject: Subject, followUps: readonly FollowUp[]): unknown =
   followUps: followUps.map((followUp) => ({ ...followUp.evaluation, title: followUp.item.title })),
 });
 
-async function startEffects(
-  previous: SoreSpotState | undefined,
-  transition: TransitionRow,
-  followUps: readonly FollowUp[],
-): Promise<void> {
-  if (transition.state === 'healed') await afterHealing(transition, followUps);
-  if (transition.state === 'open' && previous === 'healed')
-    await afterReopening(transition, followUps);
+/** For a healed sore spot, the follow-ups that counted when it healed: they keep the healing. */
+async function healedWith(subject: Subject): Promise<string[] | undefined> {
+  if (subject.current !== 'healed') return undefined;
+  const transition = await latestTransition(subject.soreSpot.id);
+  return transition?.state === 'healed' ? countedAtHealing(transition.evidence) : undefined;
 }
 
 /** Evaluates one sore spot against fresh records and writes down the result. */
 export async function settle(subject: Subject, options: SettleOptions): Promise<Settled> {
   const settings = options.settings ?? (await readSettings());
   const { id } = subject.soreSpot;
-  const [followUps, cards] = await Promise.all([
+  const [followUps, cards, healed] = await Promise.all([
     loadFollowUps([subject.soreSpot], settings, { fresh: true }),
     approvedCards([id]),
+    healedWith(subject),
   ]);
   const terms = subject.current === 'accepted' ? await readAcceptance(id) : undefined;
   const context = {
@@ -67,22 +65,25 @@ export async function settle(subject: Subject, options: SettleOptions): Promise<
     approved: cards.length > 0,
     fromScan: options.fromScan,
     acceptanceActive: isAcceptanceActive(terms),
+    healedWith: healed,
+    installedAt: settings.site.installedAt,
   };
   const result = decideLifecycle(
     context,
     followUps.map((followUp) => followUp.evaluation),
   );
-  if (!result.changed) {
-    if (result.state === 'healed') await finishHealing(id, followUps);
-    return { soreSpotId: id, state: result.state, changed: false };
-  }
-  const transition = await appendTransition({
-    soreSpotId: id,
-    state: result.state,
-    cause: options.cause,
-    evidence: evidenceOf(subject, followUps),
-  });
-  if (transition) await startEffects(subject.current, transition, followUps);
+  const transition = result.changed
+    ? await appendTransition({
+        soreSpotId: id,
+        state: result.state,
+        cause: options.cause,
+        evidence: evidenceOf(subject, followUps),
+      })
+    : undefined;
+  // Another writer got there first: its evaluation starts the effects.
+  if (result.changed && !transition) return { soreSpotId: id, state: result.state, changed: false };
+  // Waiting work follows its own follow-up, whether or not the sore spot changed state.
+  await settleWaiting(followUps, transition);
   return { soreSpotId: id, state: result.state, changed: transition !== undefined, transition };
 }
 

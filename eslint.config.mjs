@@ -45,6 +45,20 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { patterns: ['**/backend/**', '@forge/api'] }] },
   },
   {
+    // Tests: the same hygiene, but tables of cases are long by nature.
+    files: ['test/**/*.ts'],
+    rules: {
+      eqeqeq: ['error', 'always'],
+      '@typescript-eslint/consistent-type-imports': 'error',
+      '@typescript-eslint/no-explicit-any': 'error',
+    },
+  },
+  {
+    // Tests of the plain rules hold the same line as the rules: no platform, no layers around.
+    files: ['test/core/**/*.ts', 'test/shared/**/*.ts'],
+    rules: corePurity,
+  },
+  {
     // Seed data and SQL text are long by nature, not by complexity.
     files: ['src/backend/sample/data/**/*.ts', 'src/backend/store/schema/**/*.ts'],
     rules: { 'max-lines': 'off' },

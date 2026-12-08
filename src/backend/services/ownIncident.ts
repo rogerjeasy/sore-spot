@@ -131,6 +131,11 @@ function readyStatus(form: OwnIncidentForm, made: Made, soreSpotId?: string): De
   };
 }
 
+/**
+ * Runs on the queue, as the app. The viewer's own right to create work items in the project
+ * was asked of Jira, as the viewer, before this job was queued (requestOwnIncident), and
+ * the queue is fed only from there.
+ */
 export async function makeOwnIncident(form: OwnIncidentForm, by: Requester): Promise<void> {
   const status = await readDemoStatus('own');
   if (status.state !== 'loading' || status.records) return;

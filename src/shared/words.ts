@@ -6,6 +6,40 @@ import type { AgentLine, AnswerKind, Asked, CheckOutcome, SoreSpotState } from '
 
 export const PRODUCT_NAME = 'Sore Spot';
 
+/** The one definition, said the same way on every page. */
+export const DEFINITION =
+  'A sore spot is code an incident touched whose promised fix has not shipped yet. Sore Spot warns anyone who changes it, counts each time, and goes quiet when the fix is deployed.';
+
+/** The loop in three steps, one line each. */
+export const HOW_IT_WORKS = [
+  {
+    step: 'Warn',
+    line: 'Anyone about to change sore code, a person or a coding agent, is told what happened there and what is still unfinished.',
+  },
+  {
+    step: 'Weigh',
+    line: 'Each time someone runs into it is counted against the follow-up, so the one that hurts most rises to the top.',
+  },
+  {
+    step: 'Heal',
+    line: 'When the follow-up is deployed, the warnings stop and work that was waiting is told to go ahead.',
+  },
+] as const;
+
+/** The lozenge on the panel's collapsed header in a work item: the state, in two words. */
+export const PANEL_STATUS = {
+  open: 'Open sore spot',
+  review: 'Sore spot to review',
+  waiting: 'Waiting',
+  healed: 'Healed',
+} as const;
+
+/** How late a promise is, once "week 9 of 4" would no longer read plainly. */
+export const LATE = {
+  week: (week: number, of: number): string => `Week ${week} of ${of}`,
+  past: (span: string, weeks: number): string => `${span} past its ${weeks}-week target`,
+} as const;
+
 export const STATE_WORD: Record<SoreSpotState, string> = {
   proposed: 'Proposed',
   open: 'Open',
@@ -137,6 +171,26 @@ export const SENTENCE = {
     'Ranked by a published rule: incidents that share the follow-up, then incidents of the same kind that came back after it opened, then work waiting, then times run into in the last 30 days, then age. No score, and no model.',
   fieldsAreCopies:
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
+  nobodyRanIntoYet:
+    'Nobody has run into these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
+  noneReviewedYet:
+    'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
+  linkedNotFollowUp:
+    'Linked to an incident, but an incident or a monitoring alert itself, so it is not ranked as a follow-up.',
+  checkFraming:
+    'This is exactly what a coding agent is told before it edits these files: the same check, shown on a screen. Name a work item to count it; leave it empty to rehearse.',
+} as const;
+
+/** One sentence for count columns left out because every row is zero. */
+export const zeroColumnsLine = (names: readonly string[]): string =>
+  `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
+
+/** What to do next on Start here, when the site's own counts are still zero. */
+export const NEXT_STEP = {
+  nothingUnfinished:
+    'Every incident’s linked work here is done, so nothing is sore. Load the sample world below to watch the whole loop.',
+  noCountsYet:
+    'Next: open the board and review one sore spot. Its counts start once a change is checked against one of its files.',
 } as const;
 
 export const EMPTY = {

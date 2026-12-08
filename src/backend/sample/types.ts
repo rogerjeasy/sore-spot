@@ -16,6 +16,8 @@ export interface SampleIssue {
   ref: Ref;
   /** The key this record has in the written story, kept in its description. */
   storyKey: string;
+  /** Its part of the story, as a Jira description: one paragraph per line. */
+  description?: string;
   title: string;
   kind: 'incident' | 'work';
   labels?: string[];
@@ -108,6 +110,8 @@ export interface SampleWorld {
   touches: SampleTouch[];
   /** The change left for the visitor to check: a file and a work item with no answer. */
   firstCheck: { change: Ref; path: string };
+  /** Changes offered on "Check a change" with one click. No change means a rehearsal. */
+  checkExamples: Array<{ change?: Ref; path: string; note: string }>;
   /** The change where an agent's answer still waits for a person to confirm it. */
   agentAnswer: Ref;
   /** The follow-up whose deployment closes the three-minute loop. */

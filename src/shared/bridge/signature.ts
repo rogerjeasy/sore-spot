@@ -2,7 +2,7 @@
  * The bridge's one trust rule (architecture, 10.8): a request is accepted only with a valid
  * signature and a fresh timestamp. Both apps share this file, so they sign the same bytes.
  */
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 export const BRIDGE_HEADER = {
   timestamp: 'x-sore-spot-timestamp',
@@ -11,6 +11,18 @@ export const BRIDGE_HEADER = {
 
 /** A request older or newer than this is refused, so a captured one cannot be replayed later. */
 export const FRESH_FOR_MS = 5 * 60 * 1000;
+
+/**
+ * Within its five fresh minutes a captured request could still be sent again. The receiver
+ * remembers each signature it accepted for as long as the request stays fresh, under this key,
+ * and refuses it the second time. Every request the companion sends is signed at its own
+ * moment, so a real request never repeats a signature.
+ */
+export const replayKey = (signature: string): string =>
+  `bridge-seen:${createHash('sha256').update(signature).digest('hex').slice(0, 48)}`;
+
+/** How long a signature is remembered: as long as its request could be accepted, and a minute. */
+export const REMEMBER_FOR_SECONDS = 2 * (FRESH_FOR_MS / 1000) + 60;
 
 export const newBridgeSecret = (): string => randomBytes(32).toString('hex');
 

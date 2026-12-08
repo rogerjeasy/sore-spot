@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ReactNode } from 'react';
 import { Box, Heading, Inline, Pressable, Stack, Text } from '@forge/react';
-import { tile } from './styles';
+import { compactTile, tile } from './styles';
 
 interface Props {
   value: number | string;
@@ -10,11 +10,13 @@ interface Props {
   note?: string;
   /** Every number opens the rows behind it, where there are rows to open. */
   onOpen?: () => void;
+  /** A smaller tile, for a row of numbers that should not push the list below out of sight. */
+  compact?: boolean;
 }
 
-const Body = ({ value, label, note }: Props) => (
+const Body = ({ value, label, note, compact }: Props) => (
   <Stack space="space.050">
-    <Heading size="large" as="div">
+    <Heading size={compact ? 'medium' : 'large'} as="div">
       {String(value)}
     </Heading>
     <Text>{label}</Text>
@@ -29,11 +31,11 @@ const Body = ({ value, label, note }: Props) => (
 /** One counted number, with the words that say what was counted. */
 export const Stat = (props: Props) =>
   props.onOpen ? (
-    <Pressable xcss={tile} onClick={props.onOpen}>
+    <Pressable xcss={props.compact ? compactTile : tile} onClick={props.onOpen}>
       <Body {...props} />
     </Pressable>
   ) : (
-    <Box xcss={tile}>
+    <Box xcss={props.compact ? compactTile : tile}>
       <Body {...props} />
     </Box>
   );

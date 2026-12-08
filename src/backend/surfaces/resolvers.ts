@@ -16,7 +16,7 @@ import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
 import { readSettingsView, saveSettings } from '../services/settingsService';
 import { pairBridge, readBridge, unpairBridge } from '../services/bridgePairing';
-import { requestScan } from '../services/siteScan';
+import { requestScanByViewer } from '../services/siteScan';
 import { openCleanupTask } from '../services/stopgaps';
 import {
   readCheckOptions,
@@ -71,7 +71,7 @@ function healingLine(settled: readonly Settled[], verb: string): Done {
 const handlers: Handlers = {
   getStart: () => readStart(),
   scanSite: async (_payload, caller) => {
-    await requestScan(caller.actor.accountId);
+    await requestScanByViewer(caller.actor.accountId);
     return readStart();
   },
   loadSample: async (_payload, caller) => {
