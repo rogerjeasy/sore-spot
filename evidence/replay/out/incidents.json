@@ -1,0 +1,4960 @@
+[
+ {
+  "title": "Incidents/2019-01-10 WDQS",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-01-10_WDQS",
+  "revid": 1966283,
+  "date": "2019-01-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-01-17 RESTBase-Parsoid",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-01-17_RESTBase-Parsoid",
+  "revid": 1966285,
+  "date": "2019-01-17",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   214094,
+   214099,
+   214103
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 2,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2019-01-22 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-01-22_maps",
+  "revid": 1966287,
+  "date": "2019-01-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-08 logstash-mediawiki",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-08_logstash-mediawiki",
+  "revid": 1966289,
+  "date": "2019-02-08",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   215611,
+   215900,
+   215904
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-11 varnish",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-11_varnish",
+  "revid": 1966291,
+  "date": "2019-02-11",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   216140
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 488445,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-02-11 16:43:18",
+    "files": 5
+   },
+   {
+    "number": 490612,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-02-14 16:36:37",
+    "files": 1
+   }
+  ],
+  "footprint_files": 6,
+  "task_disposition": {
+   "216140": "used"
+  },
+  "later_changes_total": 78,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-02-13 PAWS",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-13_PAWS",
+  "revid": 1966293,
+  "date": "2019-02-13",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   193264,
+   194855,
+   196507
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-13 cloudvps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-13_cloudvps",
+  "revid": 1966295,
+  "date": "2019-02-13",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   90364,
+   216041,
+   216132,
+   216133,
+   216733,
+   216767,
+   216768
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-14 labsdb1005",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-14_labsdb1005",
+  "revid": 1966297,
+  "date": "2019-02-14",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   193264,
+   216167,
+   216168,
+   216170,
+   216202,
+   216749,
+   216769,
+   216770
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-20 irc-outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-20_irc-outage",
+  "revid": 1966299,
+  "date": "2019-02-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   185319,
+   216607,
+   216611
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-02-28 eventbus extension and logstash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-02-28_eventbus_extension_and_logstash",
+  "revid": 1966301,
+  "date": "2019-02-28",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2019-03-01 proton",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-03-01_proton",
+  "revid": 1966303,
+  "date": "2019-03-01",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   217724
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-03-13 MW API App Servers and EventGate",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-03-13_MW_API_App_Servers_and_EventGate",
+  "revid": 1966305,
+  "date": "2019-03-13",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   218254,
+   218255,
+   218260,
+   218268,
+   218305
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-03-20 ORES",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-03-20_ORES",
+  "revid": 1966307,
+  "date": "2019-03-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   122676
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-03-27 gerrit",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-03-27_gerrit",
+  "revid": 1966309,
+  "date": "2019-03-27",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   184086
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 499289,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-03-28 09:25:05",
+    "files": 2
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "184086": "used"
+  },
+  "later_changes_total": 93,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-03-28 commons",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-03-28_commons",
+  "revid": 1966311,
+  "date": "2019-03-28",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   219450,
+   219589
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-02 0401KafkaJumbo",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-02_0401KafkaJumbo",
+  "revid": 1966313,
+  "date": "2019-04-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   219932,
+   219936,
+   220421,
+   220700
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-07 Zotero",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-07_Zotero",
+  "revid": 1966315,
+  "date": "2019-04-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-13 elasticsearch",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-13_elasticsearch",
+  "revid": 1966317,
+  "date": "2019-04-13",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-15 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-15_maps",
+  "revid": 1966319,
+  "date": "2019-04-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   220982
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-16 varnish",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-16_varnish",
+  "revid": 1966321,
+  "date": "2019-04-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-17 Jobqueue",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-17_Jobqueue",
+  "revid": 1966323,
+  "date": "2019-04-17",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   172480,
+   215339
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 504929,
+    "project": "mediawiki/extensions/EventBus",
+    "branch": "wmf/1.34.0-wmf.1",
+    "submitted": "2019-04-18 17:39:03",
+    "files": 1
+   },
+   {
+    "number": 504942,
+    "project": "mediawiki/extensions/EventBus",
+    "branch": "wmf/1.34.0-wmf.1",
+    "submitted": "2019-04-18 19:06:06",
+    "files": 2
+   },
+   {
+    "number": 504961,
+    "project": "mediawiki/extensions/Translate",
+    "branch": "wmf/1.34.0-wmf.1",
+    "submitted": "2019-04-18 20:31:20",
+    "files": 3
+   }
+  ],
+  "footprint_files": 5,
+  "task_disposition": {
+   "172480": "used",
+   "215339": "used"
+  },
+  "later_changes_total": 129,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-04-23 varnish",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-23_varnish",
+  "revid": 1966325,
+  "date": "2019-04-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-04-25 prometheus",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-04-25_prometheus",
+  "revid": 1966327,
+  "date": "2019-04-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   222102,
+   222105,
+   222108,
+   222112,
+   222113
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-05-03 varnish",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-03_varnish",
+  "revid": 1966329,
+  "date": "2019-05-03",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-05-06 zuul",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-06_zuul",
+  "revid": 1966331,
+  "date": "2019-05-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   105474,
+   140297,
+   158054,
+   222645
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-05-07 opcache",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-07_opcache",
+  "revid": 1966333,
+  "date": "2019-05-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   222705
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-05-09 puppet",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-09_puppet",
+  "revid": 1966335,
+  "date": "2019-05-09",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   222879
+  ],
+  "linked_change_disposition": {
+   "not_merged": 1,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 509042,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-05-09 11:53:21",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "222879": "used"
+  },
+  "later_changes_total": 36,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-05-21 RESTBase",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-21_RESTBase",
+  "revid": 1966337,
+  "date": "2019-05-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-05-29 NFS-keystone",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-05-29_NFS-keystone",
+  "revid": 1966339,
+  "date": "2019-05-29",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   223902
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 512954,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-05-29 11:51:51",
+    "files": 4
+   },
+   {
+    "number": 513097,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-05-29 12:18:18",
+    "files": 1
+   },
+   {
+    "number": 513105,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-05-29 12:49:02",
+    "files": 1
+   },
+   {
+    "number": 513128,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-05-29 17:55:12",
+    "files": 5
+   }
+  ],
+  "footprint_files": 9,
+  "task_disposition": {
+   "223902": "used"
+  },
+  "later_changes_total": 25,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-06-03 eqiad-port-saturation",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-03_eqiad-port-saturation",
+  "revid": 1966341,
+  "date": "2019-06-03",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   224884,
+   224888,
+   224891
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 514005,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-06-03 14:00:15",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "224884": "used",
+   "224888": "used",
+   "224891": "closed but close date not found in timeline"
+  },
+  "later_changes_total": 20,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-06-04 blubberoid",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-04_blubberoid",
+  "revid": 1966343,
+  "date": "2019-06-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   207804
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-06-06 wikibase",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-06_wikibase",
+  "revid": 1988438,
+  "date": "2019-06-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   225207,
+   225212
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-06-11 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-11_maps",
+  "revid": 1966347,
+  "date": "2019-06-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-06-13 wdqs",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-13_wdqs",
+  "revid": 1966349,
+  "date": "2019-06-13",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   219477
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 516834,
+    "project": "wikidata/query/rdf",
+    "branch": "master",
+    "submitted": "2019-06-13 23:30:09",
+    "files": 3
+   },
+   {
+    "number": 516837,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-06-14 08:35:13",
+    "files": 1
+   },
+   {
+    "number": 517032,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-06-14 10:52:24",
+    "files": 1
+   }
+  ],
+  "footprint_files": 5,
+  "task_disposition": {
+   "219477": "used"
+  },
+  "later_changes_total": 9,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-06-16 AQS",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-16_AQS",
+  "revid": 1966351,
+  "date": "2019-06-16",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   220111,
+   226035
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 517203,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-06-16 08:05:10",
+    "files": 2
+   },
+   {
+    "number": 519361,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-06-27 08:54:37",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "220111": "closed before the fix merged (never open alongside the fix)",
+   "226035": "used"
+  },
+  "later_changes_total": 68,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-06-19 JobQueue",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-19_JobQueue",
+  "revid": 1966353,
+  "date": "2019-06-19",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   229277
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 518751,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2019-06-24 16:09:57",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "229277": "used"
+  },
+  "later_changes_total": 0,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-06-24 wdqs",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-24_wdqs",
+  "revid": 1966355,
+  "date": "2019-06-24",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   226413
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2019-06-28 EventStreams",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-06-28_EventStreams",
+  "revid": 1966357,
+  "date": "2019-06-28",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   226808,
+   227065
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 519713,
+    "project": "mediawiki/services/eventstreams",
+    "branch": "master",
+    "submitted": "2019-07-01 19:11:28",
+    "files": 4
+   },
+   {
+    "number": 519717,
+    "project": "mediawiki/services/eventstreams",
+    "branch": "master",
+    "submitted": "2019-06-28 21:00:13",
+    "files": 1
+   }
+  ],
+  "footprint_files": 4,
+  "task_disposition": {
+   "226808": "used",
+   "227065": "used"
+  },
+  "later_changes_total": 11,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-07-15 logstash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_logstash",
+  "revid": 1966359,
+  "date": "2019-07-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   150106,
+   223483,
+   228145,
+   234565
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-07-15 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-07-15_maps",
+  "revid": 1966361,
+  "date": "2019-07-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   228497
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-07-16 docker registry",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-07-16_docker_registry",
+  "revid": 1966363,
+  "date": "2019-07-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-07-23 logstash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-07-23_logstash",
+  "revid": 1966365,
+  "date": "2019-07-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   183281,
+   233662
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-07-23 network eqiad",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-07-23_network_eqiad",
+  "revid": 1966367,
+  "date": "2019-07-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   228823,
+   228824
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-08-02 api-overload-parsoid",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-08-02_api-overload-parsoid",
+  "revid": 1966369,
+  "date": "2019-08-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   167906,
+   228878
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-08-07 s8-cawiki-errors",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-08-07_s8-cawiki-errors",
+  "revid": 1966371,
+  "date": "2019-08-07",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2019-08-20 logstash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-08-20_logstash",
+  "revid": 1966373,
+  "date": "2019-08-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   230847
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-08-23 network codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-08-23_network_codfw",
+  "revid": 1966375,
+  "date": "2019-08-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   167306,
+   169860,
+   196432,
+   228388
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-09-10 toolforge-kubernetes",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-09-10_toolforge-kubernetes",
+  "revid": 2005359,
+  "date": "2019-09-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   142862,
+   214513,
+   232769,
+   232770,
+   232772
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-09-13 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-09-13_maps",
+  "revid": 2005361,
+  "date": "2019-09-13",
+  "gerrit_links": 6,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2019-09-16 kubernetes-dns",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-09-16_kubernetes-dns",
+  "revid": 1966381,
+  "date": "2019-09-16",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   234544,
+   234545
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 537121,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2019-09-16 15:04:55",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "234544": "used",
+   "234545": "used"
+  },
+  "later_changes_total": 1,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-09-20 d2 switch failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-09-20_d2_switch_failure",
+  "revid": 1966383,
+  "date": "2019-09-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   233645,
+   233662,
+   233735,
+   233739
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-09-23 s3 primary db master crash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-09-23_s3_primary_db_master_crash",
+  "revid": 1966385,
+  "date": "2019-09-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   172497,
+   196366,
+   230783,
+   233567,
+   233569,
+   233623,
+   233684,
+   233774
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-10-07 wmcs-network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-10-07_wmcs-network",
+  "revid": 1966387,
+  "date": "2019-10-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   234830,
+   234834,
+   234836,
+   234876
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-10-16 network eqsin",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-10-16_network_eqsin",
+  "revid": 1966389,
+  "date": "2019-10-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   236878
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-10-31 wikidata",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-10-31_wikidata",
+  "revid": 1966391,
+  "date": "2019-10-31",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2019-12-04 MediaWiki",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-12-04_MediaWiki",
+  "revid": 2005362,
+  "date": "2019-12-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-12-10 Cite",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-12-10_Cite",
+  "revid": 1966395,
+  "date": "2019-12-10",
+  "gerrit_links": 8,
+  "followup_tasks_linked": [
+   240248,
+   240345,
+   240671
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 3,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 556153,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "master",
+    "submitted": "2019-12-16 12:47:52",
+    "files": 7
+   },
+   {
+    "number": 556186,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "wmf/1.35.0-wmf.8",
+    "submitted": "2019-12-10 15:31:09",
+    "files": 1
+   },
+   {
+    "number": 556209,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "master",
+    "submitted": "2019-12-10 18:31:53",
+    "files": 1
+   },
+   {
+    "number": 556218,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "wmf/1.35.0-wmf.8",
+    "submitted": "2019-12-10 17:02:23",
+    "files": 1
+   },
+   {
+    "number": 556329,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "master",
+    "submitted": "2019-12-11 08:45:34",
+    "files": 1
+   }
+  ],
+  "footprint_files": 9,
+  "task_disposition": {
+   "240248": "closed before the fix merged (never open alongside the fix)",
+   "240345": "closed before the fix merged (never open alongside the fix)",
+   "240671": "used"
+  },
+  "later_changes_total": 41,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-12-10 updateCategoryCounts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-12-10_updateCategoryCounts",
+  "revid": 2005363,
+  "date": "2019-12-10",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   108255,
+   221795,
+   240405
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 544214,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2019-12-12 14:03:36",
+    "files": 4
+   }
+  ],
+  "footprint_files": 4,
+  "task_disposition": {
+   "108255": "used",
+   "221795": "used",
+   "240405": "used"
+  },
+  "later_changes_total": 46,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2019-12-11 MachineVision+cpjobqueue",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-12-11_MachineVision%2Bcpjobqueue",
+  "revid": 1966399,
+  "date": "2019-12-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   242721,
+   242722,
+   242726
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2019-12-31 search-api-traffic-block",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2019-12-31_search-api-traffic-block",
+  "revid": 2005364,
+  "date": "2019-12-31",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2020-01-08 mw-api",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-01-08_mw-api",
+  "revid": 1966551,
+  "date": "2020-01-08",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   183146,
+   217924,
+   242411,
+   242417,
+   242620,
+   243009
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 562840,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2020-01-08 15:00:02",
+    "files": 1
+   },
+   {
+    "number": 562849,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-01-08 15:33:29",
+    "files": 1
+   },
+   {
+    "number": 563174,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-01-09 14:33:49",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "183146": "used",
+   "217924": "used",
+   "242411": "used",
+   "242417": "used",
+   "242620": "used",
+   "243009": "used"
+  },
+  "later_changes_total": 60,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-01-26 app server latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-01-26_app_server_latency",
+  "revid": 1966553,
+  "date": "2020-01-26",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   243725,
+   244340,
+   244843,
+   244877
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 1,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2020-01-27 app server latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-01-27_app_server_latency",
+  "revid": 2005365,
+  "date": "2020-01-27",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-02-04 app server latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-04_app_server_latency",
+  "revid": 1966557,
+  "date": "2020-02-04",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   235773,
+   243955,
+   244340,
+   244395,
+   244843,
+   244877
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 570084,
+    "project": "mediawiki/extensions/Wikibase",
+    "branch": "wmf/1.35.0-wmf.16",
+    "submitted": "2020-02-04 16:49:12",
+    "files": 2
+   },
+   {
+    "number": 570089,
+    "project": "mediawiki/core",
+    "branch": "wmf/1.35.0-wmf.16",
+    "submitted": "2020-02-04 17:06:58",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "235773": "not public or not found",
+   "243955": "used",
+   "244340": "used",
+   "244395": "used",
+   "244843": "used",
+   "244877": "used"
+  },
+  "later_changes_total": 21,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-02-04 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-04_maps",
+  "revid": 1966559,
+  "date": "2020-02-04",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   228497
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 570129,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-02-04 19:47:13",
+    "files": 1
+   },
+   {
+    "number": 570140,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-02-04 21:01:54",
+    "files": 1
+   },
+   {
+    "number": 570143,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-02-04 21:21:58",
+    "files": 1
+   },
+   {
+    "number": 570147,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-02-04 21:52:03",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "228497": "used"
+  },
+  "later_changes_total": 55,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-02-06 mediawiki",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-06_mediawiki",
+  "revid": 1966561,
+  "date": "2020-02-06",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   183999,
+   217924,
+   220775,
+   223602,
+   243009,
+   244533,
+   244535,
+   244544
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2020-02-07 mediawiki API down",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-07_mediawiki_API_down",
+  "revid": 1966565,
+  "date": "2020-02-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-02-07 wikidata",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-07_wikidata",
+  "revid": 1966567,
+  "date": "2020-02-07",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   218412,
+   244697,
+   245046,
+   248866
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 570892,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2020-02-07 14:36:17",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "218412": "used",
+   "244697": "used",
+   "245046": "used",
+   "248866": "used"
+  },
+  "later_changes_total": 147,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-02-11 caching-proxies",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-11_caching-proxies",
+  "revid": 1966569,
+  "date": "2020-02-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   244761,
+   245058,
+   245059,
+   245060
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-02-24 esams",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-24_esams",
+  "revid": 1966571,
+  "date": "2020-02-24",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   245825,
+   246009
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-02-25 mediawiki interface language",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-02-25_mediawiki_interface_language",
+  "revid": 1966573,
+  "date": "2020-02-25",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   236104,
+   246212
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 552549,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2020-02-25 00:35:55",
+    "files": 15
+   },
+   {
+    "number": 574743,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2020-02-25 14:13:21",
+    "files": 1
+   },
+   {
+    "number": 574746,
+    "project": "mediawiki/extensions/Wikibase",
+    "branch": "wmf/1.35.0-wmf.20",
+    "submitted": "2020-02-25 14:26:55",
+    "files": 4
+   }
+  ],
+  "footprint_files": 19,
+  "task_disposition": {
+   "236104": "used",
+   "246212": "used"
+  },
+  "later_changes_total": 248,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-03-19 parsercache",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-03-19_parsercache",
+  "revid": 1966575,
+  "date": "2020-03-19",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   133523,
+   247787,
+   247788
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-03-25 codfw-network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-03-25_codfw-network",
+  "revid": 1966577,
+  "date": "2020-03-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   248506
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-04-07 Wikidata's wb items per site table dropped",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-04-07_Wikidata%27s_wb_items_per_site_table_dropped",
+  "revid": 2058123,
+  "date": "2020-04-07",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   157651,
+   205094,
+   249598,
+   249683
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 587218,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-04-07 10:35:22",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "157651": "used",
+   "205094": "used",
+   "249598": "used",
+   "249683": "used"
+  },
+  "later_changes_total": 4,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-05-01 vc-link-failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-05-01_vc-link-failure",
+  "revid": 1966581,
+  "date": "2020-05-01",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   251663
+  ],
+  "linked_change_disposition": {
+   "not_merged": 2,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2020-05-05 wdqs-deploy",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-05-05_wdqs-deploy",
+  "revid": 1966583,
+  "date": "2020-05-05",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   252503,
+   252504,
+   252508
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-05-11 thumbor",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-05-11_thumbor",
+  "revid": 2005366,
+  "date": "2020-05-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   252425,
+   252426,
+   259033,
+   290034
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-05-22 thumbnails",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-05-22_thumbnails",
+  "revid": 1966587,
+  "date": "2020-05-22",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   240281,
+   260401,
+   260402,
+   261534
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 598118,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2020-05-22 21:46:05",
+    "files": 2
+   },
+   {
+    "number": 598120,
+    "project": "mediawiki/core",
+    "branch": "wmf/1.35.0-wmf.32",
+    "submitted": "2020-05-22 22:24:27",
+    "files": 2
+   },
+   {
+    "number": 598122,
+    "project": "mediawiki/core",
+    "branch": "wmf/1.35.0-wmf.31",
+    "submitted": "2020-05-22 22:24:21",
+    "files": 2
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "240281": "used",
+   "260401": "used",
+   "260402": "used",
+   "261534": "used"
+  },
+  "later_changes_total": 22,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-05-28 commons read-only",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-05-28_commons_read-only",
+  "revid": 1966589,
+  "date": "2020-05-28",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   196366,
+   253808,
+   253810,
+   253832
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-06-04 cloud-private-repo",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-06-04_cloud-private-repo",
+  "revid": 2005369,
+  "date": "2020-06-04",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   254491
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 601712,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-06-04 10:12:22",
+    "files": 3
+   },
+   {
+    "number": 602317,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-06-04 10:28:07",
+    "files": 3
+   },
+   {
+    "number": 602327,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-06-04 10:35:53",
+    "files": 3
+   },
+   {
+    "number": 602341,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-06-04 11:31:41",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "254491": "used"
+  },
+  "later_changes_total": 2,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-06-11 sessionstore+kubernetes",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-06-11_sessionstore%2Bkubernetes",
+  "revid": 2005377,
+  "date": "2020-06-11",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   241850,
+   252185,
+   255243,
+   255975,
+   256236,
+   256629
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 604844,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2020-06-11 19:30:18",
+    "files": 2
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "241850": "closed before the fix merged (never open alongside the fix)",
+   "252185": "used",
+   "255243": "used",
+   "255975": "used",
+   "256236": "used",
+   "256629": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-06-19 Logstash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-06-19_Logstash",
+  "revid": 1966595,
+  "date": "2020-06-19",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   255864
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-06-25 caching-sessions",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-06-25_caching-sessions",
+  "revid": 2005407,
+  "date": "2020-06-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   260098
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-07-03 Lilypond down",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-07-03_Lilypond_down",
+  "revid": 2005385,
+  "date": "2020-07-03",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   248866,
+   257079
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-07-05 eqsin-router-crash",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-07-05_eqsin-router-crash",
+  "revid": 1966601,
+  "date": "2020-07-05",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   257153,
+   257154
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 609571,
+    "project": "operations/dns",
+    "branch": "master",
+    "submitted": "2020-07-06 06:54:46",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "257153": "used",
+   "257154": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-07-14 termbox and wikifeeds timeouts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-07-14_termbox_and_wikifeeds_timeouts",
+  "revid": 1966603,
+  "date": "2020-07-14",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   258692
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 612449,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-07-14 01:10:30",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "258692": "used"
+  },
+  "later_changes_total": 835,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-07-23 wdqs-outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-07-23_wdqs-outage",
+  "revid": 1966605,
+  "date": "2020-07-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   242453,
+   258739,
+   258754
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-08-12 appservers oom",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-08-12_appservers_oom",
+  "revid": 2005387,
+  "date": "2020-08-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   260281,
+   260329
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-08-14 isp-unreachable",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-08-14_isp-unreachable",
+  "revid": 2005390,
+  "date": "2020-08-14",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   260449,
+   260452
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-09-01 data-center-switchover",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-01_data-center-switchover",
+  "revid": 1966611,
+  "date": "2020-09-01",
+  "gerrit_links": 5,
+  "followup_tasks_linked": [
+   261763,
+   261767,
+   261868,
+   265936
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 3,
+   "merged_after_fix_window": 1,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 623535,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2020-09-01 09:33:27",
+    "files": 3
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "261763": "used",
+   "261767": "used",
+   "261868": "used",
+   "265936": "used"
+  },
+  "later_changes_total": 2,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-09-02 wdqs-outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-02_wdqs-outage",
+  "revid": 1966613,
+  "date": "2020-09-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   258754,
+   262002,
+   262009
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-09-07 mobilefrontend-sec",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-07_mobilefrontend-sec",
+  "revid": 1966615,
+  "date": "2020-09-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-09-08 Rack D hosts outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-08_Rack_D_hosts_outage",
+  "revid": 1966617,
+  "date": "2020-09-08",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   226703,
+   256112,
+   262290,
+   262372
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-09-09 mobileapps config change",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-09_mobileapps_config_change",
+  "revid": 2005401,
+  "date": "2020-09-09",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   262437,
+   264340,
+   268484
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-09-25 s5 replication lag",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-09-25_s5_replication_lag",
+  "revid": 1966621,
+  "date": "2020-09-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   207253,
+   263842,
+   264701
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-10-06 cloud-vps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-10-06_cloud-vps",
+  "revid": 2005425,
+  "date": "2020-10-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   264888
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2020-10-30 fr.wikipedia.org-slow-main-page",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-10-30_fr.wikipedia.org-slow-main-page",
+  "revid": 1966625,
+  "date": "2020-10-30",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   266900
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 637752,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2020-10-30 18:41:41",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "266900": "used"
+  },
+  "later_changes_total": 98,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2020-12-02 netflow-hive-migration",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2020-12-02_netflow-hive-migration",
+  "revid": 1966627,
+  "date": "2020-12-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   270431,
+   270433
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-01-16 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-01-16_appserver_latency",
+  "revid": 2005393,
+  "date": "2021-01-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   272262
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-02-01 swift-codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-02-01_swift-codfw",
+  "revid": 1966731,
+  "date": "2021-02-01",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   273453
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-02-05 wmflabs certs expired",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-02-05_wmflabs_certs_expired",
+  "revid": 2005394,
+  "date": "2021-02-05",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   273959
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-02-26 sudo",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-02-26_sudo",
+  "revid": 1966735,
+  "date": "2021-02-26",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   275867
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 666899,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-02-26 08:50:31",
+    "files": 1
+   },
+   {
+    "number": 667110,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-02-26 08:58:43",
+    "files": 1
+   },
+   {
+    "number": 667119,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-03-02 09:50:11",
+    "files": 1
+   },
+   {
+    "number": 667120,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-03-02 12:52:15",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "275867": "used"
+  },
+  "later_changes_total": 6,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-03-14 MediaWiki API",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-03-14_MediaWiki_API",
+  "revid": 2005340,
+  "date": "2021-03-14",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   193050
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-03-30 Jobqueue overload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-03-30_Jobqueue_overload",
+  "revid": 1966745,
+  "date": "2021-03-30",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   278943,
+   278945,
+   278946,
+   278948,
+   279100
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-03 mailman2 attachments",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-03_mailman2_attachments",
+  "revid": 2005341,
+  "date": "2021-04-03",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2021-04-06 partial rack codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-06_partial_rack_codfw",
+  "revid": 2005342,
+  "date": "2021-04-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   279457
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-15 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-15_appserver_latency",
+  "revid": 2005343,
+  "date": "2021-04-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   280232
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-20 MediaWiki API slowdown",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-20_MediaWiki_API_slowdown",
+  "revid": 1966757,
+  "date": "2021-04-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   280232,
+   280622
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-26 thumbor",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-26_thumbor",
+  "revid": 2005344,
+  "date": "2021-04-26",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   281107
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-27 Commons wiki primary db",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-27_Commons_wiki_primary_db",
+  "revid": 2005345,
+  "date": "2021-04-27",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   281238,
+   281240,
+   281242,
+   281249,
+   281261
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-04-29 db and memc load",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-04-29_db_and_memc_load",
+  "revid": 1966765,
+  "date": "2021-04-29",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   281833
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 683682,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-04-29 16:39:30",
+    "files": 1
+   },
+   {
+    "number": 683692,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2021-04-29 18:04:34",
+    "files": 1
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "281833": "used"
+  },
+  "later_changes_total": 41,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-06-15 Eqsin network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-06-15_Eqsin_network",
+  "revid": 1966767,
+  "date": "2021-06-15",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   284986,
+   286554
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 699910,
+    "project": "operations/dns",
+    "branch": "master",
+    "submitted": "2021-06-15 09:30:52",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "284986": "used",
+   "286554": "used"
+  },
+  "later_changes_total": 72,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-06-29 trwikivoyage primary db",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-06-29_trwikivoyage_primary_db",
+  "revid": 1966769,
+  "date": "2021-06-29",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   260297
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 702136,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2021-06-29 14:29:08",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "260297": "used"
+  },
+  "later_changes_total": 11,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-06-30 Ulsfo traffic surge",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-06-30_Ulsfo_traffic_surge",
+  "revid": 2005347,
+  "date": "2021-06-30",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-07-14 eventgate-analytics latency spike caused MW app server overload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-07-14_eventgate-analytics_latency_spike_caused_MW_app_server_overload",
+  "revid": 1966773,
+  "date": "2021-07-14",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-07-16 asw-a2-codfw network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-07-16_asw-a2-codfw_network",
+  "revid": 2005348,
+  "date": "2021-07-16",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   286787,
+   286879,
+   286881,
+   286913,
+   286924
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 705381,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-07-19 14:16:35",
+    "files": 1
+   },
+   {
+    "number": 708072,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-07-27 08:36:41",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "286787": "used",
+   "286879": "used",
+   "286881": "used",
+   "286913": "closed before the fix merged (never open alongside the fix)",
+   "286924": "used"
+  },
+  "later_changes_total": 705,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-07-26 ruwikinews DynamicPageList",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-07-26_ruwikinews_DynamicPageList",
+  "revid": 2401074,
+  "date": "2021-07-26",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   263220,
+   287380,
+   287916,
+   287983,
+   288180,
+   288227
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 708390,
+    "project": "mediawiki/extensions/intersection",
+    "branch": "master",
+    "submitted": "2021-07-28 04:03:00",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "263220": "used",
+   "287380": "used",
+   "287916": "used",
+   "287983": "used",
+   "288180": "used",
+   "288227": "used"
+  },
+  "later_changes_total": 5,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-09-01 partial parsoid outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-01_partial_parsoid_outage",
+  "revid": 2005395,
+  "date": "2021-09-01",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   290144
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-04 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-04_appserver_latency",
+  "revid": 2005351,
+  "date": "2021-09-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   277416
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-06 Wikifeeds",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-06_Wikifeeds",
+  "revid": 1966787,
+  "date": "2021-09-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   291912,
+   291914
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-12 Esams upload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-12_Esams_upload",
+  "revid": 2005396,
+  "date": "2021-09-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   288106
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-13 cirrussearch restart",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-13_cirrussearch_restart",
+  "revid": 2005353,
+  "date": "2021-09-13",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   290902
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 720667,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-09-13 16:18:04",
+    "files": 2
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "290902": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-09-18 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-18_appserver_latency",
+  "revid": 2005422,
+  "date": "2021-09-18",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   284419
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-26 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-26_appserver_latency",
+  "revid": 2005423,
+  "date": "2021-09-26",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   251885,
+   291767
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-09-29 eqiad-kubernetes",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-09-29_eqiad-kubernetes",
+  "revid": 2005397,
+  "date": "2021-09-29",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   292077
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-10-08 network provider",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-10-08_network_provider",
+  "revid": 1975205,
+  "date": "2021-10-08",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   292792
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 727594,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-10-12 20:07:30",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "292792": "used"
+  },
+  "later_changes_total": 13,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-10-22 eqiad return path timeouts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-10-22_eqiad_return_path_timeouts",
+  "revid": 1975224,
+  "date": "2021-10-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   293726,
+   294166,
+   295672
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-10-25 s3 db recentchanges replica",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-10-25_s3_db_recentchanges_replica",
+  "revid": 1975929,
+  "date": "2021-10-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   294490
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-10-29 graphite",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-10-29_graphite",
+  "revid": 1975235,
+  "date": "2021-10-29",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   228380,
+   294355,
+   296295
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-11-02 Cloud VPS networking",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-02_Cloud_VPS_networking",
+  "revid": 1974123,
+  "date": "2021-11-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   294853,
+   294955,
+   294956,
+   295288
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-11-04 large file upload timeouts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-04_large_file_upload_timeouts",
+  "revid": 1974122,
+  "date": "2021-11-04",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   283045,
+   295008,
+   295482
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 1,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2021-11-05 TOC language converter",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-05_TOC_language_converter",
+  "revid": 2005398,
+  "date": "2021-11-05",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   299973,
+   299974,
+   299975
+  ],
+  "linked_change_disposition": {
+   "not_merged": 1,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 737075,
+    "project": "mediawiki/extensions/WikidataPageBanner",
+    "branch": "wmf/1.38.0-wmf.7",
+    "submitted": "2021-11-08 19:25:55",
+    "files": 1
+   },
+   {
+    "number": 737079,
+    "project": "mediawiki/core",
+    "branch": "wmf/1.38.0-wmf.7",
+    "submitted": "2021-11-06 01:31:43",
+    "files": 1
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "299973": "used",
+   "299974": "used",
+   "299975": "closed but close date not found in timeline"
+  },
+  "later_changes_total": 235,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2021-11-10 cirrussearch commonsfile outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-10_cirrussearch_commonsfile_outage",
+  "revid": 2005356,
+  "date": "2021-11-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-11-18 codfw ipv6 network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-18_codfw_ipv6_network",
+  "revid": 1975243,
+  "date": "2021-11-18",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   163996
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-11-23 Core Network Routing",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-23_Core_Network_Routing",
+  "revid": 2000262,
+  "date": "2021-11-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   295672
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-11-25 eventgate-main outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-11-25_eventgate-main_outage",
+  "revid": 1974116,
+  "date": "2021-11-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   260663,
+   277677,
+   288685,
+   296699
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2021-12-03 mx",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2021-12-03_mx",
+  "revid": 2005357,
+  "date": "2021-12-03",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   297128,
+   297144
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 2,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 743423,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-12-03 22:35:07",
+    "files": 1
+   },
+   {
+    "number": 743527,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2021-12-04 01:24:22",
+    "files": 3
+   }
+  ],
+  "footprint_files": 4,
+  "task_disposition": {
+   "297128": "used",
+   "297144": "used"
+  },
+  "later_changes_total": 2,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-02-01 ulsfo network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-02-01_ulsfo_network",
+  "revid": 1975898,
+  "date": "2022-02-01",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-02-06 wdqs updater",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-02-06_wdqs_updater",
+  "revid": 2005333,
+  "date": "2022-02-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   293063,
+   305068
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-02-22 vrts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-02-22_vrts",
+  "revid": 2005335,
+  "date": "2022-02-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-02-22 wdqs updater codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-02-22_wdqs_updater_codfw",
+  "revid": 2005336,
+  "date": "2022-02-22",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   238751
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 764864,
+    "project": "wikidata/query/rdf",
+    "branch": "master",
+    "submitted": "2022-02-22 18:58:45",
+    "files": 4
+   },
+   {
+    "number": 764875,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2022-02-22 19:23:54",
+    "files": 1
+   }
+  ],
+  "footprint_files": 5,
+  "task_disposition": {
+   "238751": "used"
+  },
+  "later_changes_total": 8,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-03-01 ulsfo network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-01_ulsfo_network",
+  "revid": 2005337,
+  "date": "2022-03-01",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   303219
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 767250,
+    "project": "operations/dns",
+    "branch": "master",
+    "submitted": "2022-03-01 22:54:33",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "303219": "used"
+  },
+  "later_changes_total": 123,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-03-04 esams availability banner sampling",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-04_esams_availability_banner_sampling",
+  "revid": 2035065,
+  "date": "2022-03-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   303155,
+   303326
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-03-06 wdqs-categories",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-06_wdqs-categories",
+  "revid": 2005310,
+  "date": "2022-03-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   293862,
+   303134
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-03-10 MediaWiki availability",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-10_MediaWiki_availability",
+  "revid": 1975297,
+  "date": "2022-03-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   303498,
+   303499
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-03-27 api",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-27_api",
+  "revid": 2005311,
+  "date": "2022-03-27",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   305482
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 774462,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2022-03-28 12:34:06",
+    "files": 2
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "305482": "used"
+  },
+  "later_changes_total": 0,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-03-27 wdqs outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-27_wdqs_outage",
+  "revid": 2005312,
+  "date": "2022-03-27",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   242453,
+   293862,
+   303134
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-03-29 network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-29_network",
+  "revid": 1975902,
+  "date": "2022-03-29",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-03-31 api errors",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-03-31_api_errors",
+  "revid": 2005313,
+  "date": "2022-03-31",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-04-06 esams network",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-04-06_esams_network",
+  "revid": 2005314,
+  "date": "2022-04-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-04-26 cr2-eqord down",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-04-26_cr2-eqord_down",
+  "revid": 2005315,
+  "date": "2022-04-26",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-01 etcd",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-01_etcd",
+  "revid": 2116462,
+  "date": "2022-05-01",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   307382,
+   307383
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-02 deployment",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-02_deployment",
+  "revid": 2005317,
+  "date": "2022-05-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309162
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-05 Wikimedia full site outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-05_Wikimedia_full_site_outage",
+  "revid": 2005318,
+  "date": "2022-05-05",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   307501
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2022-05-09 confctl",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-09_confctl",
+  "revid": 1989735,
+  "date": "2022-05-09",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   308100
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-09 exim-bdat-errors",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-09_exim-bdat-errors",
+  "revid": 2005319,
+  "date": "2022-05-09",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309237
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-20 Database slow",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-20_Database_slow",
+  "revid": 2005320,
+  "date": "2022-05-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   311106
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-21 varnish cache busting",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-21_varnish_cache_busting",
+  "revid": 2005321,
+  "date": "2022-05-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   308940,
+   308941,
+   308952
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-24 Failed Apache restart",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-24_Failed_Apache_restart",
+  "revid": 1990087,
+  "date": "2022-05-24",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-05-25 de.wikipedia.org",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-25_de.wikipedia.org",
+  "revid": 1990136,
+  "date": "2022-05-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309147,
+   309186,
+   310009
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-26 Database hardware failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-26_Database_hardware_failure",
+  "revid": 1989707,
+  "date": "2022-05-26",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309291,
+   309296
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-05-31 Analytics Hadoop failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-05-31_Analytics_Hadoop_failure",
+  "revid": 1990221,
+  "date": "2022-05-31",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309649
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-01 Lost index in cloudelastic",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-01_Lost_index_in_cloudelastic",
+  "revid": 2005323,
+  "date": "2022-06-01",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-10 overload varnish haproxy",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-10_overload_varnish_haproxy",
+  "revid": 2005326,
+  "date": "2022-06-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   310608,
+   310609
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-12 appserver latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-12_appserver_latency",
+  "revid": 2005331,
+  "date": "2022-06-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-16 MariaDB password leak",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-16_MariaDB_password_leak",
+  "revid": 2000435,
+  "date": "2022-06-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   271736,
+   277618,
+   310795
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-21 asw-a2-codfw accidental power cycle",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-21_asw-a2-codfw_accidental_power_cycle",
+  "revid": 2005309,
+  "date": "2022-06-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-06-30 asw-a4-codfw accidental power cycle",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-06-30_asw-a4-codfw_accidental_power_cycle",
+  "revid": 2005308,
+  "date": "2022-06-30",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-03 shellbox request spike",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-03_shellbox_request_spike",
+  "revid": 2005295,
+  "date": "2022-07-03",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   310557,
+   312319
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-10 thumbor",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-10_thumbor",
+  "revid": 2010850,
+  "date": "2022-07-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-11 FrontendUnavailable cache text",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-11_FrontendUnavailable_cache_text",
+  "revid": 2005329,
+  "date": "2022-07-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   311106
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-11 Shellbox and parsoid saturation",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-11_Shellbox_and_parsoid_saturation",
+  "revid": 2005399,
+  "date": "2022-07-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   312319,
+   314663
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-12 codfw A5 powercycle",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-12_codfw_A5_powercycle",
+  "revid": 2033578,
+  "date": "2022-07-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-07-13 brief outbound bandwidth spike eqsin",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-13_brief_outbound_bandwidth_spike_eqsin",
+  "revid": 2005433,
+  "date": "2022-07-13",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   310997
+  ],
+  "linked_change_disposition": {
+   "not_merged": 1,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2022-07-20 network interruption",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-07-20_network_interruption",
+  "revid": 2005514,
+  "date": "2022-07-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   313382,
+   313384,
+   313879
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-08-10 cassandra disk space",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-10_cassandra_disk_space",
+  "revid": 2033587,
+  "date": "2022-08-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   315517
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-08-10 confd all hosts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-10_confd_all_hosts",
+  "revid": 2010871,
+  "date": "2022-08-10",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-08-16 Beta Cluster 502",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-16_Beta_Cluster_502",
+  "revid": 2033588,
+  "date": "2022-08-16",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   315379,
+   315386,
+   315394,
+   315395,
+   315695
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-08-16 x2 databases replication breakage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-16_x2_databases_replication_breakage",
+  "revid": 2033590,
+  "date": "2022-08-16",
+  "gerrit_links": 6,
+  "followup_tasks_linked": [
+   312809,
+   314658,
+   315271,
+   315274,
+   315427
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 823231,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2022-08-16 03:54:11",
+    "files": 1
+   },
+   {
+    "number": 823232,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2022-08-16 04:44:12",
+    "files": 1
+   },
+   {
+    "number": 823275,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2022-08-16 04:37:20",
+    "files": 1
+   },
+   {
+    "number": 823791,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2022-08-17 16:49:02",
+    "files": 2
+   },
+   {
+    "number": 824039,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2022-08-22 23:00:29",
+    "files": 1
+   }
+  ],
+  "footprint_files": 4,
+  "task_disposition": {
+   "312809": "used",
+   "314658": "used",
+   "315271": "used",
+   "315274": "closed before the fix merged (never open alongside the fix)",
+   "315427": "closed before the fix merged (never open alongside the fix)"
+  },
+  "later_changes_total": 3337,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-08-24 swift",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-24_swift",
+  "revid": 2033647,
+  "date": "2022-08-24",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-08-26 Phabricator login issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-08-26_Phabricator_login_issues",
+  "revid": 2034995,
+  "date": "2022-08-26",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-09-08 codfw appservers degradation",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-09-08_codfw_appservers_degradation",
+  "revid": 2040382,
+  "date": "2022-09-08",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   317402,
+   317403,
+   317405,
+   317535,
+   317537
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 830803,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2022-09-08 15:11:54",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "317402": "used",
+   "317403": "used",
+   "317405": "used",
+   "317535": "used",
+   "317537": "used"
+  },
+  "later_changes_total": 3176,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-09-09 Elastic Autocomplete Missing",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-09-09_Elastic_Autocomplete_Missing",
+  "revid": 2033624,
+  "date": "2022-09-09",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   313095,
+   317442
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 830978,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2022-09-09 14:32:06",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "313095": "used",
+   "317442": "closed but close date not found in timeline"
+  },
+  "later_changes_total": 240,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-09-15 sessionstore quorum issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-09-15_sessionstore_quorum_issues",
+  "revid": 2033650,
+  "date": "2022-09-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   253244,
+   320398,
+   320401
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-10-04 jupyterhub-conda outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-10-04_jupyterhub-conda_outage",
+  "revid": 2047998,
+  "date": "2022-10-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-10-06 eqiad row D networking",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-10-06_eqiad_row_D_networking",
+  "revid": 2033594,
+  "date": "2022-10-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   320566
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-10-15 s6 master failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-10-15_s6_master_failure",
+  "revid": 2033652,
+  "date": "2022-10-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   196366,
+   320994
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-10-17 mx and vrts",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-10-17_mx_and_vrts",
+  "revid": 2116463,
+  "date": "2022-10-17",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   321418
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-11-03 conf disk space",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-11-03_conf_disk_space",
+  "revid": 2038365,
+  "date": "2022-11-03",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   322360,
+   322400
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 2,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2022-11-04 Swift issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-11-04_Swift_issues",
+  "revid": 2026597,
+  "date": "2022-11-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-11-15 asw1-eqsin",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-11-15_asw1-eqsin",
+  "revid": 2038794,
+  "date": "2022-11-15",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   316532
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-11-17 Gerrit 3.5 upgrade",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-11-17_Gerrit_3.5_upgrade",
+  "revid": 2239039,
+  "date": "2022-11-17",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   323754,
+   333143
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-11-22 wdqs outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-11-22_wdqs_outage",
+  "revid": 2033581,
+  "date": "2022-11-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-12-02 wdqs outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-02_wdqs_outage",
+  "revid": 2038152,
+  "date": "2022-12-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   324346
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-12-09 MediaWiki REST API",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-09_MediaWiki_REST_API",
+  "revid": 2041626,
+  "date": "2022-12-09",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   325576
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 866527,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2022-12-09 08:37:09",
+    "files": 1
+   },
+   {
+    "number": 866621,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2022-12-12 13:22:36",
+    "files": 2
+   },
+   {
+    "number": 866622,
+    "project": "mediawiki/services/parsoid",
+    "branch": "master",
+    "submitted": "2022-12-17 00:26:07",
+    "files": 1
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "325576": "used"
+  },
+  "later_changes_total": 0,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-12-09 api appserver worker starvation",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-09_api_appserver_worker_starvation",
+  "revid": 2041578,
+  "date": "2022-12-09",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [
+   325068
+  ],
+  "linked_change_disposition": {
+   "not_merged": 1,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 864722,
+    "project": "mediawiki/core",
+    "branch": "master",
+    "submitted": "2022-12-09 17:13:39",
+    "files": 1
+   },
+   {
+    "number": 866612,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2022-12-09 16:32:26",
+    "files": 2
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "325068": "used"
+  },
+  "later_changes_total": 53,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-12-12 wdqs codfw brief outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-12_wdqs_codfw_brief_outage",
+  "revid": 2041252,
+  "date": "2022-12-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   325324
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2022-12-13 sessionstore",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-13_sessionstore",
+  "revid": 2040408,
+  "date": "2022-12-13",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2022-12-18 World Cup",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-18_World_Cup",
+  "revid": 2048227,
+  "date": "2022-12-18",
+  "gerrit_links": 5,
+  "followup_tasks_linked": [
+   321961,
+   325598,
+   325739
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 1,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 868867,
+    "project": "mediawiki/extensions/DiscussionTools",
+    "branch": "wmf/1.40.0-wmf.14",
+    "submitted": "2022-12-19 08:57:07",
+    "files": 1
+   },
+   {
+    "number": 868869,
+    "project": "mediawiki/extensions/DiscussionTools",
+    "branch": "wmf/1.40.0-wmf.14",
+    "submitted": "2022-12-19 10:19:52",
+    "files": 1
+   },
+   {
+    "number": 869169,
+    "project": "mediawiki/extensions/DiscussionTools",
+    "branch": "master",
+    "submitted": "2022-12-19 10:08:57",
+    "files": 1
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "321961": "used",
+   "325598": "used",
+   "325739": "used"
+  },
+  "later_changes_total": 13,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2022-12-21 shellbox-syntaxhighlight",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2022-12-21_shellbox-syntaxhighlight",
+  "revid": 2042064,
+  "date": "2022-12-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-09 API errors - db1143",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-09_API_errors_-_db1143",
+  "revid": 2130064,
+  "date": "2023-01-09",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   314020
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-10 eqsin network outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-10_eqsin_network_outage",
+  "revid": 2061330,
+  "date": "2023-01-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   230835,
+   322529,
+   327265
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-14 asw-b2-codfw failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-14_asw-b2-codfw_failure",
+  "revid": 2061262,
+  "date": "2023-01-14",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   327300
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-17 MediaWiki",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-17_MediaWiki",
+  "revid": 2061328,
+  "date": "2023-01-17",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-17 asw-b2-codfw failure redux",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-17_asw-b2-codfw_failure_redux",
+  "revid": 2061327,
+  "date": "2023-01-17",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   327248,
+   327300,
+   327663,
+   327665,
+   327770,
+   327938
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-24 sessionstore quorum issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-24_sessionstore_quorum_issues",
+  "revid": 2113171,
+  "date": "2023-01-24",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   320401,
+   327954,
+   327960
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-01-30 kartotherian",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-01-30_kartotherian",
+  "revid": 2049939,
+  "date": "2023-01-30",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   198901,
+   328406,
+   328437,
+   328524
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-02-07 mediawiki.page-undelete event stream",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-07_mediawiki.page-undelete_event_stream",
+  "revid": 2061326,
+  "date": "2023-02-07",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   329070,
+   329089
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 887332,
+    "project": "mediawiki/extensions/EventBus",
+    "branch": "master",
+    "submitted": "2023-02-07 16:01:27",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "329070": "used",
+   "329089": "used"
+  },
+  "later_changes_total": 46,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2023-02-11 logstash latency",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-11_logstash_latency",
+  "revid": 2061258,
+  "date": "2023-02-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-02-22 read only",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-22_read_only",
+  "revid": 2074519,
+  "date": "2023-02-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   330300,
+   330304
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-02-22 wiki outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-22_wiki_outage",
+  "revid": 2058991,
+  "date": "2023-02-22",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   330272,
+   330405
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-02-23 PHP worker threads exhaustion",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-23_PHP_worker_threads_exhaustion",
+  "revid": 2061321,
+  "date": "2023-02-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-02-28 GitLab data loss",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-02-28_GitLab_data_loss",
+  "revid": 2061476,
+  "date": "2023-02-28",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   330771,
+   331295
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 892892,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2023-02-28 10:29:22",
+    "files": 6
+   }
+  ],
+  "footprint_files": 6,
+  "task_disposition": {
+   "330771": "used",
+   "331295": "used"
+  },
+  "later_changes_total": 9,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2023-03-09 mailman",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-03-09_mailman",
+  "revid": 2061317,
+  "date": "2023-03-09",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-05-02 Phabricator outage during GitLab maintenance",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-02_Phabricator_outage_during_GitLab_maintenance",
+  "revid": 2085763,
+  "date": "2023-05-02",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   333347
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-05-05 prometheus down in ulsfo and eqsin",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-05_prometheus_down_in_ulsfo_and_eqsin",
+  "revid": 2079440,
+  "date": "2023-05-05",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   309979,
+   335406,
+   336448
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-05-05 wdqs not updating in codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-05_wdqs_not_updating_in_codfw",
+  "revid": 2080999,
+  "date": "2023-05-05",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   336574,
+   336577,
+   337801
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-05-23 wdqs CODFW 5xx errors",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-23_wdqs_CODFW_5xx_errors",
+  "revid": 2079769,
+  "date": "2023-05-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-05-28 wikireplicas lag",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-28_wikireplicas_lag",
+  "revid": 2099332,
+  "date": "2023-05-28",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   337446
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 924342,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2023-05-30 12:56:28",
+    "files": 3
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "337446": "used"
+  },
+  "later_changes_total": 4,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2023-05-30 Unintentional +2 on a config patch without deployment",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-05-30_Unintentional_%2B2_on_a_config_patch_without_deployment",
+  "revid": 2082011,
+  "date": "2023-05-30",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2023-06-18 search broken on wikidata and commons",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-06-18_search_broken_on_wikidata_and_commons",
+  "revid": 2088212,
+  "date": "2023-06-18",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   339935,
+   339938,
+   339939
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-07-19 enrich job outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-07-19_enrich_job_outage",
+  "revid": 2178739,
+  "date": "2023-07-19",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   342399
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-08-09 mw-on-k8s outage due to wrong tls cert",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-08-09_mw-on-k8s_outage_due_to_wrong_tls_cert",
+  "revid": 2098078,
+  "date": "2023-08-09",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2023-08-30 hadoop-yarn",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-08-30_hadoop-yarn",
+  "revid": 2108795,
+  "date": "2023-08-30",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2023-09-20 Elasticsearch unavailable",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-09-20_Elasticsearch_unavailable",
+  "revid": 2122883,
+  "date": "2023-09-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   285347,
+   347034
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-09-20 mw-page-content-change-enrich",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-09-20_mw-page-content-change-enrich",
+  "revid": 2113101,
+  "date": "2023-09-20",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2023-09-27 Kafka-jumbo mirror-makers",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-09-27_Kafka-jumbo_mirror-makers",
+  "revid": 2116523,
+  "date": "2023-09-27",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   300102,
+   347515
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 961397,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2023-09-27 14:05:30",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "300102": "used",
+   "347515": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2023-09-28 mw-page-content-change-enrich",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-09-28_mw-page-content-change-enrich",
+  "revid": 2124698,
+  "date": "2023-09-28",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   345806,
+   347676,
+   347884
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 962620,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2023-10-02 15:25:36",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "345806": "used",
+   "347676": "used",
+   "347884": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2023-09-29 CloudVPS vms losing network connectivity",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-09-29_CloudVPS_vms_losing_network_connectivity",
+  "revid": 2121834,
+  "date": "2023-09-29",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   288053,
+   347681,
+   347683,
+   347694
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2023-11-15 esams unreachable",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2023-11-15_esams_unreachable",
+  "revid": 2132418,
+  "date": "2023-11-15",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2024-02-28 etcd-mirror",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-02-28_etcd-mirror",
+  "revid": 2155456,
+  "date": "2024-02-28",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   317537,
+   350565,
+   358636
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-03-27 Elasticsearch Omega Cluster Failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-03-27_Elasticsearch_Omega_Cluster_Failure",
+  "revid": 2169013,
+  "date": "2024-03-27",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   361288
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1015157,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2024-03-28 00:06:04",
+    "files": 1
+   },
+   {
+    "number": 1015393,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2024-04-08 20:33:03",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "361288": "used"
+  },
+  "later_changes_total": 5,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-04-17 mw-on-k8s eqiad outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-04-17_mw-on-k8s_eqiad_outage",
+  "revid": 2171356,
+  "date": "2024-04-17",
+  "gerrit_links": 4,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2024-04-26 Search unavailable for some eqiad users",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-04-26_Search_unavailable_for_some_eqiad_users",
+  "revid": 2175657,
+  "date": "2024-04-26",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   363609,
+   363702
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1024776,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-04-26 17:05:30",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "363609": "used",
+   "363702": "used"
+  },
+  "later_changes_total": 13,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-04-28 WMCS Toolforge Redis refusing connections",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-04-28_WMCS_Toolforge_Redis_refusing_connections",
+  "revid": 2192385,
+  "date": "2024-04-28",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   363709
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-05-28 wikikube-api",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-05-28_wikikube-api",
+  "revid": 2187243,
+  "date": "2024-05-28",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   366204,
+   366205
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1036680,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-05-28 14:23:00",
+    "files": 1
+   },
+   {
+    "number": 1036707,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2024-05-28 17:18:16",
+    "files": 1
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "366204": "used",
+   "366205": "used"
+  },
+  "later_changes_total": 2,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-05-31 Image hotlinking",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-05-31_Image_hotlinking",
+  "revid": 2197403,
+  "date": "2024-05-31",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2024-06-10 puppet volatile data broken sync",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-06-10_puppet_volatile_data_broken_sync",
+  "revid": 2401096,
+  "date": "2024-06-10",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-06-11 WMCS Ceph",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-06-11_WMCS_Ceph",
+  "revid": 2192457,
+  "date": "2024-06-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   367199,
+   367336
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-06-12 WMCS toolforge k8s control plane",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-06-12_WMCS_toolforge_k8s_control_plane",
+  "revid": 2202118,
+  "date": "2024-06-12",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   333934,
+   367349,
+   367350
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-06-21 - 2024-06-24 Outage Incidents - Dumps Generation Issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-06-21_-_2024-06-24_Outage_Incidents_-_Dumps_Generation_Issues",
+  "revid": 2207697,
+  "date": "2024-06-21",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2024-07-21 s4 and x1 write overload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-07-21_s4_and_x1_write_overload",
+  "revid": 2211344,
+  "date": "2024-07-21",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   371251
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1055629,
+    "project": "mediawiki/extensions/Linter",
+    "branch": "wmf/1.43.0-wmf.14",
+    "submitted": "2024-07-21 22:14:48",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "371251": "used"
+  },
+  "later_changes_total": 0,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-09-16 logstash unavailability",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-09-16_logstash_unavailability",
+  "revid": 2229039,
+  "date": "2024-09-16",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   374880,
+   375294
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1073256,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-09-16 16:44:13",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "374880": "used",
+   "375294": "used"
+  },
+  "later_changes_total": 0,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-09-18 replication",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-09-18_replication",
+  "revid": 2237330,
+  "date": "2024-09-18",
+  "gerrit_links": 6,
+  "followup_tasks_linked": [
+   375144
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 5,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2024-09-23 pc1013 hardware issue",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-09-23_pc1013_hardware_issue",
+  "revid": 2232446,
+  "date": "2024-09-23",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   373037,
+   375382
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-09-28 cr2-eqsin down",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-09-28_cr2-eqsin_down",
+  "revid": 2238510,
+  "date": "2024-09-28",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   375961,
+   376005,
+   378038
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-10-09 calico-codfw",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-10-09_calico-codfw",
+  "revid": 2236882,
+  "date": "2024-10-09",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   376795
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1078791,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2024-10-09 06:01:38",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "376795": "used"
+  },
+  "later_changes_total": 1,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-10-24 codfw pc and kafka mirrormaker issues",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-10-24_codfw_pc_and_kafka_mirrormaker_issues",
+  "revid": 2241346,
+  "date": "2024-10-24",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-11-25 WMCS proxy nginx failure",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-11-25_WMCS_proxy_nginx_failure",
+  "revid": 2249513,
+  "date": "2024-11-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   379927,
+   381107
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2024-11-26 WMCS network problems",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-11-26_WMCS_network_problems",
+  "revid": 2248860,
+  "date": "2024-11-26",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   380886,
+   380892,
+   380959,
+   380972,
+   380980
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1092425,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-11-26 01:59:33",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "380886": "used",
+   "380892": "used",
+   "380959": "used",
+   "380972": "used",
+   "380980": "used"
+  },
+  "later_changes_total": 4,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2024-12-03 Port saturation from cached Varnish HEAD-GET upgrades",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2024-12-03_Port_saturation_from_cached_Varnish_HEAD-GET_upgrades",
+  "revid": 2254902,
+  "date": "2024-12-03",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   381771,
+   382274,
+   382275,
+   382276
+  ],
+  "linked_change_disposition": {
+   "not_merged": 1,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1101547,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-12-09 16:41:03",
+    "files": 2
+   },
+   {
+    "number": 1101561,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2024-12-09 17:15:52",
+    "files": 1
+   }
+  ],
+  "footprint_files": 2,
+  "task_disposition": {
+   "381771": "used",
+   "382274": "used",
+   "382275": "used",
+   "382276": "used"
+  },
+  "later_changes_total": 3,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2025-01-21 Gerrit unavailable",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-01-21_Gerrit_unavailable",
+  "revid": 2264497,
+  "date": "2025-01-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-02-17 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-02-17_maps",
+  "revid": 2274299,
+  "date": "2025-02-17",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-02-19 maps",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-02-19_maps",
+  "revid": 2274311,
+  "date": "2025-02-19",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-02-27 wdqs 500 errors",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-02-27_wdqs_500_errors",
+  "revid": 2278267,
+  "date": "2025-02-27",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-02-28 www.wikipedia.org redirect",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-02-28_www.wikipedia.org_redirect",
+  "revid": 2281215,
+  "date": "2025-02-28",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-03-01 mw-content-history-reconcile-enrich",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-03-01_mw-content-history-reconcile-enrich",
+  "revid": 2279700,
+  "date": "2025-03-01",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-03-12 ExternalStorage Database Cluster Overload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-03-12_ExternalStorage_Database_Cluster_Overload",
+  "revid": 2301154,
+  "date": "2025-03-12",
+  "gerrit_links": 6,
+  "followup_tasks_linked": [
+   371069,
+   390529,
+   390531,
+   390573
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 0,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1126607,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2025-03-12 10:17:30",
+    "files": 1
+   },
+   {
+    "number": 1126650,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2025-03-12 10:33:21",
+    "files": 3
+   },
+   {
+    "number": 1126988,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2025-03-12 13:18:03",
+    "files": 2
+   },
+   {
+    "number": 1127000,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2025-03-12 13:33:20",
+    "files": 1
+   },
+   {
+    "number": 1127476,
+    "project": "operations/puppet",
+    "branch": "production",
+    "submitted": "2025-03-13 10:40:26",
+    "files": 1
+   },
+   {
+    "number": 1127478,
+    "project": "operations/deployment-charts",
+    "branch": "master",
+    "submitted": "2025-03-13 11:01:38",
+    "files": 3
+   }
+  ],
+  "footprint_files": 7,
+  "task_disposition": {
+   "371069": "used",
+   "390529": "closed but close date not found in timeline",
+   "390531": "used",
+   "390573": "used"
+  },
+  "later_changes_total": 245,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2025-03-29 Upload cache unavailability",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-03-29_Upload_cache_unavailability",
+  "revid": 2301855,
+  "date": "2025-03-29",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   360913
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-03-31 sessionstore unavailability",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-03-31_sessionstore_unavailability",
+  "revid": 2298636,
+  "date": "2025-03-31",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   390514,
+   390630,
+   391544,
+   392170,
+   392182
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-04-30 Gerrit data corruption",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-04-30_Gerrit_data_corruption",
+  "revid": 2324034,
+  "date": "2025-04-30",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-05-07 Mobileapps + Cite",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-05-07_Mobileapps_%2B_Cite",
+  "revid": 2307255,
+  "date": "2025-05-07",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-05-07 cloud-vps security groups deleted",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-05-07_cloud-vps_security_groups_deleted",
+  "revid": 2299293,
+  "date": "2025-05-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-05-08 Papal announcement traffic surge",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-05-08_Papal_announcement_traffic_surge",
+  "revid": 2345734,
+  "date": "2025-05-08",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2025-05-09 Missing autocomplete indices",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-05-09_Missing_autocomplete_indices",
+  "revid": 2300051,
+  "date": "2025-05-09",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   363521,
+   393523,
+   393709,
+   393786
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2025-05-29 OpenSearch clusters unavailable",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-05-29_OpenSearch_clusters_unavailable",
+  "revid": 2307568,
+  "date": "2025-05-29",
+  "gerrit_links": 1,
+  "followup_tasks_linked": [
+   392222,
+   395356,
+   395571
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "skip": "no linked change merged within 14 days of the incident date"
+ },
+ {
+  "title": "Incidents/2025-06-30 eventgate-analytics has stopped producing events",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-06-30_eventgate-analytics_has_stopped_producing_events",
+  "revid": 2320832,
+  "date": "2025-06-30",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [
+   398187
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1164984,
+    "project": "operations/mediawiki-config",
+    "branch": "master",
+    "submitted": "2025-06-30 11:24:07",
+    "files": 3
+   }
+  ],
+  "footprint_files": 3,
+  "task_disposition": {
+   "398187": "used"
+  },
+  "later_changes_total": 85,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2025-07-07 Cirrussearch outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-07-07_Cirrussearch_outage",
+  "revid": 2321181,
+  "date": "2025-07-07",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-07-11 WMCS Ceph issues causing Toolforge and Cloud VPS failures",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-07-11_WMCS_Ceph_issues_causing_Toolforge_and_Cloud_VPS_failures",
+  "revid": 2324634,
+  "date": "2025-07-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   399858,
+   399870
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-07-17 Cite + VisualEditor list-defined reference disappearances",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-07-17_Cite_%2B_VisualEditor_list-defined_reference_disappearances",
+  "revid": 2331342,
+  "date": "2025-07-17",
+  "gerrit_links": 3,
+  "followup_tasks_linked": [
+   400311,
+   400803,
+   401334,
+   401335
+  ],
+  "linked_change_disposition": {
+   "not_merged": 0,
+   "merged_before_incident_day": 1,
+   "merged_after_fix_window": 0,
+   "not_found": 0
+  },
+  "fix_changes": [
+   {
+    "number": 1170800,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "master",
+    "submitted": "2025-07-21 07:21:59",
+    "files": 1
+   },
+   {
+    "number": 1171031,
+    "project": "mediawiki/extensions/Cite",
+    "branch": "wmf/1.45.0-wmf.10",
+    "submitted": "2025-07-21 07:30:11",
+    "files": 1
+   }
+  ],
+  "footprint_files": 1,
+  "task_disposition": {
+   "400311": "used",
+   "400803": "used",
+   "401334": "used",
+   "401335": "used"
+  },
+  "later_changes_total": 28,
+  "status": "studied"
+ },
+ {
+  "title": "Incidents/2025-07-21 Cirrussearch outage",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-07-21_Cirrussearch_outage",
+  "revid": 2325707,
+  "date": "2025-07-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-09-25 wdqs",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-09-25_wdqs",
+  "revid": 2346224,
+  "date": "2025-09-25",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-11-04 wdqs codfw overload",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-11-04_wdqs_codfw_overload",
+  "revid": 2357173,
+  "date": "2025-11-04",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-11-05 WMCS toolsdb primary out of space",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-11-05_WMCS_toolsdb_primary_out_of_space",
+  "revid": 2364913,
+  "date": "2025-11-05",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   313030,
+   357977,
+   409287,
+   409404
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-11-06 WAF",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-11-06_WAF",
+  "revid": 2358685,
+  "date": "2025-11-06",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2025-11-11 WMCS toolsdb primary down",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2025-11-11_WMCS_toolsdb_primary_down",
+  "revid": 2364918,
+  "date": "2025-11-11",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   409890,
+   409922
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2026-02-23 ml-serve",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2026-02-23_ml-serve",
+  "revid": 2387614,
+  "date": "2026-02-23",
+  "gerrit_links": 2,
+  "followup_tasks_linked": [],
+  "skip": "no follow-up task in an Actionables/follow-up section"
+ },
+ {
+  "title": "Incidents/2026-05-13 wdqs",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2026-05-13_wdqs",
+  "revid": 2414239,
+  "date": "2026-05-13",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [
+   425770,
+   425989,
+   426067
+  ],
+  "skip": "no Gerrit change linked"
+ },
+ {
+  "title": "Incidents/2026-10-21 PHP security update",
+  "url": "https://wikitech.wikimedia.org/wiki/Incidents/2026-10-21_PHP_security_update",
+  "revid": 2475797,
+  "date": "2026-10-21",
+  "gerrit_links": 0,
+  "followup_tasks_linked": [],
+  "skip": "no Gerrit change linked"
+ }
+]

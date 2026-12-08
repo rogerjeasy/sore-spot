@@ -11,6 +11,29 @@ sore spot heals and everything that was waiting is told to go ahead.
 
 It runs entirely on Forge. Nothing leaves Atlassian.
 
+## Measured, with the misses
+
+- **On real history:** Wikimedia publishes its incidents, their follow-up tasks and the code
+  changes that fixed them. Across 61 incidents (2019–2025) and 133 follow-ups, the files the
+  fix changed were changed again while the follow-up was still open in **86.5%** of cases, a
+  median of 4 changes by 3 different people. For follow-ups open over 60 days: **98.8%**, a
+  median of 13 changes by 5 people. [evidence/replay](evidence/replay/RESULTS.md), one command
+  to reproduce.
+- **On coding agents, first trial:** 104 pre-registered runs in four arms. Sore Spot failed in
+  a way we had not predicted: agents with it stopped safe work (0 of 8 stopgap tasks done),
+  even on a note that asked nothing. After the fix shipped they finished 8 of 8 cleanups,
+  against 6 of 8 for agents held back by an old comment or note.
+  [evidence/trial](evidence/trial/RESULTS.md). The card and the agent skill were changed
+  because of it.
+- **Second trial, after the change:** 94 pre-registered runs, with hazards that cannot be
+  read from the code. After the fix shipped, agents with Sore Spot finished **6 of 6**
+  cleanups; a leftover "do not remove" comment blocked **all 6**, a leftover instruction note
+  **4**. Sore Spot brought no incident back (the agent with nothing brought back 2 of 8 in
+  files where no incident had happened). It no longer stops on notes (4 of 4 went ahead), and
+  answered "waiting" 2 times in 8 instead of 6. The miss: on the incident's own files, where
+  the agent was already careful, it added cost and no safety, and it still holds back when the
+  safe change must edit the stopgap's own line. [evidence/trial-v2](evidence/trial-v2/RESULTS.md).
+
 ## Install
 
 - **[Install Sore Spot for Jira](https://developer.atlassian.com/console/install/21bfc380-4a78-40a3-92ab-d1de3e5bd714?signature=AYABeDoydY72MCJmWOEjcGrriUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAALRaM2N0OVQk%2BvmdFjSu7D%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIjyVFOYVcSRlXnYohjAZHYzeA%2FWg1Oe4A2OxX7BLfeaII5nGywOlkifGBodehbMvJIt1%2BJfqhjH%2FS3I2WjSVS7Zbw%3D&product=jira)** on a Jira site, with Jira Service Management if

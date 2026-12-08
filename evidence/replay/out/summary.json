@@ -1,0 +1,583 @@
+{
+ "asof": "2026-12-08",
+ "from_year": 2019,
+ "fix_window_days": 14,
+ "incident_pages": 279,
+ "incidents_studied": 61,
+ "incidents_not_studied_by_reason": {
+  "no Gerrit change linked": 179,
+  "no follow-up task in an Actionables/follow-up section": 26,
+  "no linked change merged within 14 days of the incident date": 13
+ },
+ "all_followups": {
+  "followups": 133,
+  "incidents": 61,
+  "open_days": {
+   "n": 133,
+   "median": 196.8,
+   "p75": 763.1,
+   "mean": 593.05,
+   "share_gt0": 0.992
+  },
+  "changes": {
+   "n": 133,
+   "median": 4.0,
+   "p75": 36.0,
+   "mean": 157.32,
+   "share_gt0": 0.865
+  },
+  "people": {
+   "n": 133,
+   "median": 3.0,
+   "p75": 9.0,
+   "mean": 16.01,
+   "share_gt0": 0.865
+  },
+  "changes_excl_followup_work": {
+   "n": 133,
+   "median": 4.0,
+   "p75": 36.0,
+   "mean": 157.03,
+   "share_gt0": 0.82
+  },
+  "people_excl_followup_work": {
+   "n": 133,
+   "median": 3.0,
+   "p75": 9.0,
+   "mean": 15.89,
+   "share_gt0": 0.82
+  },
+  "changes_first90d": {
+   "n": 133,
+   "median": 2.0,
+   "p75": 11.0,
+   "mean": 19.94,
+   "share_gt0": 0.782
+  },
+  "people_first90d": {
+   "n": 133,
+   "median": 1.0,
+   "p75": 4.0,
+   "mean": 5.6,
+   "share_gt0": 0.782
+  },
+  "strict_rows": 58,
+  "changes_strict": {
+   "n": 58,
+   "median": 6.0,
+   "p75": 20.25,
+   "mean": 88.26,
+   "share_gt0": 0.828
+  },
+  "people_strict": {
+   "n": 58,
+   "median": 3.0,
+   "p75": 5.0,
+   "mean": 10.31,
+   "share_gt0": 0.828
+  },
+  "share_with_2plus_people": 0.647,
+  "share_changed_by_others_than_followup_work": 0.82
+ },
+ "followups_open_gt_60d": {
+  "followups": 83,
+  "incidents": 47,
+  "open_days": {
+   "n": 83,
+   "median": 634.5,
+   "p75": 1549.0,
+   "mean": 940.54,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 83,
+   "median": 13.0,
+   "p75": 61.0,
+   "mean": 244.66,
+   "share_gt0": 0.988
+  },
+  "people": {
+   "n": 83,
+   "median": 5.0,
+   "p75": 14.5,
+   "mean": 23.18,
+   "share_gt0": 0.988
+  },
+  "changes_excl_followup_work": {
+   "n": 83,
+   "median": 13.0,
+   "p75": 61.0,
+   "mean": 244.42,
+   "share_gt0": 0.976
+  },
+  "people_excl_followup_work": {
+   "n": 83,
+   "median": 5.0,
+   "p75": 14.5,
+   "mean": 23.08,
+   "share_gt0": 0.976
+  },
+  "changes_first90d": {
+   "n": 83,
+   "median": 4.0,
+   "p75": 18.0,
+   "mean": 24.53,
+   "share_gt0": 0.855
+  },
+  "people_first90d": {
+   "n": 83,
+   "median": 2.0,
+   "p75": 4.5,
+   "mean": 6.51,
+   "share_gt0": 0.855
+  },
+  "strict_rows": 36,
+  "changes_strict": {
+   "n": 36,
+   "median": 9.5,
+   "p75": 23.0,
+   "mean": 134.06,
+   "share_gt0": 1.0
+  },
+  "people_strict": {
+   "n": 36,
+   "median": 4.0,
+   "p75": 5.0,
+   "mean": 13.86,
+   "share_gt0": 1.0
+  },
+  "share_with_2plus_people": 0.783,
+  "share_changed_by_others_than_followup_work": 0.976
+ },
+ "followups_still_open": {
+  "followups": 33,
+  "incidents": 19,
+  "open_days": {
+   "n": 33,
+   "median": 1550.6,
+   "p75": 2328.5,
+   "mean": 1567.95,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 33,
+   "median": 45.0,
+   "p75": 234.0,
+   "mean": 572.18,
+   "share_gt0": 0.97
+  },
+  "people": {
+   "n": 33,
+   "median": 8.0,
+   "p75": 39.0,
+   "mean": 46.76,
+   "share_gt0": 0.97
+  },
+  "changes_excl_followup_work": {
+   "n": 33,
+   "median": 45.0,
+   "p75": 233.0,
+   "mean": 572.09,
+   "share_gt0": 0.97
+  },
+  "people_excl_followup_work": {
+   "n": 33,
+   "median": 8.0,
+   "p75": 39.0,
+   "mean": 46.76,
+   "share_gt0": 0.97
+  },
+  "changes_first90d": {
+   "n": 33,
+   "median": 6.0,
+   "p75": 33.0,
+   "mean": 43.76,
+   "share_gt0": 0.727
+  },
+  "people_first90d": {
+   "n": 33,
+   "median": 3.0,
+   "p75": 9.0,
+   "mean": 10.3,
+   "share_gt0": 0.727
+  },
+  "strict_rows": 11,
+  "changes_strict": {
+   "n": 11,
+   "median": 23.0,
+   "p75": 59.5,
+   "mean": 382.55,
+   "share_gt0": 1.0
+  },
+  "people_strict": {
+   "n": 11,
+   "median": 4.0,
+   "p75": 8.0,
+   "mean": 29.73,
+   "share_gt0": 1.0
+  },
+  "share_with_2plus_people": 0.818,
+  "share_changed_by_others_than_followup_work": 0.97
+ },
+ "per_incident_longest_followup": {
+  "followups": 61,
+  "incidents": 61,
+  "open_days": {
+   "n": 61,
+   "median": 495.5,
+   "p75": 1451.2,
+   "mean": 849.47,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 61,
+   "median": 13.0,
+   "p75": 67.0,
+   "mean": 171.02,
+   "share_gt0": 0.918
+  },
+  "people": {
+   "n": 61,
+   "median": 5.0,
+   "p75": 16.0,
+   "mean": 18.93,
+   "share_gt0": 0.918
+  },
+  "changes_excl_followup_work": {
+   "n": 61,
+   "median": 13.0,
+   "p75": 67.0,
+   "mean": 170.7,
+   "share_gt0": 0.902
+  },
+  "people_excl_followup_work": {
+   "n": 61,
+   "median": 5.0,
+   "p75": 16.0,
+   "mean": 18.82,
+   "share_gt0": 0.902
+  },
+  "changes_first90d": {
+   "n": 61,
+   "median": 4.0,
+   "p75": 18.0,
+   "mean": 26.28,
+   "share_gt0": 0.836
+  },
+  "people_first90d": {
+   "n": 61,
+   "median": 3.0,
+   "p75": 5.0,
+   "mean": 7.15,
+   "share_gt0": 0.836
+  },
+  "strict_rows": 27,
+  "changes_strict": {
+   "n": 27,
+   "median": 11.0,
+   "p75": 45.5,
+   "mean": 176.81,
+   "share_gt0": 0.889
+  },
+  "people_strict": {
+   "n": 27,
+   "median": 5.0,
+   "p75": 9.0,
+   "mean": 18.48,
+   "share_gt0": 0.889
+  },
+  "share_with_2plus_people": 0.803,
+  "share_changed_by_others_than_followup_work": 0.902
+ },
+ "app_code_footprints_only": {
+  "followups": 33,
+  "incidents": 12,
+  "open_days": {
+   "n": 33,
+   "median": 238.5,
+   "p75": 749.0,
+   "mean": 595.72,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 33,
+   "median": 9.0,
+   "p75": 20.0,
+   "mean": 20.97,
+   "share_gt0": 0.758
+  },
+  "people": {
+   "n": 33,
+   "median": 4.0,
+   "p75": 5.0,
+   "mean": 5.48,
+   "share_gt0": 0.758
+  },
+  "changes_excl_followup_work": {
+   "n": 33,
+   "median": 7.0,
+   "p75": 20.0,
+   "mean": 20.64,
+   "share_gt0": 0.727
+  },
+  "people_excl_followup_work": {
+   "n": 33,
+   "median": 4.0,
+   "p75": 5.0,
+   "mean": 5.33,
+   "share_gt0": 0.727
+  },
+  "changes_first90d": {
+   "n": 33,
+   "median": 1.0,
+   "p75": 7.0,
+   "mean": 5.58,
+   "share_gt0": 0.758
+  },
+  "people_first90d": {
+   "n": 33,
+   "median": 1.0,
+   "p75": 4.0,
+   "mean": 2.12,
+   "share_gt0": 0.758
+  },
+  "strict_rows": 22,
+  "changes_strict": {
+   "n": 22,
+   "median": 5.0,
+   "p75": 10.75,
+   "mean": 8.68,
+   "share_gt0": 0.773
+  },
+  "people_strict": {
+   "n": 22,
+   "median": 4.0,
+   "p75": 4.0,
+   "mean": 2.86,
+   "share_gt0": 0.773
+  },
+  "share_with_2plus_people": 0.697,
+  "share_changed_by_others_than_followup_work": 0.727
+ },
+ "ops_config_footprints_only": {
+  "followups": 91,
+  "incidents": 43,
+  "open_days": {
+   "n": 91,
+   "median": 185.9,
+   "p75": 752.2,
+   "mean": 589.29,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 91,
+   "median": 3.0,
+   "p75": 46.0,
+   "mean": 181.6,
+   "share_gt0": 0.901
+  },
+  "people": {
+   "n": 91,
+   "median": 2.0,
+   "p75": 9.0,
+   "mean": 17.42,
+   "share_gt0": 0.901
+  },
+  "changes_excl_followup_work": {
+   "n": 91,
+   "median": 3.0,
+   "p75": 46.0,
+   "mean": 181.36,
+   "share_gt0": 0.846
+  },
+  "people_excl_followup_work": {
+   "n": 91,
+   "median": 2.0,
+   "p75": 9.0,
+   "mean": 17.33,
+   "share_gt0": 0.846
+  },
+  "changes_first90d": {
+   "n": 91,
+   "median": 2.0,
+   "p75": 14.0,
+   "mean": 20.99,
+   "share_gt0": 0.791
+  },
+  "people_first90d": {
+   "n": 91,
+   "median": 2.0,
+   "p75": 4.0,
+   "mean": 5.78,
+   "share_gt0": 0.791
+  },
+  "strict_rows": 31,
+  "changes_strict": {
+   "n": 31,
+   "median": 6.0,
+   "p75": 18.5,
+   "mean": 48.94,
+   "share_gt0": 0.871
+  },
+  "people_strict": {
+   "n": 31,
+   "median": 2.0,
+   "p75": 5.0,
+   "mean": 8.19,
+   "share_gt0": 0.871
+  },
+  "share_with_2plus_people": 0.604,
+  "share_changed_by_others_than_followup_work": 0.846
+ },
+ "tasks_created_on_or_after_incident_day": {
+  "followups": 104,
+  "incidents": 51,
+  "open_days": {
+   "n": 104,
+   "median": 185.8,
+   "p75": 741.3,
+   "mean": 542.76,
+   "share_gt0": 0.99
+  },
+  "changes": {
+   "n": 104,
+   "median": 3.0,
+   "p75": 23.0,
+   "mean": 155.8,
+   "share_gt0": 0.846
+  },
+  "people": {
+   "n": 104,
+   "median": 2.0,
+   "p75": 8.25,
+   "mean": 14.96,
+   "share_gt0": 0.846
+  },
+  "changes_excl_followup_work": {
+   "n": 104,
+   "median": 3.0,
+   "p75": 23.0,
+   "mean": 155.57,
+   "share_gt0": 0.788
+  },
+  "people_excl_followup_work": {
+   "n": 104,
+   "median": 2.0,
+   "p75": 8.25,
+   "mean": 14.86,
+   "share_gt0": 0.788
+  },
+  "changes_first90d": {
+   "n": 104,
+   "median": 2.0,
+   "p75": 8.0,
+   "mean": 16.01,
+   "share_gt0": 0.74
+  },
+  "people_first90d": {
+   "n": 104,
+   "median": 1.0,
+   "p75": 4.0,
+   "mean": 4.68,
+   "share_gt0": 0.74
+  },
+  "strict_rows": 44,
+  "changes_strict": {
+   "n": 44,
+   "median": 4.0,
+   "p75": 16.75,
+   "mean": 31.23,
+   "share_gt0": 0.795
+  },
+  "people_strict": {
+   "n": 44,
+   "median": 3.0,
+   "p75": 5.0,
+   "mean": 5.89,
+   "share_gt0": 0.795
+  },
+  "share_with_2plus_people": 0.596,
+  "share_changed_by_others_than_followup_work": 0.788
+ },
+ "tasks_created_on_or_after_incident_day_open_gt_60d": {
+  "followups": 63,
+  "incidents": 37,
+  "open_days": {
+   "n": 63,
+   "median": 616.4,
+   "p75": 1499.3,
+   "mean": 886.85,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 63,
+   "median": 13.0,
+   "p75": 54.0,
+   "mean": 252.52,
+   "share_gt0": 0.984
+  },
+  "people": {
+   "n": 63,
+   "median": 4.0,
+   "p75": 13.0,
+   "mean": 22.9,
+   "share_gt0": 0.984
+  },
+  "changes_excl_followup_work": {
+   "n": 63,
+   "median": 12.0,
+   "p75": 54.0,
+   "mean": 252.37,
+   "share_gt0": 0.968
+  },
+  "people_excl_followup_work": {
+   "n": 63,
+   "median": 4.0,
+   "p75": 13.0,
+   "mean": 22.84,
+   "share_gt0": 0.968
+  },
+  "changes_first90d": {
+   "n": 63,
+   "median": 2.0,
+   "p75": 14.5,
+   "mean": 21.76,
+   "share_gt0": 0.81
+  },
+  "people_first90d": {
+   "n": 63,
+   "median": 1.0,
+   "p75": 5.0,
+   "mean": 5.94,
+   "share_gt0": 0.81
+  },
+  "strict_rows": 28,
+  "changes_strict": {
+   "n": 28,
+   "median": 7.0,
+   "p75": 22.25,
+   "mean": 40.89,
+   "share_gt0": 1.0
+  },
+  "people_strict": {
+   "n": 28,
+   "median": 4.0,
+   "p75": 5.0,
+   "mean": 6.68,
+   "share_gt0": 1.0
+  },
+  "share_with_2plus_people": 0.73,
+  "share_changed_by_others_than_followup_work": 0.968
+ },
+ "task_status_counts": {
+  "Declined": 6,
+  "Invalid": 1,
+  "Open": 33,
+  "Resolved": 93
+ },
+ "bot_changes_excluded": 120,
+ "http": {
+  "network_calls": 0,
+  "cache_hits": 408
+ }
+}

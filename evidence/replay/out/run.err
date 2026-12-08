@@ -1,0 +1,62 @@
+incident pages 2019+: 279
+  Incidents/2019-02-11 varnish: 1 follow-ups, 78 later changes
+  Incidents/2019-03-27 gerrit: 1 follow-ups, 93 later changes
+  Incidents/2019-04-17 Jobqueue: 2 follow-ups, 129 later changes
+  Incidents/2019-05-09 puppet: 1 follow-ups, 36 later changes
+  Incidents/2019-05-29 NFS-keystone: 1 follow-ups, 25 later changes
+  Incidents/2019-06-03 eqiad-port-saturation: 2 follow-ups, 20 later changes
+  Incidents/2019-06-13 wdqs: 1 follow-ups, 9 later changes
+  Incidents/2019-06-16 AQS: 1 follow-ups, 68 later changes
+  Incidents/2019-06-19 JobQueue: 1 follow-ups, 0 later changes
+  Incidents/2019-06-28 EventStreams: 2 follow-ups, 11 later changes
+  Incidents/2019-09-16 kubernetes-dns: 2 follow-ups, 1 later changes
+  Incidents/2019-12-10 Cite: 1 follow-ups, 41 later changes
+  Incidents/2019-12-10 updateCategoryCounts: 3 follow-ups, 46 later changes
+  Incidents/2020-01-08 mw-api: 6 follow-ups, 60 later changes
+  Incidents/2020-02-04 app server latency: 5 follow-ups, 21 later changes
+  Incidents/2020-02-04 maps: 1 follow-ups, 55 later changes
+  Incidents/2020-02-07 wikidata: 4 follow-ups, 147 later changes
+  Incidents/2020-02-25 mediawiki interface language: 2 follow-ups, 248 later changes
+  Incidents/2020-04-07 Wikidata's wb items per site table dropped: 4 follow-ups, 4 later changes
+  Incidents/2020-05-22 thumbnails: 4 follow-ups, 22 later changes
+  Incidents/2020-06-04 cloud-private-repo: 1 follow-ups, 2 later changes
+  Incidents/2020-06-11 sessionstore+kubernetes: 5 follow-ups, 3 later changes
+  Incidents/2020-07-05 eqsin-router-crash: 2 follow-ups, 3 later changes
+  Incidents/2020-07-14 termbox and wikifeeds timeouts: 1 follow-ups, 835 later changes
+  Incidents/2020-09-01 data-center-switchover: 4 follow-ups, 2 later changes
+  Incidents/2020-10-30 fr.wikipedia.org-slow-main-page: 1 follow-ups, 98 later changes
+  Incidents/2021-02-26 sudo: 1 follow-ups, 6 later changes
+  Incidents/2021-04-29 db and memc load: 1 follow-ups, 41 later changes
+  Incidents/2021-06-15 Eqsin network: 2 follow-ups, 72 later changes
+  Incidents/2021-06-29 trwikivoyage primary db: 1 follow-ups, 11 later changes
+  Incidents/2021-07-16 asw-a2-codfw network: 4 follow-ups, 705 later changes
+  Incidents/2021-07-26 ruwikinews DynamicPageList: 6 follow-ups, 5 later changes
+  Incidents/2021-09-13 cirrussearch restart: 1 follow-ups, 3 later changes
+  Incidents/2021-10-08 network provider: 1 follow-ups, 13 later changes
+  Incidents/2021-11-05 TOC language converter: 2 follow-ups, 235 later changes
+  Incidents/2021-12-03 mx: 2 follow-ups, 2 later changes
+  Incidents/2022-02-22 wdqs updater codfw: 1 follow-ups, 8 later changes
+  Incidents/2022-03-01 ulsfo network: 1 follow-ups, 123 later changes
+  Incidents/2022-03-27 api: 1 follow-ups, 0 later changes
+  Incidents/2022-08-16 x2 databases replication breakage: 3 follow-ups, 3337 later changes
+  Incidents/2022-09-08 codfw appservers degradation: 5 follow-ups, 3176 later changes
+  Incidents/2022-09-09 Elastic Autocomplete Missing: 1 follow-ups, 240 later changes
+  Incidents/2022-12-09 MediaWiki REST API: 1 follow-ups, 0 later changes
+  Incidents/2022-12-09 api appserver worker starvation: 1 follow-ups, 53 later changes
+  Incidents/2022-12-18 World Cup: 3 follow-ups, 13 later changes
+  Incidents/2023-02-07 mediawiki.page-undelete event stream: 2 follow-ups, 46 later changes
+  Incidents/2023-02-28 GitLab data loss: 2 follow-ups, 9 later changes
+  Incidents/2023-05-28 wikireplicas lag: 1 follow-ups, 4 later changes
+  Incidents/2023-09-27 Kafka-jumbo mirror-makers: 2 follow-ups, 3 later changes
+  Incidents/2023-09-28 mw-page-content-change-enrich: 3 follow-ups, 3 later changes
+  Incidents/2024-03-27 Elasticsearch Omega Cluster Failure: 1 follow-ups, 5 later changes
+  Incidents/2024-04-26 Search unavailable for some eqiad users: 2 follow-ups, 13 later changes
+  Incidents/2024-05-28 wikikube-api: 2 follow-ups, 2 later changes
+  Incidents/2024-07-21 s4 and x1 write overload: 1 follow-ups, 0 later changes
+  Incidents/2024-09-16 logstash unavailability: 2 follow-ups, 0 later changes
+  Incidents/2024-10-09 calico-codfw: 1 follow-ups, 1 later changes
+  Incidents/2024-11-26 WMCS network problems: 5 follow-ups, 4 later changes
+  Incidents/2024-12-03 Port saturation from cached Varnish HEAD-GET upgrades: 4 follow-ups, 3 later changes
+  Incidents/2025-03-12 ExternalStorage Database Cluster Overload: 3 follow-ups, 245 later changes
+  Incidents/2025-06-30 eventgate-analytics has stopped producing events: 1 follow-ups, 85 later changes
+  Incidents/2025-07-17 Cite + VisualEditor list-defined reference disappearances: 4 follow-ups, 28 later changes
