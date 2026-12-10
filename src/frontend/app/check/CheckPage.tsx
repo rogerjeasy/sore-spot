@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { ChangeInput, CheckScreenResult } from '../../../shared/api';
 import type { CheckExample } from '../../../shared/views/start';
@@ -50,10 +49,9 @@ export const CheckPage = () => {
   return (
     <Section
       title="Check a change: what would a coding agent be told?"
-      lead="Name the files a change will touch. Before any code is written, you see the card an agent gets."
+      lead={SENTENCE.checkFraming}
       aside={isSample(result) ? <SampleTag world="sample" /> : undefined}
     >
-      <Text>{SENTENCE.checkFraming}</Text>
       <Examples examples={examplesIn(start.data?.sample)} busy={busy} onTry={tryExample} />
       <CheckForm
         key={`${prefill.workItem ?? ''}|${prefill.path ?? ''}`}
