@@ -1,6 +1,7 @@
 /** Finding the work item a change belongs to, and keeping Sore Spot's copy of it. */
 import type { EffectiveSettings } from '../../shared/settings';
 import type { As } from '../jira/client';
+import { JiraError } from '../jira/client';
 import type { IssueFacts } from '../jira/issueFacts';
 import { readRecord, toWorkItemRow } from '../jira/recordReader';
 import { findWorkItem, saveWorkItem } from '../store/catalogue/workItems';
@@ -54,9 +55,11 @@ async function readAsAnyOf(
       // A reader that ran decides: when a person may not see the work item, Jira's
       // answer is "not found" for them, and the app must not read it in their place.
       return await readRecord(idOrKey, settings, as);
-    } catch {
-      // A reader that cannot be used here, such as a call with no person behind it, is
-      // skipped, and the next one is asked.
+    } catch (error) {
+      // Jira answered and failed (throttled, down): fail closed, never retry as the app.
+      if (error instanceof JiraError) throw error;
+      // The platform could not make the call at all, such as a call with no person
+      // behind it: that reader is skipped, and the next one is asked.
     }
   }
   return undefined;

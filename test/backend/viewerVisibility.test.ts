@@ -10,7 +10,7 @@ const jira = vi.hoisted(() => ({
   searches: [] as string[],
   failSearch: false,
   reads: [] as string[],
-  userRead: 'refused' as 'refused' | 'unusable' | 'found',
+  userRead: 'refused' as 'refused' | 'unusable' | 'down' | 'found',
 }));
 
 vi.mock('../../src/backend/jira/issues', () => ({
@@ -27,10 +27,13 @@ vi.mock('../../src/backend/jira/recordReader', () => ({
     jira.reads.push(`${as}: ${key}`);
     if (as === 'user' && jira.userRead === 'unusable') throw new Error('no person here');
     if (as === 'user' && jira.userRead === 'refused') return undefined;
+    if (as === 'user' && jira.userRead === 'down') throw new JiraError(503, 'GET', 'down');
     return { id: '900', key, services: [] };
   },
   toWorkItemRow: () => ({ id: '900', world: 'real' }),
 }));
+const { JiraError } = await import('../../src/backend/jira/client');
+
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   findWorkItem: async () => undefined,
   saveWorkItem: async () => undefined,
@@ -83,6 +86,12 @@ describe("an agent's work item", () => {
     await expect(nameWorkItem('SEC-88', settings, ['user', 'app'])).rejects.toBeInstanceOf(
       UserError,
     );
+    expect(jira.reads).toEqual(['user: SEC-88']);
+  });
+
+  it('fails closed when Jira fails for the person, and is not retried as the app', async () => {
+    jira.userRead = 'down';
+    await expect(nameWorkItem('SEC-88', settings, ['user', 'app'])).rejects.toThrow(/503/);
     expect(jira.reads).toEqual(['user: SEC-88']);
   });
 
