@@ -21,6 +21,9 @@ export const TargetMark = ({ target }: { target: TargetStatus }) => (
   </Tooltip>
 );
 
+/** The lozenge reads "Week 6 of 4", which needs the line beside it to say what it means. */
+const saysWeeksOnly = (target: TargetStatus): boolean => targetLabel(target).startsWith('Week ');
+
 /** The longer form, for the follow-up's own panel: a bar and one line. */
 export const TargetBar = ({ target }: { target: TargetStatus }) => {
   const share = Math.min(1, (target.week - 1) / Math.max(1, target.weeks));
@@ -28,11 +31,14 @@ export const TargetBar = ({ target }: { target: TargetStatus }) => {
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center">
         <TargetMark target={target} />
-        <Quiet>
-          {target.past
-            ? `${target.overDays < 60 ? plural(target.overDays, 'day') : span(target.overDays)} past the target of ${plural(target.weeks, 'week')}.`
-            : `Within the target of ${plural(target.weeks, 'week')}.`}
-        </Quiet>
+        {/* Once the lozenge itself says how far past the target, the line would repeat it. */}
+        {saysWeeksOnly(target) ? (
+          <Quiet>
+            {target.past
+              ? `${target.overDays < 60 ? plural(target.overDays, 'day') : span(target.overDays)} past the target of ${plural(target.weeks, 'week')}.`
+              : `Within the target of ${plural(target.weeks, 'week')}.`}
+          </Quiet>
+        ) : null}
       </Inline>
       <ProgressBar
         ariaLabel="Weeks open against the target"
