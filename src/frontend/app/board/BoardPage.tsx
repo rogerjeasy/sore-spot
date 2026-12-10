@@ -71,7 +71,7 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
       </TabList>
       <TabPanel>
         <Stack space="space.100">
-          <HurtsMost rows={board.hurtsMost} onOpen={followUp} />
+          <HurtsMost rows={board.hurtsMost} onOpen={followUp} backlogSearch={board.backlogSearch} />
           <Quiet>{SENTENCE.rankingRule}</Quiet>
         </Stack>
       </TabPanel>

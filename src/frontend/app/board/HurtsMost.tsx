@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
+import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
 import { asksLine, rankLine, runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
@@ -98,9 +98,21 @@ const ZeroLine = ({ rows }: { rows: FollowUpPressure[] }) => {
 interface Props {
   rows: FollowUpPressure[];
   onOpen: (id: string) => void;
+  /** Jira's own search, sorted by the two pressure fields. */
+  backlogSearch?: string;
 }
 
-export const HurtsMost = ({ rows, onOpen }: Props) => {
+/** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
+const InJira = ({ href }: { href?: string }) =>
+  href ? (
+    <Text>
+      <Link href={href} openNewTab>
+        {SENTENCE.sortedInJira}
+      </Link>
+    </Text>
+  ) : null;
+
+export const HurtsMost = ({ rows, onOpen, backlogSearch }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const counts = COUNTS.filter((column) => !isAllZero(column, rows));
   const columns: Column[] = [
@@ -129,6 +141,7 @@ export const HurtsMost = ({ rows, onOpen }: Props) => {
         )}
         empty={EMPTY.hurtsMost}
       />
+      {rows.length > 0 ? <InJira href={backlogSearch} /> : null}
     </Stack>
   );
 };

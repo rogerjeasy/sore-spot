@@ -1,6 +1,7 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
 import { readRecurrence } from './recurrence';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
+import { pressureSearchUrl } from '../../shared/backlogSearch';
 import type { World } from '../../shared/domain';
 import { DAY_MS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -167,5 +168,6 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     debt: debtOf(healing),
     held: heldCount(healing),
     recurrence,
+    backlogSearch: pressureSearchUrl(settings.site.pressureFields),
   };
 }

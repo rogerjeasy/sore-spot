@@ -134,6 +134,7 @@ export const LABEL = {
 } as const;
 
 export const SENTENCE = {
+  sortedInJira: 'Open the same follow-ups in Jira’s own search, sorted by the two Sore Spot fields',
   /** Sore Spot never says that code without a sore spot is safe. */
   nothingHere: 'No recorded incident has left a sore spot here.',
   notSafe: 'This does not mean the code is safe.',

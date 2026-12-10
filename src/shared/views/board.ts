@@ -100,6 +100,8 @@ export interface BoardView {
   /** This site's incidents that keep coming back. Never for the sample world. */
   recurrence?: RecurrenceView;
   held: HeldCount;
+  /** Jira's own search, sorted by the two pressure fields. Absent until the fields exist. */
+  backlogSearch?: string;
 }
 
 /** Which rows a number opens. */
