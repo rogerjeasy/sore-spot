@@ -42,6 +42,26 @@ export async function browsableIncidents(incidentIds: readonly string[]): Promis
   return new Set((await Promise.all(searches)).flat());
 }
 
+/**
+ * The follow-ups and the waiting work this viewer may open in Jira. A waiting row needs
+ * both: the work that waits and the follow-up it waits for. A failed search grants none.
+ */
+export async function visibleToViewer<
+  F extends { item: { id: string } },
+  W extends { workItemId: string; followUpId: string },
+>(followUps: readonly F[], waiting: readonly W[]): Promise<{ followUps: F[]; waiting: W[] }> {
+  const ids = [
+    ...followUps.map((followUp) => followUp.item.id),
+    ...waiting.flatMap((entry) => [entry.workItemId, entry.followUpId]),
+  ];
+  if (ids.length === 0) return { followUps: [], waiting: [] };
+  const may = await browsableIncidents(ids);
+  return {
+    followUps: followUps.filter((followUp) => may.has(followUp.item.id)),
+    waiting: waiting.filter((entry) => may.has(entry.workItemId) && may.has(entry.followUpId)),
+  };
+}
+
 /** The ids of the sore spots this viewer may read. */
 export async function readableIds(
   soreSpots: readonly Pick<SoreSpotRow, 'id' | 'incidentId'>[],

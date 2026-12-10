@@ -5,6 +5,7 @@
  */
 import { refreshSite } from './sweep';
 import type { EffectiveSettings } from '../../shared/settings';
+import { JiraError } from '../jira/client';
 import { jqlList, searchIssues } from '../jira/issues';
 import { isJiraAdmin } from '../jira/viewerReader';
 import { UserError } from './workItems';
@@ -58,8 +59,10 @@ async function findIncidentIds(settings: EffectiveSettings): Promise<string[]> {
     try {
       const issues = await searchIssues(jql, { as: 'app', limit: settings.scanCap + 1 });
       for (const issue of issues) found.add(issue.id);
-    } catch {
-      // This site has no such work type. Nothing to find.
+    } catch (error) {
+      // Jira answers 400 for a work type or label this site does not have: nothing to find.
+      // Anything else (throttled, down) must not pass for "the site has no incidents".
+      if (!(error instanceof JiraError && error.status === 400)) throw error;
     }
   }
   return [...found];
@@ -93,16 +96,38 @@ async function pruneEmptyScanned(): Promise<void> {
   for (const { id } of await listEmptyScanned()) await removeSoreSpotRows(id, []);
 }
 
-export async function runScan(scanId: string): Promise<void> {
+/**
+ * How long one job forms sore spots before it hands the rest to a new job. Well inside the
+ * consumer's 900 seconds, so a large site is read whole instead of timing out halfway.
+ */
+export const SCAN_BUDGET_MS = 600_000;
+
+/** Forms from `from` on, and says where the next job must start, if one is needed. */
+async function formFrom(
+  incidentIds: readonly string[],
+  from: number,
+  settings: EffectiveSettings,
+): Promise<number | undefined> {
+  const started = Date.now();
+  for (let index = from; index < incidentIds.length; index += 1) {
+    if (Date.now() - started > SCAN_BUDGET_MS) return index;
+    await formOne(incidentIds[index] as string, settings);
+  }
+  return undefined;
+}
+
+export async function runScan(scanId: string, from = 0): Promise<void> {
   // Reading the site again starts with a fresh look at its fields, pipelines and code hosts.
-  await refreshSite();
+  if (from === 0) await refreshSite();
   const settings = await readSettings();
   try {
-    await pruneEmptyScanned();
+    if (from === 0) await pruneEmptyScanned();
     const incidentIds = await findIncidentIds(settings);
     const capped = incidentIds.length > settings.scanCap;
-    for (const incidentId of incidentIds.slice(0, settings.scanCap)) {
-      await formOne(incidentId, settings);
+    const next = await formFrom(incidentIds.slice(0, settings.scanCap), from, settings);
+    if (next !== undefined) {
+      await enqueue({ type: 'scan', scanId, from: next });
+      return;
     }
     await measureRecurrence(incidentSearches(settings, false), settings);
     await updateScan(scanId, { ...(await summarize()), capped, status: 'done' });

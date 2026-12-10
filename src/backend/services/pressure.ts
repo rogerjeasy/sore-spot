@@ -19,6 +19,7 @@ import { listWaiting } from '../store/ledger/waiting';
 import type { FootprintEntryRow, SoreSpotWithState, WaitingEntryRow } from '../store/rows';
 import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
+import { visibleToViewer } from './readers';
 import { groupBy, toPerson, toWorkItemRef } from './refs';
 
 /** Everything the board knows, read once and shared by the screens that need it. */
@@ -148,24 +149,37 @@ function rank(rows: readonly Unranked[], settings: EffectiveSettings): FollowUpP
   }));
 }
 
+/**
+ * Who the book is read for. A screen or an agent tool reads it for the viewer: a follow-up
+ * or a waiting work item the viewer may not open in Jira is left out before ranking, so no
+ * key, title or owner reaches them. Background work (Jira's fields, the digest) reads it
+ * for the app, and shows nobody anything.
+ */
+export type ReadFor = 'viewer' | 'app';
+
 /** Counts and ranks every unfinished follow-up of one world. */
 export async function loadPressure(
   world: World,
   settings: EffectiveSettings,
   now = new Date(),
+  readFor: ReadFor = 'app',
 ): Promise<PressureBook> {
   const soreSpots = await listSoreSpots({ world, states: ['open', 'proposed'] });
-  const followUps = (await loadFollowUps(soreSpots, settings)).filter(isUnfinished);
+  const unfinished = (await loadFollowUps(soreSpots, settings)).filter(isUnfinished);
   const ledger = await readLedger(
     soreSpots.map((soreSpot) => soreSpot.id),
     world,
     now,
   );
+  const { followUps, waiting } =
+    readFor === 'viewer'
+      ? await visibleToViewer(unfinished, ledger.waiting)
+      : { followUps: unfinished, waiting: ledger.waiting };
   const perItem = groupBy(followUps, (followUp) => followUp.item.id);
   const cameBack = world === 'real' ? await readCameBack() : {};
   const context = { settings, now, world, cameBack };
   const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
-  return { world, rows: rank(rows, settings), soreSpots, followUps, waiting: ledger.waiting };
+  return { world, rows: rank(rows, settings), soreSpots, followUps, waiting };
 }
 
 /** The two counts Sore Spot copies into Jira's fields. A finished follow-up has none. */

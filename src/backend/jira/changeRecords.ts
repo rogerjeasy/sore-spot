@@ -31,15 +31,20 @@ const asJson = (value: unknown): Json =>
   value && typeof value === 'object' ? (value as Json) : {};
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
+/** Asks in batches of MAX_IDS, so a long list is read whole and never cut short. */
 async function searchByIds(ids: readonly string[], as: As): Promise<Json[]> {
-  const wanted = [...new Set(ids)].filter((id) => ID.test(id)).slice(0, MAX_IDS);
-  if (wanted.length === 0) return [];
-  const page = await jiraPost<{ issues?: unknown[] }>(as, route`/rest/api/3/search/jql`, {
-    jql: `issue in (${wanted.join(', ')})`,
-    fields: FIELDS,
-    maxResults: wanted.length,
-  });
-  return asList(page.issues).map(asJson);
+  const wanted = [...new Set(ids)].filter((id) => ID.test(id));
+  const found: Json[] = [];
+  for (let start = 0; start < wanted.length; start += MAX_IDS) {
+    const batch = wanted.slice(start, start + MAX_IDS);
+    const page = await jiraPost<{ issues?: unknown[] }>(as, route`/rest/api/3/search/jql`, {
+      jql: `issue in (${batch.join(', ')})`,
+      fields: FIELDS,
+      maxResults: batch.length,
+    });
+    found.push(...asList(page.issues).map(asJson));
+  }
+  return found;
 }
 
 /** The work items this one is linked to through "Deployments", in either direction. */

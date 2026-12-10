@@ -129,7 +129,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const worlds = await worldSummaries();
   const world = preferredWorld(worlds, asked);
   const [book, healing, changed, recurrence] = await Promise.all([
-    loadPressure(world, settings),
+    loadPressure(world, settings, new Date(), 'viewer'),
     readHealing(world),
     readNumberRows({ kind: 'plans_changed', world }),
     world === 'real' ? readRecurrence() : Promise.resolve(undefined),

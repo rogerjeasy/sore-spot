@@ -159,7 +159,7 @@ export async function readPressurePanel(
   const subject = await loadSubject(item, settings);
   if (!subject) return undefined;
   const [book, waiting, planned, incidents, deployment] = await Promise.all([
-    loadPressure(item.world, settings),
+    loadPressure(item.world, settings, new Date(), 'viewer'),
     listWaitingFor(item.id),
     plannedInPath(subject),
     sharedIncidents(subject.soreSpots),

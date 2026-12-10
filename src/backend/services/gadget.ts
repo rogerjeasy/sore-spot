@@ -16,7 +16,7 @@ export async function readHurtsMost(limit: number): Promise<GadgetView> {
   const settings = await readSettings();
   const world = preferredWorld(await worldSummaries());
   const [book, changed] = await Promise.all([
-    loadPressure(world, settings),
+    loadPressure(world, settings, new Date(), 'viewer'),
     readNumberRows({ kind: 'plans_changed', world }),
   ]);
   const rows = Math.min(Math.max(1, Math.floor(limit) || 1), MAX_ROWS);

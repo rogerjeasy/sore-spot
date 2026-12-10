@@ -51,10 +51,12 @@ async function readAsAnyOf(
 ): Promise<IssueFacts | undefined> {
   for (const as of readers) {
     try {
-      const record = await readRecord(idOrKey, settings, as);
-      if (record) return record;
+      // A reader that ran decides: when a person may not see the work item, Jira's
+      // answer is "not found" for them, and the app must not read it in their place.
+      return await readRecord(idOrKey, settings, as);
     } catch {
-      // A reader that cannot be used here, such as a person with no consent, is skipped.
+      // A reader that cannot be used here, such as a call with no person behind it, is
+      // skipped, and the next one is asked.
     }
   }
   return undefined;

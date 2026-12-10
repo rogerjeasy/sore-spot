@@ -66,11 +66,22 @@ export async function submitDeployment(record: DeploymentRecord): Promise<void> 
 const PRODUCTION = 'deploymentEnvironmentType ~ "production"';
 const LIMIT = 200;
 
+/** Ids per search: well inside JQL's length limit, so no follow-up is left unasked. */
+const IDS_PER_SEARCH = 50;
+
 async function idsMatching(issueIds: readonly string[], condition: string): Promise<Set<string>> {
-  if (issueIds.length === 0) return new Set();
-  const jql = `issue in (${issueIds.join(', ')}) AND ${condition}`;
-  const found = await searchIssues(jql, { as: 'app', limit: LIMIT });
-  return new Set(found.map((issue) => issue.id));
+  const ids = [...new Set(issueIds)];
+  const found = new Set<string>();
+  for (let start = 0; start < ids.length; start += IDS_PER_SEARCH) {
+    const batch = ids.slice(start, start + IDS_PER_SEARCH);
+    const jql = `issue in (${batch.join(', ')}) AND ${condition}`;
+    for (const issue of await searchIssues(jql, {
+      as: 'app',
+      limit: Math.min(LIMIT, batch.length),
+    }))
+      found.add(issue.id);
+  }
+  return found;
 }
 
 /** Evidence E1: which of these follow-ups have a successful deployment to production? */

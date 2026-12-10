@@ -20,7 +20,8 @@ export type Job =
   /** A known work item changed: refresh its copy and re-evaluate what it would heal. */
   | { type: 'refresh'; workItemId: string }
   | { type: 'effect'; effectId: string }
-  | { type: 'scan'; scanId: string }
+  /** Read the site's incidents. A long read goes on in a new job from `from`. */
+  | { type: 'scan'; scanId: string; from?: number }
   /** Refresh the two pressure fields of these follow-ups. */
   | { type: 'fields'; followUpIds: string[] }
   /** Set or clear the flag that lets the panel appear on these work items. */
