@@ -15,6 +15,19 @@ to go ahead.
 It runs on Forge, reads only what the team already records, and needs nothing new from
 anyone except two minutes from the incident's owner.
 
+## Who it is for
+
+- **The engineer, or the coding agent, about to change old code** they were not there for.
+  They get the story at the moment they can act on it, and one clear rule for when to ask.
+- **The reliability or platform lead who owns the incident process.** They get the follow-ups
+  ranked by what they cost, counted, and a record of every change that was made safely
+  because of a card. Atlassian's own handbook gives priority actions four or eight weeks;
+  Sore Spot shows which ones blew through it, and how often work keeps running into them.
+- **Teams that run incidents in Jira Service Management and have started handing work to
+  coding agents.** Agents change more code, faster, and have never been in the incident
+  channel. DORA's 2025 report: AI adoption now improves throughput and "still increases
+  delivery instability".
+
 ## What is different
 
 Showing a past incident to the next person who changes the code is not new. Google tried a
