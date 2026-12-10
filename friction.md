@@ -42,7 +42,9 @@ knows which gaps come from the platform and which from the code.
 - **Without it:** the same check, cure brief and answers are reached through the Sore Spot
   screens, the MCP tools, the Automation action and the pull request check, which share the
   agent's code paths.
-- **Tested:** the agent and its ten actions are declared and deployed, but none has run.
+- **Tested:** not on the development site, which has no credits. On a freshly provisioned demo
+  site with Rovo (6 December 2026), the agent ranked the site's follow-ups, checked a change
+  for FERN-29 and recorded an answer that waits for a person ([docs/verification.md](docs/verification.md)).
 
 ### Forge LLM: the model drafter
 

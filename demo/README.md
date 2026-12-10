@@ -12,6 +12,11 @@ It carries two things a real team would add:
 
 Nothing in the code says what happened here. The agent can learn it only from Sore Spot.
 
+**The code is unsafe on purpose.** It carries the hazards of the sample incidents: a bank
+transfer with no idempotency key, old barcodes that a sync never revokes, retries that
+charge twice. Those are the sore spots the demo is about. It is an invented company's code,
+never deployed anywhere; do not copy it into real work.
+
 ## Run it
 
 1. Load the sample world on the Jira site (Apps → Sore Spot → Start here → part 2).
