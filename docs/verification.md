@@ -76,3 +76,20 @@ with the same title count as one kind. The rule is printed under the chart.
   each app until a site admin allows it in Atlassian Administration.
 - The Bitbucket companion: judges' sites have no Bitbucket. It was verified on a Bitbucket
   workspace of its own.
+
+## 10 December 2026: after the permission and scan fixes (development site)
+
+Deployed to the development environment and used in the browser:
+
+- **The board, the gadget's rows and the agent tools list only follow-ups and waiting work
+  the viewer may open in Jira.** Asked of Jira as the viewer, in batches; a failed search
+  shows nothing. The sample world still lists its 5 follow-ups and 3 waiting work items to an
+  admin who may open them. Tests: `test/backend/viewerVisibility.test.ts`.
+- **An agent's work item is never read by the app after Jira refused the person,** and a
+  Jira failure during the person's read fails closed instead of being retried as the app.
+- **Jira's own search, sorted by the two Sore Spot fields,** opened from the board, returned
+  the same order as the board: FERN5-15 first, then FERN5-19, FERN5-22, FERN5-20, FERN5-13.
+- **The loop still closes.** Recording FERN5-15's production deployment healed 2 sore spots,
+  told FERN5-24 and FERN5-25 to go ahead, and flagged the checkout stopgap as safe to remove.
+- **A site scan no longer reads a throttled or failing Jira as "no incidents",** and a scan
+  longer than ten minutes goes on in a new job from where it stopped.
