@@ -1,0 +1,680 @@
+{
+ "asof": "2026-12-10",
+ "since": "2021-01-01",
+ "fix_window_days": 14,
+ "incident_issues": 6577,
+ "incident_issues_by_year": {
+  "2021": 1601,
+  "2022": 1038,
+  "2023": 1017,
+  "2024": 758,
+  "2025": 914,
+  "2026": 1249
+ },
+ "severities_studied": "1,2",
+ "incident_issues_by_severity": {
+  "1": 73,
+  "2": 692,
+  "3": 3169,
+  "4": 2484,
+  "None": 159
+ },
+ "incidents_with_corrective_action_candidate_all_severities": 1312,
+ "incidents_with_corrective_action_candidate_studied_severities": 385,
+ "max_incidents": 0,
+ "candidate_incidents_processed": 385,
+ "incidents_studied": 166,
+ "incidents_studied_by_year": {
+  "2021": 51,
+  "2022": 26,
+  "2023": 28,
+  "2024": 29,
+  "2025": 20,
+  "2026": 12
+ },
+ "incidents_studied_by_severity": {
+  "1": 23,
+  "2": 143
+ },
+ "incidents_not_studied_by_reason": {
+  "no corrective-action candidate (no linked item labelled corrective action, no issue in a Corrective Actions section)": 5265,
+  "severity 3 not in the studied severities (1,2)": 602,
+  "severity 4 not in the studied severities (1,2)": 324,
+  "no MR linked": 77,
+  "no public issue with a corrective-action label among the candidates": 73,
+  "no linked MR merged within 14 days of the incident date": 45,
+  "footprint too large (more than 40 files)": 16,
+  "no follow-up with a usable open window": 8,
+  "severity None not in the studied severities (1,2)": 1
+ },
+ "followup_candidate_disposition": {
+  "used": 321,
+  "public corrective-action issue (incident dropped at a later step)": 300,
+  "listed under Corrective Actions but has no corrective-action label": 117,
+  "closed before the fix merged (never open alongside the fix)": 53,
+  "not public, moved or deleted": 51,
+  "same issue as another candidate (project moved)": 45,
+  "is an incident, not a follow-up": 7
+ },
+ "linked_mr_disposition_all_candidate_incidents": {
+  "not_merged": 101,
+  "merged_before_incident_day": 119,
+  "merged_after_fix_window": 179,
+  "outside_gitlab_namespaces": 37
+ },
+ "all_followups": {
+  "followups": 321,
+  "incidents": 166,
+  "open_days": {
+   "n": 321,
+   "median": 33.7,
+   "p75": 165.9,
+   "mean": 203.36,
+   "share_gt0": 0.96
+  },
+  "changes": {
+   "n": 321,
+   "median": 10.0,
+   "p75": 72.0,
+   "mean": 191.55,
+   "share_gt0": 0.816
+  },
+  "people": {
+   "n": 321,
+   "median": 7.0,
+   "p75": 32.0,
+   "mean": 40.54,
+   "share_gt0": 0.816
+  },
+  "changes_excl_followup_work": {
+   "n": 321,
+   "median": 10.0,
+   "p75": 72.0,
+   "mean": 191.34,
+   "share_gt0": 0.807
+  },
+  "people_excl_followup_work": {
+   "n": 321,
+   "median": 7.0,
+   "p75": 32.0,
+   "mean": 40.46,
+   "share_gt0": 0.807
+  },
+  "changes_first90d": {
+   "n": 321,
+   "median": 8.0,
+   "p75": 39.0,
+   "mean": 49.03,
+   "share_gt0": 0.794
+  },
+  "people_first90d": {
+   "n": 321,
+   "median": 5.0,
+   "p75": 19.0,
+   "mean": 21.24,
+   "share_gt0": 0.794
+  },
+  "strict_rows": 191,
+  "changes_strict": {
+   "n": 191,
+   "median": 9.0,
+   "p75": 64.0,
+   "mean": 114.08,
+   "share_gt0": 0.764
+  },
+  "people_strict": {
+   "n": 191,
+   "median": 4.0,
+   "p75": 23.5,
+   "mean": 29.99,
+   "share_gt0": 0.764
+  },
+  "share_with_2plus_people": 0.71,
+  "share_changed_by_others_than_followup_work": 0.807
+ },
+ "followups_open_gt_60d": {
+  "followups": 146,
+  "incidents": 99,
+  "open_days": {
+   "n": 146,
+   "median": 201.7,
+   "p75": 574.75,
+   "mean": 431.32,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 146,
+   "median": 69.0,
+   "p75": 327.0,
+   "mean": 405.53,
+   "share_gt0": 0.952
+  },
+  "people": {
+   "n": 146,
+   "median": 22.5,
+   "p75": 96.5,
+   "mean": 78.81,
+   "share_gt0": 0.952
+  },
+  "changes_excl_followup_work": {
+   "n": 146,
+   "median": 69.0,
+   "p75": 326.75,
+   "mean": 405.34,
+   "share_gt0": 0.952
+  },
+  "people_excl_followup_work": {
+   "n": 146,
+   "median": 22.5,
+   "p75": 96.5,
+   "mean": 78.79,
+   "share_gt0": 0.952
+  },
+  "changes_first90d": {
+   "n": 146,
+   "median": 27.0,
+   "p75": 116.0,
+   "mean": 92.18,
+   "share_gt0": 0.904
+  },
+  "people_first90d": {
+   "n": 146,
+   "median": 13.5,
+   "p75": 51.75,
+   "mean": 36.38,
+   "share_gt0": 0.904
+  },
+  "strict_rows": 83,
+  "changes_strict": {
+   "n": 83,
+   "median": 65.0,
+   "p75": 232.5,
+   "mean": 250.06,
+   "share_gt0": 0.964
+  },
+  "people_strict": {
+   "n": 83,
+   "median": 21.0,
+   "p75": 84.0,
+   "mean": 60.96,
+   "share_gt0": 0.964
+  },
+  "share_with_2plus_people": 0.884,
+  "share_changed_by_others_than_followup_work": 0.952
+ },
+ "followups_still_open": {
+  "followups": 9,
+  "incidents": 9,
+  "open_days": {
+   "n": 9,
+   "median": 699.5,
+   "p75": 1692.5,
+   "mean": 952.17,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 9,
+   "median": 126.0,
+   "p75": 452.0,
+   "mean": 345.33,
+   "share_gt0": 1.0
+  },
+  "people": {
+   "n": 9,
+   "median": 61.0,
+   "p75": 89.0,
+   "mean": 82.67,
+   "share_gt0": 1.0
+  },
+  "changes_excl_followup_work": {
+   "n": 9,
+   "median": 126.0,
+   "p75": 452.0,
+   "mean": 345.33,
+   "share_gt0": 1.0
+  },
+  "people_excl_followup_work": {
+   "n": 9,
+   "median": 61.0,
+   "p75": 89.0,
+   "mean": 82.67,
+   "share_gt0": 1.0
+  },
+  "changes_first90d": {
+   "n": 9,
+   "median": 28.0,
+   "p75": 39.0,
+   "mean": 56.44,
+   "share_gt0": 0.889
+  },
+  "people_first90d": {
+   "n": 9,
+   "median": 9.0,
+   "p75": 17.0,
+   "mean": 25.22,
+   "share_gt0": 0.889
+  },
+  "strict_rows": 3,
+  "changes_strict": {
+   "n": 3,
+   "median": 452.0,
+   "p75": 572.5,
+   "mean": 491,
+   "share_gt0": 1.0
+  },
+  "people_strict": {
+   "n": 3,
+   "median": 89.0,
+   "p75": 123.5,
+   "mean": 105.33,
+   "share_gt0": 1.0
+  },
+  "share_with_2plus_people": 1.0,
+  "share_changed_by_others_than_followup_work": 1.0
+ },
+ "per_incident_longest_followup": {
+  "followups": 166,
+  "incidents": 166,
+  "open_days": {
+   "n": 166,
+   "median": 102.85,
+   "p75": 359.38,
+   "mean": 302.25,
+   "share_gt0": 0.982
+  },
+  "changes": {
+   "n": 166,
+   "median": 13.0,
+   "p75": 121.25,
+   "mean": 289.44,
+   "share_gt0": 0.855
+  },
+  "people": {
+   "n": 166,
+   "median": 9.0,
+   "p75": 59.75,
+   "mean": 54.57,
+   "share_gt0": 0.855
+  },
+  "changes_excl_followup_work": {
+   "n": 166,
+   "median": 13.0,
+   "p75": 121.25,
+   "mean": 289.27,
+   "share_gt0": 0.837
+  },
+  "people_excl_followup_work": {
+   "n": 166,
+   "median": 9.0,
+   "p75": 59.75,
+   "mean": 54.52,
+   "share_gt0": 0.837
+  },
+  "changes_first90d": {
+   "n": 166,
+   "median": 9.0,
+   "p75": 49.75,
+   "mean": 60.3,
+   "share_gt0": 0.837
+  },
+  "people_first90d": {
+   "n": 166,
+   "median": 6.0,
+   "p75": 22.5,
+   "mean": 25.08,
+   "share_gt0": 0.837
+  },
+  "strict_rows": 90,
+  "changes_strict": {
+   "n": 90,
+   "median": 12.5,
+   "p75": 132.0,
+   "mean": 174.39,
+   "share_gt0": 0.878
+  },
+  "people_strict": {
+   "n": 90,
+   "median": 8.5,
+   "p75": 60.5,
+   "mean": 42.17,
+   "share_gt0": 0.878
+  },
+  "share_with_2plus_people": 0.759,
+  "share_changed_by_others_than_followup_work": 0.837
+ },
+ "gitlab_org_gitlab_footprints_only": {
+  "followups": 133,
+  "incidents": 72,
+  "open_days": {
+   "n": 133,
+   "median": 32.7,
+   "p75": 161.8,
+   "mean": 221.4,
+   "share_gt0": 0.947
+  },
+  "changes": {
+   "n": 133,
+   "median": 12.0,
+   "p75": 126.0,
+   "mean": 250.36,
+   "share_gt0": 0.774
+  },
+  "people": {
+   "n": 133,
+   "median": 9.0,
+   "p75": 61.0,
+   "mean": 53.73,
+   "share_gt0": 0.774
+  },
+  "changes_excl_followup_work": {
+   "n": 133,
+   "median": 11.0,
+   "p75": 126.0,
+   "mean": 250.23,
+   "share_gt0": 0.752
+  },
+  "people_excl_followup_work": {
+   "n": 133,
+   "median": 9.0,
+   "p75": 61.0,
+   "mean": 53.68,
+   "share_gt0": 0.752
+  },
+  "changes_first90d": {
+   "n": 133,
+   "median": 6.0,
+   "p75": 80.0,
+   "mean": 65.86,
+   "share_gt0": 0.737
+  },
+  "people_first90d": {
+   "n": 133,
+   "median": 4.0,
+   "p75": 53.0,
+   "mean": 28.86,
+   "share_gt0": 0.737
+  },
+  "strict_rows": 80,
+  "changes_strict": {
+   "n": 80,
+   "median": 12.0,
+   "p75": 114.5,
+   "mean": 177.95,
+   "share_gt0": 0.812
+  },
+  "people_strict": {
+   "n": 80,
+   "median": 7.0,
+   "p75": 57.75,
+   "mean": 48.4,
+   "share_gt0": 0.812
+  },
+  "share_with_2plus_people": 0.692,
+  "share_changed_by_others_than_followup_work": 0.752
+ },
+ "infra_footprints_only": {
+  "followups": 50,
+  "incidents": 33,
+  "open_days": {
+   "n": 50,
+   "median": 28.55,
+   "p75": 197.45,
+   "mean": 243.71,
+   "share_gt0": 0.96
+  },
+  "changes": {
+   "n": 50,
+   "median": 4.5,
+   "p75": 20.5,
+   "mean": 66.3,
+   "share_gt0": 0.84
+  },
+  "people": {
+   "n": 50,
+   "median": 3.0,
+   "p75": 9.0,
+   "mean": 9.78,
+   "share_gt0": 0.84
+  },
+  "changes_excl_followup_work": {
+   "n": 50,
+   "median": 4.5,
+   "p75": 18.75,
+   "mean": 66.02,
+   "share_gt0": 0.84
+  },
+  "people_excl_followup_work": {
+   "n": 50,
+   "median": 3.0,
+   "p75": 9.0,
+   "mean": 9.76,
+   "share_gt0": 0.84
+  },
+  "changes_first90d": {
+   "n": 50,
+   "median": 4.0,
+   "p75": 10.0,
+   "mean": 15.2,
+   "share_gt0": 0.8
+  },
+  "people_first90d": {
+   "n": 50,
+   "median": 2.5,
+   "p75": 5.0,
+   "mean": 4.54,
+   "share_gt0": 0.8
+  },
+  "strict_rows": 23,
+  "changes_strict": {
+   "n": 23,
+   "median": 6.0,
+   "p75": 20.0,
+   "mean": 116.04,
+   "share_gt0": 0.783
+  },
+  "people_strict": {
+   "n": 23,
+   "median": 3.0,
+   "p75": 10.0,
+   "mean": 14.7,
+   "share_gt0": 0.783
+  },
+  "share_with_2plus_people": 0.64,
+  "share_changed_by_others_than_followup_work": 0.84
+ },
+ "followups_created_on_or_after_incident_day": {
+  "followups": 279,
+  "incidents": 145,
+  "open_days": {
+   "n": 279,
+   "median": 28.4,
+   "p75": 156.7,
+   "mean": 191.22,
+   "share_gt0": 0.953
+  },
+  "changes": {
+   "n": 279,
+   "median": 10.0,
+   "p75": 67.0,
+   "mean": 189.58,
+   "share_gt0": 0.803
+  },
+  "people": {
+   "n": 279,
+   "median": 7.0,
+   "p75": 26.0,
+   "mean": 40.02,
+   "share_gt0": 0.803
+  },
+  "changes_excl_followup_work": {
+   "n": 279,
+   "median": 10.0,
+   "p75": 67.0,
+   "mean": 189.38,
+   "share_gt0": 0.792
+  },
+  "people_excl_followup_work": {
+   "n": 279,
+   "median": 7.0,
+   "p75": 26.0,
+   "mean": 39.93,
+   "share_gt0": 0.792
+  },
+  "changes_first90d": {
+   "n": 279,
+   "median": 7.0,
+   "p75": 33.5,
+   "mean": 50.32,
+   "share_gt0": 0.789
+  },
+  "people_first90d": {
+   "n": 279,
+   "median": 5.0,
+   "p75": 18.0,
+   "mean": 21.5,
+   "share_gt0": 0.789
+  },
+  "strict_rows": 170,
+  "changes_strict": {
+   "n": 170,
+   "median": 8.0,
+   "p75": 52.75,
+   "mean": 110.11,
+   "share_gt0": 0.741
+  },
+  "people_strict": {
+   "n": 170,
+   "median": 4.0,
+   "p75": 19.0,
+   "mean": 28.19,
+   "share_gt0": 0.741
+  },
+  "share_with_2plus_people": 0.703,
+  "share_changed_by_others_than_followup_work": 0.792
+ },
+ "followups_created_on_or_after_incident_day_open_gt_60d": {
+  "followups": 121,
+  "incidents": 86,
+  "open_days": {
+   "n": 121,
+   "median": 194.8,
+   "p75": 532.2,
+   "mean": 424.33,
+   "share_gt0": 1.0
+  },
+  "changes": {
+   "n": 121,
+   "median": 68.0,
+   "p75": 324.0,
+   "mean": 421.16,
+   "share_gt0": 0.95
+  },
+  "people": {
+   "n": 121,
+   "median": 21.0,
+   "p75": 95.0,
+   "mean": 81.66,
+   "share_gt0": 0.95
+  },
+  "changes_excl_followup_work": {
+   "n": 121,
+   "median": 68.0,
+   "p75": 323.0,
+   "mean": 421.01,
+   "share_gt0": 0.95
+  },
+  "people_excl_followup_work": {
+   "n": 121,
+   "median": 21.0,
+   "p75": 95.0,
+   "mean": 81.64,
+   "share_gt0": 0.95
+  },
+  "changes_first90d": {
+   "n": 121,
+   "median": 27.0,
+   "p75": 120.0,
+   "mean": 100.06,
+   "share_gt0": 0.917
+  },
+  "people_first90d": {
+   "n": 121,
+   "median": 12.0,
+   "p75": 56.0,
+   "mean": 38.96,
+   "share_gt0": 0.917
+  },
+  "strict_rows": 73,
+  "changes_strict": {
+   "n": 73,
+   "median": 57.0,
+   "p75": 227.0,
+   "mean": 245.96,
+   "share_gt0": 0.959
+  },
+  "people_strict": {
+   "n": 73,
+   "median": 19.0,
+   "p75": 73.0,
+   "mean": 58.84,
+   "share_gt0": 0.959
+  },
+  "share_with_2plus_people": 0.901,
+  "share_changed_by_others_than_followup_work": 0.95
+ },
+ "followup_source_counts": {
+  "both": 36,
+  "description_section": 49,
+  "linked_item": 236
+ },
+ "bot_changes_excluded": 9605,
+ "http": {
+  "network_calls": 0,
+  "cache_hits": 4751
+ },
+ "distinct_followup_issues": 308,
+ "incident_issues_in_studied_severities": 765,
+ "share_studied_of_studied_severity_incidents": 0.217,
+ "share_studied_of_candidates": 0.431,
+ "footprint_files_per_studied_incident": {
+  "median": 6.0,
+  "max": 39
+ },
+ "followups_still_open_share": 0.028,
+ "row_sums": {
+  "human_changes": 61487,
+  "human_changes_attributed_by_commit_author": 267,
+  "bot_changes": 9605,
+  "bot_sync_merges_automatic_merge_of": 1773
+ },
+ "wikimedia_for_comparison": {
+  "all_followups": {
+   "followups": 133,
+   "incidents": 61,
+   "share_changed": 0.865,
+   "changes_median": 4.0,
+   "changes_p75": 36.0,
+   "people_median": 3.0,
+   "people_p75": 9.0,
+   "share_with_2plus_people": 0.647,
+   "open_days_median": 196.8,
+   "first90d_share_changed": 0.782,
+   "first90d_changes_median": 2.0,
+   "first90d_people_median": 1.0
+  },
+  "followups_open_gt_60d": {
+   "followups": 83,
+   "incidents": 47,
+   "share_changed": 0.988,
+   "changes_median": 13.0,
+   "changes_p75": 61.0,
+   "people_median": 5.0,
+   "people_p75": 14.5,
+   "share_with_2plus_people": 0.783,
+   "open_days_median": 634.5,
+   "first90d_share_changed": 0.855,
+   "first90d_changes_median": 4.0,
+   "first90d_people_median": 2.0
+  }
+ }
+}

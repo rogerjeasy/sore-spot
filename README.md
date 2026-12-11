@@ -57,6 +57,12 @@ deployment.**
   **86.5%** of cases: a median of 4 changes by 3 different people. For follow-ups open more
   than 60 days, **98.8%**: a median of 13 changes by 5 people. One command reproduces it:
   [evidence/replay](evidence/replay/RESULTS.md).
+- **The same on a second organisation.** GitLab.com runs its production incidents in
+  public. Across 166 severity 1–2 incidents (2021–2026) and 321 corrective actions, the
+  fix's files were changed again while the action was open in **81.6%** of cases, a median
+  of 10 changes by 7 people; **95.2%** for those open more than 60 days. GitLab closes its
+  actions far sooner (median 34 days against 197), and the share barely moves:
+  [evidence/replay-gitlab](evidence/replay-gitlab/RESULTS.md).
 - **The ending, on coding agents.** Two pre-registered trials, 198 headless Claude Code runs,
   with Sore Spot's own matching and agent text served by a local harness. After a fix had
   shipped, agents with Sore Spot finished **14 of 14** cleanups across both trials. A
