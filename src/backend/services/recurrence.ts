@@ -1,6 +1,6 @@
 /**
  * Incidents that keep coming back (core/recurrence), measured on the site's own history at
- * each scan, and matched to the unfinished follow-up that would have stopped them. Read as
+ * each scan, and matched to the unfinished follow-up promised for them. Read as
  * the app, so an incident with a security level is left out: its title is never shown.
  */
 import { cameBackSince, findRecurrences, normalizeTitle } from '../../core/recurrence';

@@ -1,6 +1,6 @@
 /**
  * Incidents that keep coming back, read from the site's own history. The kinds that still
- * have an unfinished follow-up lead, with the follow-up that would have stopped them; kinds
+ * have an unfinished follow-up lead, with the follow-up still promised for them; kinds
  * nobody promised to fix are folded into one line, so helpdesk noise does not lead.
  */
 import React, { useState } from 'react';

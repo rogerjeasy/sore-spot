@@ -65,7 +65,7 @@ export const ANSWER_WORD: Record<AnswerKind, string> = {
 
 export const ANSWER_MEANING: Record<AnswerKind, string> = {
   not_affected: 'My change does not weaken what protects against this.',
-  plan_changed: 'I was going to do something that would have brought this back. I changed it.',
+  plan_changed: 'This warning changed what I was going to do. I changed my plan.',
   waiting: 'This work cannot be done safely until the follow-up ships.',
 };
 
