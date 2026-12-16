@@ -38,7 +38,7 @@ export interface BridgeCard {
   soreSpotId: string;
   lines: string[];
   answerable: boolean;
-  answer?: { kind: string; line: string; unconfirmed: boolean };
+  answer?: { kind: string; line: string; unconfirmed: boolean; confirmedOn?: string };
 }
 
 export interface CheckReply {

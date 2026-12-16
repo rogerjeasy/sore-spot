@@ -115,6 +115,29 @@ describe('renderForAgent: the facts, and what is asked', () => {
       'Sore Spot: waiting for a person to confirm the answer in Jira, on PAY-9.',
     );
   });
+  it('a confirmed answer crosses the bridge with its day, and without the name', () => {
+    const confirmed = card({
+      currentAnswer: {
+        id: 'a',
+        kind: 'not_affected',
+        line: 'only docs',
+        by: {},
+        actorKind: 'agent',
+        at: '2026-01-01',
+        unconfirmed: false,
+        confirmedBy: { accountId: 'acc-1', name: 'Dana Ruiz' },
+        confirmedAt: '2026-01-02T10:00:00.000Z',
+      },
+    });
+    const answer = toBridgeReply(result({ outcome: 'note', cards: [confirmed] })).cards[0]?.answer;
+    expect(answer).toEqual({
+      kind: 'not_affected',
+      line: 'only docs',
+      unconfirmed: false,
+      confirmedOn: '2 January 2026',
+    });
+    expect(JSON.stringify(answer)).not.toContain('Dana');
+  });
   it('the pull request card shows the same story lines', () => {
     const reply = toBridgeReply(result());
     expect(reply.cards[0]?.lines).toEqual(cardStoryLines(card()));

@@ -1,6 +1,6 @@
 /** A check result, as the pull request check shows it: one line for the merge, a card each. */
 import { cardStoryLines } from '../agentText';
-import { plural } from '../format';
+import { formatDate, plural } from '../format';
 import type { CardView, CheckResult } from '../views/card';
 import { awaitingConfirmation } from '../verdictWords';
 import { EMPTY } from '../words';
@@ -43,7 +43,14 @@ function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
     lines: cardStoryLines(card),
     answerable: canAnswer && asked,
     answer: answer
-      ? { kind: answer.kind, line: answer.line, unconfirmed: Boolean(answer.unconfirmed) }
+      ? {
+          kind: answer.kind,
+          line: answer.line,
+          unconfirmed: Boolean(answer.unconfirmed),
+          ...(!answer.unconfirmed && answer.confirmedBy && answer.confirmedAt
+            ? { confirmedOn: formatDate(answer.confirmedAt) }
+            : {}),
+        }
       : undefined,
   };
 }

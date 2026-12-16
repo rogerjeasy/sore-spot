@@ -51,8 +51,12 @@ export function jiraLink(link, key) {
 function answerLine(answer) {
   if (!answer) return [];
   const kind = ANSWERS[/** @type {keyof typeof ANSWERS} */ (answer.kind)] ?? plain(answer.kind);
-  const unconfirmed = answer.unconfirmed ? ' (not yet confirmed by a person)' : '';
-  return [`**Answer given:** ${kind}: “${plain(answer.line)}”${unconfirmed}`];
+  const confirmed = answer.unconfirmed
+    ? ' (not yet confirmed by a person)'
+    : answer.confirmedOn
+      ? ` (confirmed by a person in Jira, ${plain(answer.confirmedOn)})`
+      : '';
+  return [`**Answer given:** ${kind}: “${plain(answer.line)}”${confirmed}`];
 }
 
 /**

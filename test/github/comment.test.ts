@@ -153,4 +153,18 @@ describe('the rest', () => {
     );
     expect(comment).toContain('**Answer given:** \\[x\\]\\(https://​evil.test\\)');
   });
+  it('a confirmed answer says a person confirmed it in Jira, and when, but never who', () => {
+    const answer = {
+      kind: 'not_affected',
+      line: 'Comments only',
+      unconfirmed: false,
+      confirmedOn: '17 December 2026',
+    };
+    const comment = checkComment(
+      { ...HELD, passes: true, cards: [{ ...HELD.cards[0]!, answer }] },
+      CONTEXT,
+    );
+    expect(comment).toContain('(confirmed by a person in Jira, 17 December 2026)');
+    expect(comment).not.toContain('not yet confirmed');
+  });
 });
