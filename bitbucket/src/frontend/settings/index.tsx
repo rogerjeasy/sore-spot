@@ -25,8 +25,14 @@ const statusLine = (view: PairingView): string =>
 
 const Steps = () => (
   <Stack space="space.050">
-    <Text>1. In Jira, open Apps, Sore Spot, Rules, and choose “Pair with Bitbucket”.</Text>
-    <Text>2. Paste the address and the secret it shows below, and pair.</Text>
+    <Text>
+      1. In Jira, open Apps, Sore Spot, Rules. Under “Pair a code host”, choose Bitbucket workspace,
+      name this workspace, and pair.
+    </Text>
+    <Text>
+      2. Paste the address and the secret it shows below, and pair. The secret is good for this
+      workspace only.
+    </Text>
     <Text>
       3. In each repository, open Repository settings, Custom merge checks, and add “Sore Spot”. A
       required check holds merges while an answer is needed; Bitbucket offers required checks on its

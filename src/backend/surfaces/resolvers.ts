@@ -204,8 +204,8 @@ const handlers: Handlers = {
   getSettings: () => readSettingsView(),
   saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),
   getBridge: () => readBridge(),
-  pairBridge: async (_payload, caller) => pairBridge(await caller.named()),
-  unpairBridge: () => unpairBridge(),
+  pairBridge: async (payload, caller) => pairBridge(payload, await caller.named()),
+  unpairBridge: (payload) => unpairBridge(String(payload?.id ?? '')),
 };
 
 export const resolver = defineResolver(handlers);

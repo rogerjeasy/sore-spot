@@ -6,6 +6,7 @@
 import type { AnswerKind, DeploymentState, World } from './domain';
 import type { TeamSettings } from './settings';
 import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/board';
+import type { CodeHost } from './bridge/scope';
 import type { BridgePairing, BridgeView } from './views/bridge';
 import type { CheckResult } from './views/card';
 import type { ChainView } from './views/chain';
@@ -101,8 +102,10 @@ export interface Api {
   getSettings: { payload: undefined; result: SettingsView };
   saveSettings: { payload: TeamSettings; result: SettingsView };
   getBridge: { payload: undefined; result: BridgeView };
-  pairBridge: { payload: undefined; result: BridgePairing };
-  unpairBridge: { payload: undefined; result: BridgeView };
+  /** Pairs one GitHub repository or Bitbucket workspace, or renews its secret. */
+  pairBridge: { payload: { host: CodeHost; scope: string }; result: BridgePairing };
+  /** Removes one pairing; "shared" removes the site-wide secret. */
+  unpairBridge: { payload: { id: string }; result: BridgeView };
 }
 
 export type ApiName = keyof Api;

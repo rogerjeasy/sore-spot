@@ -1,75 +1,172 @@
 /**
  * Pairing the pull request check with a code host (architecture 10.8, option B). The
  * Bitbucket companion, or the GitHub Action, calls Sore Spot through one signed address; a
- * Jira admin makes the address and its secret.
+ * Jira admin pairs each GitHub repository or Bitbucket workspace, with a secret of its own.
  */
 import React, { useState } from 'react';
 import {
-  Button,
   CodeBlock,
   Inline,
+  Label,
   LoadingButton,
   SectionMessage,
+  Select,
   Stack,
   Text,
+  Textfield,
 } from '@forge/react';
-import { formatDate } from '../../shared/format';
-import type { BridgePairing, BridgeView } from '../../shared/views/bridge';
+import {
+  bridgeStatusLine,
+  pairingName,
+  pairingWhen,
+  pastingSteps,
+  SHARED_LINE,
+} from '../../shared/bridge/pairingWords';
+import type { CodeHost } from '../../shared/bridge/scope';
+import { SCOPE_WORDS } from '../../shared/bridge/scope';
+import type { BridgePairing, BridgeView, ScopedPairingView } from '../../shared/views/bridge';
 import { call } from '../api';
 import { Loading, Problem, Quiet } from '../components/basics';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { useLoad } from '../hooks/useLoad';
 import { useRun } from '../hooks/useRun';
 import { Group } from './Group';
-
-const statusLine = (view: BridgeView): string =>
-  view.paired
-    ? `Paired on ${formatDate(view.pairedAt ?? '')}${view.pairedBy ? ` by ${view.pairedBy}` : ''}.`
-    : 'Not paired. No pull request is checked.';
 
 /** Shown once: the secret is never read back. */
 const Pasted = ({ pairing }: { pairing: BridgePairing }) => (
   <SectionMessage appearance="warning" title="Copy these now: the secret is not shown again">
     <Stack space="space.100">
-      <Text>
-        In Bitbucket: open Workspace settings, then Forge apps, then Sore Spot for Bitbucket. Paste
-        both, and save.
-      </Text>
-      <Text>
-        In GitHub: open the repository's Settings, then Secrets and variables, then Actions. Make
-        two repository secrets: SORE_SPOT_BRIDGE_URL with the address, and SORE_SPOT_BRIDGE_SECRET
-        with the secret.
-      </Text>
+      {pastingSteps(pairing).map((line) => (
+        <Text key={line}>{line}</Text>
+      ))}
       <Text>The address:</Text>
       <CodeBlock text={pairing.url} language="text" showLineNumbers={false} shouldWrapLongLines />
       <Text>The secret:</Text>
       <CodeBlock text={pairing.secret} language="text" showLineNumbers={false} />
-      <Text>Both code hosts use the same pair. Pairing again replaces it in both places.</Text>
     </Stack>
   </SectionMessage>
 );
 
-interface ActionsProps {
-  view: BridgeView;
+const REMOVE_WORDS = {
+  button: 'Remove',
+  title: 'Remove this pairing?',
+  confirm: 'Remove',
+  cancel: 'Keep it',
+};
+
+interface RowProps {
+  name: string;
+  when: string;
+  canEdit: boolean;
   busy: boolean;
-  onPair: () => void;
-  onUnpair: () => void;
+  onRenew?: () => void;
+  onRemove: () => void;
 }
 
-const Actions = ({ view, busy, onPair, onUnpair }: ActionsProps) =>
-  view.canEdit ? (
-    <Inline space="space.100">
-      <LoadingButton isLoading={busy} onClick={onPair}>
-        {view.paired ? 'Pair again, with a new secret' : 'Pair a code host'}
+const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove }: RowProps) => (
+  <Inline space="space.150" alignBlock="center" shouldWrap>
+    <Stack space="space.025">
+      <Text weight="semibold">{name}</Text>
+      <Quiet>{when}</Quiet>
+    </Stack>
+    {canEdit && onRenew ? (
+      <LoadingButton appearance="subtle" isLoading={busy} onClick={onRenew}>
+        New secret
       </LoadingButton>
-      {view.paired ? (
-        <Button appearance="subtle" isDisabled={busy} onClick={onUnpair}>
-          Unpair
-        </Button>
-      ) : null}
-    </Inline>
-  ) : (
-    <Quiet>Only a Jira admin can pair the pull request check.</Quiet>
+    ) : null}
+    {canEdit ? (
+      <ConfirmButton
+        words={REMOVE_WORDS}
+        what={`${name}: its requests are refused from now on, and its checks pass and say nothing was checked.`}
+        appearance="subtle"
+        isLoading={busy}
+        onConfirm={onRemove}
+      />
+    ) : null}
+  </Inline>
+);
+
+const HOST_OPTIONS = (['github', 'bitbucket'] as const).map((host) => ({
+  label: SCOPE_WORDS[host],
+  value: host,
+}));
+
+const PLACEHOLDER: Record<CodeHost, string> = {
+  github: 'owner/name, such as acme/payments',
+  bitbucket: 'the workspace id, such as acme',
+};
+
+const PairForm = ({
+  busy,
+  onPair,
+}: {
+  busy: boolean;
+  onPair: (host: CodeHost, scope: string) => void;
+}) => {
+  // Uncontrolled fields: what is typed is kept here, and never sent until "Pair".
+  const [host, setHost] = useState<CodeHost>('github');
+  const [scope, setScope] = useState('');
+  return (
+    <Stack space="space.100">
+      <Label labelFor="pair-host">Code host</Label>
+      <Select
+        inputId="pair-host"
+        options={HOST_OPTIONS}
+        defaultValue={HOST_OPTIONS[0]}
+        onChange={(option) => setHost(option?.value === 'bitbucket' ? 'bitbucket' : 'github')}
+      />
+      <Label labelFor="pair-scope">{SCOPE_WORDS[host]}</Label>
+      <Textfield
+        id="pair-scope"
+        placeholder={PLACEHOLDER[host]}
+        defaultValue=""
+        onChange={(event) => setScope(event.target.value)}
+      />
+      <Inline>
+        <LoadingButton
+          appearance="primary"
+          isLoading={busy}
+          isDisabled={!scope.trim()}
+          onClick={() => onPair(host, scope)}
+        >
+          Pair a code host
+        </LoadingButton>
+      </Inline>
+    </Stack>
   );
+};
+
+interface PairingsProps {
+  view: BridgeView;
+  busy: boolean;
+  onRenew: (pairing: ScopedPairingView) => void;
+  onRemove: (id: string) => void;
+}
+
+const Pairings = ({ view, busy, onRenew, onRemove }: PairingsProps) => (
+  <Stack space="space.100">
+    {view.shared ? (
+      <PairingRow
+        name={SHARED_LINE}
+        when={pairingWhen(view.shared)}
+        canEdit={view.canEdit}
+        busy={busy}
+        onRemove={() => onRemove('shared')}
+      />
+    ) : null}
+    {view.pairings.map((pairing) => (
+      <PairingRow
+        key={pairing.id}
+        name={pairingName(pairing)}
+        when={pairingWhen(pairing)}
+        canEdit={view.canEdit}
+        busy={busy}
+        onRenew={() => onRenew(pairing)}
+        onRemove={() => onRemove(pairing.id)}
+      />
+    ))}
+  </Stack>
+);
 
 export const PullRequestCheck = () => {
   const { data, error, loading, setData } = useLoad(() => call('getBridge'));
@@ -77,31 +174,42 @@ export const PullRequestCheck = () => {
   const { busy, error: failed, run } = useRun();
   if (loading && !data) return <Loading label="Reading the pairing" />;
   if (!data) return <Problem message={error} />;
-  const pair = () =>
+  const pair = (host: CodeHost, scope: string) =>
     void run(async () => {
-      const made = await call('pairBridge');
+      const made = await call('pairBridge', { host, scope });
       setPairing(made);
       setData(made);
     });
-  const unpair = () =>
+  const remove = (id: string) =>
     void run(async () => {
       setPairing(undefined);
-      setData(await call('unpairBridge'));
+      setData(await call('unpairBridge', { id }));
     });
   return (
     <Group title="The pull request check, in a code host: Bitbucket or GitHub">
-      <Text>{statusLine(data)}</Text>
+      <Text>{bridgeStatusLine(data)}</Text>
       <Quiet>
         The Bitbucket companion app, or the GitHub Action, checks each pull request with the same
         check as everywhere else, and holds the merge while an answer is needed. A merged pull
         request proposes its files to the incident’s owner. On GitHub, a deploy workflow can also
-        report a production deployment, and the ordinary healing rule decides. Each reaches Sore
-        Spot through one public address that accepts only requests signed with this secret. Because
-        of that address, Sore Spot is not eligible for “Runs on Atlassian”.
+        report a production deployment, and the ordinary healing rule decides. Each GitHub
+        repository or Bitbucket workspace is paired with a secret of its own, good for it alone, and
+        reaches Sore Spot through one public address that accepts only signed requests. Because of
+        that address, Sore Spot is not eligible for “Runs on Atlassian”.
       </Quiet>
+      <Pairings
+        view={data}
+        busy={busy}
+        onRenew={(each) => pair(each.host, each.scope)}
+        onRemove={remove}
+      />
       {pairing ? <Pasted pairing={pairing} /> : null}
       <Problem message={failed} />
-      <Actions view={data} busy={busy} onPair={pair} onUnpair={unpair} />
+      {data.canEdit ? (
+        <PairForm busy={busy} onPair={pair} />
+      ) : (
+        <Quiet>Only a Jira admin can pair the pull request check.</Quiet>
+      )}
     </Group>
   );
 };

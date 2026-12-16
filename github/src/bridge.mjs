@@ -1,6 +1,6 @@
 // @ts-check
 /** Calls Sore Spot's bridge: one signed POST, with a time limit. */
-import { signedHeaders } from './sign.mjs';
+import { pairingIdInUrl, signedHeaders } from './sign.mjs';
 
 const TIME_LIMIT_MS = 15_000;
 
@@ -65,7 +65,7 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
   try {
     response = await fetchImpl(url, {
       method: 'POST',
-      headers: signedHeaders(secret, body),
+      headers: signedHeaders(secret, body, Date.now(), pairingIdInUrl(url)),
       body,
       signal: AbortSignal.timeout(TIME_LIMIT_MS),
     });

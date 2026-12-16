@@ -280,6 +280,20 @@ describe('callBridge', () => {
       }),
     ).toBe(true);
   });
+  it('names the repository’s own pairing when its address does, and none otherwise', async () => {
+    const send = (url: string) =>
+      callBridge({
+        url,
+        secret: 's'.repeat(64),
+        request: { kind: 'ping' },
+        fetchImpl: fake(200, { kind: 'ping', ok: true }),
+      });
+    await send('https://bridge.test/x?pairing=0123456789abcdef');
+    await send('https://bridge.test/x');
+    const [scoped, shared] = world.sent as Array<{ headers: Record<string, string> }>;
+    expect(scoped?.headers['x-sore-spot-pairing']).toBe('0123456789abcdef');
+    expect(shared?.headers).not.toHaveProperty('x-sore-spot-pairing');
+  });
   it.each([
     [400, { error: 'The request names no work item.' }, /names no work item/],
     [401, { error: 'Not a signed request.' }, /Pair again in Jira/],

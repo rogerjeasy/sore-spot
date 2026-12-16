@@ -1,15 +1,26 @@
-/** The bridge's public address: signed, fresh, once, and nobody it cannot vouch for. */
+/**
+ * The bridge's public address: signed, fresh, once, by a pairing that speaks for the repository
+ * the request names, and nobody it cannot vouch for. The pairing service is real; the store,
+ * Jira and the services behind the bridge are replaced.
+ */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { bridgeHeaders } from '../../src/shared/bridge/signature';
+import { BRIDGE_HEADER, bridgeHeaders } from '../../src/shared/bridge/signature';
 
 const SECRET = 'c'.repeat(64);
+const ADA = '5b10ac8d82e05b22cc7d4ef5';
 const world = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
+  secrets: new Map<string, unknown>(),
+  admin: true,
   checks: [] as Array<{ accountId?: string; by: unknown }>,
+  answers: [] as Array<{ accountId?: string; by: unknown }>,
   people: new Map<
     string,
     { accountId: string; accountType: string; active: boolean; displayName: string }
   >(),
+  /** Who can browse which work item: "KEY:accountId". */
+  browsers: new Set<string>(),
+  jiraDown: false,
 }));
 
 vi.mock('@forge/kvs', () => ({
@@ -20,20 +31,28 @@ vi.mock('@forge/kvs', () => ({
         throw new Error('exists');
       world.store.set(key, value);
     },
+    delete: async (key: string) => void world.store.delete(key),
+    getSecret: async (key: string) => world.secrets.get(key),
+    setSecret: async (key: string, value: unknown) => void world.secrets.set(key, value),
+    deleteSecret: async (key: string) => void world.secrets.delete(key),
   },
 }));
-vi.mock('../../src/backend/services/bridgePairing', () => ({
-  readBridgeSecret: async () => SECRET,
-}));
+vi.mock('../../src/backend/jira/viewerReader', () => ({ isJiraAdmin: async () => world.admin }));
 vi.mock('../../src/backend/services/pullRequestCheck', () => ({
   checkPullRequest: async (request: { accountId?: string }, by: unknown) => {
     world.checks.push({ accountId: request.accountId, by });
     return { kind: 'check', outcome: 'nothing', passes: true, summary: '', cards: [] };
   },
-  answerPullRequest: async () => ({}),
+  answerPullRequest: async (request: { accountId?: string }, by: unknown) => {
+    world.answers.push({ accountId: request.accountId, by });
+    return { kind: 'check', outcome: 'nothing', passes: true, summary: '', cards: [] };
+  },
 }));
 vi.mock('../../src/backend/services/pullRequestFiles', () => ({
-  receivePullRequestFiles: async () => ({}),
+  receivePullRequestFiles: async () => ({ kind: 'fix_files', soreSpots: 0, proposed: 0 }),
+}));
+vi.mock('../../src/backend/services/backfill', () => ({
+  receiveBackfill: async () => ({ kind: 'backfill' }),
 }));
 vi.mock('../../src/backend/services/pipelineDeployment', () => ({
   receivePipelineDeployment: async (request: { keys: string[] }) => ({
@@ -55,10 +74,17 @@ vi.mock('../../src/backend/jira/client', () => {
       return this.status === 404;
     }
   }
+  const param = (path: string, name: string) =>
+    decodeURIComponent(new URL(`https://jira${path}`).searchParams.get(name) ?? '');
   return {
     JiraError,
     jiraGet: async (_as: string, path: { value: string }) => {
-      const id = decodeURIComponent(path.value.split('accountId=')[1] ?? '');
+      if (world.jiraDown) throw new JiraError(503);
+      const id = param(path.value, 'accountId');
+      if (path.value.startsWith('/rest/api/3/user/viewissue/search')) {
+        const key = param(path.value, 'issueKey');
+        return world.browsers.has(`${key}:${id}`) ? [{ accountId: id }] : [];
+      }
       const person = world.people.get(id);
       if (!person) throw new JiraError(404);
       return person;
@@ -67,40 +93,62 @@ vi.mock('../../src/backend/jira/client', () => {
 });
 vi.mock('@forge/api', () => ({
   route: (strings: TemplateStringsArray, ...values: unknown[]) => ({
-    value: strings.reduce((text, part, index) => text + part + (values[index] ?? ''), ''),
+    value: strings.reduce(
+      (text, part, index) =>
+        text + part + (index < values.length ? encodeURIComponent(String(values[index])) : ''),
+      '',
+    ),
   }),
+  webTrigger: { getUrl: async () => 'https://abc.hello.atlassian-dev.net/x1/token' },
 }));
 
 const { bridge } = await import('../../src/backend/surfaces/bridge');
+const { pairBridge, readBridge, unpairBridge } =
+  await import('../../src/backend/services/bridgePairing');
 
-const post = (body: object, secret = SECRET) => {
+const post = (
+  body: object,
+  secret = SECRET,
+  extra: { headers?: Record<string, string>; query?: Record<string, string> } = {},
+) => {
   const text = JSON.stringify(body);
   const headers = Object.fromEntries(
-    Object.entries(bridgeHeaders(secret, text)).map(([key, value]) => [key, [value]]),
+    Object.entries({ ...bridgeHeaders(secret, text), ...extra.headers }).map(([key, value]) => [
+      key,
+      [value],
+    ]),
   );
-  return { method: 'POST', headers, body: text } as never;
+  const queryParameters = Object.fromEntries(
+    Object.entries(extra.query ?? {}).map(([key, value]) => [key, [value]]),
+  );
+  return { method: 'POST', headers, queryParameters, body: text } as never;
 };
 
-const CHECK = {
-  kind: 'check',
+const CHECK = { kind: 'check', repository: 'acme/api', paths: ['a.ts'], accountId: ADA };
+const ANSWER = {
+  kind: 'answer',
   repository: 'acme/api',
   paths: ['a.ts'],
-  accountId: '5b10ac8d82e05b22cc7d4ef5',
+  accountId: ADA,
+  workItemKey: 'FERN-22',
+  soreSpotId: 's1',
+  answer: 'not_affected',
+  reason: 'Only the docs changed.',
 };
+
+const bodyOf = (response: { body?: string }) => JSON.parse(response.body ?? '{}');
 
 beforeEach(() => {
   world.store.clear();
+  world.secrets = new Map([['bridge-secret', SECRET]]);
+  world.store.set('bridge-pairing', { pairedAt: '2026-12-01T10:00:00.000Z', pairedBy: 'Dana' });
+  world.admin = true;
   world.checks = [];
+  world.answers = [];
+  world.jiraDown = false;
+  world.browsers = new Set([`FERN-22:${ADA}`]);
   world.people = new Map([
-    [
-      '5b10ac8d82e05b22cc7d4ef5',
-      {
-        accountId: '5b10ac8d82e05b22cc7d4ef5',
-        accountType: 'atlassian',
-        active: true,
-        displayName: 'Ada',
-      },
-    ],
+    [ADA, { accountId: ADA, accountType: 'atlassian', active: true, displayName: 'Ada' }],
     ['gone', { accountId: 'gone', accountType: 'atlassian', active: false, displayName: 'Gone' }],
     ['robot', { accountId: 'robot', accountType: 'app', active: true, displayName: 'Robot' }],
   ]);
@@ -115,8 +163,13 @@ describe('bridge', () => {
     expect(world.checks).toHaveLength(1);
   });
   it('refuses a request signed with another secret, and remembers nothing for it', async () => {
+    const before = world.store.size;
     expect((await bridge(post(CHECK, 'd'.repeat(64)))).statusCode).toBe(401);
-    expect(world.store.size).toBe(0);
+    expect(world.store.size).toBe(before);
+  });
+  it('refuses everything once no pairing is left', async () => {
+    world.secrets.clear();
+    expect((await bridge(post(CHECK))).statusCode).toBe(401);
   });
   it('hands a pipeline’s deployment to the deployment service, with no person', async () => {
     const response = await bridge(
@@ -124,14 +177,14 @@ describe('bridge', () => {
         kind: 'deployment',
         repository: 'acme/app',
         keys: ['FERN-15'],
-        accountId: '5b10ac8d82e05b22cc7d4ef5',
+        accountId: ADA,
         state: 'successful',
         environment: { name: 'production', type: 'production' },
         pipeline: { provider: 'GitHub Actions', name: 'workflow Deploy', runId: 12 },
       }),
     );
     expect(response.statusCode).toBe(200);
-    expect(JSON.parse(response.body ?? '{}')).toEqual({ kind: 'deployment', keys: ['FERN-15'] });
+    expect(bodyOf(response)).toEqual({ kind: 'deployment', keys: ['FERN-15'] });
     expect(world.checks).toHaveLength(0);
   });
   it('says plainly what is wrong with a deployment it cannot read', async () => {
@@ -142,13 +195,146 @@ describe('bridge', () => {
   it('accepts only POST', async () => {
     expect((await bridge({ method: 'GET', headers: {}, body: '' } as never)).statusCode).toBe(405);
   });
+});
+
+describe('a person named by a code host', () => {
   it.each([
-    ['an active person', '5b10ac8d82e05b22cc7d4ef5', '5b10ac8d82e05b22cc7d4ef5'],
+    ['an active person', ADA, ADA],
     ['an account Jira does not know', '6c20bd9e93f16c33dd8e5fa6', undefined],
     ['a deactivated account', 'gone', undefined],
     ['an app account', 'robot', undefined],
-  ])('a body naming %s', async (_label, accountId, kept) => {
+  ])('a check naming %s', async (_label, accountId, kept) => {
     await bridge(post({ ...CHECK, accountId }));
     expect(world.checks[0]?.accountId).toBe(kept);
+  });
+  it('a check is still made, for nobody, when Jira cannot be asked', async () => {
+    world.jiraDown = true;
+    expect((await bridge(post(CHECK))).statusCode).toBe(200);
+    expect(world.checks[0]?.accountId).toBeUndefined();
+  });
+  it('records an answer for a person Jira knows and who can see the work item', async () => {
+    expect((await bridge(post(ANSWER))).statusCode).toBe(200);
+    expect(world.answers).toEqual([{ accountId: ADA, by: { accountId: ADA, name: 'Ada' } }]);
+  });
+  it.each([
+    ['Jira cannot be asked', () => (world.jiraDown = true)],
+    ['the person cannot see the work item', () => world.browsers.clear()],
+    ['the account is not a person', () => world.people.delete(ADA)],
+  ])('refuses an answer when %s, and says to answer in Jira', async (_label, arrange) => {
+    arrange();
+    const response = await bridge(post(ANSWER));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/Answer in Jira, on the Sore Spot panel of FERN-22/);
+    expect(world.answers).toHaveLength(0);
+  });
+  it('refuses an answer that names no person', async () => {
+    expect((await bridge(post({ ...ANSWER, accountId: undefined }))).statusCode).toBe(400);
+    expect(world.answers).toHaveLength(0);
+  });
+});
+
+describe('a pairing for one repository', () => {
+  const pairAcme = () => pairBridge({ host: 'github', scope: 'Acme/API' }, { name: 'Dana' });
+
+  it('shows its secret once, at an address that names it', async () => {
+    const made = await pairAcme();
+    expect(made.made).toMatchObject({ host: 'github', scope: 'acme/api', pairedBy: 'Dana' });
+    expect(made.url).toBe(`https://abc.hello.atlassian-dev.net/x1/token?pairing=${made.made.id}`);
+    expect(made.secret).toMatch(/^[0-9a-f]{64}$/);
+    expect(made.shared).toBeDefined();
+    expect((await readBridge()).pairings).toHaveLength(1);
+  });
+  it.each([
+    ['the header', (id: string) => ({ headers: { [BRIDGE_HEADER.pairing]: id } })],
+    ['the address', (id: string) => ({ query: { pairing: id } })],
+    ['the repository alone', () => ({})],
+  ])('is found by %s, and speaks for its repository', async (_label, naming) => {
+    const { made, secret } = await pairAcme();
+    expect((await bridge(post(CHECK, secret, naming(made.id)))).statusCode).toBe(200);
+  });
+  it('refuses a request it signs that names another repository', async () => {
+    const { made, secret } = await pairAcme();
+    const response = await bridge(
+      post({ ...CHECK, repository: 'acme/web' }, secret, {
+        headers: { [BRIDGE_HEADER.pairing]: made.id },
+      }),
+    );
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/for acme\/api only, and the request names acme\/web/);
+    expect(world.checks).toHaveLength(0);
+  });
+  it('cannot be passed off as another repository’s pairing', async () => {
+    const { secret } = await pairAcme();
+    const web = await pairBridge({ host: 'github', scope: 'acme/web' }, {});
+    const response = await bridge(
+      post({ ...CHECK, repository: 'acme/web' }, secret, {
+        headers: { [BRIDGE_HEADER.pairing]: web.made.id },
+      }),
+    );
+    expect(response.statusCode).toBe(401);
+  });
+  it('renews its secret alone, at the same address, and the old secret stops working', async () => {
+    const first = await pairAcme();
+    const other = await pairBridge({ host: 'github', scope: 'acme/web' }, {});
+    const renewed = await pairAcme();
+    expect(renewed.made.id).toBe(first.made.id);
+    expect(renewed.url).toBe(first.url);
+    expect((await bridge(post(CHECK, first.secret))).statusCode).toBe(401);
+    expect((await bridge(post(CHECK, renewed.secret))).statusCode).toBe(200);
+    const web = { ...CHECK, repository: 'acme/web' };
+    expect((await bridge(post(web, other.secret))).statusCode).toBe(200);
+  });
+  it('is removed alone; the shared secret and the other pairings keep working', async () => {
+    const acme = await pairAcme();
+    const other = await pairBridge({ host: 'github', scope: 'acme/web' }, {});
+    await unpairBridge(acme.made.id);
+    expect((await bridge(post(CHECK, acme.secret))).statusCode).toBe(401);
+    expect(
+      (await bridge(post({ ...CHECK, repository: 'acme/web' }, other.secret))).statusCode,
+    ).toBe(200);
+    expect((await bridge(post(CHECK, SECRET))).statusCode).toBe(200);
+  });
+  it('a Bitbucket workspace speaks for its own repositories only', async () => {
+    const { made, secret } = await pairBridge({ host: 'bitbucket', scope: 'acme' }, {});
+    const naming = { headers: { [BRIDGE_HEADER.pairing]: made.id } };
+    expect((await bridge(post({ kind: 'ping' }, secret, naming))).statusCode).toBe(200);
+    expect((await bridge(post(CHECK, secret, naming))).statusCode).toBe(200);
+    const elsewhere = { ...CHECK, repository: 'acmecorp/api' };
+    expect((await bridge(post(elsewhere, secret, naming))).statusCode).toBe(400);
+  });
+});
+
+describe('the site-wide secret, paired before scopes existed', () => {
+  it('keeps speaking for every repository, with no change on the code host', async () => {
+    await pairBridge({ host: 'github', scope: 'acme/api' }, {});
+    for (const repository of ['acme/api', 'wikimedia/operations-puppet'])
+      expect((await bridge(post({ ...CHECK, repository }))).statusCode).toBe(200);
+  });
+  it('is shown, and an admin can remove it', async () => {
+    expect((await readBridge()).shared).toEqual({
+      pairedAt: '2026-12-01T10:00:00.000Z',
+      pairedBy: 'Dana',
+    });
+    const view = await unpairBridge('shared');
+    expect(view).toMatchObject({ paired: false, shared: undefined, pairings: [] });
+    expect((await bridge(post(CHECK))).statusCode).toBe(401);
+  });
+});
+
+describe('who may pair', () => {
+  it('only a Jira admin pairs or removes', async () => {
+    world.admin = false;
+    await expect(pairBridge({ host: 'github', scope: 'acme/api' }, {})).rejects.toThrow(
+      /Only a Jira admin/,
+    );
+    await expect(unpairBridge('shared')).rejects.toThrow(/Only a Jira admin/);
+  });
+  it.each([
+    ['github', 'acme'],
+    ['github', 'acme/api/extra'],
+    ['bitbucket', 'acme/api'],
+    ['gitlab', 'acme/api'],
+  ])('refuses %s scope %s', async (host, scope) => {
+    await expect(pairBridge({ host: host as 'github', scope }, {})).rejects.toThrow();
   });
 });

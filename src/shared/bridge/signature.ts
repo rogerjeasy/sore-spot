@@ -7,6 +7,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 export const BRIDGE_HEADER = {
   timestamp: 'x-sore-spot-timestamp',
   signature: 'x-sore-spot-signature',
+  /** The scoped pairing whose secret signed the body. Not signed itself: it only picks a key. */
+  pairing: 'x-sore-spot-pairing',
 } as const;
 
 /** A request older or newer than this is refused, so a captured one cannot be replayed later. */
@@ -29,13 +31,22 @@ export const newBridgeSecret = (): string => randomBytes(32).toString('hex');
 export const signBridgeBody = (secret: string, timestamp: string, body: string): string =>
   createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
 
-/** The headers that go with a body, signed now. */
-export function bridgeHeaders(secret: string, body: string, now = Date.now()) {
+/**
+ * The headers that go with a body, signed now. A scoped pairing's id goes with them, so the
+ * receiver knows which secret to check; the site-wide secret names none.
+ */
+export function bridgeHeaders(
+  secret: string,
+  body: string,
+  now = Date.now(),
+  pairingId?: string,
+): Record<string, string> {
   const timestamp = String(now);
   return {
     'Content-Type': 'application/json',
     [BRIDGE_HEADER.timestamp]: timestamp,
     [BRIDGE_HEADER.signature]: signBridgeBody(secret, timestamp, body),
+    ...(pairingId ? { [BRIDGE_HEADER.pairing]: pairingId } : {}),
   };
 }
 

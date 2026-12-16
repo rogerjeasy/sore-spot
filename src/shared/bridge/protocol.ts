@@ -22,12 +22,13 @@ export interface BridgeRename {
  * Who acted, as Bitbucket names them: Atlassian account ids are the same in every product.
  *
  * The trust boundary: the account id is said by the paired companion, inside a body signed
- * with the shared secret, and the companion reads it from Forge's own context in Bitbucket
- * (the person on the card, or the pull request's author), never from what a user typed. So
- * Sore Spot trusts it exactly as far as it trusts the holder of the secret. It does not trust
- * it further: a malformed id is dropped here, an id Jira does not know as an active person is
- * dropped on arrival, and no viewer crosses the bridge, so nothing is ever read as that person
- * and every limited sore spot takes its restricted form.
+ * with its pairing's secret, and the companion reads it from Forge's own context in Bitbucket
+ * (the person on the card, or the pull request's author), never from what a user typed. Sore
+ * Spot does not take it on that word alone: a malformed id is dropped here, an id Jira does not
+ * confirm as an active person is dropped on arrival (and so is any id when Jira cannot be
+ * asked), and an answer is refused unless Jira says that person can see the work item. No
+ * viewer crosses the bridge, so nothing is ever read as that person and every limited sore
+ * spot takes its restricted form.
  */
 interface Signed {
   accountId?: string;
