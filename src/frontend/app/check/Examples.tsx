@@ -3,7 +3,7 @@ import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
 import type { CheckExample, DemoStatus } from '../../../shared/views/start';
 import { Quiet, SampleTag } from '../../components/basics';
-import { sunken } from '../../components/styles';
+import { actionColumn, grow, sunken } from '../../components/styles';
 
 /** The examples the sample world left, or, on an older load, the one change it named. */
 export function examplesIn(sample: DemoStatus | undefined): CheckExample[] {
@@ -21,16 +21,40 @@ export function examplesIn(sample: DemoStatus | undefined): CheckExample[] {
   ];
 }
 
-const labelOf = (example: CheckExample): string =>
-  example.workItem
-    ? `${example.workItem.key} changes ${example.path}`
-    : `Rehearse a change to ${example.path}`;
+/** The button says what it does to which work item; a rehearsal names no work item. */
+const buttonOf = (example: CheckExample): string =>
+  example.workItem ? `Check ${example.workItem.key}` : 'Rehearse';
+
+/** What the change is, then the file and what checking it shows. */
+const whatOf = (example: CheckExample): string =>
+  example.workItem?.title ?? `A change to ${example.path}, with no work item`;
 
 interface Props {
   examples: CheckExample[];
   busy: boolean;
   onTry: (example: CheckExample) => void;
 }
+
+/** One row of the grid: the button in a column of its own, the words on its baseline. */
+const ExampleRow = ({
+  example,
+  busy,
+  onTry,
+}: { example: CheckExample } & Omit<Props, 'examples'>) => (
+  <Inline space="space.200" alignBlock="baseline">
+    <Box xcss={actionColumn}>
+      <Button isDisabled={busy} onClick={() => onTry(example)}>
+        {buttonOf(example)}
+      </Button>
+    </Box>
+    <Box xcss={grow}>
+      <Stack space="space.025">
+        <Text>{whatOf(example)}</Text>
+        <Quiet>{example.workItem ? `${example.path}. ${example.note}` : example.note}</Quiet>
+      </Stack>
+    </Box>
+  </Inline>
+);
 
 export const Examples = ({ examples, busy, onTry }: Props) =>
   examples.length === 0 ? null : (
@@ -43,15 +67,12 @@ export const Examples = ({ examples, busy, onTry }: Props) =>
           <SampleTag world="sample" />
         </Inline>
         {examples.map((example) => (
-          <Inline key={labelOf(example)} space="space.150" alignBlock="center" shouldWrap>
-            <Button isDisabled={busy} onClick={() => onTry(example)}>
-              {labelOf(example)}
-            </Button>
-            <Stack space="space.025">
-              {example.workItem ? <Text>{example.workItem.title}</Text> : null}
-              <Quiet>{example.note}</Quiet>
-            </Stack>
-          </Inline>
+          <ExampleRow
+            key={`${example.workItem?.key ?? ''}|${example.path}`}
+            example={example}
+            busy={busy}
+            onTry={onTry}
+          />
         ))}
       </Stack>
     </Box>
