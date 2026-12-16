@@ -41,6 +41,15 @@ beside the follow-up. That is a named decision, made once. The task is deliberat
 linked to the incident: an open work item linked to an incident would be proposed as one of
 its follow-ups, and reopen what just healed.
 
+An agent is told the same. For 180 days after a healing, the window in which the daily sweep
+still evaluates it again, a check of its places says "Result: nothing open here." and then
+the healing: which incident, on what day, which follow-up counted and the record it rests on
+("recorded by hand by" a named person, a pipeline, a change record), the stopgap that may now
+go, and the cleanup task if one was opened. It asks nothing and still says that it does not
+mean the code is safe. A rollback on record takes the line away at once, and a later incident
+on the same places replaces it with its own card. A viewer who may not open the incident is
+told only that a sore spot there healed, and whom to ask.
+
 ## Did the cure hold?
 
 Every open follow-up carries a target. Atlassian's incident handbook gives priority actions
@@ -215,7 +224,7 @@ Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address a
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 580 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 603 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, and the backend's access checks, retries, resumable
 sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in them calls a site.
 

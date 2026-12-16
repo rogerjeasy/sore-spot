@@ -34,7 +34,8 @@ interface CleanupDetail {
   title: string;
 }
 
-async function findCleanup(soreSpotId: string): Promise<WorkItemRef | undefined> {
+/** The cleanup task a person asked Sore Spot to open, if any. */
+export async function findCleanup(soreSpotId: string): Promise<WorkItemRef | undefined> {
   const opened = (await listDecisions(soreSpotId)).find((decision) => decision.kind === OPENED);
   const detail = opened?.detail as CleanupDetail | undefined;
   return detail ? { id: detail.issueId, key: detail.issueKey, title: detail.title } : undefined;

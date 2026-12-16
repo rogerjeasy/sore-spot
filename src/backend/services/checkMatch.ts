@@ -34,6 +34,8 @@ export interface Found {
 
 export interface Touched {
   found: Found[];
+  /** Healed sore spots on the same places, or of this work item: silent, never counted. */
+  healed: SoreSpotWithState[];
   matchedByPathOnly: boolean;
 }
 
@@ -101,7 +103,7 @@ export async function findTouched(
   const found = soreSpots
     // Healed and retired sore spots are silent.
     .filter((soreSpot) => !isSilent(soreSpot.state))
-    .map((soreSpot) => {
+    .map((soreSpot): Found => {
       const facts = matched.get(soreSpot.id) ?? [];
       const ids = [...new Set(facts.map((fact) => fact.entryId))];
       const entries = ids.flatMap((id) => entryById.get(id) ?? []);
@@ -113,5 +115,6 @@ export async function findTouched(
         planningOnly: !touchedBefore && isPlanningMatch(entries),
       };
     });
-  return { found, matchedByPathOnly: result.matchedByPathOnly };
+  const healed = soreSpots.filter((soreSpot) => soreSpot.state === 'healed');
+  return { found, healed, matchedByPathOnly: result.matchedByPathOnly };
 }

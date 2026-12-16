@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, CodeBlock, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 import type { CheckScreenResult } from '../../../shared/api';
 import { plural } from '../../../shared/format';
+import { HEALED, healedNoteLine } from '../../../shared/healingWords';
 import type { CheckResult } from '../../../shared/views/card';
 import { EMPTY, OUTCOME_WORD, SENTENCE } from '../../../shared/words';
 import { Quiet } from '../../components/basics';
@@ -51,7 +52,9 @@ const WhatYouSee = ({ result, onChanged, onOpenReview }: Props) => {
         What you see
       </Heading>
       <Outcome check={check} />
-      {check.cards.length === 0 ? <Text>{EMPTY.check}</Text> : null}
+      {check.cards.length === 0 ? (
+        <Text>{check.healed ? HEALED.nothingOpen : EMPTY.check}</Text>
+      ) : null}
       {check.cards.map((card) => (
         <FullCard
           key={card.soreSpotId}
@@ -60,6 +63,9 @@ const WhatYouSee = ({ result, onChanged, onOpenReview }: Props) => {
           onChanged={onChanged}
           onOpenReview={onOpenReview}
         />
+      ))}
+      {check.healed?.map((note) => (
+        <Text key={note.soreSpotId}>{healedNoteLine(note)}</Text>
       ))}
       <Notes check={check} />
     </Stack>

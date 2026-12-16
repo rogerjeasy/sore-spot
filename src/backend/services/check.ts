@@ -4,6 +4,7 @@
  * structure (architecture, section 8). A surface decides only how the result is drawn.
  */
 import { cardFormFor, needsAccessCheck } from '../../core/audience';
+import { isRecentHealing } from '../../core/healed';
 import type { IncidentAccess } from '../../core/audience';
 import { decideOutcome, selectCards } from '../../core/outcome';
 import { severityLevel, severitySortKey } from '../../core/severity';
@@ -23,6 +24,7 @@ import { buildCards } from './cards';
 import { changeKeyOf } from './changes';
 import type { Found } from './checkMatch';
 import { findTouched } from './checkMatch';
+import { readHealedNotes } from './healedNotes';
 import { toWorkItemRef } from './refs';
 import { recordTouches } from './touches';
 import type { NamedWorkItem } from './workItems';
@@ -68,11 +70,9 @@ const restrictedByStory = (soreSpot: SoreSpotWithState): boolean =>
   needsAccessCheck(soreSpot.audience) && soreSpot.world === 'sample';
 
 /** One batched search, as the viewer, for every incident behind the cards. Failure grants none. */
-async function browsableFor(found: readonly Found[], input: CheckInput) {
+async function browsableFor(soreSpots: readonly SoreSpotWithState[], input: CheckInput) {
   if (!hasViewer(input)) return undefined;
-  const asked = found
-    .map((each) => each.soreSpot)
-    .filter((soreSpot) => !restrictedByStory(soreSpot));
+  const asked = soreSpots.filter((soreSpot) => !restrictedByStory(soreSpot));
   return browsableIncidents(asked.map((soreSpot) => soreSpot.incidentId));
 }
 
@@ -163,7 +163,10 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     findTouched(input, change, settings),
     answersOf(change),
   ]);
-  const browsable = await browsableFor(touched.found, input);
+  const live = touched.found.map((found) => found.soreSpot);
+  // Only a healing a check may still name is worth asking Jira about.
+  const healed = touched.healed.filter((soreSpot) => isRecentHealing(soreSpot, new Date()));
+  const browsable = await browsableFor([...live, ...healed], input);
   const context: Context = { input, settings, answers, browsable };
   const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
   const rehearsal = input.preview === true || change === undefined;
@@ -171,6 +174,12 @@ export async function check(input: CheckInput): Promise<CheckResult> {
   const isCure = touched.found.some((found) => found.isCure);
   const { shown, more } = choose(requests, settings);
   const ref = change ? toWorkItemRef(change.item) : undefined;
+  const notes = await readHealedNotes({
+    healed,
+    live,
+    settings,
+    formOf: (soreSpot) => formOf(soreSpot, context),
+  });
   return {
     outcome: outcomeOf(requests, isCure),
     cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
@@ -180,5 +189,6 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     workItem: ref,
     cureFor: isCure && ref ? [ref] : undefined,
     waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
+    healed: notes.length > 0 ? notes : undefined,
   };
 }

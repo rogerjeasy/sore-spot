@@ -119,6 +119,28 @@ export interface CardView {
   currentAnswer?: AnswerView;
 }
 
+/**
+ * A sore spot on these places that healed recently: silent, asking nothing, and named so that
+ * whoever does the cleanup sees that the fix shipped and what may now go.
+ */
+export interface HealedNote {
+  soreSpotId: string;
+  /** Full or restricted, by the same audience rule as a card. */
+  form: CardForm;
+  /** The team to ask. Present on every form. */
+  team: string;
+  /** Absent on the restricted form. */
+  story?: {
+    incident: RelatedIncident;
+    healedAt: string;
+    /** How each follow-up counted, with the record it rests on: "FERN-15 was deployed ...". */
+    shipped: string[];
+    stopgap?: string;
+    /** The cleanup task, once a person has asked Sore Spot to open it. */
+    cleanup?: WorkItemRef;
+  };
+}
+
 export interface CheckResult {
   outcome: CheckOutcome;
   cards: CardView[];
@@ -131,4 +153,6 @@ export interface CheckResult {
   /** Set when the change is itself a follow-up. */
   cureFor?: WorkItemRef[];
   waitingFor?: WorkItemRef;
+  /** Healed sore spots on the same places. They change nothing in the outcome. */
+  healed?: HealedNote[];
 }

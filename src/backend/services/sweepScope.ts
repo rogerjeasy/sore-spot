@@ -5,10 +5,10 @@
  * healed recently, and older ones whose follow-ups the records say changed since.
  * Plain rules over rows: no platform imports.
  */
+// Healed within RECENT_HEALING_DAYS, a sore spot is evaluated every day; a check names it too.
+import { RECENT_HEALING_DAYS } from '../../core/healed';
 import type { SoreSpotWithState, WorkItemRow, WorkRoleRow } from '../store/rows';
 
-/** Healed this recently, a sore spot is evaluated every day. */
-export const RECENT_HEALING_DAYS = 180;
 /** At most this many healed sore spots a day, newest healing first. */
 export const MAX_HEALED_PER_SWEEP = 200;
 

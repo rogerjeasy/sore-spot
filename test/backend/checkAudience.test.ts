@@ -8,6 +8,7 @@ const jira = vi.hoisted(() => ({
   searches: [] as string[],
   single: [] as string[],
   found: [] as { soreSpot: unknown; entries: []; isCure: boolean; planningOnly: boolean }[],
+  healed: [] as unknown[],
   options: [] as unknown[],
 }));
 
@@ -33,9 +34,20 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
 vi.mock('../../src/backend/services/answerViews', () => ({ toAnswerViews: async () => new Map() }));
 vi.mock('../../src/backend/services/changes', () => ({ changeKeyOf: (id: string) => id }));
 vi.mock('../../src/backend/services/checkMatch', () => ({
-  findTouched: async () => ({ found: jira.found, matchedByPathOnly: false }),
+  findTouched: async () => ({ found: jira.found, healed: jira.healed, matchedByPathOnly: false }),
 }));
-vi.mock('../../src/backend/services/refs', () => ({ toWorkItemRef: () => undefined }));
+vi.mock('../../src/backend/services/refs', () => ({
+  toWorkItemRef: () => undefined,
+  toRelatedIncident: (soreSpot: { incidentKey: string; incidentTitle: string }) => ({
+    key: soreSpot.incidentKey,
+    title: soreSpot.incidentTitle,
+  }),
+}));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async () => [],
+  bySoreSpot: () => new Map(),
+}));
+vi.mock('../../src/backend/services/stopgaps', () => ({ findCleanup: async () => undefined }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/workItems', () => ({ nameWorkItem: async () => undefined }));
 vi.mock('../../src/backend/services/cards', () => ({
@@ -90,7 +102,14 @@ const person = {
 };
 
 beforeEach(() => {
-  Object.assign(jira, { visible: new Set(), searches: [], single: [], found: [], options: [] });
+  Object.assign(jira, {
+    visible: new Set(),
+    searches: [],
+    single: [],
+    found: [],
+    healed: [],
+    options: [],
+  });
 });
 
 const formsOf = (cards: unknown[]) =>
@@ -140,5 +159,55 @@ describe('check: the cards a viewer sees', () => {
     expect(hasViewer({ readers: ['user', 'app'] })).toBe(true);
     expect(hasViewer({ readers: ['app'] })).toBe(false);
     expect(hasViewer({ readers: ['user'], publicOnly: true })).toBe(false);
+  });
+});
+
+describe('check: a healed sore spot on the same places', () => {
+  const healedSpot = (id: string, incidentId: string, audience: 'shared' | 'limited') => ({
+    ...soreSpot(id, incidentId, audience),
+    state: 'healed' as const,
+    stateAt: new Date(Date.now() - 86_400_000).toISOString(),
+    stopgap: 'The guard in payment_retry.py',
+  });
+
+  it('is named in full only to a viewer who may open its incident, in the same search', async () => {
+    jira.visible = new Set(['1']);
+    jira.found = touching(soreSpot('a', '3', 'shared'));
+    jira.healed = [healedSpot('h1', '1', 'shared'), healedSpot('h2', '2', 'shared')];
+    const result = await check({ ...person, readers: ['user'] });
+    expect(jira.searches).toEqual(['user: id in (3, 1, 2)']);
+    const forms = Object.fromEntries((result.healed ?? []).map((n) => [n.soreSpotId, n.form]));
+    expect(forms).toEqual({ h1: 'full', h2: 'restricted' });
+    const restricted = result.healed?.find((note) => note.soreSpotId === 'h2');
+    expect(restricted?.story).toBeUndefined();
+    expect(result.healed?.find((note) => note.soreSpotId === 'h1')?.story?.stopgap).toBe(
+      'The guard in payment_retry.py',
+    );
+  });
+
+  it('leaves the outcome alone and records nothing', async () => {
+    jira.healed = [healedSpot('h1', '1', 'shared')];
+    const result = await check({ ...person, readers: ['app'], publicOnly: true });
+    expect(result.outcome).toBe('nothing');
+    expect(result.cards).toEqual([]);
+    expect(result.healed?.[0]?.form).toBe('full');
+  });
+
+  it('keeps a limited healing restricted where everyone reads the result', async () => {
+    jira.healed = [healedSpot('h1', '1', 'limited')];
+    const result = await check({ ...person, readers: ['app'], publicOnly: true });
+    expect(result.healed?.[0]).toEqual({ soreSpotId: 'h1', form: 'restricted', team: 'Payments' });
+  });
+
+  it('does not name, or ask Jira about, a healing older than the window', async () => {
+    jira.healed = [{ ...healedSpot('h1', '1', 'shared'), stateAt: '2025-01-01T00:00:00.000Z' }];
+    const result = await check({ ...person, readers: ['user'] });
+    expect(jira.searches).toEqual([]);
+    expect(result.healed).toBeUndefined();
+  });
+
+  it('says nothing of a healing when there is none', async () => {
+    const result = await check({ ...person, readers: ['user'] });
+    expect(result.healed).toBeUndefined();
   });
 });

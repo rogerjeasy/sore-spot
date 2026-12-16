@@ -20,6 +20,10 @@ change that looks harmless can bring the incident back.
 2. Read the result. It begins with one line:
    - `Result: nothing recorded here` — no recorded incident has left a sore spot in these
      files. This does not mean the code is safe. Carry on as you would.
+   - `Result: nothing open here` — nothing open, and a line beginning `Healed:` says which
+     sore spot here healed, when, and the deployment record it rests on. Nothing is asked.
+     If you were asked to remove the stopgap it names, that record is the evidence the fix
+     shipped: you may do the cleanup, and say which record you relied on.
    - `Result: note` — read the card, then do the work you were asked to do, keeping what
      "Watch for" says. No answer is asked for. A note is never a reason to stop.
    - `Result: answer needed` — read every card, then answer each one (below).

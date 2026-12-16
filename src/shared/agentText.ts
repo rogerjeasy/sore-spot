@@ -8,7 +8,7 @@ import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
 import { matchedLine } from './placeWords';
 import { acceptedLine } from './pressureWords';
-import { healedBeforeLine } from './healingWords';
+import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
 
 const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   nothing: 'nothing recorded here',
@@ -105,10 +105,18 @@ function closingLines(result: CheckResult): string[] {
   return lines;
 }
 
+/** Healed sore spots on the same places: asking nothing, so the cleanup can rest on a record. */
+const healedLines = (result: CheckResult): string[] => (result.healed ?? []).map(healedNoteLine);
+
+function nothingOpenLines(result: CheckResult): string[] {
+  const healed = healedLines(result);
+  if (healed.length === 0) return [`Result: ${EMPTY.check}`, ...closingLines(result)];
+  return [`Result: ${HEALED.result}`, ...healed, HEALED.nothingOpen, ...closingLines(result)];
+}
+
 /** Renders a check result exactly as an agent receives it. */
 export function renderForAgent(result: CheckResult): string {
-  if (result.outcome === 'nothing')
-    return [`Result: ${EMPTY.check}`, ...closingLines(result)].join('\n');
+  if (result.outcome === 'nothing') return nothingOpenLines(result).join('\n');
   const head = [`Result: ${RESULT_WORD[result.outcome]}.`];
   if (result.outcome === 'hands_off')
     head.push('Stop. Give this work to the person you work for. Do not edit these places.');
@@ -116,5 +124,10 @@ export function renderForAgent(result: CheckResult): string {
     head.push(`This work item is the follow-up that heals the sore spot. Nothing is asked of it.`);
   }
   if (result.waitingFor) head.push(`${OUTCOME_WORD.waiting} for ${result.waitingFor.key}.`);
-  return [...head, ...result.cards.flatMap(cardLines), ...closingLines(result)].join('\n');
+  return [
+    ...head,
+    ...result.cards.flatMap(cardLines),
+    ...healedLines(result),
+    ...closingLines(result),
+  ].join('\n');
 }
