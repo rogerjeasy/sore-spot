@@ -1,15 +1,18 @@
 /**
  * What a code host's companion (the Bitbucket app, or the GitHub Action) and Sore Spot say to
- * each other. The bridge accepts five requests and nothing else: a ping when an admin pairs, a
- * check, an answer, the files a merged pull request changed, and a deployment a pipeline
- * finished. Pure types and parsing, so every companion can share them.
+ * each other. The bridge accepts six requests and nothing else: a ping when an admin pairs, a
+ * check, an answer, the files a merged pull request changed, the files past commits changed,
+ * and a deployment a pipeline finished. Pure types and parsing, so every companion can share them.
  */
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
+import type { BridgeBackfillReply, BridgeBackfillRequest } from './backfill';
+import { toBackfill } from './backfill';
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 import { toDeployment } from './deployment';
 import { asCount, asKeys, asLink, asText, BridgeRequestError, MAX_KEYS, required } from './read';
 
+export type { BackfillItem, BridgeBackfillReply, BridgeBackfillRequest } from './backfill';
 export type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 export { BridgeRequestError } from './read';
 
@@ -22,12 +25,13 @@ export interface BridgeRename {
  * Who acted, as Bitbucket names them: Atlassian account ids are the same in every product.
  *
  * The trust boundary: the account id is said by the paired companion, inside a body signed
- * with the shared secret, and the companion reads it from Forge's own context in Bitbucket
- * (the person on the card, or the pull request's author), never from what a user typed. So
- * Sore Spot trusts it exactly as far as it trusts the holder of the secret. It does not trust
- * it further: a malformed id is dropped here, an id Jira does not know as an active person is
- * dropped on arrival, and no viewer crosses the bridge, so nothing is ever read as that person
- * and every limited sore spot takes its restricted form.
+ * with its pairing's secret, and the companion reads it from Forge's own context in Bitbucket
+ * (the person on the card, or the pull request's author), never from what a user typed. Sore
+ * Spot does not take it on that word alone: a malformed id is dropped here, an id Jira does not
+ * confirm as an active person is dropped on arrival (and so is any id when Jira cannot be
+ * asked), and an answer is refused unless Jira says that person can see the work item. No
+ * viewer crosses the bridge, so nothing is ever read as that person and every limited sore
+ * spot takes its restricted form.
  */
 interface Signed {
   accountId?: string;
@@ -73,6 +77,7 @@ export type BridgeRequest =
   | BridgeCheckRequest
   | BridgeAnswerRequest
   | BridgeFixFilesRequest
+  | BridgeBackfillRequest
   | BridgeDeploymentRequest;
 
 /** One sore spot on the pull request, in the form its audience allows. */
@@ -105,7 +110,11 @@ export interface BridgeFixFilesReply {
 }
 
 export type BridgeReply =
-  { kind: 'ping'; ok: true } | BridgeCheckReply | BridgeFixFilesReply | BridgeDeploymentReply;
+  | { kind: 'ping'; ok: true }
+  | BridgeCheckReply
+  | BridgeFixFilesReply
+  | BridgeBackfillReply
+  | BridgeDeploymentReply;
 
 const MAX_PATHS = 500;
 /** Atlassian account ids: "5b10ac8d82e05b22cc7d4ef5", "557058:f58131cb-...", "qm:...". */
@@ -181,7 +190,7 @@ const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFile
   paths: shared.paths,
 });
 
-const KINDS = new Set(['check', 'answer', 'fix_files', 'deployment']);
+const KINDS = new Set(['check', 'answer', 'fix_files', 'backfill', 'deployment']);
 
 /** Keeps only what a request may hold, whatever it carried. */
 export function parseBridgeRequest(body: string): BridgeRequest {
@@ -189,7 +198,7 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   if (raw.kind === 'ping') return { kind: 'ping' };
   if (typeof raw.kind !== 'string' || !KINDS.has(raw.kind))
     throw new BridgeRequestError(
-      'The bridge accepts a ping, a check, an answer, a merged pull request’s files and a deployment only.',
+      'The bridge accepts a ping, a check, an answer, a merged pull request’s files, past commits’ files and a deployment only.',
     );
   const shared: Shared = {
     repository: required(asText(raw.repository), 'repository'),
@@ -198,5 +207,6 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   };
   if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
   if (raw.kind === 'deployment') return toDeployment(raw, shared.repository);
+  if (raw.kind === 'backfill') return toBackfill(raw, shared.repository);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);
 }

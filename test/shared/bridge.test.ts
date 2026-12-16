@@ -249,3 +249,37 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
     expect(parseBridgeRequest('{"kind":"ping","anything":1}')).toEqual({ kind: 'ping' });
   });
 });
+
+describe('parseBridgeRequest: past commits', () => {
+  const parse = (body: object) => parseBridgeRequest(JSON.stringify(body));
+  it('keeps keys, other trackers’ ids and their files, and drops the rest', () => {
+    const request = parse({
+      kind: 'backfill',
+      repository: 'acme/api',
+      accountId: '5b10ac8d82e05b22cc7d4ef5',
+      items: [
+        { key: 'fern-15', paths: ['a.ts', 'a.ts', 'b.ts'], commits: 3 },
+        { ref: 'T216140', paths: ['c.pp'] },
+        { ref: 'not an id!', paths: ['d.ts'] },
+        { key: 'FERN-16', paths: [] },
+        'nonsense',
+      ],
+    });
+    expect(request).toEqual({
+      kind: 'backfill',
+      repository: 'acme/api',
+      items: [
+        { key: 'FERN-15', paths: ['a.ts', 'b.ts'], commits: 3 },
+        { ref: 'T216140', paths: ['c.pp'], commits: 1 },
+      ],
+    });
+  });
+  it('keeps at most 50 files a key, and refuses more than 25 keys a request', () => {
+    const paths = Array.from({ length: 80 }, (_, index) => `f${index}.ts`);
+    const one = parse({ kind: 'backfill', repository: 'r', items: [{ key: 'A1-1', paths }] });
+    expect(one.kind === 'backfill' && one.items[0]?.paths).toHaveLength(50);
+    const items = Array.from({ length: 26 }, (_, index) => ({ key: `AB-${index + 1}`, paths }));
+    expect(() => parse({ kind: 'backfill', repository: 'r', items })).toThrow(BridgeRequestError);
+    expect(() => parse({ kind: 'backfill', repository: 'r' })).toThrow(/names no commits/);
+  });
+});

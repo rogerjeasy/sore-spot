@@ -15,6 +15,26 @@ import { keysInput } from './keys.mjs';
  */
 const input = (env, name) => (env[`INPUT_${name.toUpperCase()}`] ?? '').trim();
 
+/**
+ * A whole number above zero, else the default.
+ * @param {string} text
+ * @param {number} fallback
+ */
+const positive = (text, fallback) => {
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value > 0 ? value : fallback;
+};
+
+/**
+ * One item a line, or separated by commas.
+ * @param {string} text
+ */
+const listInput = (text) =>
+  text
+    .split(/[\n,]/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+
 /** @param {Env} env */
 export function readInputs(env) {
   const rollbackOf = Number(input(env, 'rollback-of-run'));
@@ -32,6 +52,16 @@ export function readInputs(env) {
     repository: input(env, 'repository'),
     /** When Sore Spot cannot be reached, pass the check instead of failing it. Off by default. */
     failOpen: input(env, 'fail-open').toLowerCase() === 'true',
+    /** For backfill: how far back to read, as git reads it. */
+    since: input(env, 'since') || '3 years ago',
+    /** For backfill: at most this many commits. */
+    maxCommits: positive(input(env, 'max-commits'), 5000),
+    /** For backfill: more files to leave out, as globs, beyond lock files and vendored code. */
+    ignore: listInput(input(env, 'ignore')),
+    /** For backfill: another tracker's ids in commits, such as "Bug: (T\\d+)". */
+    extraKeyPattern: input(env, 'extra-key-pattern'),
+    /** For backfill: say what would be sent, and send nothing. */
+    dryRun: input(env, 'dry-run').toLowerCase() === 'true',
   };
 }
 

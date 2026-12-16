@@ -137,11 +137,23 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
   "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
   card, as themselves, and the check reads the new result.
-- **One trust rule:** the address accepts five kinds of request only: a ping, a check, an
-  answer, the files of a merged pull request, and a pipeline's deployment. Each is signed with HMAC-SHA256 over a
-  timestamp and the body, and refused if older than five minutes.
-  A Jira admin pairs under Rules; the secret is shown once and kept encrypted. Pairing again
-  replaces it.
+- **One trust rule:** the address accepts six kinds of request only: a ping, a check, an
+  answer, the files of a merged pull request, past commits' files, and a pipeline's
+  deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
+  older than five minutes, or seen before.
+- **One secret per repository.** A Jira admin pairs a named scope under Rules: one GitHub
+  repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
+  for that scope only: a request it signs is refused when it names another repository, comes
+  from the other code host, or is a kind that code host never sends (GitHub never answers,
+  Bitbucket never reports deployments), and it acts only on sore spots whose approved places
+  name its repository, or none. Each pairing is renewed or removed alone. The site-wide secret
+  paired before scopes existed keeps working for every code host until an admin removes it;
+  Rules shows it as "Shared secret (all code hosts)".
+- **Nobody is taken on a code host's word.** An account id from Bitbucket is kept only when
+  Jira confirms an active person, and dropped when Jira cannot be asked. An answer is recorded
+  only for a person Jira says can see the work item; otherwise it is refused, and the check
+  says to answer in Jira. It is that person's own answer: a confirmation of an agent's answer
+  is given only on a Jira screen. A GitHub pairing never names a person.
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
@@ -154,8 +166,9 @@ The cost, decided on purpose: a public address means the Jira app is not eligibl
 
 ### On GitHub
 
-A GitHub Action, in `github/`, does the same through the same pairing, with no install
-step: plain JavaScript on Node, no packages. Its README has the whole setup and a workflow.
+A GitHub Action, in `github/`, does the same through a pairing of its own repository, with
+no install step: plain JavaScript on Node, no packages. Its README has the whole setup and a
+workflow.
 
 - **The check** reads a pull request's files and renames, writes or updates one comment with
   the cards, and fails the step while an answer is needed, so a required status check holds
@@ -163,6 +176,14 @@ step: plain JavaScript on Node, no packages. Its README has the whole setup and 
   comment links; re-running the job checks again. No account crosses: a GitHub user is not an
   Atlassian account.
 - **A merged pull request** sends the files it left in place, as on Bitbucket.
+- **Past commits, on day one.** `mode: backfill`, run by hand in a checkout with the whole
+  history, reads `git log` (three years by default), groups the files each commit changed by
+  the Jira keys its message names, and leaves out files no longer there, lock files and
+  vendored code. With `extra-key-pattern` it also reads another tracker's ids, such as
+  Wikimedia's "Bug: T216140"; Sore Spot matches such an id only in the summary of an
+  incident, fix or follow-up it already knows. A key that is an incident, its fix or its
+  follow-up proposes its files to that sore spot, for the owner to approve; unknown keys are
+  ignored. A dry run prints what would be sent.
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
@@ -200,7 +221,7 @@ src/
 skills/        The skill an outside coding agent loads.
 bitbucket/     The pull request check: its own manifest, the merge check, the card, pairing.
                It shares src/shared/bridge (the protocol and the signature) with the Jira app.
-github/        The GitHub Action: the check, a merged fix's files, and deployments.
+github/        The GitHub Action: the check, a merged fix's files, past commits' files, deployments.
                Plain JavaScript on Node; its tests read its requests with the bridge's parser.
 manifest.yml   Every module, function and scope.
 ```
@@ -239,9 +260,10 @@ forge deploy -e development
 forge install -e development --product bitbucket --site https://bitbucket.org/<workspace>
 ```
 
-To pair: in Jira, Sore Spot, Rules, choose "Pair a code host". In Bitbucket, open
-Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address and secret.
-In GitHub, keep them as two repository secrets; see [github/README.md](../github/README.md).
+To pair: in Jira, Sore Spot, Rules, under "Pair a code host", name a Bitbucket workspace or
+a GitHub repository. In Bitbucket, open Workspace settings, Forge apps, Sore Spot for
+Bitbucket, and paste the address and secret. In GitHub, keep them as two repository secrets;
+see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 

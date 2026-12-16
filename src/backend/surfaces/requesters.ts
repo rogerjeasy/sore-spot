@@ -1,8 +1,9 @@
 /** Who is behind a call: always read from the platform, never from what the call says. */
 import { route } from '@forge/api';
 import type { As } from '../jira/client';
-import { JiraError, jiraGet } from '../jira/client';
+import { jiraGet } from '../jira/client';
 import type { Requester } from '../requester';
+import { UserError } from '../services/workItems';
 
 const names = new Map<string, string>();
 
@@ -40,7 +41,8 @@ interface JiraUser {
 /**
  * An account id that arrived from outside a Forge context (the bridge), vouched for only by
  * the signature: dropped when Jira says it is no active person (unknown, deactivated, an app
- * or a portal customer). When Jira cannot be asked, the signed word stands, unnamed, as before.
+ * or a portal customer), and dropped too when Jira cannot be asked. The client's word alone
+ * never stands for a person.
  */
 export async function knownPerson(accountId: string | undefined): Promise<Requester> {
   if (!accountId) return {};
@@ -50,7 +52,40 @@ export async function knownPerson(accountId: string | undefined): Promise<Reques
     if (user.accountId !== accountId || user.active === false || !human) return {};
     if (user.displayName) names.set(accountId, user.displayName);
     return { accountId, name: user.displayName };
-  } catch (error) {
-    return error instanceof JiraError && error.notFound ? {} : { accountId };
+  } catch {
+    return {};
   }
+}
+
+/** Jira's own word that this account can see this work item. Any doubt means no. */
+async function canBrowse(accountId: string, workItemKey: string): Promise<boolean> {
+  try {
+    const users = await jiraGet<JiraUser[]>(
+      'app',
+      route`/rest/api/3/user/viewissue/search?issueKey=${workItemKey}&accountId=${accountId}&maxResults=1`,
+    );
+    return Array.isArray(users) && users.some((user) => user.accountId === accountId);
+  } catch {
+    return false;
+  }
+}
+
+/** Why an answer from a code host was not recorded, and where it can be given instead. */
+export const notVouchedLine = (workItemKey: string): string =>
+  `Sore Spot could not confirm in Jira who is answering, or that they can see ${workItemKey}, so the answer was not recorded. Answer in Jira, on the Sore Spot panel of ${workItemKey}.`;
+
+/**
+ * The person an answer from a code host is recorded for: an account Jira confirms is an active
+ * person who can browse the work item. Otherwise the answer is refused, never recorded unnamed
+ * or for whoever the body says. It is that person's own answer, never a confirmation of
+ * someone else's: a confirmation is given only on a Jira screen.
+ */
+export async function answeringPerson(
+  accountId: string | undefined,
+  workItemKey: string,
+): Promise<Requester & { accountId: string }> {
+  const person = await knownPerson(accountId);
+  if (person.accountId && (await canBrowse(person.accountId, workItemKey)))
+    return { ...person, accountId: person.accountId };
+  throw new UserError(notVouchedLine(workItemKey));
 }

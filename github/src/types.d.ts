@@ -57,6 +57,14 @@ export interface FixFilesReply {
   proposed: number;
 }
 
+export interface BackfillReply {
+  kind: 'backfill';
+  keysSeen: number;
+  matched: number;
+  filesProposed: number;
+  ignored: number;
+}
+
 export interface DeploymentReply {
   kind: 'deployment';
   followUps: number;

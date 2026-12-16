@@ -17,6 +17,8 @@ import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/work
 import { recordDecision } from '../store/ledger/decisions';
 import type { SoreSpotWithState } from '../store/rows';
 import { requestChange } from '../writer/effects';
+import type { ScopeBinding } from './bridgeScope';
+import { soreSpotsInScope } from './bridgeScope';
 import { MAX_FILES, proposeFiles } from './fixFiles';
 
 /** "pull request #12 in acme/payments": kept with each place, and named in the history. */
@@ -123,13 +125,19 @@ async function proposeTo(
   return added.length;
 }
 
+/**
+ * A scoped pairing's pull request proposes only to sore spots whose places name its own
+ * repository, or none: another repository's sore spots are not its to speak of.
+ */
 export async function receivePullRequestFiles(
   request: BridgeFixFilesRequest,
+  binding?: ScopeBinding,
 ): Promise<BridgeFixFilesReply> {
   const reply: BridgeFixFilesReply = { kind: 'fix_files', soreSpots: 0, proposed: 0 };
   if (request.keys.length === 0 || request.paths.length === 0) return reply;
   // A healed or retired sore spot is silent: files proposed now would warn nobody.
-  const open = (await soreSpotsNamedBy(request.keys)).filter((each) => !isSilent(each.state));
+  const named = (await soreSpotsNamedBy(request.keys)).filter((each) => !isSilent(each.state));
+  const open = await soreSpotsInScope(named, binding);
   for (const soreSpot of open) {
     reply.soreSpots += 1;
     reply.proposed += await proposeTo(soreSpot, request);

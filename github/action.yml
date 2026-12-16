@@ -1,7 +1,8 @@
 name: Sore Spot
 description: >-
   Checks pull requests against Sore Spot's sore spots in Jira, proposes a merged fix's files
-  to the incident's owner, and reports production deployments so a sore spot can heal.
+  to the incident's owner, proposes past incidents' files from the commit history, and
+  reports production deployments so a sore spot can heal.
 author: Sore Spot
 branding:
   icon: activity
@@ -15,7 +16,9 @@ inputs:
     description: The bridge secret Jira showed once, at pairing. Keep it as a secret.
     required: true
   mode:
-    description: check (on a pull request), fix-files (on a merged pull request) or deployment (after a deploy).
+    description: >-
+      check (on a pull request), fix-files (on a merged pull request), deployment (after a
+      deploy) or backfill (by hand, in a checkout with fetch-depth 0: past commits' files).
     required: false
     default: check
   environment:
@@ -55,6 +58,31 @@ inputs:
       wikimedia/operations-puppet. Default: the repository the workflow runs in.
     required: false
     default: ''
+  since:
+    description: For mode backfill, how far back to read the history, as git reads it.
+    required: false
+    default: 3 years ago
+  max-commits:
+    description: For mode backfill, at most this many commits are read, newest first.
+    required: false
+    default: '5000'
+  ignore:
+    description: >-
+      For mode backfill, more files to leave out, as globs, one a line or separated by commas.
+      Lock files, vendored and built code, images and minified files are always left out.
+    required: false
+    default: ''
+  extra-key-pattern:
+    description: >-
+      For mode backfill, a regular expression with one capture group for another tracker's ids
+      in commit messages, such as "Bug: (T\d+)". Sore Spot matches such an id only in the
+      summary of an incident, fix or follow-up it already knows.
+    required: false
+    default: ''
+  dry-run:
+    description: For mode backfill, true to print what would be sent, and send nothing.
+    required: false
+    default: 'false'
   github-token:
     description: The token used to read the pull request's files and write its comment.
     required: false

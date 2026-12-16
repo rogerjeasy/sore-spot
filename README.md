@@ -140,9 +140,10 @@ One button removes the sample world. It goes to Jira's trash.
   same question, and the fix's files from merged pull requests. Pairing is under Sore Spot →
   Rules → Pair a code host.
 - **[Sore Spot for GitHub](github/README.md)**, optional: a GitHub Action with the same pull
-  request check, the fix's files from merged pull requests, and production deployments
-  reported by the deploy workflow, so a sore spot can heal from a real pipeline. Same pairing:
-  two repository secrets.
+  request check, the fix's files from merged pull requests, past incidents' files from the
+  commit history on day one (backfill mode), and production deployments reported by the deploy
+  workflow, so a sore spot can heal from a real pipeline. Each repository is paired with a
+  secret of its own: two repository secrets.
 
 ## Where it lives
 
