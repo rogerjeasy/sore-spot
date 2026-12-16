@@ -7,7 +7,7 @@ export interface BridgeView {
   canEdit: boolean;
 }
 
-/** Shown once, at pairing: what an admin pastes into the companion in Bitbucket. */
+/** Shown once, at pairing: what an admin pastes into Bitbucket, or keeps as GitHub secrets. */
 export interface BridgePairing extends BridgeView {
   url: string;
   secret: string;

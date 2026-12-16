@@ -11,6 +11,7 @@ import type {
 import { toBridgeReply } from '../../shared/bridge/reply';
 import type { Actor } from '../../shared/domain';
 import type { Requester } from '../requester';
+import { readSettings } from '../store/support/settings';
 import { giveAnswer } from './answers';
 import { check } from './check';
 import { reportRename } from './renames';
@@ -20,6 +21,12 @@ const READERS = ['app'] as const;
 const personOf = (accountId?: string): Actor => ({ kind: 'person', accountId });
 
 type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'>;
+
+/** Where the answer is given in Jira: the work item, whose Sore Spot panel takes it. */
+async function workItemLink(key: string | undefined): Promise<string | undefined> {
+  const { baseUrl } = (await readSettings()).site;
+  return key && baseUrl.startsWith('https://') ? `${baseUrl}/browse/${key}` : undefined;
+}
 
 async function checkChange(change: Change): Promise<BridgeCheckReply> {
   const result = await check({
@@ -31,7 +38,8 @@ async function checkChange(change: Change): Promise<BridgeCheckReply> {
     readers: READERS,
     publicOnly: true,
   });
-  return toBridgeReply(result);
+  const reply = toBridgeReply(result);
+  return { ...reply, workItemLink: await workItemLink(reply.workItemKey) };
 }
 
 /** A rename in a pull request is only ever a proposal: the owner confirms it at review. */
