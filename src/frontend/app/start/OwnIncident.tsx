@@ -4,6 +4,7 @@ import { noProjectLine, REMOVE, removeOwnWhat } from '../../../shared/startWords
 import type { DemoStatus, OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
 import { ConfirmButton } from '../../components/ConfirmButton';
+import { Disclosure } from '../../components/Disclosure';
 import { Section } from '../../components/Section';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
 import type { MadeProps } from './OwnIncidentMade';
@@ -41,8 +42,8 @@ const Field = ({ id, label, placeholder, value, onChange }: FieldProps) => (
 /** What the button makes, in one line: three linked records, and nothing else. */
 const WillCreate = () => (
   <Text size="small" color="color.text.subtle">
-    Makes three linked records: your incident (resolved, at the most severe priority), its fix
-    (done) and its follow-up (open). Nothing else on the site changes.
+    Makes three linked work items: your incident (resolved, most severe priority), its fix (done)
+    and its follow-up (open). Nothing else on the site changes.
   </Text>
 );
 
@@ -132,8 +133,8 @@ export const OwnIncident = (props: Props) => {
   const [open, setOpen] = useState(false);
   return (
     <Section
-      title="3. Make your own incident"
-      lead="Two lines of text become real records on this site. From there, everything is the ordinary path."
+      title="Make your own incident"
+      lead="Two lines of text become real records on this site, on the ordinary path."
     >
       <DemoStatusLine
         status={status}
@@ -148,7 +149,7 @@ export const OwnIncident = (props: Props) => {
         </Inline>
       ) : null}
       {ready || status.state === 'failed' ? (
-        <Inline space="space.100" alignBlock="center" shouldWrap>
+        <Inline space="space.150" alignBlock="baseline" shouldWrap>
           <ConfirmButton
             words={REMOVE.own}
             what={removeOwnWhat(madeKeys(status))}
@@ -159,10 +160,12 @@ export const OwnIncident = (props: Props) => {
           <Quiet>Deletes the work items it made and the sore spot.</Quiet>
         </Inline>
       ) : null}
-      <Quiet>
-        Prefer to do it by hand? Resolve an incident in Jira, link its follow-up work to it, and
-        Sore Spot proposes a sore spot within a few minutes.
-      </Quiet>
+      <Disclosure what="how to do it by hand">
+        <Quiet>
+          Resolve an incident in Jira and link its follow-up work to it. Sore Spot proposes a sore
+          spot within a few minutes.
+        </Quiet>
+      </Disclosure>
     </Section>
   );
 };
