@@ -22,6 +22,13 @@ function goAheadLines(followUp: FollowUp): string[] {
   // A change record is read, not watched: its own words say which deployment reached production.
   if (evidence.kind === 'E5')
     return [`${key} is in production. This work can go ahead.`, `${evidence.readHow}.`, SIGNATURE];
+  // A pipeline's report names the pipeline and its run, never a person.
+  if (evidence.kind === 'E6')
+    return [
+      `${key} was deployed to production on ${formatDayMonth(evidence.at)}. This work can go ahead.`,
+      `${evidence.readHow}.`,
+      SIGNATURE,
+    ];
   const byHand = evidence.kind === 'E3' && evidence.by;
   const how = byHand
     ? `${SENTENCE.byHand} by ${personName(evidence.by)}, ${SENTENCE.testPipeline}.`

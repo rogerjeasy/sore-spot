@@ -4,7 +4,8 @@
  * more than it must.
  *
  * Trust boundary: a valid signature proves the request came from whoever holds the pairing
- * secret, the Bitbucket companion. What the body says of a person is the companion's word:
+ * secret: the Bitbucket companion, or a GitHub repository's workflow that keeps it as a
+ * secret. What the body says of a person is the companion's word:
  * it is kept only when Jira knows the account as an active person, and even then Sore Spot
  * reads nothing as that person (see Signed in shared/bridge/protocol.ts).
  */
@@ -21,6 +22,7 @@ import {
 import { setClock } from '../clock';
 import { readBridgeSecret } from '../services/bridgePairing';
 import { answerPullRequest, checkPullRequest } from '../services/pullRequestCheck';
+import { receivePipelineDeployment } from '../services/pipelineDeployment';
 import { receivePullRequestFiles } from '../services/pullRequestFiles';
 import { UserError } from '../services/workItems';
 import { knownPerson } from './requesters';
@@ -71,6 +73,8 @@ async function handle(request: BridgeRequest): Promise<BridgeReply> {
   await setClock();
   // A merged pull request's files: the app acts, and no person stands behind the request.
   if (request.kind === 'fix_files') return receivePullRequestFiles(request);
+  // A pipeline's deployment: the pipeline's word, labelled as its report.
+  if (request.kind === 'deployment') return receivePipelineDeployment(request);
   const by = await knownPerson(request.accountId);
   const vouched = { ...request, accountId: by.accountId };
   return vouched.kind === 'check' ? checkPullRequest(vouched, by) : answerPullRequest(vouched, by);

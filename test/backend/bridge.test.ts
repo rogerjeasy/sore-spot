@@ -35,6 +35,12 @@ vi.mock('../../src/backend/services/pullRequestCheck', () => ({
 vi.mock('../../src/backend/services/pullRequestFiles', () => ({
   receivePullRequestFiles: async () => ({}),
 }));
+vi.mock('../../src/backend/services/pipelineDeployment', () => ({
+  receivePipelineDeployment: async (request: { keys: string[] }) => ({
+    kind: 'deployment',
+    keys: request.keys,
+  }),
+}));
 vi.mock('../../src/backend/services/workItems', () => ({
   UserError: class UserError extends Error {},
 }));
@@ -111,6 +117,27 @@ describe('bridge', () => {
   it('refuses a request signed with another secret, and remembers nothing for it', async () => {
     expect((await bridge(post(CHECK, 'd'.repeat(64)))).statusCode).toBe(401);
     expect(world.store.size).toBe(0);
+  });
+  it('hands a pipeline’s deployment to the deployment service, with no person', async () => {
+    const response = await bridge(
+      post({
+        kind: 'deployment',
+        repository: 'acme/app',
+        keys: ['FERN-15'],
+        accountId: '5b10ac8d82e05b22cc7d4ef5',
+        state: 'successful',
+        environment: { name: 'production', type: 'production' },
+        pipeline: { provider: 'GitHub Actions', name: 'workflow Deploy', runId: 12 },
+      }),
+    );
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body ?? '{}')).toEqual({ kind: 'deployment', keys: ['FERN-15'] });
+    expect(world.checks).toHaveLength(0);
+  });
+  it('says plainly what is wrong with a deployment it cannot read', async () => {
+    const response = await bridge(post({ kind: 'deployment', repository: 'acme/app', keys: [] }));
+    expect(response.statusCode).toBe(400);
+    expect(response.body).toMatch(/names no work item/);
   });
   it('accepts only POST', async () => {
     expect((await bridge({ method: 'GET', headers: {}, body: '' } as never)).statusCode).toBe(405);

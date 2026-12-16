@@ -31,6 +31,7 @@ function deployedWords(evidence: DeploymentEvidence | undefined): string {
     return `${deployed} (recorded by hand by ${personName(evidence.by, 'a named person')})`;
   if (evidence.kind === 'E4') return `confirmed live by ${personName(evidence.by)}`;
   if (evidence.kind === 'E2') return `${deployed} (seen in the Teamwork Graph)`;
+  if (evidence.kind === 'E6') return `${deployed} (${lowerFirst(withoutStop(evidence.readHow))})`;
   // A change record's own words: "Deployed to Production by change ITO-181 (...)".
   if (evidence.kind === 'E5') return lowerFirst(withoutStop(evidence.readHow));
   if (evidence.readHow === SAMPLE_DEPLOYMENT) return `${deployed} (sample data)`;

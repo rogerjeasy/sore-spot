@@ -6,6 +6,8 @@ import { SENTENCE } from './words';
 
 type Evaluated = Pick<FollowUpEvaluation, 'verdict' | 'evidence' | 'doneAt'>;
 
+const lowerFirst = (line: string): string => line.charAt(0).toLowerCase() + line.slice(1);
+
 const deploymentOf = (change: ReadChange): string =>
   change.deployment.number === undefined
     ? change.deployment.pipeline
@@ -37,6 +39,8 @@ function deployedLine(evaluation: Evaluated): string {
   if (evidence.kind === 'E3' && evidence.by)
     return `${when} · recorded by hand by ${personName(evidence.by)}`;
   if (evidence.kind === 'E2') return `${when} · seen in the Teamwork Graph`;
+  // A pipeline's report keeps its own words: which pipeline, which run.
+  if (evidence.kind === 'E6') return `${when} · ${lowerFirst(evidence.readHow)}`;
   if (evidence.kind === 'E4')
     return `confirmed live by ${personName(evidence.by)}, ${formatDayMonth(evidence.at)}`;
   // A change record's own words were kept when it was read: which change, which pipeline.

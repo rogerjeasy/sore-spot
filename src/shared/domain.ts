@@ -73,8 +73,10 @@ export type Asked = 'nothing' | 'answer' | 'answer_with_confirmation' | 'person_
  * E4: the incident owner confirms. "history": done before Sore Spot was installed.
  * E5: a Jira Service Management change record, linked through "Deployments", that reached
  * production and is done.
+ * E6: a pipeline reported a production deployment through the paired bridge, such as a GitHub
+ * Actions run. Sore Spot wrote it into Jira's deployment records; the history names the run.
  */
-export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'history';
+export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'history';
 export type DeploymentState = 'successful' | 'rolled_back';
 /**
  * What a piece of evidence says. "elsewhere" is a change record that deployed only to Test or

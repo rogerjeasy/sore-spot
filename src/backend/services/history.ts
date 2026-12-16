@@ -23,6 +23,8 @@ const DECISION_TITLE: Record<string, string> = {
   approve: 'Words, places and follow-ups approved',
   record_deployment: 'Production deployment recorded by hand, through the test pipeline',
   record_rollback: 'Rollback recorded by hand, through the test pipeline',
+  pipeline_deployment: 'Production deployment reported by a pipeline, through the paired bridge',
+  pipeline_rollback: 'Production rollback reported by a pipeline, through the paired bridge',
   report_files: 'Files the fix changed, reported for the owner to approve',
   approve_files: 'Files from a merged pull request, approved by the owner',
   request_hunt: 'A hunt for the same cause was asked for',
