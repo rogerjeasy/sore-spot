@@ -73,4 +73,6 @@ knows which gaps come from the platform and which from the code.
   on. It was not turned on, so no pipeline reports deployments to Jira here: production
   deployments come from Sore Spot's own test pipeline, recorded by hand. Those still reach the
   Teamwork Graph, which is how the chain (E2) was read with a merged pull request and a
-  production deployment. Healing from a real pipeline's deployment has not been seen.
+  production deployment. Bitbucket Pipelines still has not reported one; a real pipeline's
+  deployment was first seen healing a sore spot through the GitHub Action (16 December 2026,
+  see docs/verification.md).
