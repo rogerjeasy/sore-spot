@@ -17,9 +17,12 @@ import type { PersonRef, WorkItemRef } from '../../shared/views/card';
 import { LABEL } from '../../shared/words';
 import { grow, labelColumn, narrowLabelColumn } from './styles';
 
-/** Real and sample records never mix, and sample ones always say what they are. */
-export const SampleTag = ({ world }: { world: World }) =>
-  world === 'sample' ? <Lozenge appearance="new">{LABEL.sampleData}</Lozenge> : null;
+/**
+ * Real and sample records never mix, and sample ones always say what they are. A screen that
+ * knows which sample world it shows may say it more exactly, such as "Public record, replayed".
+ */
+export const SampleTag = ({ world, label }: { world: World; label?: string }) =>
+  world === 'sample' ? <Lozenge appearance="new">{label ?? LABEL.sampleData}</Lozenge> : null;
 
 /** A work item, as a link to it in Jira. */
 export const WorkItemLink = ({

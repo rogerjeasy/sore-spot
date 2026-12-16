@@ -1,8 +1,13 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
+import {
+  SAMPLE_WORLD_ORDER,
+  SAMPLE_WORLD_WORDS,
+  wordsOfWorld,
+} from '../../../shared/sampleWorldWords';
 import { REMOVE, removeSampleWhat, START_AGAIN } from '../../../shared/startWords';
 import type { WorkItemRef } from '../../../shared/views/card';
-import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
+import type { DemoStatus, LoopProgress, SampleWorldId } from '../../../shared/views/start';
 import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
 import { ConfirmButton } from '../../components/ConfirmButton';
 import { Section } from '../../components/Section';
@@ -18,14 +23,11 @@ interface Props {
   busy: boolean;
   /** Only a Jira admin may load or remove it; the server asks again. */
   canManage: boolean;
-  onLoad: () => void;
+  onLoad: (world: SampleWorldId) => void;
   onRemove: () => void;
   onCheck: (prefill: CheckPrefill) => void;
   onOpenBoard: () => void;
 }
-
-const ABOUT =
-  'Fernhill Tickets is an invented company that sells tickets online. Its seven incidents, their follow-ups and five weeks of work that ran into them are created as real Jira records in one sample project, labelled as sample data on every screen.';
 
 /** A fourth thing to see, outside the three steps: the line that holds an agent back. */
 const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
@@ -36,22 +38,16 @@ const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
     </Text>
   ) : null;
 
-const stepsOf = (records: NonNullable<DemoStatus['records']>, progress?: LoopProgress): Step[] => [
-  {
-    key: 'board',
-    text: 'Open the board. The first row is a follow-up that has been open for months, labelled Low, with work waiting for it.',
-  },
-  {
-    key: 'check',
-    text: `Check a change. ${records.change?.key ?? 'A work item'} is about to change a file where no incident ever happened. Answer “Waiting”.`,
-    done: progress?.answered ?? false,
-  },
-  {
-    key: 'deploy',
-    text: `Back on the board, open ${records.followUp?.key ?? 'the first follow-up'} and record a production deployment. Two sore spots heal, and the waiting work is told to go ahead.`,
-    done: progress?.healed ?? false,
-  },
-];
+/** The three steps, in the loaded world's words, with the keys Jira gave its records. */
+const stepsOf = (status: DemoStatus, progress?: LoopProgress): Step[] => {
+  const words = wordsOfWorld(status.world);
+  const records = status.records ?? {};
+  return [
+    { key: 'board', text: words.board },
+    { key: 'check', text: words.check(records.change?.key), done: progress?.answered ?? false },
+    { key: 'deploy', text: words.deploy(records.followUp?.key), done: progress?.healed ?? false },
+  ];
+};
 
 const LOOP_CLOSED = {
   title: 'You walked the whole loop',
@@ -76,7 +72,7 @@ const Steps = ({ status, progress, onCheck, onOpenBoard }: StepsProps) => {
     <Stack space="space.150">
       <StepList
         title="Three steps, about a minute each"
-        steps={stepsOf(records, progress)}
+        steps={stepsOf(status, progress)}
         closed={LOOP_CLOSED}
         startAgain={START_AGAIN.sample}
       />
@@ -102,19 +98,23 @@ const Actions = ({ status, busy, onLoad, onRemove }: ActionProps) => {
   const ready = status.state === 'ready';
   const failed = status.state === 'failed';
   const removalFailed = failed && status.failedWhile === 'removing';
-  const loadLabel = failed ? 'Try again' : 'Load the sample world';
+  // A load that failed is tried again as the same world; otherwise each world is offered.
+  const choices = failed ? [status.world ?? 'fernhill'] : SAMPLE_WORLD_ORDER;
   return (
     <Inline space="space.150" alignBlock="baseline" shouldWrap>
-      {ready || removalFailed ? null : (
-        <LoadingButton
-          appearance="primary"
-          isLoading={busy}
-          isDisabled={isBusy(status)}
-          onClick={onLoad}
-        >
-          {loadLabel}
-        </LoadingButton>
-      )}
+      {ready || removalFailed
+        ? null
+        : choices.map((world, index) => (
+            <LoadingButton
+              key={world}
+              appearance={index === 0 ? 'primary' : 'default'}
+              isLoading={busy}
+              isDisabled={isBusy(status)}
+              onClick={() => onLoad(world)}
+            >
+              {failed ? 'Try again' : SAMPLE_WORLD_WORDS[world].load}
+            </LoadingButton>
+          ))}
       {ready || failed ? (
         <ConfirmButton
           words={REMOVE.sample}
@@ -140,16 +140,25 @@ const ADMIN_ONLY = {
 export const SampleWorld = (props: Props) => {
   const { status } = props;
   const ready = status.state === 'ready';
+  // Before a world is chosen, both are described; after, the one that is here.
+  const shown = status.state === 'absent' ? SAMPLE_WORLD_ORDER : [status.world ?? 'fernhill'];
   return (
     <Section
       title="See it work in three minutes"
       lead="One button loads a sample world. One removes it."
-      aside={<SampleTag world="sample" />}
+      aside={
+        <SampleTag
+          world="sample"
+          label={shown.length === 1 ? wordsOfWorld(shown[0]).tag : undefined}
+        />
+      }
     >
-      <Text>{ABOUT}</Text>
+      {shown.map((world) => (
+        <Text key={world}>{SAMPLE_WORLD_WORDS[world].about}</Text>
+      ))}
       <DemoStatusLine
         status={status}
-        loading="Creating the sample project in Jira. This takes about a minute"
+        loading="Creating the sample project in Jira. This takes a minute or two"
         removing="Removing the sample world"
       />
       {ready ? <Steps {...props} /> : null}

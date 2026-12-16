@@ -8,7 +8,10 @@ import type { CreatedIssue } from '../jira/writes';
 import type { CreatedRecordRow } from '../store/rows';
 import type { Ref, SampleIssue } from './types';
 
-/** The batch every row of the sample world is written under. */
+/**
+ * The batch every row of a sample world is written under. Named for the first world, and kept,
+ * so a load that stopped before there were two still resumes. One world is loaded at a time.
+ */
 export const SAMPLE_BATCH = 'fernhill';
 /** The row that says every story link was made. Links are quiet, so they are made as one step. */
 export const LINKS_DONE = 'links-done';

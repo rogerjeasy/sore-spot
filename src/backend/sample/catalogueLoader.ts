@@ -109,7 +109,7 @@ async function loadRole(context: LoadContext, role: SampleRole, soreSpotId: stri
     workItemId: record.id,
     kind: 'E1',
     state: 'successful',
-    readHow: SAMPLE_DEPLOYMENT,
+    readHow: role.deployedHow ?? SAMPLE_DEPLOYMENT,
     world: WORLD,
     at: context.clock.at(role.deployedOn),
   });
@@ -131,7 +131,7 @@ function healingEvidence(context: LoadContext, soreSpot: SampleSoreSpot): unknow
         doneAt: at,
         hasCode: role.deployedOn !== undefined,
         evidence: role.deployedOn
-          ? { kind: 'E1', state: 'successful', at, readHow: SAMPLE_DEPLOYMENT }
+          ? { kind: 'E1', state: 'successful', at, readHow: role.deployedHow ?? SAMPLE_DEPLOYMENT }
           : undefined,
       };
     });

@@ -5,6 +5,8 @@ import type { KnownFile } from './panel';
 import type { RecurrenceView } from './recurrence';
 
 export type DemoKind = 'sample' | 'own';
+/** The sample worlds "Start here" can load, one at a time. */
+export type SampleWorldId = 'wikimedia' | 'fernhill';
 export type DemoState = 'absent' | 'loading' | 'ready' | 'removing' | 'failed';
 
 export interface DemoStatus {
@@ -19,6 +21,8 @@ export interface DemoStatus {
   since?: string;
   /** The Jira project that holds the records. */
   projectKey?: string;
+  /** Which sample world this is. A sample status written before there were two is Fernhill. */
+  world?: SampleWorldId;
   /** What was built, so the next step can be offered with everything filled in. */
   records?: {
     incident?: WorkItemRef;

@@ -13,7 +13,7 @@ import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
 import type { AcceptInput, RetireInput, ReviewInput, ReviewView } from './views/review';
 import type { SettingsView } from './views/settings';
-import type { CheckOptions, OwnIncidentInput, StartView } from './views/start';
+import type { CheckOptions, OwnIncidentInput, SampleWorldId, StartView } from './views/start';
 
 export interface ChangeInput {
   /** Without a work item the check is a rehearsal, and nothing is counted. */
@@ -55,7 +55,7 @@ export interface Done {
 export interface Api {
   getStart: { payload: undefined; result: StartView };
   scanSite: { payload: undefined; result: StartView };
-  loadSample: { payload: undefined; result: StartView };
+  loadSample: { payload: { world: SampleWorldId }; result: StartView };
   removeSample: { payload: undefined; result: StartView };
   makeOwnIncident: { payload: OwnIncidentInput; result: StartView };
   removeOwnIncident: { payload: undefined; result: StartView };

@@ -5,6 +5,7 @@ import { FERNHILL_SORE_SPOTS } from './fernhillSoreSpots';
 import { FERNHILL_TOUCHES } from './fernhillTouches';
 
 export const FERNHILL: SampleWorld = {
+  id: 'fernhill',
   project: {
     name: 'Fernhill Tickets (sample)',
     keys: ['FERN', 'FHT', 'FERNS', 'SSFERN'],
@@ -13,6 +14,8 @@ export const FERNHILL: SampleWorld = {
   },
   repository: 'fernhill/tickets',
   storyToday: '2026-12-09',
+  footer: (issue) =>
+    `Sample data for Sore Spot. Fernhill Tickets is an invented company; in its story this is ${issue.storyKey}.`,
   services: ['Checkout', 'Payments', 'Promotions', 'Search', 'Ticket email', 'Venue maps'],
   files: [
     { path: 'services/checkout/payment_retry.py', label: 'Checkout payment retry' },

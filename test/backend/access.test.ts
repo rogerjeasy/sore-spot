@@ -125,6 +125,34 @@ describe('a sample load that failed', () => {
   });
 });
 
+describe('choosing a sample world', () => {
+  it('queues the world that was chosen', async () => {
+    jira.admin = true;
+    await start.requestSampleLoad({ accountId: 'u' }, 'wikimedia');
+    expect(jira.queued).toEqual([
+      expect.objectContaining({ type: 'sample_load', world: 'wikimedia' }),
+    ]);
+  });
+  it('refuses a world it does not know, and queues nothing', async () => {
+    jira.admin = true;
+    const unknown = 'atlantis' as Parameters<typeof start.requestSampleLoad>[1];
+    await expect(start.requestSampleLoad({ accountId: 'u' }, unknown)).rejects.toThrow(
+      /no such sample world/,
+    );
+    expect(jira.queued).toEqual([]);
+  });
+  it('finishes a load that stopped halfway before loading another world', async () => {
+    jira.admin = true;
+    jira.demo = { state: 'failed', failedWhile: 'loading', world: 'fernhill' } as typeof jira.demo;
+    await expect(start.requestSampleLoad({ accountId: 'u' }, 'wikimedia')).rejects.toThrow(
+      /Fernhill Tickets \(sample\) stopped loading partway/,
+    );
+    expect(jira.queued).toEqual([]);
+    await start.requestSampleLoad({ accountId: 'u' }, 'fernhill');
+    expect(jira.queued).toEqual([expect.objectContaining({ world: 'fernhill' })]);
+  });
+});
+
 describe('making your own incident needs the right to create work in the project', () => {
   it('is refused without it', async () => {
     await expect(start.requestOwnIncident(FORM, { accountId: 'u' })).rejects.toThrow(

@@ -3,7 +3,7 @@ import { Stack, Text } from '@forge/react';
 import { useNavigate } from '@forge/react/router';
 import type { ApiName } from '../../../shared/api';
 import { FIRST_LOOK, scanLead } from '../../../shared/startWords';
-import type { OwnIncidentInput, StartView } from '../../../shared/views/start';
+import type { OwnIncidentInput, SampleWorldId, StartView } from '../../../shared/views/start';
 import { call } from '../../api';
 import { Loading, Problem } from '../../components/basics';
 import { useLoad } from '../../hooks/useLoad';
@@ -18,7 +18,7 @@ import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
 import { SwitchedOff } from './SwitchedOff';
 
-type StartCall = Extract<ApiName, 'scanSite' | 'loadSample' | 'removeSample' | 'removeOwnIncident'>;
+type StartCall = Extract<ApiName, 'scanSite' | 'removeSample' | 'removeOwnIncident'>;
 
 const isWorking = (view: StartView): boolean =>
   isBusy(view.sample) ||
@@ -40,6 +40,18 @@ const sampleFor = (view: StartView) => ({
   canLoad: view.canManageSample && ['absent', 'failed'].includes(view.sample.state),
 });
 
+/** What the buttons on this page call. Each answer is the page's new view. */
+const startActions = (
+  run: (work: () => Promise<void>) => Promise<unknown>,
+  setData: (view: StartView) => void,
+) => ({
+  act: (name: StartCall) => () => void run(async () => setData(await call(name))),
+  load: (world: SampleWorldId) =>
+    void run(async () => setData(await call('loadSample', { world }))),
+  make: (input: OwnIncidentInput) =>
+    void run(async () => setData(await call('makeOwnIncident', input))),
+});
+
 /**
  * The first screen after installing: what Sore Spot does, what was found, and ways to try it.
  * A site with incidents leads with them. An empty one leads with the sample world, and says
@@ -50,9 +62,7 @@ export const StartPage = () => {
   const { data, error, loading, reload, setData } = useLoad(() => call('getStart'));
   const { busy, error: failed, run } = useRun();
   usePolling(reload, data !== undefined && isWorking(data));
-  const act = (name: StartCall) => () => void run(async () => setData(await call(name)));
-  const make = (input: OwnIncidentInput) =>
-    void run(async () => setData(await call('makeOwnIncident', input)));
+  const { act, load, make } = startActions(run, setData);
   if (loading && !data) return <FirstLook />;
   if (!data) return <Problem message={error} />;
   const found = scanLead(data.scan, data.recurrence !== undefined) === 'found';
@@ -62,7 +72,7 @@ export const StartPage = () => {
       progress={data.sampleProgress}
       busy={busy}
       canManage={data.canManageSample}
-      onLoad={act('loadSample')}
+      onLoad={load}
       onRemove={act('removeSample')}
       onCheck={(prefill) => navigate(checkRoute(prefill))}
       onOpenBoard={() => navigate(`${ROUTE.board}?world=sample`)}

@@ -1,0 +1,34 @@
+/** Start here offers the real record first, and each world's steps name its own records. */
+import { describe, expect, it } from 'vitest';
+import {
+  SAMPLE_WORLD_ORDER,
+  SAMPLE_WORLD_WORDS,
+  wordsOfWorld,
+} from '../../src/shared/sampleWorldWords';
+
+describe('the sample worlds on Start here', () => {
+  it('offers the real public record first, and the invented company second', () => {
+    expect(SAMPLE_WORLD_ORDER).toEqual(['wikimedia', 'fernhill']);
+    expect(SAMPLE_WORLD_WORDS.wikimedia.load).toContain('Wikimedia');
+    expect(SAMPLE_WORLD_WORDS.fernhill.load).toContain('Fernhill Tickets');
+  });
+
+  it('puts the keys Jira gave into the steps', () => {
+    for (const world of SAMPLE_WORLD_ORDER) {
+      expect(SAMPLE_WORLD_WORDS[world].check('WMR-90')).toContain('WMR-90');
+      expect(SAMPLE_WORLD_WORDS[world].deploy('WMR-7')).toContain('WMR-7');
+    }
+  });
+
+  it('says the replay is a replay: a real day, a demo deployment, nobody endorsing it', () => {
+    const words = SAMPLE_WORLD_WORDS.wikimedia;
+    expect(words.about).toContain('replayed as of 12 February 2020');
+    expect(words.about).toContain('Not made or endorsed by Wikimedia');
+    expect(words.deploy('WMR-7')).toContain('demo of what would happen');
+    expect(words.tag).toBe('Public record, replayed');
+  });
+
+  it('reads a status written before there were two worlds as Fernhill', () => {
+    expect(wordsOfWorld(undefined)).toBe(SAMPLE_WORLD_WORDS.fernhill);
+  });
+});

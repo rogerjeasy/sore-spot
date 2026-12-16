@@ -4,6 +4,7 @@
  */
 import { Queue } from '@forge/events';
 import { JOB_QUEUE } from '../keys';
+import type { SampleWorldId } from '../../shared/views/start';
 import type { Requester } from '../requester';
 
 export interface OwnIncidentForm {
@@ -31,7 +32,7 @@ export type Job =
   | { type: 'fields_all' }
   /** Set or clear the flag that lets the panel appear on these work items. */
   | { type: 'mark'; issueIds: string[] }
-  | { type: 'sample_load'; by: Requester }
+  | { type: 'sample_load'; by: Requester; world?: SampleWorldId }
   | { type: 'sample_remove'; deleteRecords: boolean }
   | { type: 'own_incident'; form: OwnIncidentForm; by: Requester }
   | { type: 'own_incident_remove' }

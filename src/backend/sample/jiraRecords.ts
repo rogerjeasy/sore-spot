@@ -13,6 +13,7 @@ import {
 import type { CreatedIssue } from '../jira/writes';
 import { linkBlockedBy, linkRelated, moveToCategory, setResolution } from '../jira/writes';
 import type { Requester } from '../requester';
+import { longDate } from './dates';
 import type { LoadProgress, MadeRecord } from './resume';
 import {
   isResumed,
@@ -48,26 +49,39 @@ export async function inBatches<T>(
 const isPast = (change: Ref | PastChange): change is PastChange => typeof change !== 'string';
 export const refOf = (change: Ref | PastChange): Ref => (isPast(change) ? change.storyKey : change);
 
-/** A past change is finished, unless it is still waiting or has not answered. */
-function statusOfPast(touch: SampleTouch): StatusCategory {
+/**
+ * A past change is finished, unless it is still waiting or has not answered. A real change
+ * from a public record merged on its day, and nobody was asked.
+ */
+function statusOfPast(touch: SampleTouch, change: PastChange): StatusCategory {
+  if (change.source) return 'done';
   return touch.answer && touch.answer.kind !== 'waiting' ? 'done' : 'in_progress';
 }
 
 /** A past change's description: the file it changed, and how it was answered. */
-function pastStory(touch: SampleTouch): string {
+function pastStory(touch: SampleTouch, change: PastChange): string {
+  if (change.source) return realStory(touch, change.source);
   const changed = `A change to ${touch.place}, made while an incident's follow-up for that code was unfinished.`;
   if (!touch.answer) return `${changed} It has not been answered yet.`;
   return `${changed}\nWhen it was checked, it was answered “${ANSWER_WORD[touch.answer.kind]}”: ${touch.answer.line}`;
 }
 
+/** A real change: what it did, on which real day, and where to read it. */
+const realStory = (touch: SampleTouch, source: string): string =>
+  [
+    `A real change to ${touch.place}, merged on ${longDate(touch.on)}, while a follow-up of an incident that touched this code was still open.`,
+    'Nobody was asked about it: Sore Spot did not exist then. It is counted here as a run-in.',
+    `Source: ${source}`,
+  ].join('\n');
+
 /** Every change that ran into a sore spot is a work item too, so every row can be opened. */
-function pastIssues(world: SampleWorld): SampleIssue[] {
+export function pastIssues(world: SampleWorld): SampleIssue[] {
   return world.touches.flatMap((touch) => {
     if (!isPast(touch.change)) return [];
-    const status = statusOfPast(touch);
+    const status = statusOfPast(touch, touch.change);
     const { storyKey, title } = touch.change;
     const done = status === 'done' ? { doneOn: touch.on } : {};
-    const description = pastStory(touch);
+    const description = pastStory(touch, touch.change);
     return [
       {
         ref: storyKey,
@@ -84,13 +98,8 @@ function pastIssues(world: SampleWorld): SampleIssue[] {
 }
 
 /** Its part of the story, then the line that says what it is. */
-const describe = (issue: SampleIssue): string =>
-  [
-    issue.description ?? '',
-    `Sample data for Sore Spot. Fernhill Tickets is an invented company; in its story this is ${issue.storyKey}.`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+export const describe = (world: SampleWorld, issue: SampleIssue): string =>
+  [issue.description ?? '', world.footer(issue)].filter(Boolean).join('\n');
 
 /** Work items per request, and per line written down: a failure loses at most one batch. */
 const ISSUES_PER_BATCH = 50;
@@ -110,7 +119,7 @@ async function createRecords(
         projectId: project.id,
         issueTypeId,
         title: issue.title,
-        description: describe(issue),
+        description: describe(world, issue),
         labels: issue.labels,
         components: issue.services,
         priorityName: issue.priority,

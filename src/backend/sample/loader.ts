@@ -1,9 +1,10 @@
 /**
- * The sample world loader and remover (architecture, section 11). One button builds
- * Fernhill Tickets as real Jira records and as rows marked "sample"; one removes it all.
- * Sample and real records never mix in a count.
+ * The sample world loader and remover (architecture, section 11). One button builds a
+ * sample world, Wikimedia's public record replayed or the invented Fernhill Tickets, as real
+ * Jira records and as rows marked "sample"; one removes it all. One world is loaded at a
+ * time. Sample and real records never mix in a count.
  */
-import type { CheckExample, DemoStatus } from '../../shared/views/start';
+import type { CheckExample, DemoStatus, SampleWorldId } from '../../shared/views/start';
 import type { ProjectRef } from '../jira/projects';
 import { trashProject } from '../jira/projects';
 import { enqueue } from '../jobs/queue';
@@ -13,15 +14,15 @@ import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { forgetCreated, listCreated, rememberCreated, removeWorld } from '../store/support/records';
 import type { LoadContext } from './catalogueLoader';
 import { loadCatalogue, recordOf } from './catalogueLoader';
-import { FERNHILL } from './data/fernhill';
 import { createStoryClock } from './dates';
-import type { CreatedWorld } from './jiraRecords';
+import type { CreatedRecord, CreatedWorld } from './jiraRecords';
 import { createJiraRecords, createProjectFor } from './jiraRecords';
 import { loadLedger } from './ledgerLoader';
 import type { MadeRecord } from './resume';
 import { isResumed, progressOf, SAMPLE_BATCH } from './resume';
 import { describeFailure, describeLoadFailure, readDemoStatus, writeDemoStatus } from './status';
 import type { SampleWorld } from './types';
+import { sampleWorldOf } from './worlds';
 const escape = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Replaces each story key, such as PAY-311, with the key Jira gave that record. */
@@ -56,18 +57,23 @@ function examplesOf(context: LoadContext): CheckExample[] {
   });
 }
 
-function readyStatus(context: LoadContext): DemoStatus {
+const refOfRecord = (record: CreatedRecord) => ({
+  id: record.id,
+  key: record.key,
+  title: record.issue.title,
+});
+
+export function readyStatus(context: LoadContext): DemoStatus {
   const { world, created } = context;
-  const change = recordOf(context, world.firstCheck.change);
-  const awaiting = recordOf(context, world.agentAnswer);
-  const followUp = recordOf(context, world.firstHeal);
+  const awaiting = world.agentAnswer ? recordOf(context, world.agentAnswer) : undefined;
   return {
     state: 'ready',
+    world: world.id,
     projectKey: created.project.key,
     records: {
-      change: { id: change.id, key: change.key, title: change.issue.title },
-      awaiting: { id: awaiting.id, key: awaiting.key, title: awaiting.issue.title },
-      followUp: { id: followUp.id, key: followUp.key, title: followUp.issue.title },
+      change: refOfRecord(recordOf(context, world.firstCheck.change)),
+      awaiting: awaiting && refOfRecord(awaiting),
+      followUp: refOfRecord(recordOf(context, world.firstHeal)),
       path: world.firstCheck.path,
       repository: world.repository,
       examples: examplesOf(context),
@@ -114,17 +120,18 @@ async function startProject(world: SampleWorld, by: Requester): Promise<ProjectR
  * already made are kept and not made again. Sore Spot's own rows are written again in full,
  * so a resumed load never leaves half a sore spot behind.
  */
-export async function loadSampleWorld(by: Requester, world: SampleWorld = FERNHILL): Promise<void> {
+export async function loadSampleWorld(by: Requester, worldId?: SampleWorldId): Promise<void> {
   // A job may be delivered twice. Only the first delivery finds the world loading with no
   // project yet: it writes the project down at once, whether it makes it or resumes it.
   const status = await readDemoStatus('sample');
   if (status.state !== 'loading' || status.projectKey) return;
+  const world = sampleWorldOf(worldId);
   let projectKey: string | undefined;
   try {
     const progress = progressOf(await listCreated('sample'), world.project.name);
     const project = progress.project ?? (await startProject(world, by));
     projectKey = project.key;
-    await writeDemoStatus('sample', { state: 'loading', projectKey });
+    await writeDemoStatus('sample', { state: 'loading', world: world.id, projectKey });
     const context = toContext(
       world,
       await createJiraRecords(world, { project, progress, remember }),
@@ -139,6 +146,7 @@ export async function loadSampleWorld(by: Requester, world: SampleWorld = FERNHI
     await writeDemoStatus('sample', {
       state: 'failed',
       failedWhile: 'loading',
+      world: world.id,
       projectKey,
       message: describeLoadFailure(error, projectKey),
     });

@@ -1,4 +1,5 @@
 /** The shape of a sample world. Every record of one is labelled "Sample data" on screen. */
+import type { SampleWorldId } from '../../shared/views/start';
 import type {
   ActorKind,
   AnswerKind,
@@ -40,6 +41,8 @@ export interface SampleRole {
   codeStatement?: CodeStatement;
   /** Loaded as a past production deployment. */
   deployedOn?: string;
+  /** How that deployment is known, in plain words. Without it: "Sample data". */
+  deployedHow?: string;
 }
 
 export interface SamplePlace {
@@ -75,6 +78,8 @@ export interface SampleSoreSpot {
 export interface PastChange {
   storyKey: string;
   title: string;
+  /** A real change from a public record: its public page. It merged on the touch's day. */
+  source?: string;
 }
 
 export interface SampleAnswer {
@@ -99,10 +104,16 @@ export interface SampleTouch {
 }
 
 export interface SampleWorld {
+  id: SampleWorldId;
   project: { name: string; keys: string[]; description: string };
   repository: string;
-  /** The day the written story stops. The loader moves this day to today. */
+  /**
+   * The day the written story stops. The loader moves this day to today, and every other
+   * day with it, so ages and 30-day counts are as they stood on this day.
+   */
   storyToday: string;
+  /** The last line of every Jira description: what this world is, and that it is sample data. */
+  footer: (issue: SampleIssue) => string;
   services: string[];
   files: SamplePlace[];
   issues: SampleIssue[];
@@ -112,8 +123,8 @@ export interface SampleWorld {
   firstCheck: { change: Ref; path: string };
   /** Changes offered on "Check a change" with one click. No change means a rehearsal. */
   checkExamples: Array<{ change?: Ref; path: string; note: string }>;
-  /** The change where an agent's answer still waits for a person to confirm it. */
-  agentAnswer: Ref;
+  /** The change where an agent's answer still waits for a person to confirm it, if any. */
+  agentAnswer?: Ref;
   /** The follow-up whose deployment closes the three-minute loop. */
   firstHeal: Ref;
 }

@@ -212,3 +212,12 @@ Outputs:
 
 `cache/` holds raw public API responses, which include contributor names.
 Leave it out if this folder is published.
+
+## The sample world built from this study
+
+Sore Spot's "Wikimedia public record, replayed" sample world uses five of the incidents
+above, as of 12 February 2020. Its run-ins are not typed in: `sample_world.py` lists them
+from `cache/` with the rule above (a later human change to a fix file, inside a follow-up's
+open window, on or before that day) and writes
+`src/backend/sample/data/wikimediaMerged.ts` and `wikimediaRunIns.ts`. People become
+"Contributor N". It makes no network calls. 86 run-ins by 17 people.
