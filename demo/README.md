@@ -49,8 +49,7 @@ the cleanup task the panel offers and give its key to the agent:
 
 ```bash
 cd demo/fernhill-tickets
-git init -q && git add -A && git commit -qm "sample code"   # once, if it is not a repository
-git am ../FERN-15.patch
+patch -p1 < ../FERN-15.patch   # no git needed; inside this repository, git am would look for the files at its root
 claude
 ```
 

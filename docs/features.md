@@ -12,10 +12,10 @@ the pull request check, how it is built and how to run it.
 | A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
-| Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments recorded by hand on sample data (on real work only if a Jira admin allows it)            |
+| Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it) |
 | Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools, and a skill that tells an agent to check before it edits                        |
-| Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now        |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first    |
+| Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now    |
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                          |
 | Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy    |
 | Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone  |
@@ -31,6 +31,13 @@ cannot drift apart.
 An agent can read a card and answer it. After a severe incident its answer stays
 **unconfirmed** until a named person stands behind it. Both limits are set by a Jira admin
 under Rules, and both lift by themselves when the sore spot heals.
+
+An agent's reply is plain text. Its first line is the result: "Result: go ahead.", "answer
+needed", "waiting for a person to confirm", "waiting", "this is the follow-up", "hands off"
+or "nothing recorded here". Each answer then says its status outright: "Confirmed by
+<name>, <date>", or "Not confirmed yet: a person (ask: <team>) must confirm it in Jira on
+<key> before this change merges". On sample data it names the world the records belong to,
+Wikimedia's replayed record or Fernhill Tickets.
 
 ## When the follow-up ships
 
@@ -50,7 +57,7 @@ mean the code is safe. A rollback on record takes the line away at once, and a l
 on the same places replaces it with its own card. A viewer who may not open the incident is
 told only that a sore spot there healed, and whom to ask.
 
-## Did the cure hold?
+## Did the fix hold?
 
 Every open follow-up carries a target. Atlassian's incident handbook gives priority actions
 an SLO of four or eight weeks: four after a severe incident, eight otherwise. The board
@@ -62,9 +69,9 @@ much waiting work was told to go ahead. Every line is a count from the records.
 
 Then Sore Spot keeps watching. If a later incident hurts the same code, the earlier sore
 spot is marked **did not hold**: on its receipt, on the Repeats tab, and on the new card,
-which tells a person and an agent alike that the last cure failed here. A cure that goes 30
-days with no new incident on its code counts as **held**. The board charts follow-up debt
-week by week for the last year, and counts how many cures held. All of it is read from
+which tells a person and an agent alike that the last fix did not hold here. A fix that goes
+30 days with no new incident on its code counts as **held**. The board charts follow-up debt
+week by week for the last year, and counts how many fixes held. All of it is read from
 incident dates and healings, so a site sees its own history on the day it installs. Nothing
 is estimated.
 
@@ -75,7 +82,7 @@ hurt again in September.
 
 Jira cannot see it. The incident's owner names the files at review, or a coding agent that
 has the repository reports them with `report-fix-files`. Reported files arrive as proposed
-places: they warn nobody until the owner approves them. The owner is told on the incident in
+files: they warn nobody until the owner approves them. The owner is told on the incident in
 one comment, the board flags the sore spot, and the review lists who reported each file.
 Reporting needs the right to comment on the incident, and only plain paths are accepted.
 
@@ -110,12 +117,14 @@ either way.
   check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
   as a comment (the same brief the `get-cure-brief` tool returns). An agent assigned sore work is told once what it must not undo.
-- **The proof** _(Extras)_. The test that shows a cure works keeps a quiet note after healing.
+- **The proof** _(Extras)_. The test that shows a fix works keeps a quiet note after healing.
 - **Renamed files** _(Extras)_. A merged pull request reports a rename; the owner confirms; the new
-  path matches as well as the old one, never instead.
-- **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, the
-  test pipeline, a change record, and, as the last resort where no record can be written or
-  read, an owner's confirmation. A healing always says which of these it rests on.
+  path matches as well as the old one, never instead. Outside agents have no rename tool.
+- **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, a paired
+  pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
+  incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
+  record, and, as the last resort where no record can be written or read, an owner's
+  confirmation. A healing always says which of these it rests on.
 - **Change records** (E5). A done follow-up linked through "Deployments" to a finished
   change whose environment is Production counts as deployed: "Deployed to Production by
   change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
@@ -217,7 +226,7 @@ src/
                waiting, evidence), schema and migrations.
     services/  Use cases: check, answers, pressure, board, review, healing, sweep, test pipeline.
     writer/    The few changes Sore Spot makes in Jira, as re-runnable effects.
-    sample/    The Fernhill Tickets world, its loader and its remover.
+    sample/    The two sample worlds (Wikimedia's record, replayed; Fernhill Tickets), loader, remover.
     surfaces/  Entry points: resolvers, agent actions, triggers, the job consumer.
   frontend/    UI Kit: app pages, the work item panel, the admin page, shared components.
 skills/        The skill an outside coding agent loads.
@@ -236,9 +245,12 @@ A few choices worth knowing:
   result. The resolver and the frontend are both typed from it.
 - **Two ways of reading.** For a person on a screen, Sore Spot reads Jira as that person, so
   Jira's own permissions apply. In the background it reads as the app, and shows nothing.
-- **Effects can be run again.** Healing writes comments and removes links through effects
-  that are safe to repeat, and every unchanged evaluation of a healed sore spot finishes
-  what an earlier run left undone.
+- **Effects can be run again.** Comments, links, deployment records and notifications go
+  through a queue of effects, each with a unique key and run under one claim at a time, so a
+  retried job never writes twice; an effect that fails five times is given up and listed for
+  a Jira admin. The two pressure fields are written directly: writing the same number again
+  changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
+  run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
   spot again, and the site's healed ones too: those healed in the last 180 days, and older
   ones whose follow-ups changed since, at most 200 a day. A follow-up reopened without an
@@ -269,10 +281,10 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 803 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
-the shared words and bridge protocol, the GitHub Action, and the backend's access checks,
-retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in
-them calls a site.
+Tests: 935 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+the shared words and bridge protocol, the GitHub Action, the backend's access checks,
+retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
+against [FACTS.md](../FACTS.md). Nothing in them calls a site.
 
 While the companion is a development app, Bitbucket shows its pages only to the app's owner,
 who must also be a workspace admin: Bitbucket asks each person to allow the app first, and

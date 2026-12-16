@@ -6,12 +6,13 @@ A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does 
    whether they touch a sore spot, and writes one comment with what it found. While an answer
    is needed, the step fails, so a required status check holds the merge.
 2. **Proposes a merged fix's files.** When a pull request that names an incident, or the work
-   item that fixed it, is merged, its files go to the incident's owner as proposed places.
-   Nobody types file paths by hand. They warn nobody until the owner approves them.
+   item that fixed it, is merged, its files go to the incident's owner as proposed files.
+   Nobody types file paths by hand; they warn nobody until the owner approves them.
 3. **Finds past incidents' files on day one.** Run by hand once, it reads the repository's
    commit history, groups the files changed by the commits that name each Jira key, and
-   proposes them to the sore spots Sore Spot knows. A team gets places for incidents that
-   happened before Sore Spot was installed, with nothing to type.
+   proposes them to the sore spots Sore Spot knows. A team gets files for incidents that
+   happened before Sore Spot was installed, with nothing to type, still approved by each
+   incident's owner. Tested; not yet run on a live repository.
 4. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
    reached production. Sore Spot writes the deployment into Jira's own deployment records,
    under this workflow's name and with a link to the run. Then the ordinary healing rule
@@ -56,8 +57,9 @@ secret**, and make:
 
 ### 3. Add the workflow
 
-> **Pin the action.** The examples use `@v1`, the release tag. Until that tag is published,
-> pin a full commit SHA from `main` instead, such as
+> **Pin the action.** The examples use `@v1`, the release tag the Action will have. It is
+> not published yet (the repository's `v1.0.0` tag predates the Action and has no `github/`
+> folder), so for now pin a full commit SHA from `main`, such as
 > `rogerjeasy/sore-spot/github@<40-character commit SHA>`: a SHA cannot move under you, and
 > it is what GitHub's security guidance recommends for third-party actions. Avoid `@main`
 > outside a trial: it follows every change.
@@ -236,7 +238,7 @@ needs a paid plan. Without it, the check still shows its result and comments.
 - **What Sore Spot does with it.** A key that is an incident Sore Spot knows, the incident's
   fix, or its follow-up proposes the files to that sore spot. Another tracker's id counts only
   when it stands in the summary of one of those work items: Sore Spot never looks it up
-  elsewhere. The files arrive as proposed places, exactly like a merged pull request's: they
+  elsewhere. The files arrive as proposed files, exactly like a merged pull request's: they
   warn nobody until the incident's owner approves them in the review, and the owner is told in
   one Jira comment per incident. A healed or retired sore spot takes nothing, and keys Sore
   Spot does not know are ignored. The reply is counts only: keys seen, matched, files
