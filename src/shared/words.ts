@@ -34,7 +34,7 @@ export const PANEL_STATUS = {
   healed: 'Healed',
 } as const;
 
-/** How late a promise is, once "week 9 of 4" would no longer read plainly. */
+/** How far into its target a promise is, and how far past it once late. */
 export const LATE = {
   week: (week: number, of: number): string => `Week ${week} of ${of}`,
   past: (span: string, weeks: number): string => `${span} past its ${weeks}-week target`,

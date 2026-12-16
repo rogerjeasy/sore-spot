@@ -2,13 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { age, lateness, span } from '../../src/shared/format';
 import { targetStatus } from '../../src/core/target';
 
-describe('lateness: a promise is counted in weeks until that stops reading plainly', () => {
-  it('keeps "Week 6 of 4" within three times the target', () => {
-    expect(lateness(targetStatus(38, 4))).toBe('Week 6 of 4');
-    expect(lateness(targetStatus(83, 4))).toBe('Week 12 of 4');
+describe('lateness: weeks within the target, how far past it once late', () => {
+  it('keeps "Week 5 of 8" within the target, up to its last day', () => {
+    expect(lateness(targetStatus(30, 8))).toBe('Week 5 of 8');
+    // Day 56 is not yet late, and must not read "Week 9 of 8".
+    expect(lateness(targetStatus(56, 8))).toBe('Week 8 of 8');
   });
 
-  it('says years or months past the target beyond that', () => {
+  it('never says "Week 12 of 8": a late promise says how far past its target', () => {
+    // FERN-13: 82 days open against an 8-week target is 26 days late.
+    expect(lateness(targetStatus(82, 8))).toBe('4 weeks past its 8-week target');
+    expect(lateness(targetStatus(38, 4))).toBe('1 week past its 4-week target');
+    expect(lateness(targetStatus(83, 4))).toBe('8 weeks past its 4-week target');
+  });
+
+  it('counts the first week in days, singular and plural right', () => {
+    expect(lateness(targetStatus(29, 4))).toBe('1 day past its 4-week target');
+    expect(lateness(targetStatus(31, 4))).toBe('3 days past its 4-week target');
+    expect(lateness(targetStatus(35, 4))).toBe('1 week past its 4-week target');
+  });
+
+  it('says months after two months, and years after two years', () => {
+    expect(lateness(targetStatus(28 + 60, 4))).toBe('2 months past its 4-week target');
     expect(lateness(targetStatus(1956, 4))).toBe('5 years past its 4-week target');
     expect(lateness(targetStatus(298, 4))).toBe('9 months past its 4-week target');
   });

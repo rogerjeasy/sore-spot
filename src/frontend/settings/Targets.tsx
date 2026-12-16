@@ -35,7 +35,7 @@ export const Targets = ({ team, isDisabled, change }: PartProps) => (
       onChange={(value) => change({ targetWeeks: { ...team.targetWeeks, other: Number(value) } })}
     />
     <Quiet>
-      {`${TARGET_SOURCE} A target says how late a promise is, as "Week 24 of 4". It never changes the order of the board, which follows what was counted.`}
+      {`${TARGET_SOURCE} A target says how late a promise is, as "Week 3 of 4", or "5 months past its 4-week target". It never changes the order of the board, which follows what was counted.`}
     </Quiet>
     <Choice
       id="extras"

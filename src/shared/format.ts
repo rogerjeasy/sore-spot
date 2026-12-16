@@ -66,10 +66,16 @@ export function span(dayCount: number): string {
 export const age = (dayCount: number): string =>
   dayCount < DAYS_IN_YEAR ? days(Math.round(dayCount)) : span(dayCount);
 
-/** Within three times its target a promise is counted in weeks; beyond that, in plain time. */
+/**
+ * Within its target a promise is counted in weeks: "Week 5 of 8". Once late, it says how far
+ * past: "4 weeks past its 8-week target", in days for the first week and months after two.
+ * "Week 12 of 8" read as a mistake.
+ */
 export function lateness(target: TargetStatus): string {
-  if (!target.past || target.week <= 3 * target.weeks) return LATE.week(target.week, target.weeks);
-  return LATE.past(span(target.overDays), target.weeks);
+  // Never "Week 9 of 8": the last day within the target is still its last week.
+  if (!target.past) return LATE.week(Math.min(target.week, target.weeks), target.weeks);
+  const over = target.overDays < 7 ? days(target.overDays) : span(target.overDays);
+  return LATE.past(over, target.weeks);
 }
 
 export const personName = (person: PersonRef | undefined, fallback = 'a former user'): string =>

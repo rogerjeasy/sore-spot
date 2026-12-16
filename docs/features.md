@@ -54,7 +54,7 @@ told only that a sore spot there healed, and whom to ask.
 
 Every open follow-up carries a target. Atlassian's incident handbook gives priority actions
 an SLO of four or eight weeks: four after a severe incident, eight otherwise. The board
-shows "Week 25 of 4" beside each one, and a Jira admin can change both numbers under Rules.
+shows "Week 3 of 4" beside each one, or "5 months past its 4-week target" once late, and a Jira admin can change both numbers under Rules.
 
 When a sore spot heals, it gets a **healing receipt**: how long the promise took against the
 target, how many times work ran into it while it was open, how many plans changed, and how
@@ -224,7 +224,7 @@ Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address a
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 603 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 605 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, and the backend's access checks, retries, resumable
 sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in them calls a site.
 
