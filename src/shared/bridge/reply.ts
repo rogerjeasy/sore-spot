@@ -48,7 +48,9 @@ function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
           line: answer.line,
           unconfirmed: Boolean(answer.unconfirmed),
           ...(!answer.unconfirmed && answer.confirmedBy && answer.confirmedAt
-            ? { confirmedOn: formatDate(answer.confirmedAt) }
+            ? {
+                confirmedOn: `${formatDate(answer.confirmedAt)}, ${answer.confirmedAt.slice(11, 16)} UTC`,
+              }
             : {}),
         }
       : undefined,

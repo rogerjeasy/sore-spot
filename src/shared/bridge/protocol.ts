@@ -98,7 +98,7 @@ export interface BridgeCard {
   lines: string[];
   /** An answer is asked of this change, and a person may give or change it here. */
   answerable: boolean;
-  /** confirmedOn: the day a person confirmed an agent's answer in Jira. Never their name: a pull request may be public. */
+  /** confirmedOn: when (day and UTC time) a person confirmed an agent's answer in Jira. Never their name: a pull request may be public. */
   answer?: { kind: AnswerKind; line: string; unconfirmed: boolean; confirmedOn?: string };
 }
 

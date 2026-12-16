@@ -134,7 +134,7 @@ describe('renderForAgent: the facts, and what is asked', () => {
       kind: 'not_affected',
       line: 'only docs',
       unconfirmed: false,
-      confirmedOn: '2 January 2026',
+      confirmedOn: '2 January 2026, 10:00 UTC',
     });
     expect(JSON.stringify(answer)).not.toContain('Dana');
   });
