@@ -161,7 +161,9 @@ export const AnswerSection = (props: AnswerProps) => {
   const [changing, setChanging] = useState(false);
   // A restricted card still says what is asked, and takes the answer (architecture, 15.2).
   if (card.state !== 'open' || card.form === 'note') return null;
-  if (isPlanningNote(card)) return <Quiet>{planningLine(card)}</Quiet>;
+  // An answer already given wins over the planning note: a work item whose places name only a
+  // service may still have been checked against a file, by a person or by an agent through MCP.
+  if (isPlanningNote(card) && !card.currentAnswer) return <Quiet>{planningLine(card)}</Quiet>;
   if (card.currentAnswer && !changing) {
     return (
       <Stack space="space.075">
