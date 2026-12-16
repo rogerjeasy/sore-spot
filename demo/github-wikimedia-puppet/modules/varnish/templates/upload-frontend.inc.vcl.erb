@@ -1,0 +1,556 @@
+<%#- SPDX-License-Identifier: Apache-2.0 -%>
+include "media.inc.vcl";
+include "normalize_path.inc.vcl";
+<%- if @private_repo -%>
+include "browser-detection.inc.vcl";
+<%- else -%>
+sub detect_browser {
+
+}
+<%- end -%>
+
+sub cluster_fe_vcl_switch { }
+
+sub cluster_fe_recv_pre_purge {
+    if (req.http.host == "<%= @vcl_config.fetch('upload_domain') %>") {
+        // See also cluster_fe_recv_pre_purge in text-frontend.incl.vcl
+        call normalize_upload_path;
+    }
+}
+
+sub cluster_fe_recv {
+    // The upload cluster does not serve page views or authenticated
+    // requests, so we keep it cookie-free on the sending side in
+    // vcl_deliver to avoid pointless network traffic and to improve
+    // cacheability.  Here we'll also strip Auth/Cookie info at ingress
+    // as well, as this information should be at best pointless and could
+    // cause functional issues.
+    unset req.http.Authorization;
+    unset req.http.Cookie;
+
+    // 421 for bad H/2 coalesce (wikimedia-frontend handles synth)
+    if (req.http.Host != "<%= @vcl_config.fetch('upload_domain') %>"
+        && req.http.Host != "<%= @vcl_config.fetch('maps_domain') %>"
+        && req.http.Host !~ "<%= @vcl_config.fetch('measure_domain_regex') %>") {
+        return (synth(421, "Misdirected Request"));
+    }
+
+    if (req.http.host == "<%= @vcl_config.fetch('upload_domain') %>") {
+        // CORS preflight requests
+        if (req.method == "OPTIONS" && req.http.Origin) {
+            return (synth(200, "CORS Preflight"));
+        }
+
+        // Homepage redirect to commons
+        if (req.url == "/") {
+            return (synth(301, "Commons Redirect"));
+        }
+    }
+
+    # Deprecated urls defined in requestctl
+    <%- if @etcd_filters -%>
+        include "requestctl-filters-deprecation.inc.vcl";
+    <%- end -%>
+
+    // GeoIP Mappings (T332028)
+    if (req.http.Host ~ "<%= @vcl_config.fetch('measure_domain_regex') %>") {
+        if (req.url ~ "^/measure(\?.*)?$") {
+            return (synth(200, "OK"));
+        } else {
+            return (synth(404, "Not Found"));
+        }
+    }
+
+    unset req.http.X-Range;
+
+    if (req.http.Host == "<%= @vcl_config.fetch('maps_domain') %>") {
+        // The Maps service has been chronically underprovisioned (in terms of staffing and
+        // hardware) for a while. WMF has made the policy decision we can only support Maps
+        // traffic that is relevant to the Movement, and to not serve as a tileserver for the
+        // whole Internet; prior to this, much of our Maps traffic was serving unrelated sites,
+        // including for-profit organizations.
+        // See T261424 and <https://lists.wikimedia.org/pipermail/maps-l/2020-August/001729.html>.
+        // We allow a Referer of only Wikimedia domains, plus several affiliates:
+        // <https://wikitech.wikimedia.org/wiki/Maps/External_usage>.
+        //
+        // To implement this, we regex on the Referer header.  Similar to wikimedia-frontend's
+        // normalize_request, said regex is encoded here as a VCL Long String with {""} delimiters
+        // containing a PCRE regex with the x-flag to allow expansion with whitespace, newlines,
+        // and comments for clarity:
+        if (req.http.referer && req.http.referer !~ {"(?x)        # Allow inline comments & whitespace
+            ^https?://          # http or https, anchored to start
+            ([^/]*\.)*(         # any number of subdomain components, but only within the hostname portion
+                # First, WMF-owned domains.
+                <%= @wikimedia_domains_regex %>
+                # Then WMCS domains
+                |<%= @wmcs_domains_regex %>
+                # Then testing domains
+                |localhost(:\d*)?    # to ease the lives of devs
+                |wmftest.net(:\d*)?    # to ease the lives of MediaWiki-Vagrant devs
+                # Now the affiliates
+                |wikilovesmonuments\.org      # T260520
+                |wikimedia\.pl                # T261506
+                |wikimedia\.cz                # T261694#6522016
+                |wikimedia\.it                # T261694#7172223
+                |mapa-zabytkow\.wikidata\.pl  # T344678
+                |([a-z]{2,3}\.)?vikidia\.org  # T339102
+                # Consultants working in T276317
+                |gospatial\.org
+                |go-spatial\.org
+                |pediapress\.com              # T375761
+                |schoolwiki\.in               # T383210
+            )(/|$)        # Anchor to the end of the hostname portion: either end of string or a /.
+        "}) {
+            return (synth(403, "Forbidden: Map tiles are restricted to Wikimedia & affiliated sites only.  See https://wikitech.wikimedia.org/wiki/Maps/External_usage if you believe your usage supports the Movement."));
+        }
+    }
+
+    if (req.http.Range) {
+        set req.hash_ignore_busy = true;
+    }
+
+    if (req.http.host == "<%= @vcl_config.fetch('upload_domain') %>") {
+        // Look for a "download" request parameter
+        if (req.url ~ "(?i)(\?|&)download(=|&|$)") {
+            set req.http.X-Content-Disposition = "attachment";
+        }
+
+        call media_clean_urls;
+
+    }
+
+    // Fixup borked client Range: headers
+    if (req.http.Range ~ "(?i)bytes:") {
+        set req.http.Range = regsub(req.http.Range, "(?i)bytes:\s*", "bytes=");
+    }
+}
+
+sub cluster_fe_recv_tail { }
+sub cluster_fe_hash { }
+
+sub ua_policy_enforcement {
+    if (!req.http.X-Requestctl) {
+        set req.http.X-Requestctl = "";
+    }
+    // this routine mildly enforces the wikimedia foundation User-Agent policy.
+    // See https://phabricator.wikimedia.org/T400119
+    // This is not an exhaustive list of user-agents, just some of the most common offenders. We might add
+    // more entries to the list in the future if other unidentified UAs become popular.
+    // 403 all python-requests UA
+    if (req.http.User-Agent ~ "^python-requests") {
+        set req.http.X-Requestctl = req.http.X-Requestctl + ",ua_policy:requests";
+        return (synth(403, "Forbidden. Please comply with the User-Agent policy: https://foundation.wikimedia.org/wiki/Special:MyLanguage/Policy:Wikimedia_Foundation_User-Agent_Policy"));
+    }
+
+    // 2021-07-28: downloading too quickly, bypassing rate limits via multiple IPs
+    if (req.http.User-Agent ~ "^DownloadBot/") {
+        set req.http.X-Requestctl = req.http.X-Requestctl + ",ua_policy:downloadbot";
+        return (synth(403, "Forbidden. Please <%= @vcl_config.fetch('block_help', 'contact noc@wikimedia.org') %>"));
+    }
+
+    // Bingbot is now an identified client, so we avoid impersonation. Hold it to our robot policy.
+    // TODO: remove once we've enabled known-client rate-limit enforcement via requestctl.
+    if (req.http.X-Trusted-Request == "B" && req.http.X-Provenance ~ "(?i)(^|;)id=bingbot_common(;|$)" ) {
+        if (vsthrottle.is_denied("known_client_limit:bingbot_common", 120, 60s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",known_client_limit:bingbot_common";
+            return (synth(429, "Too Many Requests"));
+        }
+    }
+
+    if (req.http.User-Agent ~ "(?i)^(wget|curl)") {
+        // Check no email-ish or url-ish thing is present in the user agent. This check is crude on purpose.
+        // If none is present, rate-limit to 50 requests per ip over 10 seconds.
+        if (req.http.User-Agent !~ "(?i)([a-z0-9.+_-]+@[a-z0-9._-]+|https?\:\/\/[a-z0-9.-]+)"
+            && vsthrottle.is_denied("ua_policy:library" + req.http.X-Client-IP, 10, 10s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",ua_policy:cli_tool";
+            set req.http.Retry-After = 10;
+            return (synth(429, "Please set a proper user-agent and respect our robot policy https://w.wiki/4wJS. See also https://phabricator.wikimedia.org/T400119"));
+        }
+    }
+    // The following are upload specific but were previously only applied to cache misses.
+    if (req.http.User-Agent ~ "omnibot") {
+        if (vsthrottle.is_denied("ua-policy:" + req.http.X-Client-IP, 10, 10s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",ua_policy:omnibot";
+            return (synth(429, "Too many requests. Please <%= @vcl_config.fetch('block_help', 'contact noc@wikimedia.org') %>"));
+        }
+    }
+
+    if (req.http.User-Agent ~ "^Scrapy/") {
+        // Scrapy whole-user-agent rate limiting: 10/100s (0.1/s long term, with 10 burst)
+        if (vsthrottle.is_denied("ua-policy:scrapy", 10, 100s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",ua_policy:scrapy";
+            return (synth(429, "Too Many Requests"));
+        }
+    }
+
+}
+
+sub cluster_fe_ratelimit {
+    // Add the requestctl header if it wasn't set in the previous layer
+    if (!req.http.X-Requestctl) {
+        set req.http.X-Requestctl = "";
+    }
+
+    // Safeguard: default x-trusted-request if absent.
+    if (!req.http.X-Trusted-Request) {
+        set req.http.X-Trusted-Request = "E";
+    }
+
+    // dont apply any rate limiting to trusted requests
+    if (req.http.X-Trusted-Request == "A") {
+        // trusted request, skip rate limiting
+<%- if @ratelimit_flags['known'] -%>
+    } else if (req.http.X-Trusted-Request == "B") {
+        // UA policy enforcement makes no sense for this category
+        <%- if @etcd_filters -%>
+        // Bots we can properly identify get individual rate-limits from requestctl
+        include "known-client-rate-limits.inc.vcl";
+        <%- end -%>
+<%- end -%>
+<%- if @ratelimit_flags['auth'] -%>
+    } else if (req.http.X-Trusted-Request == "C" && var.get("jwt_sub") && var.get("jwt_sub") != "" ) {
+        // Logged in users. They get rate-limited by username, but limits are extremely lax.
+        // If the request doesn't include a JWT sub, which should never happen,
+        // fallback to the 'E' case below.
+
+        // Being logged in doesn't exclude users from ua policy enforcement
+        call ua_policy_enforcement;
+        <%- if @etcd_filters -%>
+        // Filters specific to authenticated requests.
+        include "requestctl-filters-auth.inc.vcl";
+        <%- end -%>
+<%- end -%>
+<%- if @ratelimit_flags['bot'] -%>
+    } else if (req.http.X-Trusted-Request == "D" && req.http.X-UA-Contact) {
+        // These are bots that do not fully identify with us but they comply with our robot policy.
+        // Here we impose a 1 rps rate-limit by contact info; given the limit is per-server this should give ample space for bot operators
+        // to get around the numbers stated in our robot policy, or above.
+        if (vsthrottle.is_denied("defaults:bots:" + req.http.X-UA-Contact, 10, 10s, 10s)) {
+                set req.http.X-Requestctl = req.http.X-Requestctl + ",global_bot_ratelimit";
+                set req.http.Retry-After = 11;
+                return (synth(429, "Your bot is making too many requests. Please reduce your request rate or contact bot-traffic@wikimedia.org (f263c81)"));
+        }
+        // we still can have abusers in this category.
+        // Filters specific to authenticated requests.
+        include "requestctl-filters-bots.inc.vcl";
+<%- end -%>
+    } else {
+        // Untrusted requests
+        call ua_policy_enforcement;
+
+        // Browser detection
+        if (req.restarts == 0) {
+            call detect_browser;
+        }
+
+        // TODO: move all these rules to requestctl if possible.
+        // For now, add the requestctl header for them too,
+        // so that we have some more insight into which rule is kicking in
+        // Set the header to the empty string if not present.
+        if (!req.http.X-Requestctl) {
+            set req.http.X-Requestctl = "";
+        }
+
+        // Bytedance issue mitigation: 100/10s (10/s long term, with 100 burst)
+        if (req.http.X-Client-IP ~ "^130\.44\.21[2345]\." && vsthrottle.is_denied("bytedance", 100, 10s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",static_bytedance";
+            return (synth(429, "Too Many Requests"));
+        }
+
+        // geoshape limit rate: 10/10s (1/s long term, with 10 burst)
+        if (req.http.Host == "<%= @vcl_config.fetch('maps_domain') %>" && req.url ~ "/geoshape") {
+            if (vsthrottle.is_denied("maps-geoshape:" + req.http.X-Client-IP, 10, 10s)) {
+                set req.http.X-Requestctl = req.http.X-Requestctl + ",static_maps_geoshape";
+                return (synth(429, "Too Many Requests"));
+            }
+        }
+
+        // General public_cloud rate limiting: 100/10s (10/s long term, with 100 burst)
+        if (req.http.X-Provenance ~ "cloud=\w+"
+            && vsthrottle.is_denied("public_cloud:" + req.http.X-Client-IP, 100, 10s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",static_public_cloud";
+            return (synth(429, "Too Many Requests. Please <%= @vcl_config.fetch('block_help', 'contact noc@wikimedia.org') %>"));
+        }
+
+        // General upload rate limiting: 1000/10s (100/s long term, with 1000 burst)
+        if (vsthrottle.is_denied("general:" + req.http.X-Client-IP, 1000, 10s)) {
+            set req.http.X-Requestctl = req.http.X-Requestctl + ",static_general";
+            return (synth(429, "Too Many Requests"));
+        }
+    <%- if @etcd_filters -%>
+        // These are the ratelimits generated from etcd
+        // They only apply to non-wikimedia networks and come after all of the above rules.
+        // our goal would be to move most of these rules to etcd long-term.
+        // here we include all filters for untrusted requests
+        <%- if !@ratelimit_flags['auth'] -%>
+        if (req.http.X-Trusted-Request != "C") {
+            // here we include all filters for untrusted requests
+            // We exclude authenticated requests
+            include "requestctl-filters.inc.vcl";
+            include "requestctl-filters-hit.inc.vcl";
+        }
+        <%- else -%>
+        // Filters for unidentified requests
+        include "requestctl-filters.inc.vcl";
+        include "requestctl-filters-hit.inc.vcl";
+        <%- end -%>
+    <%- end -%>
+    <%- if @ratelimit_flags['unid'] -%>
+        // global ratelimits for unauthenticated users. We rate-limit by wmfuniq, and if that's not present, we fallback to per-ip
+        // TODO: remove the corresponding limits in requestctl
+        // TODO: probably apply harsher limits for requests with X-trusted-Request == F and/or in ua_class "other"
+        if ((req.method == "GET" || req.method == "POST" || req.method == "HEAD") && (req.http.Host == "<%= @vcl_config.fetch('upload_domain') %>")) {
+        <%- if @ratelimit_flags['browser'] -%>
+            // Request is most likely not from a browser. Lower the rate-limit significantly
+            if (std.integer(req.http.X-Is-Browser, 50) <= 20) {
+                var.set_int("glb_requests_limit", 2);
+            } else if (std.integer(req.http.X-Is-Browser, 50) >= 80) {
+                if (var.get_int("glb_requests_limit") == 0) {
+                    var.set_int("glb_requests_limit", 800);
+                }
+            } else {
+                if (var.get_int("glb_requests_limit") == 0) {
+                    var.set_int("glb_requests_limit", 800);
+                }
+            }
+        <%- else -%>
+            if (var.get_int("glb_requests_limit") == 0) {
+                var.set_int("glb_requests_limit", 800);
+            }
+        <%- end -%>
+            // Apply throttle based on unique user cookie if not freshly generated;
+            // otherwise, fall back to client IP
+
+            if (vsthrottle.is_denied("requestctl:global_unauth_ratelimit:" + var.get("ratelimit_id"), var.get_int("glb_requests_limit"), 10s, 0s)) {
+                set req.http.X-Requestctl = req.http.X-Requestctl + ",global_unauth_ratelimit";
+                set req.http.Retry-After = 1;
+                return (synth(429, "Too many requests (f061ab2)"));
+            }
+        }
+    <%- end -%>
+    }
+}
+
+sub cluster_fe_hit {
+    call cluster_fe_ratelimit_hit;
+}
+
+
+sub cluster_fe_ratelimit_hit {
+    // Add the requestctl header if it wasn't set in the previous layer
+    if (!req.http.X-Requestctl) {
+        set req.http.X-Requestctl = "";
+    }
+
+    # Note this is a temporary manual hack, copied from requestctl VCL generation.  Should remove later and replace with a real requestctl solution, or something better.
+    if (!req.http.X-Requestctl) { set req.http.X-Requestctl = ""; }
+    if ((req.http.User-Agent ~ "^Dalvik/2\.1\.0 \(Linux; U; Android 9(; JHS[CD]200)? Build/7\.6\.[23]\)$") && (!req.http.Referer) && (req.http.Host ~ "upload\.wikimedia\.org")) {
+        set req.http.X-Requestctl = req.http.X-Requestctl + ",hotlink_from_jio_set_top";
+        if (vsthrottle.is_denied("requestctl:hotlink_from_jio_set_top", 10, 10s, 600s)) {
+            set req.http.Retry-After = 600;
+            return (synth(429, "Too many requests"));
+        }
+    }
+    if ((req.url == "/wikipedia/commons/3/3a/Bloemen_van_adderwortel_%28Persicaria_bistorta%2C_synoniem%2C_Polygonum_bistorta%29_06-06-2021._%28d.j.b%29.jpg") && (req.http.Host ~ "upload\.wikimedia\.org")) {
+        set req.http.X-Requestctl = req.http.X-Requestctl + ",hotlink_from_jio_and_others";
+        if (vsthrottle.is_denied("requestctl:hotlink_from_jio_set_top", 4, 30s, 600s)) {
+            set req.http.Retry-After = 600;
+            return (synth(429, "Too many requests"));
+        }
+    }
+
+    set req.http.X-Requestctl = regsub(req.http.X-Requestctl, "^,", "");
+
+   // Safeguard: default x-trusted-request if absent.
+    if (!req.http.X-Trusted-Request) {
+        set req.http.X-Trusted-Request = "E";
+    }
+    if (req.http.X-Trusted-Request == "A") {
+        // Trusted requests. no rate-limit.
+<%- if @ratelimit_flags['known'] -%>
+    } else if (req.http.X-Trusted-Request == "B") {
+        // UA policy enforcement makes no sense for this category
+        <%- if @etcd_filters -%>
+        // Bots we can properly identify get individual rate-limits from requestctl
+        include "known-client-rate-limits.inc.vcl";
+        <%- end -%>
+<%- end -%>
+<%- if @ratelimit_flags['auth'] -%>
+    } else if (req.http.X-Trusted-Request == "C" && var.get("jwt_sub") && var.get("jwt_sub") != "") {
+        // Please note: as of now, we should never get into this stanza, as we treat any request
+        // from logged-in users as a cache pass. However, the code written this way is future proof.
+
+        // Being logged in doesn't exclude users from ua policy enforcement
+        call ua_policy_enforcement;
+        // Logged in users. They get rate-limited by username, but limits are extremely lax.
+        // If the request doesn't include a JWT sub, which should never happen,
+        // fallback to the 'E' case.
+        <%- if @etcd_filters -%>
+        // Filters specific to authenticated requests.
+        include "requestctl-filters-auth.inc.vcl";
+        <%- end -%>
+        // For cache hits we don't add any default global rate-limit, as they're very inexpensive.
+        // On the other hand, we can have scoped limits for all categories of traffic.
+<%- end -%>
+<%- if @ratelimit_flags['bot'] -%>
+    } else if (req.http.X-Trusted-Request == "D" && req.http.X-UA-Contact && req.http.X-UA-Contact != "") {
+        // These are bots that do not fully identify with us but they comply with our robot policy.
+        // Here we impose a 3 rps rate-limit by contact info; given the limit is per-server this should give ample space for bot operators
+        // to get around the numbers stated in our robot policy, or above.
+        if (vsthrottle.is_denied("defaults:hits:bots:" + req.http.X-UA-Contact, 30, 10s, 10s)) {
+                set req.http.X-Requestctl = req.http.X-Requestctl + ",global-hit_bot_ratelimit";
+                set req.http.Retry-After = 11;
+                return (synth(429, "Your bot is making too many requests. Please reduce your request rate or contact bot-traffic@wikimedia.org (45c03d2)"));
+        }
+<%- end -%>
+    } else {
+        // Unidentified requests. These are either browser-like requests that are not authenticated, or bots that do not respect our robot policy,
+        // or again requests from abusive networks.
+        // All requests need to honor our ua policy
+        call ua_policy_enforcement;
+        // Browser detection
+        if (req.restarts == 0) {
+            call detect_browser;
+        }
+    <%- if @etcd_filters -%>
+        // These are the ratelimits generated from etcd
+        // They only apply to non-wikimedia networks and come after all of the above rules.
+        // our goal would be to move most of these rules to etcd long-term.
+        // here we include all filters for untrusted requests
+        // Filters for unidentified requests.
+        include "requestctl-filters-hit.inc.vcl";
+    <%- end -%>
+    <%- if @ratelimit_flags['unid'] -%>
+        // global ratelimits for unauthenticated users. We rate-limit by wmfuniq, and if that's not present, we fallback to per-ip
+        // TODO: remove the corresponding limits in requestctl
+        // TODO: probably apply harsher limits for requests with X-trusted-Request == F and/or in ua_class "other"
+        if (req.method == "GET" || req.method == "POST" || req.method == "HEAD") {
+        <%- if @ratelimit_flags['browser'] -%>
+            // Request is most likely not from a browser. Lower the rate-limit significantly
+            if (std.integer(req.http.X-Is-Browser, 50) <= 20) {
+                var.set_int("glb_requests_limit", 4);
+            } else if (std.integer(req.http.X-Is-Browser, 50) >= 80) {
+                if (var.get_int("glb_requests_limit") == 0) {
+                    var.set_int("glb_requests_limit", 800);
+                }
+            } else {
+                if (var.get_int("glb_requests_limit") == 0) {
+                    var.set_int("glb_requests_limit", 800);
+                }
+            }
+        <%- else -%>
+            if (var.get_int("glb_requests_limit") == 0) {
+                var.set_int("glb_requests_limit", 800);
+            }
+        <%- end -%>
+            // Apply throttle based on unique user cookie if not freshly generated;
+            // otherwise, fall back to client IP
+
+            if (vsthrottle.is_denied("requestctl:global:hit:unauth_ratelimit:" + var.get("ratelimit_id"), var.get_int("glb_requests_limit"), 10s, 0s)) {
+                set req.http.X-Requestctl = req.http.X-Requestctl + ",global-hit_unauth_ratelimit";
+                set req.http.Retry-After = 1;
+                return (synth(429, "Too many requests (76af2b0)"));
+            }
+        }
+    <%- end -%>
+
+    <%- if @etcd_filters -%>
+      // These are the ratelimits generated from etcd
+      // They're only applied to untrusted requests
+      // Please note: here we don't check for logged-in users,
+      // as the properties served from this entry don't use sessions.
+      if (req.http.X-Trusted-Request != "A") {
+          // Here we apply only rules that apply to cache-hits
+          include "requestctl-filters-hit.inc.vcl";
+      }
+    <%- end -%>
+    }
+}
+
+sub cluster_fe_miss {
+    // Convert range requests into pass
+    if (req.http.Range) {
+        return (pass);
+    }
+
+    call cluster_fe_ratelimit;
+}
+
+sub cluster_fe_pass {
+    call cluster_fe_ratelimit;
+}
+
+sub cluster_fe_backend_fetch { }
+
+sub cluster_fe_backend_response_early { }
+
+sub cluster_fe_backend_response {
+    if (beresp.http.Content-Range) {
+        // Varnish itself doesn't ask for ranges, so this must have been
+        // a passed range request
+        set beresp.http.X-Content-Range = beresp.http.Content-Range;
+    }
+
+    // Debugging T144257. Don't cache 200 responses with CL:0.
+    if (beresp.http.Content-Length == "0" && beresp.status == 200) {
+        // HFM
+        set beresp.ttl = 10m;
+        set beresp.grace = 0s;
+        set beresp.keep = 0s;
+        set beresp.uncacheable = true;
+    }
+}
+
+sub cluster_fe_deliver {
+    call media_clean_headers;
+
+    if (req.http.host == "<%= @vcl_config.fetch('upload_domain') %>") {
+        // In general, do not send Cache-Control. Exceptions such as setting CC for
+        // specific clients can be specified further down in this subroutine.
+        unset resp.http.Cache-Control;
+        call media_add_csp;
+        call media_add_cors;
+    }
+
+    if (req.url ~ "^/wikipedia/test") {
+        call media_add_testwiki_csp;
+    }
+
+    call media_add_fb_cache_control;
+    call media_try_webp_thumb;
+}
+
+sub cluster_fe_err_synth {
+    if (req.http.host == "<%= @vcl_config.fetch('upload_domain') %>") {
+        // Handle CORS preflight requests
+        if (resp.reason == "CORS Preflight") {
+            set resp.reason = "OK";
+            set resp.http.Connection = "keep-alive";
+            set resp.http.Content-Length = "0";
+
+            // allow Range requests, used by ogv.js
+            // also avoid strange errors when testing on a debug host
+            set resp.http.Access-Control-Allow-Origin = "*";
+            set resp.http.Access-Control-Allow-Headers = "Range,X-Wikimedia-Debug";
+            set resp.http.Access-Control-Allow-Methods = "GET, HEAD, OPTIONS";
+            set resp.http.Access-Control-Max-Age = "86400";
+        } else {
+            // We still want to send CORS headers on error pages
+            call media_add_cors;
+        }
+
+        // Homepage redirect to commons
+        if (resp.reason == "Commons Redirect") {
+            set resp.reason = "Moved Permanently";
+            set resp.http.Location = "https://commons.wikimedia.org/";
+            set resp.http.Connection = "keep-alive";
+            set resp.http.Content-Length = "0";
+        }
+    }
+
+    // GeoIP Mappings (T332028)
+    if (req.http.Host ~ "<%= @vcl_config.fetch('measure_domain_regex') %>") {
+        set resp.http.Cache-Control = "no-store";
+        call media_add_cors;
+    }
+}

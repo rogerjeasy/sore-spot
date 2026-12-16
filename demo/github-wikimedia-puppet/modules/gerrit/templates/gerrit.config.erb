@@ -1,0 +1,287 @@
+# Full documentation is at:
+#
+# https://gerrit.wikimedia.org/r/Documentation/config-gerrit.html
+#
+
+[auth]
+    type = LDAP
+    cookieSecure = true
+    cookiePath = /
+    registerUrl = https://idm.wikimedia.org/signup/
+    gitBasicAuth = true
+    gitBasicAuthPolicy = HTTP_LDAP
+[cache]
+    directory = cache
+[cache "changes_by_project"]
+    memoryLimit = 3096
+[cache "changeid_project"]
+    memoryLimit = 3096
+[cache "ldap_groups_byinclude"]
+    maxAge = 1 hour
+[cache "ldap_usernames"]
+    maxAge = 1 hour
+    memoryLimit = 2048
+[cache "projects"]
+    memoryLimit = 3096
+    loadOnStartup = true
+[cache "static_content"]
+    maxAge = 1 day
+[cache "web_sessions"]
+    maxAge = 90 days
+    memoryLimit = 8192
+    diskLimit = 256m
+[capability]
+    administrateServer = group ldap/gerritadmin
+[change]
+    # Richer diff3 rendering for changes with conflicts T359821
+    diff3ConflictView = true
+    disablePrivateChanges = true
+    # Moving changes may be counter-intuitive and probably needs
+    # discussion before turning it on.
+    # See https://gerrit-review.googlesource.com/Documentation/config-gerrit.html#change.move
+    # Since Gerrit v2.15 does not have the possibility to move
+    # changes, we turn it off for now. Once it has been discussed if
+    # we want it, we can still turn it on.
+    move = false
+    # Populate whether a change in mergeable in ChangeInfo objects
+    # Causes all open changes to be reindexed when the target reference
+    # advances.
+    mergeabilityComputationBehavior = API_REF_UPDATED_AND_CHANGE_REINDEX
+[changeCleanup]
+    # Not actually used, but Gerrit complains if unset
+    interval = 1 week
+    startTime = Sat 02:59
+[commentlink "bugzilla"]
+    match = "\\b[bB][uU][gG]\\:?\\s+#?(\\d+)\\b"
+    link = https://bugzilla.wikimedia.org/$1
+[commentlink "changeid"]
+    match = \\b(I[0-9a-f]{7,40})\\b
+    link = /q/$1
+[commentlink "codereview"]
+    match = \\br(\\d+)\\b
+    link = https://www.mediawiki.org/wiki/Special:Code/MediaWiki/$1
+[commentlink "commit"]
+    match = (^|\\s|[:,!?\\(\\[\\{])([0-9a-f]{7,40})\\b
+    link = /q/$2
+    prefix = $1
+    text = $2
+[commentlink "cve"]
+    match = \\b(CVE\\-\\d{4}\\-\\d+)\\b
+    link = https://cve.mitre.org/cgi-bin/cvename.cgi?name=$1
+[commentlink "its-phabricator"]
+    # $1 must hold the bug number because of the notification bots that are using this.
+    match = "\\bT(\\d+)(#\\d+)?\\b(?![#\"]|</a>)"
+    link = https://phabricator.wikimedia.org/T$1$2
+[commentlink "mingle-analytics"]
+    match = "\\b([aA]nalytics\\s*[:-]?\\s*[cC]ard|[cC]ard\\s*[:-]?\\s*[aA]nalytics)\\s*\\#?\\s*(\\d+)\\b"
+    link = https://wikimedia.mingle.thoughtworks.com/projects/analytics/cards/$2
+[commentlink "rt"]
+    match = "\\b[rR][tT]\\:?\\s+#?(\\d+)\\b"
+    link = https://rt.wikimedia.org/Ticket/Display.html?id=$1
+[commentlink "scid"]
+    match = "\\b[sS][cC][iI][dD]\\:?\\s+#?(\\d+)\\b"
+    link = https://meta.wikimedia.org/w/index.php?oldid=$1
+[commitmessage]
+    maxSubjectLength = 100
+    maxLineLength = 120
+[container]
+    # Parameters in the container section are solely used by the `gerrit.sh`
+    # wrapper which we do NOT use on the WMF instance.
+    #
+    # One must instead inject the parameters in the ExecStart systemd unit.
+    #
+    # `gerrit init` makes a few update, list them there to avoid unwanted
+    # modifications:
+    user = <%= @daemon_user %>
+    javaHome = <%= @java_home %>
+    javaOptions = "-Dflogger.backend_factory=com.google.common.flogger.backend.log4j.Log4jBackendFactory#getInstance"
+    javaOptions = "-Dflogger.logging_context=com.google.gerrit.server.logging.LoggingContext#getInstance"
+[core]
+    packedGitOpenFiles = <%= @git_open_files %>
+    packedGitLimit = 4g
+    packedGitWindowSize = 16k
+    streamFileThreshold = 100m
+    useRecursiveMerge = true
+    # Introduced in Gerrit 3.12 with change:
+    # https://gerrit-review.googlesource.com/c/gerrit/+/360646
+    #
+    # The per request ref cache has race conditions
+    # https://issues.gerritcodereview.com/issues/309098227
+    usePerRequestRefCache = false
+[execution]
+    defaultThreadPoolSize = 2
+[experiments]
+    # Enhance diff with ResembleJS - T341291
+    enabled = UiFeature__new_image_diff_ui
+[gc]
+    interval = 1 week
+    startTime = Sat 02:00
+[gerrit]
+    basePath = <%= @git_dir %>
+    canonicalWebUrl = <%= @url %>
+    faviconPath = static/wikimedia-codereview-logo.cache.ico
+    # Used in gerrit 2.16+
+    # see https://gerrit-review.googlesource.com/Documentation/config-gerrit.html#gerrit.listProjectsFromIndex
+    listProjectsFromIndex = true
+    reportBugUrl = https://phabricator.wikimedia.org/maniphest/task/create/?projects=PHID-PROJ-lc5rwomzjp6fmcdpbw43
+    serverId = e9e9afe9-4712-486d-8885-f54b72dd1951
+[groups]
+    newGroupsVisibleToAll = true
+[http]
+    addUserAsResponseHeader = true
+[httpd]
+    listenUrl = proxy-https://127.0.0.1:8080/r/
+    maxQueued = 500
+    minThreads = 10
+    maxThreads = 60
+    maxWait = 2 min
+    # Set the default explicitly. We require this to be longer than Apache 2
+    # mod_proxy ProxyTimeout. See modules/profile/templates/gerrit/apache.erb
+    # where it is set to a lower value.
+    #
+    # Ref: https://phabricator.wikimedia.org/T246763#11637703
+    idleTimeout = 30 sec
+[index]
+    type = LUCENE
+    # Cap the results that one query loads from the index, offset included.
+    # T431398
+    maxLimit = 5000
+# User gerritbot
+[its-phabricator]
+    url = https://phabricator.wikimedia.org/
+    # To be removed once we upgrade to 2.14+.
+    username = gerritbot
+    commentOnChangeAbandoned = false
+    commentOnChangeMerged = false
+    commentOnChangeRestored = false
+    commentOnChangeCreated = false
+    commentOnCommentAdded = false
+    commentOnPatchSetCreated = false
+    commentOnRefUpdatedGitWeb = false
+[log]
+    jsonLogging = true
+    textLogging = true
+    timeToKeep = 30d
+[ldap]
+    server = ldaps://<%= @ldap_host %>
+    accountBase = ou=people,<%= @ldap_base_dn %>
+    accountPattern = (&(objectClass=person)(cn=${username})(!(pwdPolicySubentry=cn=disabled,ou=ppolicies,dc=wikimedia,dc=org)))
+    accountFullName = cn
+    groupBase = ou=groups,<%= @ldap_base_dn %>
+    groupMemberPattern = (&(objectClass=groupOfNames)(member=${dn}))
+    groupScope = one
+    groupsVisibleToAll = true
+    # Fixes T152640
+    localUsernameToLowerCase = true
+    connectTimeout = 5 s
+    readTimeout = 5 s
+[lfs]
+    plugin = lfs
+[mimetype "application/javascript"]
+    safe = true
+[mimetype "application/x-php"]
+    safe = true
+[mimetype "image/bmp"]
+    safe = true
+[mimetype "image/gif"]
+    safe = true
+[mimetype "image/jpeg"]
+    safe = true
+[mimetype "image/png"]
+    safe = true
+[mimetype "image/tiff"]
+    safe = true
+[mimetype "image/x-icon"]
+    safe = true
+[mimetype "text/css"]
+    safe = true
+[mimetype "text/javascript"]
+    safe = true
+[mimetype "text/plain"]
+    safe = true
+[mimetype "text/x-php"]
+    safe = true
+
+# https://gerrit.wikimedia.org/r/plugins/metrics-reporter-prometheus/Documentation/config.md
+[plugin "metrics-reporter-prometheus"]
+# The pattern matching is done against the Gerrit internal metrics listed at
+# https://gerrit.wikimedia.org/r/Documentation/metrics.html
+#
+# Metrics exposed by the plugin can be seen at:
+# https://gerrit.wikimedia.org/r/plugins/metrics-reporter-prometheus/metrics
+    excludeMetrics = ^change/submit.*
+    excludeMetrics = ^http/server/rest_api/.*
+    excludeMetrics = ^http/server/rest_api/.*
+    excludeMetrics = license/cla_check_count
+    excludeMetrics = ^plugin/latency.*
+    excludeMetrics = ^reviewer_suggestion/.*
+    excludeMetrics = ^sequence/next_id_latency.*
+
+# https://gerrit.wikimedia.org/r/plugins/rename-project/Documentation/config.md
+[plugin "rename-project"]
+    # The primary sends to replica daemons the `gerrit rename-project` command
+    # The `gerrit2` user is in the Administators group on Gerrit
+<% @rename_project_urls.each do |hosturl| -%>
+    url = <%= hosturl %>
+<% end -%>
+
+[plugin "webhooks"]
+    sslVerify = true
+
+[noteDb "changes"]
+    autoMigrate = false
+    trial = false
+    write = true
+    read = true
+    sequence = true
+    primaryStorage = note db
+    disableReviewDb = true
+[pack]
+    deltacompression = true
+[receive]
+    maxObjectSizeLimit = 100m
+    maxBatchChanges = 10
+    enableSignedPush = false
+    autogc = false
+[repository "*"]
+    ownerGroup = Administrators
+[repository "mediawiki/*"]
+    ownerGroup = mediawiki
+[repository "operations/*"]
+    ownerGroup = ldap/ops
+[sendemail]
+    includeDiff = true
+    connectTimeout = 30 sec
+    smtpServer = localhost
+    threadPoolSize = 2
+[sshd]
+    listenAddress = *:29418
+    loginGraceTime = 60 s
+    idleTimeout = 3600 s
+    maxConnectionsPerUser = 8
+    threads = 28
+    batchThreads = 4
+    # Avoid some fetches issues over ssh
+    # Intentionally undocumented upstream
+    # T263293
+    enableChannelIdTracking = false
+    # Only serve host keys provisioned by puppet.
+    # Init must NOT generate other "missing" types.
+    # Ignored before Gerrit 3.12.
+    # T441113
+    generateHostKeys = false
+
+[trackingid "bugzilla"]
+    footer = Bug:
+    match = "\\#?\\d{1,6}"
+    system = Bugzilla
+[trackingid "phabricator"]
+    footer = Bug:
+    match = T\\d+
+    system = Phab
+[trackingid "rt"]
+    footer = RT:
+    match = "\\#?\\d{1,6}"
+    system = RT
+[user]
+    email = gerrit@wikimedia.org
