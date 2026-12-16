@@ -52,6 +52,11 @@ const StillOpen = ({ story, compact = false }: { story: CardStory; compact?: boo
     </Row>
   ) : null;
 
+/** At the panel's width a long warning stops at a word, and the full card says the rest. */
+const SHORT = 150;
+const shortened = (line: string): string =>
+  line.length <= SHORT ? line : `${line.slice(0, line.lastIndexOf(' ', SHORT)).trimEnd()}…`;
+
 const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean }) => (
   <>
     {!compact && story.whatHappened ? (
@@ -61,7 +66,7 @@ const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean
     ) : null}
     {story.watchFor ? (
       <Row label={LABEL.watchFor} narrow={compact}>
-        <Text>{story.watchFor}</Text>
+        <Text>{compact ? shortened(story.watchFor) : story.watchFor}</Text>
       </Row>
     ) : null}
   </>

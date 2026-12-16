@@ -15,7 +15,7 @@ import {
 import type { World } from '../../shared/domain';
 import type { PersonRef, WorkItemRef } from '../../shared/views/card';
 import { LABEL } from '../../shared/words';
-import { grow, labelColumn, narrowLabelColumn } from './styles';
+import { grow, labelColumn } from './styles';
 
 /**
  * Real and sample records never mix, and sample ones always say what they are. A screen that
@@ -55,19 +55,30 @@ interface RowProps {
   narrow?: boolean;
 }
 
-/** One labelled row of a card or a panel: the label on the left, the facts on the right. */
-export const Row = ({ label, children, narrow = false }: RowProps) => (
-  <Inline space="space.150" alignBlock="start">
-    <Box xcss={narrow ? narrowLabelColumn : labelColumn}>
-      <Text weight="semibold" color="color.text.subtle">
+/**
+ * One labelled row of a card or a panel: the label on the left, the facts on the right. At
+ * the panel's width the label sits above the facts, so the facts keep the whole width.
+ */
+export const Row = ({ label, children, narrow = false }: RowProps) =>
+  narrow ? (
+    <Stack space="space.025">
+      <Text size="small" weight="semibold" color="color.text.subtle">
         {label}
       </Text>
-    </Box>
-    <Box xcss={grow}>
       <Stack space="space.050">{children}</Stack>
-    </Box>
-  </Inline>
-);
+    </Stack>
+  ) : (
+    <Inline space="space.150" alignBlock="start">
+      <Box xcss={labelColumn}>
+        <Text weight="semibold" color="color.text.subtle">
+          {label}
+        </Text>
+      </Box>
+      <Box xcss={grow}>
+        <Stack space="space.050">{children}</Stack>
+      </Box>
+    </Inline>
+  );
 
 export const Quiet = ({ children }: { children: ReactNode }) => (
   <Text color="color.text.subtlest" size="small">

@@ -4,9 +4,22 @@
  */
 import type { SampleWorldId } from './views/start';
 
+/** One step of the walk on Start here: a short title, one line, and the button that does it. */
+export interface WalkStep {
+  title: string;
+  line: string;
+  button: string;
+}
+
 export interface SampleWorldWords {
   /** The button that loads it. */
   load: string;
+  /** The section's title on Start here. */
+  title: string;
+  /** What it is, in one or two lines. The full paragraph is folded under "About this data". */
+  short: string;
+  /** The three steps, short, with the keys Jira gave its records on this site. */
+  walk: (keys: { change?: string; followUp?: string }) => [WalkStep, WalkStep, WalkStep];
   /** What it is, in one paragraph. */
   about: string;
   /** The tag on its section, beside "Sample data" elsewhere. */
@@ -26,6 +39,26 @@ export const SAMPLE_WORLD_ORDER: readonly SampleWorldId[] = ['wikimedia', 'fernh
 export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords>> = {
   wikimedia: {
     load: 'Load the real public record: Wikimedia',
+    title: 'Try it on Wikimedia’s real record',
+    short:
+      'Five real Wikimedia incidents, their real follow-ups and the 86 changes later made to their code, replayed as of 12 February 2020.',
+    walk: ({ change, followUp }) => [
+      {
+        title: 'See what hurts most',
+        line: 'T216140 leads the board: labelled Low, open a year, its code changed 36 times.',
+        button: 'Open the board',
+      },
+      {
+        title: 'Check a change',
+        line: `${change ?? 'A real change'} edits a file the varnish incident touched. Answer “Waiting”.`,
+        button: change ? `Check ${change}` : 'Check a change',
+      },
+      {
+        title: 'Ship the follow-up',
+        line: `Record a production deployment on ${followUp ?? 'T216140'}: a demo, as it is still open in the real record. The sore spot heals.`,
+        button: followUp ? `Open ${followUp}` : 'Open the follow-up',
+      },
+    ],
     about:
       'Five real incidents from Wikimedia’s public record, their real follow-ups, and the 86 real changes later made to the code they touched, by 17 people, replayed as of 12 February 2020. Sore Spot treats that day as today: ages and 30-day counts are as they stood then, and the dates on its screens move with it. Each Jira work item keeps the real dates and links to its public source. Card words are ours, summarised from each public report. People are not named, and nobody was asked anything then: the answers are yours to give. Not made or endorsed by Wikimedia.',
     tag: 'Public record, replayed',
@@ -41,6 +74,26 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
   },
   fernhill: {
     load: 'Load the invented company: Fernhill Tickets',
+    title: 'Try it on Fernhill Tickets, an invented company',
+    short:
+      'Seven invented incidents, their follow-ups and five weeks of work that hit their code, made as real Jira records.',
+    walk: ({ change, followUp }) => [
+      {
+        title: 'See what hurts most',
+        line: 'The first row has been open for months, labelled Low, with work waiting for it.',
+        button: 'Open the board',
+      },
+      {
+        title: 'Check a change',
+        line: `${change ?? 'A work item'} changes a file where no incident happened. Answer “Waiting”.`,
+        button: change ? `Check ${change}` : 'Check a change',
+      },
+      {
+        title: 'Ship the follow-up',
+        line: `Record a production deployment on ${followUp ?? 'the first follow-up'}. Two sore spots heal.`,
+        button: followUp ? `Open ${followUp}` : 'Open the follow-up',
+      },
+    ],
     about:
       'Fernhill Tickets is an invented company that sells tickets online. Its seven incidents, their follow-ups and five weeks of work that hit their code are created as real Jira records in one sample project, labelled as sample data on every screen.',
     tag: 'Sample data',

@@ -92,11 +92,14 @@ export const DoneFollowUp = ({ line }: { line: FollowUpLine }) => (
   </Inline>
 );
 
+/** A long path may wrap after any slash, so it never runs out of a narrow card. */
+export const breakablePaths = (line: string): string => line.replace(/\//g, '/\u200b');
+
 /** Which part of the change touched this sore spot. */
 export const Matched = ({ card, narrow = false }: { card: CardView; narrow?: boolean }) =>
   card.places.length ? (
     <Row label={LABEL.matched} narrow={narrow}>
-      <Text>{asOpeningSentence(matchedLine(card.places))}</Text>
+      <Text>{breakablePaths(asOpeningSentence(matchedLine(card.places)))}</Text>
     </Row>
   ) : null;
 

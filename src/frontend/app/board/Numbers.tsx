@@ -71,8 +71,7 @@ export const Numbers = ({ board, onAsk, onTab }: Props) => {
       <Stat
         compact
         value={numbers.plansChanged}
-        label={`${wordFor(numbers.plansChanged, 'plan')} changed in 30 days`}
-        note="Work that changed its plan after a warning."
+        label={`${wordFor(numbers.plansChanged, 'plan')} changed after a warning, 30 days`}
         onOpen={() => onAsk({ kind: 'plans_changed', world })}
       />
     </StatRow>

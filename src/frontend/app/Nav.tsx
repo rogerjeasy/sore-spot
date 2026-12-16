@@ -1,7 +1,7 @@
 import React from 'react';
-import { Button, ButtonGroup, Inline, Stack, Text } from '@forge/react';
+import { Button, ButtonGroup, Inline, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
-import { DEFINITION } from '../../shared/words';
+import { PROMISE } from '../../shared/words';
 import { ROUTE } from '../links';
 
 const PAGES = [
@@ -29,24 +29,20 @@ const Pages = ({ pathname, onGo }: { pathname: string; onGo: (route: string) => 
 );
 
 /**
- * The same four places on every page, and the one definition under Jira's own title for the
- * app, so nobody has to guess what a sore spot is. "Start here" says it in its own first
- * lines, so it is not said twice there.
+ * The same four places on every page, and the promise in one quiet line beside them. "Start
+ * here" says it as its heading, so it is not said twice there.
  */
 export const Nav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
-    <Stack space="space.100">
-      <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.150">
-        <Text weight="medium">
-          An incident is not over when service is restored. It is over when the follow-up ships.
-        </Text>
-        <Pages pathname={pathname} onGo={navigate} />
-      </Inline>
+    <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.100">
+      <Pages pathname={pathname} onGo={navigate} />
       {isCurrent(pathname, ROUTE.start) ? null : (
-        <Text color="color.text.subtle">{DEFINITION}</Text>
+        <Text size="small" color="color.text.subtle">
+          {PROMISE}
+        </Text>
       )}
-    </Stack>
+    </Inline>
   );
 };

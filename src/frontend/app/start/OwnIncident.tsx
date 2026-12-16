@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
-import { Button, Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
+import {
+  Inline,
+  Label,
+  LoadingButton,
+  Lozenge,
+  Select,
+  Stack,
+  Text,
+  Textfield,
+} from '@forge/react';
 import { noProjectLine, REMOVE, removeOwnWhat } from '../../../shared/startWords';
 import type { DemoStatus, OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
 import { ConfirmButton } from '../../components/ConfirmButton';
 import { Disclosure } from '../../components/Disclosure';
-import { Section } from '../../components/Section';
+import { Fold } from '../../components/Fold';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
 import type { MadeProps } from './OwnIncidentMade';
 import { OwnIncidentMade } from './OwnIncidentMade';
@@ -126,28 +135,32 @@ const Form = ({
   );
 };
 
-/** Part three of "Start here": real records from two lines of text, and one button to remove them. */
+/** The fold's lozenge: how far the visitor's own incident has gone round the loop. */
+const progressMark = ({ status, progress }: Pick<Props, 'status' | 'progress'>) => {
+  if (status.state !== 'ready') return undefined;
+  const done = [progress?.reviewed, progress?.answered, progress?.healed].filter(Boolean).length;
+  return (
+    <Lozenge appearance={done === 3 ? 'success' : 'inprogress'}>{`${done} of 3 done`}</Lozenge>
+  );
+};
+
+/** Folded at the foot of "Start here": real records from two lines of text, and one button to remove them. */
 export const OwnIncident = (props: Props) => {
   const { status, busy, onRemove } = props;
   const ready = status.state === 'ready';
-  const [open, setOpen] = useState(false);
   return (
-    <Section
+    <Fold
       title="Make your own incident"
-      lead="Two lines of text become real records on this site, on the ordinary path."
+      summary="Two lines of text become a real incident, fix and follow-up on this site."
+      aside={progressMark(props)}
+      defaultOpen={isBusy(status) || status.state === 'failed'}
     >
       <DemoStatusLine
         status={status}
         loading="Creating the incident, the fix and the follow-up"
         removing="Removing the records"
       />
-      {ready ? <OwnIncidentMade {...props} /> : null}
-      {!ready && (open || status.state !== 'absent') ? <Form {...props} /> : null}
-      {!ready && !open && status.state === 'absent' ? (
-        <Inline>
-          <Button onClick={() => setOpen(true)}>Write your own incident</Button>
-        </Inline>
-      ) : null}
+      {ready ? <OwnIncidentMade {...props} /> : <Form {...props} />}
       {ready || status.state === 'failed' ? (
         <Inline space="space.150" alignBlock="baseline" shouldWrap>
           <ConfirmButton
@@ -166,6 +179,6 @@ export const OwnIncident = (props: Props) => {
           spot within a few minutes.
         </Quiet>
       </Disclosure>
-    </Section>
+    </Fold>
   );
 };

@@ -8,7 +8,7 @@ import { age, plural } from '../../shared/format';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
 import { call } from '../api';
-import { Loading, Problem, Quiet, SampleTag, WorkItemLink } from '../components/basics';
+import { Loading, Problem, Quiet, WorkItemLink } from '../components/basics';
 import { Mark } from '../components/Mark';
 import { Pressure } from '../components/Pressure';
 import { CompactCard } from '../components/card/Card';
@@ -17,22 +17,17 @@ import { useViewerClock } from '../hooks/useViewerClock';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import type { OpenAppPage } from '../hooks/useOpenAppPage';
 import { checkRoute, ROUTE } from '../links';
-import { DEFINITION } from '../../shared/words';
 import { Proofs } from './Proofs';
+import { Verdict } from './Verdict';
 
 type Open = OpenAppPage;
 
 const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Open }) => (
   <Stack space="space.075">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Text weight="semibold">This incident left a sore spot</Text>
+    <Inline space="space.075" alignBlock="center" shouldWrap>
       <Mark state={incident.state} />
-      <SampleTag world={incident.world} />
     </Inline>
     {incident.healedLine ? <Text>{incident.healedLine}</Text> : null}
-    {incident.state !== 'healed' ? (
-      <Text>{`${plural(incident.unfinished, 'follow-up')} still unfinished. Until they ship, the code says so.`}</Text>
-    ) : null}
     <Inline>
       <Button spacing="compact" onClick={() => open(ROUTE.review(incident.soreSpotId))}>
         {incident.state === 'proposed' && incident.canReview
@@ -52,9 +47,6 @@ const Waiting = ({ items }: { items: WaitingItem[] }) => (
         <Quiet>{`for ${age(item.ageDays)}${item.stale ? ': stale, worth a second look' : ''}`}</Quiet>
       </Inline>
     ))}
-    <Quiet>
-      When the follow-up is deployed, Sore Spot comments here that this work can go ahead.
-    </Quiet>
   </Stack>
 );
 
@@ -100,6 +92,7 @@ const Body = ({
   onCheck: (paths: string[]) => void;
 }) => (
   <Stack space="space.200">
+    <Verdict view={view} />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
     {view.pressure ? <Pressure panel={view.pressure} onChanged={reload} narrow /> : null}
@@ -115,9 +108,6 @@ const Body = ({
     ))}
     {view.check.moreCount > 0 ? (
       <Quiet>{`${plural(view.check.moreCount, 'more sore spot')} matched.`}</Quiet>
-    ) : null}
-    {view.check.outcome === 'cure' ? (
-      <Text>This work item is the follow-up: when it is deployed, the sore spot heals.</Text>
     ) : null}
     {view.pressure || view.incident ? null : <NameFiles onCheck={onCheck} />}
     <Inline>
@@ -159,7 +149,6 @@ export const Panel = () => {
         </Quiet>
       ) : null}
       <Body view={data} reload={() => void reload()} open={open} onCheck={setPaths} />
-      <Quiet>{DEFINITION}</Quiet>
     </Stack>
   );
 };

@@ -10,19 +10,23 @@ export const PRODUCT_NAME = 'Sore Spot';
 export const DEFINITION =
   'A sore spot is code an incident touched whose promised fix has not shipped yet. Sore Spot warns anyone who changes it, counts each time, and goes quiet when the fix is deployed.';
 
-/** The loop in three steps, one line each. */
+/** The promise, in one line: the first thing Start here says. */
+export const PROMISE =
+  'An incident is over when its follow-up ships. Until then, the code says so.';
+
+/** The loop in three steps, one short line each. */
 export const HOW_IT_WORKS = [
   {
     step: 'Warn',
-    line: 'Anyone about to change sore code, a person or a coding agent, is told what happened there and what is still unfinished.',
+    line: 'Anyone about to change sore code, person or agent, is told what happened there.',
   },
   {
     step: 'Weigh',
-    line: 'Each time work hits sore code, the hit is counted against the follow-up, so the one that hurts most rises to the top.',
+    line: 'Each hit is counted against the follow-up, so the one that hurts most rises.',
   },
   {
     step: 'Heal',
-    line: 'When the follow-up is deployed, the warnings stop and work that was waiting is told to go ahead.',
+    line: 'When the follow-up deploys to production, the warnings stop on their own.',
   },
 ] as const;
 

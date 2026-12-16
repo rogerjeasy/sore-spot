@@ -7,11 +7,13 @@ import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressur
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
+import { compactLine } from '../../shared/pressureWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
+import { Disclosure } from './Disclosure';
 import { HandToAgent } from './HandToAgent';
 import { HealedOutcome } from './HealedOutcome';
 import { sunken, surface } from './styles';
-import { TargetBar } from './Target';
+import { TargetBar, TargetMark } from './Target';
 
 interface Props {
   panel: PressurePanel;
@@ -91,8 +93,28 @@ const explain = (status: DeploymentStatus): string =>
       : ''
   }The history will say the deployment was recorded by hand, by you.`;
 
+/** What the button does: above it on a page, folded under it at the panel's width. */
+const Explain = ({
+  status,
+  narrow,
+  before = false,
+}: {
+  status: DeploymentStatus;
+  narrow: boolean;
+  before?: boolean;
+}) => {
+  if (before === narrow) return null;
+  return narrow ? (
+    <Disclosure what="what the button does">
+      <Quiet>{explain(status)}</Quiet>
+    </Disclosure>
+  ) : (
+    <Quiet>{explain(status)}</Quiet>
+  );
+};
+
 /** The test pipeline: a named person records a deployment. The ordinary rule then decides. */
-const Deployment = ({ panel, onChanged }: Props) => {
+const Deployment = ({ panel, onChanged, narrow = false }: Props) => {
   const { deployment } = panel;
   const { busy, error, run } = useRun();
   const [said, setSaid] = useState<string>();
@@ -104,12 +126,12 @@ const Deployment = ({ panel, onChanged }: Props) => {
     if (done) onChanged();
   };
   return (
-    <Box xcss={sunken}>
+    <Box xcss={narrow ? undefined : sunken}>
       <Stack space="space.100">
         {deployment.latest ? (
           <Text>{`${panel.followUp.key} · ${deployment.latest.line}`}</Text>
         ) : null}
-        {deployment.canRecord ? <Quiet>{explain(deployment)}</Quiet> : null}
+        {deployment.canRecord ? <Explain status={deployment} narrow={narrow} before /> : null}
         {!deployment.canRecord && deployment.reason ? <Quiet>{deployment.reason}</Quiet> : null}
         <Inline space="space.100" shouldWrap>
           {deployment.canRecord ? (
@@ -124,6 +146,7 @@ const Deployment = ({ panel, onChanged }: Props) => {
           ) : null}
         </Inline>
         {said ? <Notice>{<Text>{said}</Text>}</Notice> : null}
+        {deployment.canRecord ? <Explain status={deployment} narrow={narrow} /> : null}
         <Problem message={error} />
         <ConfirmLive panel={panel} onChanged={onChanged} />
       </Stack>
@@ -131,33 +154,70 @@ const Deployment = ({ panel, onChanged }: Props) => {
   );
 };
 
-export const Pressure = ({ panel, onChanged, narrow = false }: Props) => (
-  <Box xcss={surface}>
-    <Stack space="space.150">
-      <Inline spread="space-between" alignBlock="center" shouldWrap>
-        <Heading size="xsmall" as="h3">
-          {panel.done ? 'This follow-up counts toward healing' : 'Pressure on this follow-up'}
-        </Heading>
-        <SampleTag world={panel.world} />
-      </Inline>
-      <WorkItemLink item={panel.followUp} withTitle />
-      {panel.done ? null : (
-        <>
-          <Summary panel={panel} />
-          {panel.declined ? null : <TargetBar target={panel.target} />}
-          <Counts panel={panel} narrow={narrow} />
+/**
+ * At the panel's width: the target and one line of counts, the button that ends it, and the
+ * rest folded. The verdict above it already says what this work item is.
+ */
+const NarrowPressure = ({ panel, onChanged }: Props) => (
+  <Stack space="space.150">
+    {panel.done ? null : (
+      <Stack space="space.075">
+        {panel.declined ? null : (
+          <Inline>
+            <TargetMark target={panel.target} />
+          </Inline>
+        )}
+        <Text>{compactLine(panel)}</Text>
+      </Stack>
+    )}
+    {panel.outcome ? <HealedOutcome outcome={panel.outcome} onChanged={onChanged} narrow /> : null}
+    <Deployment panel={panel} onChanged={onChanged} narrow />
+    {panel.done ? null : (
+      <Disclosure what="the pressure in full">
+        <Stack space="space.150">
+          <Counts panel={panel} narrow />
           <Ahead panel={panel} />
           <Rank panel={panel} />
           {panel.declined || panel.proposedOnly ? null : (
             <HandToAgent panel={panel} onChanged={onChanged} />
           )}
-        </>
-      )}
-      {panel.outcome ? (
-        <HealedOutcome outcome={panel.outcome} onChanged={onChanged} narrow={narrow} />
-      ) : null}
-      <Deployment panel={panel} onChanged={onChanged} />
-      <Quiet>{SENTENCE.fieldsAreCopies}</Quiet>
-    </Stack>
-  </Box>
+          <Quiet>{SENTENCE.fieldsAreCopies}</Quiet>
+        </Stack>
+      </Disclosure>
+    )}
+  </Stack>
 );
+
+export const Pressure = ({ panel, onChanged, narrow = false }: Props) =>
+  narrow ? (
+    <NarrowPressure panel={panel} onChanged={onChanged} />
+  ) : (
+    <Box xcss={surface}>
+      <Stack space="space.150">
+        <Inline spread="space-between" alignBlock="center" shouldWrap>
+          <Heading size="xsmall" as="h3">
+            {panel.done ? 'This follow-up counts toward healing' : 'Pressure on this follow-up'}
+          </Heading>
+          <SampleTag world={panel.world} />
+        </Inline>
+        <WorkItemLink item={panel.followUp} withTitle />
+        {panel.done ? null : (
+          <>
+            <Summary panel={panel} />
+            {panel.declined ? null : <TargetBar target={panel.target} />}
+            <Counts panel={panel} narrow={false} />
+            <Ahead panel={panel} />
+            <Rank panel={panel} />
+            {panel.declined || panel.proposedOnly ? null : (
+              <HandToAgent panel={panel} onChanged={onChanged} />
+            )}
+          </>
+        )}
+        {panel.outcome ? (
+          <HealedOutcome outcome={panel.outcome} onChanged={onChanged} narrow={false} />
+        ) : null}
+        <Deployment panel={panel} onChanged={onChanged} />
+        <Quiet>{SENTENCE.fieldsAreCopies}</Quiet>
+      </Stack>
+    </Box>
+  );

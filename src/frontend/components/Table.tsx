@@ -13,15 +13,23 @@ interface Props {
   rows: readonly TableRow[];
   /** What the table says when it has no rows: the sentence that says what would fill it. */
   empty: string;
+  /** Each column's share of the width, in percent, where a column needs more or less room. */
+  widths?: readonly (number | undefined)[];
 }
 
 const toCells = (row: TableRow) =>
   row.cells.map((content, index) => ({ key: `${row.key}-${index}`, content: toNative(content) }));
 
 /** Jira's own table, with one calm sentence when there is nothing to list. */
-export const Table = ({ columns, rows, empty }: Props) => (
+export const Table = ({ columns, rows, empty, widths }: Props) => (
   <DynamicTable
-    head={{ cells: columns.map((title) => ({ key: title, content: title })) }}
+    head={{
+      cells: columns.map((title, index) => ({
+        key: title,
+        content: title,
+        width: widths?.[index],
+      })),
+    }}
     rows={rows.map((row) => ({ key: row.key, cells: toCells(row) }))}
     emptyView={<Text color="color.text.subtle">{empty}</Text>}
   />

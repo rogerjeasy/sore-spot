@@ -9,7 +9,10 @@ import { findSoreSpotByIncident, findSoreSpots } from '../store/catalogue/soreSp
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { listWaitingOf } from '../store/ledger/waiting';
 
-/** Jira's lozenge colours for a dynamic status. Calm colours: none of them is red. */
+/**
+ * Jira's lozenge colours for a dynamic status, the same as on every Sore Spot screen: open is
+ * red, waiting is yellow, healed is green, and a proposal nobody has reviewed yet is grey.
+ */
 type LozengeType = 'default' | 'inprogress' | 'moved' | 'new' | 'removed' | 'success';
 
 export interface PanelStatus {
@@ -23,8 +26,8 @@ const lozenge = (label: string, type: LozengeType): PanelStatus => ({
 /** Several sore spots behind one work item: the one that still speaks wins. */
 function fromStates(states: readonly SoreSpotState[]): PanelStatus {
   if (states.some((state) => state === 'open' || state === 'accepted'))
-    return lozenge(PANEL_STATUS.open, 'moved');
-  if (states.includes('proposed')) return lozenge(PANEL_STATUS.review, 'new');
+    return lozenge(PANEL_STATUS.open, 'removed');
+  if (states.includes('proposed')) return lozenge(PANEL_STATUS.review, 'default');
   if (states.length && states.every((state) => state === 'healed' || state === 'retired'))
     return states.includes('healed') ? lozenge(PANEL_STATUS.healed, 'success') : {};
   return {};
@@ -42,7 +45,7 @@ async function statesFor(issueId: string): Promise<SoreSpotState[]> {
 
 export async function panelStatusOf(issueId: string): Promise<PanelStatus> {
   const [states, waiting] = await Promise.all([statesFor(issueId), listWaitingOf(issueId)]);
-  if (waiting.length) return lozenge(PANEL_STATUS.waiting, 'inprogress');
+  if (waiting.length) return lozenge(PANEL_STATUS.waiting, 'moved');
   return fromStates(states);
 }
 
