@@ -1,0 +1,1731 @@
+{
+ "design": "see RESULTS.md (pre-stated)",
+ "k_controls_per_fix_file": 5,
+ "seeds": [
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "bootstrap_replicates": 2000,
+ "bootstrap_seed": 20261216,
+ "busy_threshold_changes_per_year": 52,
+ "network_calls_replay_caches": {
+  "wikimedia": 0,
+  "gitlab": 0
+ },
+ "orgs": {
+  "wikimedia": {
+   "incidents_A": 61,
+   "later_incident_pool": 85,
+   "repositories": 16,
+   "repositories_cloned": 16,
+   "clone_status": {
+    "mediawiki/core@master": "cached",
+    "mediawiki/extensions/Cite@master": "cached",
+    "mediawiki/extensions/DiscussionTools@master": "cached",
+    "mediawiki/extensions/EventBus@master": "cached",
+    "mediawiki/extensions/Linter@master": "cached",
+    "mediawiki/extensions/Translate@master": "cached",
+    "mediawiki/extensions/Wikibase@master": "cached",
+    "mediawiki/extensions/WikidataPageBanner@master": "cached",
+    "mediawiki/extensions/intersection@master": "cached",
+    "mediawiki/services/eventstreams@master": "cached",
+    "mediawiki/services/parsoid@master": "cached",
+    "operations/deployment-charts@master": "cached",
+    "operations/dns@master": "cached",
+    "operations/mediawiki-config@master": "cached",
+    "operations/puppet@production": "cached",
+    "wikidata/query/rdf@master": "cached"
+   },
+   "fix_file_instances": 165,
+   "in_cloned_repositories": 165,
+   "existed_before_incident": 162,
+   "incidents_with_an_eligible_fix_file": 61,
+   "eligible_fix_files_busy_over_52_per_year": 18,
+   "prior_changes_365d_fix_files_median": 8.0,
+   "prior_changes_365d_primary_controls_median": 8.0,
+   "prior_changes_365d_fix_files_mean": 51.98,
+   "prior_changes_365d_primary_controls_mean": 18.61,
+   "primary_control_match_levels": {
+    "same bucket, same top-level directory": 3144,
+    "same bucket": 446,
+    "nearest activity": 460
+   },
+   "S2_controls_drawn": 3915,
+   "S2_controls_wanted": 4050,
+   "history_first_day": {
+    "mediawiki/core@master": "2018-08-01",
+    "mediawiki/extensions/Cite@master": "2017-12-03",
+    "mediawiki/extensions/DiscussionTools@master": "2019-10-09",
+    "mediawiki/extensions/EventBus@master": "2017-12-08",
+    "mediawiki/extensions/Linter@master": "2018-02-22",
+    "mediawiki/extensions/Translate@master": "2017-12-05",
+    "mediawiki/extensions/Wikibase@master": "2018-03-09",
+    "mediawiki/extensions/WikidataPageBanner@master": "2017-12-07",
+    "mediawiki/extensions/intersection@master": "2017-12-11",
+    "mediawiki/services/eventstreams@master": "2018-01-10",
+    "mediawiki/services/parsoid@master": "2017-12-04",
+    "operations/deployment-charts@master": "2017-12-19",
+    "operations/dns@master": "2017-12-05",
+    "operations/mediawiki-config@master": "2017-12-04",
+    "operations/puppet@production": "2017-12-01",
+    "wikidata/query/rdf@master": "2017-12-08"
+   },
+   "reinjured_eligible_fix_files": {
+    "operations/puppet@production:hieradata/common/service.yaml": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      56,
+      120
+     ]
+    },
+    "operations/dns@master:admin_state": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      26,
+      24
+     ]
+    },
+    "operations/mediawiki-config@master:wmf-config/InitialiseSettings.php": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      937,
+      983
+     ]
+    },
+    "operations/puppet@production:modules/varnish/manifests/instance.pp": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      18
+     ]
+    },
+    "operations/puppet@production:modules/varnish/templates/upload-frontend.inc.vcl.erb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      19
+     ]
+    },
+    "operations/puppet@production:modules/puppetmaster/files/puppet-merge.py": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      0
+     ]
+    },
+    "operations/puppet@production:modules/puppetmaster/templates/puppet-merge.erb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      14
+     ]
+    }
+   },
+   "reinjury_file_events_per_incident_top5": [
+    2,
+    1,
+    1,
+    1,
+    1
+   ]
+  },
+  "gitlab": {
+   "incidents_A": 166,
+   "later_incident_pool": 360,
+   "repositories": 47,
+   "repositories_cloned": 47,
+   "clone_status": {
+    "gitlab-com/chatops": "cached",
+    "gitlab-com/content-sites/handbook": "cached",
+    "gitlab-com/gl-infra/argocd/apps": "cached",
+    "gitlab-com/gl-infra/certificates-updater": "cached",
+    "gitlab-com/gl-infra/change-lock": "cached",
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com": "cached",
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-helmfiles": "cached",
+    "gitlab-com/gl-infra/k8s-workloads/tanka-deployments": "cached",
+    "gitlab-com/gl-infra/platform/runway/example-service": "cached",
+    "gitlab-com/gl-infra/platform/runway/runwayctl": "cached",
+    "gitlab-com/gl-infra/production": "cached",
+    "gitlab-com/gl-infra/readiness": "cached",
+    "gitlab-com/gl-infra/triage-ops": "cached",
+    "gitlab-com/gl-security/engineering-and-research/automation-team/spam/spamcheck": "cached",
+    "gitlab-com/runbooks": "cached",
+    "gitlab-com/support/dotcom/cmoc-handover": "cached",
+    "gitlab-com/support/support-pages": "cached",
+    "gitlab-com/www-gitlab-com": "cached",
+    "gitlab-org/build/CNG": "cached",
+    "gitlab-org/cells/http-router": "cached",
+    "gitlab-org/ci-cd/custom-executor-drivers/fargate": "cached",
+    "gitlab-org/cli": "cached",
+    "gitlab-org/cloud-native/gitlab-operator": "cached",
+    "gitlab-org/cluster-integration/auto-build-image": "cached",
+    "gitlab-org/cluster-integration/gitlab-agent": "cached",
+    "gitlab-org/container-registry": "cached",
+    "gitlab-org/distribution/reference-architecture-tester": "cached",
+    "gitlab-org/error-budget-reports": "cached",
+    "gitlab-org/fluent-plugins/fluent-plugin-postgresql-csvlog": "cached",
+    "gitlab-org/frontend/pajamas-adoption-scanner": "cached",
+    "gitlab-org/frontend/playground/gitlab-mr-widgets-demo": "cached",
+    "gitlab-org/gitaly": "cached",
+    "gitlab-org/gitlab": "cached",
+    "gitlab-org/gitlab-development-kit": "cached",
+    "gitlab-org/gitlab-omnibus-builder": "cached",
+    "gitlab-org/gitlab-pages": "cached",
+    "gitlab-org/gitlab-runner": "cached",
+    "gitlab-org/gitlab-shell": "cached",
+    "gitlab-org/govern/secrets-management/openbao-internal": "cached",
+    "gitlab-org/modelops/applied-ml/code-suggestions/ai-assist": "cached",
+    "gitlab-org/omnibus-gitlab": "cached",
+    "gitlab-org/quality/engineering-productivity/fast-quarantine": "cached",
+    "gitlab-org/quality/performance-sitespeed": "cached",
+    "gitlab-org/quality/triage-ops": "cached",
+    "gitlab-org/quality/triage-serverless": "cached",
+    "gitlab-org/release-tools": "cached",
+    "gitlab-org/release/docs": "cached"
+   },
+   "fix_file_instances": 1505,
+   "in_cloned_repositories": 1505,
+   "existed_before_incident": 1230,
+   "incidents_with_an_eligible_fix_file": 163,
+   "eligible_fix_files_busy_over_52_per_year": 163,
+   "prior_changes_365d_fix_files_median": 5.0,
+   "prior_changes_365d_primary_controls_median": 4.0,
+   "prior_changes_365d_fix_files_mean": 57.01,
+   "prior_changes_365d_primary_controls_mean": 32.55,
+   "primary_control_match_levels": {
+    "same bucket, same top-level directory": 25170,
+    "same bucket": 3400,
+    "nearest activity": 1780
+   },
+   "S2_controls_drawn": 28100,
+   "S2_controls_wanted": 30750,
+   "history_first_day": {
+    "gitlab-com/chatops": "2019-12-03",
+    "gitlab-com/content-sites/handbook": "2023-01-23",
+    "gitlab-com/gl-infra/argocd/apps": "2025-09-11",
+    "gitlab-com/gl-infra/certificates-updater": "2020-05-08",
+    "gitlab-com/gl-infra/change-lock": "2020-01-04",
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com": "2019-12-04",
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-helmfiles": "2020-03-20",
+    "gitlab-com/gl-infra/k8s-workloads/tanka-deployments": "2020-09-15",
+    "gitlab-com/gl-infra/platform/runway/example-service": "2023-05-23",
+    "gitlab-com/gl-infra/platform/runway/runwayctl": "2023-05-20",
+    "gitlab-com/gl-infra/production": "2020-02-13",
+    "gitlab-com/gl-infra/readiness": "2019-12-06",
+    "gitlab-com/gl-infra/triage-ops": "2019-12-26",
+    "gitlab-com/gl-security/engineering-and-research/automation-team/spam/spamcheck": "2020-11-23",
+    "gitlab-com/runbooks": "2019-12-19",
+    "gitlab-com/support/dotcom/cmoc-handover": "2020-04-16",
+    "gitlab-com/support/support-pages": "2023-11-10",
+    "gitlab-com/www-gitlab-com": "2020-09-02",
+    "gitlab-org/build/CNG": "2019-12-18",
+    "gitlab-org/cells/http-router": "2024-02-15",
+    "gitlab-org/ci-cd/custom-executor-drivers/fargate": "2020-01-09",
+    "gitlab-org/cli": "2020-07-24",
+    "gitlab-org/cloud-native/gitlab-operator": "2020-05-20",
+    "gitlab-org/cluster-integration/auto-build-image": "2020-03-20",
+    "gitlab-org/cluster-integration/gitlab-agent": "2020-05-08",
+    "gitlab-org/container-registry": "2019-12-04",
+    "gitlab-org/distribution/reference-architecture-tester": "2021-03-25",
+    "gitlab-org/error-budget-reports": "2022-01-27",
+    "gitlab-org/fluent-plugins/fluent-plugin-postgresql-csvlog": "2021-02-10",
+    "gitlab-org/frontend/pajamas-adoption-scanner": "2022-06-16",
+    "gitlab-org/frontend/playground/gitlab-mr-widgets-demo": "2021-12-14",
+    "gitlab-org/gitaly": "2019-12-02",
+    "gitlab-org/gitlab": "2019-12-09",
+    "gitlab-org/gitlab-development-kit": "2020-02-04",
+    "gitlab-org/gitlab-omnibus-builder": "2020-01-02",
+    "gitlab-org/gitlab-pages": "2019-12-04",
+    "gitlab-org/gitlab-runner": "2020-11-13",
+    "gitlab-org/gitlab-shell": "2019-12-04",
+    "gitlab-org/govern/secrets-management/openbao-internal": "2024-08-28",
+    "gitlab-org/modelops/applied-ml/code-suggestions/ai-assist": "2022-11-03",
+    "gitlab-org/omnibus-gitlab": "2020-04-19",
+    "gitlab-org/quality/engineering-productivity/fast-quarantine": "2023-04-24",
+    "gitlab-org/quality/performance-sitespeed": "2020-05-13",
+    "gitlab-org/quality/triage-ops": "2019-12-05",
+    "gitlab-org/quality/triage-serverless": "2020-03-20",
+    "gitlab-org/release-tools": "2019-12-04",
+    "gitlab-org/release/docs": "2019-12-13"
+   },
+   "reinjured_eligible_fix_files": {
+    "gitlab-org/gitlab:db/structure.sql": {
+     "incidents": 12,
+     "prior_changes_365d": [
+      648,
+      753,
+      757,
+      715,
+      698,
+      675,
+      784,
+      833,
+      977,
+      1110,
+      1129,
+      1231
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:releases/gitlab/values/gprd.yaml.gotmpl": {
+     "incidents": 6,
+     "prior_changes_365d": [
+      91,
+      154,
+      193,
+      222,
+      248,
+      139
+     ]
+    },
+    "gitlab-org/gitlab:Gemfile.lock": {
+     "incidents": 5,
+     "prior_changes_365d": [
+      227,
+      237,
+      363,
+      501,
+      509
+     ]
+    },
+    "gitlab-org/gitlab:locale/gitlab.pot": {
+     "incidents": 5,
+     "prior_changes_365d": [
+      2278,
+      2091,
+      1973,
+      2477,
+      2488
+     ]
+    },
+    "gitlab-org/gitlab:Gemfile": {
+     "incidents": 4,
+     "prior_changes_365d": [
+      207,
+      220,
+      332,
+      424
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:releases/gitlab/values/gstg.yaml.gotmpl": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      73,
+      99,
+      210
+     ]
+    },
+    "gitlab-org/gitlab:GITALY_SERVER_VERSION": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      222,
+      388,
+      321
+     ]
+    },
+    "gitlab-org/gitlab:app/models/namespace.rb": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      40,
+      41,
+      64
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/namespace_spec.rb": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      28,
+      31,
+      60
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:.gitlab-ci.yml": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      72,
+      71,
+      71
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:releases/gitlab/values/values.yaml.gotmpl": {
+     "incidents": 3,
+     "prior_changes_365d": [
+      176,
+      222,
+      125
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:releases/gitlab/values/pre.yaml.gotmpl": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      58,
+      80
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/project_spec.rb": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      143,
+      138
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-helmfiles:releases/pubsubbeat/gprd.yaml.gotmpl": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      10,
+      19
+     ]
+    },
+    "gitlab-com/www-gitlab-com:sites/handbook/source/handbook/engineering/infrastructure/change-management/index.html.md": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      12,
+      14
+     ]
+    },
+    "gitlab-org/gitlab:lib/gitlab/ci/pipeline/seed/build.rb": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      16,
+      22
+     ]
+    },
+    "gitlab-org/gitlab:app/models/user.rb": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      108,
+      122
+     ]
+    },
+    "gitlab-org/gitlab:.gitlab-ci.yml": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      25,
+      61
+     ]
+    },
+    "gitlab-org/gitlab:Gemfile.checksum": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      205,
+      458
+     ]
+    },
+    "gitlab-org/gitlab:Gemfile.next.lock": {
+     "incidents": 2,
+     "prior_changes_365d": [
+      33,
+      300
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-com:releases/gitlab/values/gprd-cny.yaml.gotmpl": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      17
+     ]
+    },
+    "gitlab-org/build/CNG:gitlab-webservice/configuration/puma.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      3
+     ]
+    },
+    "gitlab-org/gitlab-development-kit:support/templates/puma.rb.erb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      3
+     ]
+    },
+    "gitlab-org/omnibus-gitlab:files/gitlab-cookbooks/gitlab/templates/default/puma.rb.erb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      2
+     ]
+    },
+    "gitlab-org/gitlab:doc/api/graphql/reference/index.md": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      452
+     ]
+    },
+    "gitlab-org/gitlab:ee/app/models/ee/namespace.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      54
+     ]
+    },
+    "gitlab-org/gitlab:ee/spec/models/ee/namespace_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      48
+     ]
+    },
+    "gitlab-com/runbooks:libsonnet/grafana/basic.libsonnet": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      10
+     ]
+    },
+    "gitlab-com/runbooks:rules/postgresqls.yml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      18
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/group_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      36
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/tanka-deployments:environments/thanos/environments.libsonnet": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      5
+     ]
+    },
+    "gitlab-org/gitlab:app/mailers/emails/members.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      12
+     ]
+    },
+    "gitlab-org/gitlab:app/models/members/group_member.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      11
+     ]
+    },
+    "gitlab-org/gitlab:app/views/admin/application_settings/_mailgun.html.haml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      1
+     ]
+    },
+    "gitlab-org/gitlab:config/feature_flags/development/mailgun_events_receiver.yml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      1
+     ]
+    },
+    "gitlab-org/gitlab:config/initializers/active_record_build_select.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      0
+     ]
+    },
+    "gitlab-org/gitlab:config/routes.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      42
+     ]
+    },
+    "gitlab-org/gitlab:doc/api/settings.md": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      60
+     ]
+    },
+    "gitlab-org/gitlab:doc/user/admin_area/settings/index.md": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      36
+     ]
+    },
+    "gitlab-org/gitlab:ee/lib/ee/gitlab/background_migration/remove_inaccessible_epic_todos.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      1
+     ]
+    },
+    "gitlab-org/gitlab:spec/features/admin/admin_settings_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      32
+     ]
+    },
+    "gitlab-org/gitlab:spec/lib/gitlab/import_export/safe_model_attributes.yml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      33
+     ]
+    },
+    "gitlab-org/gitlab:spec/mailers/notify_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      30
+     ]
+    },
+    "gitlab-org/gitlab:lib/gitlab/import_export/project/import_export.yml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      17
+     ]
+    },
+    "gitlab-org/gitlab:spec/lib/gitlab/ci/pipeline/seed/build_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      18
+     ]
+    },
+    "gitlab-org/build/CNG:ci_files/variables.yml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      61
+     ]
+    },
+    "gitlab-org/gitlab:GITLAB_PAGES_VERSION": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      23
+     ]
+    },
+    "gitlab-org/gitlab:package.json": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      289
+     ]
+    },
+    "gitlab-org/gitlab:yarn.lock": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      276
+     ]
+    },
+    "gitlab-com/gl-infra/k8s-workloads/gitlab-helmfiles:bases/environments.yaml": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      85
+     ]
+    },
+    "gitlab-org/gitlab:qa/Dockerfile": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      10
+     ]
+    },
+    "gitlab-org/error-budget-reports:lib/team_error_budget.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      3
+     ]
+    },
+    "gitlab-org/gitlab:app/services/ci/register_job_service.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      13
+     ]
+    },
+    "gitlab-org/gitlab:lib/api/ci/helpers/runner.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      10
+     ]
+    },
+    "gitlab-org/gitlab:spec/lib/api/ci/helpers/runner_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      4
+     ]
+    },
+    "gitlab-org/gitlab:spec/requests/api/ci/runner/jobs_request_post_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      24
+     ]
+    },
+    "gitlab-org/gitlab:spec/services/ci/register_job_service_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      9
+     ]
+    },
+    "gitlab-org/error-budget-reports:lib/report.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      2
+     ]
+    },
+    "gitlab-org/error-budget-reports:spec/lib/report_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      3
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/user_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      101
+     ]
+    },
+    "gitlab-org/gitlab:config/application.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      57
+     ]
+    },
+    "gitlab-org/gitlab:spec/db/schema_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      60
+     ]
+    },
+    "gitlab-org/gitlab:Gemfile.next.checksum": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      30
+     ]
+    },
+    "gitlab-org/gitlab:app/models/ci/build.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      61
+     ]
+    },
+    "gitlab-org/gitlab:app/models/ci/pipeline.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      51
+     ]
+    },
+    "gitlab-org/gitlab:app/models/commit_status.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      18
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/ci/build_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      68
+     ]
+    },
+    "gitlab-org/gitlab:spec/models/ci/pipeline_spec.rb": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      32
+     ]
+    },
+    "gitlab-org/modelops/applied-ml/code-suggestions/ai-assist:ai_gateway/prompts/base.py": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      31
+     ]
+    },
+    "gitlab-org/modelops/applied-ml/code-suggestions/ai-assist:ai_gateway/prompts/registry.py": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      17
+     ]
+    },
+    "gitlab-org/modelops/applied-ml/code-suggestions/ai-assist:tests/prompts/test_registry.py": {
+     "incidents": 1,
+     "prior_changes_365d": [
+      39
+     ]
+    }
+   },
+   "reinjury_file_events_per_incident_top5": [
+    14,
+    9,
+    6,
+    6,
+    5
+   ]
+  }
+ },
+ "results": {
+  "reinjury": {
+   "primary": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 162,
+      "fix_events": 10,
+      "fix_risk": 0.0617,
+      "control_units": 4050,
+      "control_events": 61.0,
+      "control_risk": 0.0151,
+      "relative_risk": 4.098,
+      "ci95": [
+       1.983,
+       7.144
+      ],
+      "relative_risk_by_seed": {
+       "1": 4.545,
+       "2": 3.571,
+       "3": 5.0,
+       "4": 4.545,
+       "5": 3.333
+      }
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 1217,
+      "fix_events": 119,
+      "fix_risk": 0.0978,
+      "control_units": 30350,
+      "control_events": 1278.0,
+      "control_risk": 0.0421,
+      "relative_risk": 2.322,
+      "ci95": [
+       1.732,
+       3.19
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.292,
+       "2": 2.328,
+       "3": 2.355,
+       "4": 2.346,
+       "5": 2.292
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.403,
+      "ci95": [
+       1.832,
+       3.24
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 9,
+      "fix_risk": 0.1475,
+      "control_units": 61,
+      "control_events": 2.44,
+      "control_risk": 0.04,
+      "relative_risk": 3.689,
+      "ci95": [
+       1.887,
+       6.0
+      ]
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 163,
+      "fix_events": 48,
+      "fix_risk": 0.2945,
+      "control_units": 163,
+      "control_events": 32.32,
+      "control_risk": 0.1983,
+      "relative_risk": 1.485,
+      "ci95": [
+       1.235,
+       1.807
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.64,
+      "ci95": [
+       1.349,
+       2.0
+      ]
+     }
+    }
+   },
+   "S1_busy_files_out": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 54,
+      "fix_units": 144,
+      "fix_events": 6,
+      "fix_risk": 0.0417,
+      "control_units": 3600,
+      "control_events": 42.0,
+      "control_risk": 0.0117,
+      "relative_risk": 3.571,
+      "ci95": [
+       0.926,
+       8.333
+      ],
+      "relative_risk_by_seed": {
+       "1": 4.286,
+       "2": 3.333,
+       "3": 4.286,
+       "4": 3.75,
+       "5": 2.727
+      }
+     },
+     "gitlab": {
+      "incidents": 151,
+      "fix_units": 1054,
+      "fix_events": 51,
+      "fix_risk": 0.0484,
+      "control_units": 26290,
+      "control_events": 314.0,
+      "control_risk": 0.0119,
+      "relative_risk": 4.051,
+      "ci95": [
+       2.323,
+       6.807
+      ],
+      "relative_risk_by_seed": {
+       "1": 3.583,
+       "2": 4.171,
+       "3": 4.543,
+       "4": 4.104,
+       "5": 3.975
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 3.995,
+      "ci95": [
+       2.39,
+       6.461
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 54,
+      "fix_units": 54,
+      "fix_events": 5,
+      "fix_risk": 0.0926,
+      "control_units": 54,
+      "control_events": 1.68,
+      "control_risk": 0.0311,
+      "relative_risk": 2.976,
+      "ci95": [
+       0.893,
+       6.25
+      ]
+     },
+     "gitlab": {
+      "incidents": 151,
+      "fix_units": 151,
+      "fix_events": 20,
+      "fix_risk": 0.1325,
+      "control_units": 151,
+      "control_events": 10.28,
+      "control_risk": 0.0681,
+      "relative_risk": 1.946,
+      "ci95": [
+       1.327,
+       2.778
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.09,
+      "ci95": [
+       1.423,
+       2.907
+      ]
+     }
+    }
+   },
+   "S2_recently_touched_controls": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 159,
+      "fix_events": 10,
+      "fix_risk": 0.0629,
+      "control_units": 3915,
+      "control_events": 67.0,
+      "control_risk": 0.0171,
+      "relative_risk": 3.675,
+      "ci95": [
+       1.671,
+       6.573
+      ],
+      "relative_risk_by_seed": {
+       "1": 4.477,
+       "2": 3.078,
+       "3": 3.518,
+       "4": 3.518,
+       "5": 4.104
+      }
+     },
+     "gitlab": {
+      "incidents": 159,
+      "fix_units": 1135,
+      "fix_events": 111,
+      "fix_risk": 0.0978,
+      "control_units": 28100,
+      "control_events": 1336.0,
+      "control_risk": 0.0475,
+      "relative_risk": 2.057,
+      "ci95": [
+       1.488,
+       2.849
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.074,
+       "2": 2.082,
+       "3": 1.991,
+       "4": 1.956,
+       "5": 2.198
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.135,
+      "ci95": [
+       1.589,
+       2.924
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 9,
+      "fix_risk": 0.1475,
+      "control_units": 61,
+      "control_events": 2.6,
+      "control_risk": 0.0426,
+      "relative_risk": 3.462,
+      "ci95": [
+       1.667,
+       5.834
+      ]
+     },
+     "gitlab": {
+      "incidents": 159,
+      "fix_units": 159,
+      "fix_events": 46,
+      "fix_risk": 0.2893,
+      "control_units": 159,
+      "control_events": 34.52,
+      "control_risk": 0.2171,
+      "relative_risk": 1.333,
+      "ci95": [
+       1.094,
+       1.614
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.482,
+      "ci95": [
+       1.221,
+       1.795
+      ]
+     }
+    }
+   },
+   "S3_same_extension": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 162,
+      "fix_events": 10,
+      "fix_risk": 0.0617,
+      "control_units": 4050,
+      "control_events": 73.0,
+      "control_risk": 0.018,
+      "relative_risk": 3.425,
+      "ci95": [
+       1.543,
+       6.25
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.778,
+       "2": 3.846,
+       "3": 3.571,
+       "4": 3.846,
+       "5": 3.333
+      }
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 1217,
+      "fix_events": 119,
+      "fix_risk": 0.0978,
+      "control_units": 30350,
+      "control_events": 1302.0,
+      "control_risk": 0.0429,
+      "relative_risk": 2.279,
+      "ci95": [
+       1.716,
+       3.109
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.248,
+       "2": 2.231,
+       "3": 2.337,
+       "4": 2.257,
+       "5": 2.328
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.34,
+      "ci95": [
+       1.793,
+       3.142
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 9,
+      "fix_risk": 0.1475,
+      "control_units": 61,
+      "control_events": 2.84,
+      "control_risk": 0.0466,
+      "relative_risk": 3.169,
+      "ci95": [
+       1.543,
+       5.5
+      ]
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 163,
+      "fix_events": 48,
+      "fix_risk": 0.2945,
+      "control_units": 163,
+      "control_events": 32.56,
+      "control_risk": 0.1998,
+      "relative_risk": 1.474,
+      "ci95": [
+       1.221,
+       1.788
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.61,
+      "ci95": [
+       1.33,
+       1.957
+      ]
+     }
+    }
+   },
+   "S4_new_files_in": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 165,
+      "fix_events": 10,
+      "fix_risk": 0.0606,
+      "control_units": 4125,
+      "control_events": 61.0,
+      "control_risk": 0.0148,
+      "relative_risk": 4.098,
+      "ci95": [
+       1.983,
+       7.144
+      ],
+      "relative_risk_by_seed": {
+       "1": 4.545,
+       "2": 3.571,
+       "3": 5.0,
+       "4": 4.545,
+       "5": 3.333
+      }
+     },
+     "gitlab": {
+      "incidents": 166,
+      "fix_units": 1492,
+      "fix_events": 136,
+      "fix_risk": 0.0912,
+      "control_units": 37225,
+      "control_events": 1296.0,
+      "control_risk": 0.0348,
+      "relative_risk": 2.618,
+      "ci95": [
+       1.808,
+       3.871
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.59,
+       "2": 2.63,
+       "3": 2.63,
+       "4": 2.651,
+       "5": 2.59
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.685,
+      "ci95": [
+       1.898,
+       3.88
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 9,
+      "fix_risk": 0.1475,
+      "control_units": 61,
+      "control_events": 2.44,
+      "control_risk": 0.04,
+      "relative_risk": 3.689,
+      "ci95": [
+       1.887,
+       6.0
+      ]
+     },
+     "gitlab": {
+      "incidents": 166,
+      "fix_units": 166,
+      "fix_events": 48,
+      "fix_risk": 0.2892,
+      "control_units": 166,
+      "control_events": 32.64,
+      "control_risk": 0.1966,
+      "relative_risk": 1.471,
+      "ci95": [
+       1.21,
+       1.799
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.625,
+      "ci95": [
+       1.352,
+       1.966
+      ]
+     }
+    }
+   },
+   "S5_B_at_least_7_days_after_A": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 162,
+      "fix_events": 10,
+      "fix_risk": 0.0617,
+      "control_units": 4050,
+      "control_events": 61.0,
+      "control_risk": 0.0151,
+      "relative_risk": 4.098,
+      "ci95": [
+       1.983,
+       7.144
+      ],
+      "relative_risk_by_seed": {
+       "1": 4.545,
+       "2": 3.571,
+       "3": 5.0,
+       "4": 4.545,
+       "5": 3.333
+      }
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 1217,
+      "fix_events": 118,
+      "fix_risk": 0.097,
+      "control_units": 30350,
+      "control_events": 1273.0,
+      "control_risk": 0.0419,
+      "relative_risk": 2.312,
+      "ci95": [
+       1.718,
+       3.159
+      ],
+      "relative_risk_by_seed": {
+       "1": 2.281,
+       "2": 2.317,
+       "3": 2.345,
+       "4": 2.335,
+       "5": 2.281
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 2.393,
+      "ci95": [
+       1.823,
+       3.231
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 9,
+      "fix_risk": 0.1475,
+      "control_units": 61,
+      "control_events": 2.44,
+      "control_risk": 0.04,
+      "relative_risk": 3.689,
+      "ci95": [
+       1.887,
+       6.0
+      ]
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 163,
+      "fix_events": 47,
+      "fix_risk": 0.2883,
+      "control_units": 163,
+      "control_events": 32.16,
+      "control_risk": 0.1973,
+      "relative_risk": 1.461,
+      "ci95": [
+       1.211,
+       1.765
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.618,
+      "ci95": [
+       1.34,
+       1.968
+      ]
+     }
+    }
+   }
+  },
+  "exposure": {
+   "primary": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 162,
+      "fix_events": 136,
+      "fix_risk": 0.8395,
+      "control_units": 4050,
+      "control_events": 2645.0,
+      "control_risk": 0.6531,
+      "relative_risk": 1.285,
+      "ci95": [
+       1.162,
+       1.442
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.305,
+       "2": 1.281,
+       "3": 1.262,
+       "4": 1.295,
+       "5": 1.285
+      }
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 1217,
+      "fix_events": 822,
+      "fix_risk": 0.6754,
+      "control_units": 30350,
+      "control_events": 15639.0,
+      "control_risk": 0.5153,
+      "relative_risk": 1.311,
+      "ci95": [
+       1.221,
+       1.422
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.307,
+       "2": 1.313,
+       "3": 1.309,
+       "4": 1.304,
+       "5": 1.32
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.307,
+      "ci95": [
+       1.228,
+       1.403
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 56,
+      "fix_risk": 0.918,
+      "control_units": 61,
+      "control_events": 49.96,
+      "control_risk": 0.819,
+      "relative_risk": 1.121,
+      "ci95": [
+       1.039,
+       1.219
+      ]
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 163,
+      "fix_events": 139,
+      "fix_risk": 0.8528,
+      "control_units": 163,
+      "control_events": 127.76,
+      "control_risk": 0.7838,
+      "relative_risk": 1.088,
+      "ci95": [
+       1.041,
+       1.141
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.097,
+      "ci95": [
+       1.056,
+       1.142
+      ]
+     }
+    }
+   },
+   "S1_busy_files_out": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 54,
+      "fix_units": 144,
+      "fix_events": 118,
+      "fix_risk": 0.8194,
+      "control_units": 3600,
+      "control_events": 2298.0,
+      "control_risk": 0.6383,
+      "relative_risk": 1.284,
+      "ci95": [
+       1.156,
+       1.444
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.308,
+       "2": 1.277,
+       "3": 1.258,
+       "4": 1.291,
+       "5": 1.285
+      }
+     },
+     "gitlab": {
+      "incidents": 151,
+      "fix_units": 1054,
+      "fix_events": 671,
+      "fix_risk": 0.6366,
+      "control_units": 26290,
+      "control_events": 12168.0,
+      "control_risk": 0.4628,
+      "relative_risk": 1.375,
+      "ci95": [
+       1.267,
+       1.521
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.367,
+       "2": 1.379,
+       "3": 1.374,
+       "4": 1.367,
+       "5": 1.391
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.361,
+      "ci95": [
+       1.267,
+       1.477
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 54,
+      "fix_units": 54,
+      "fix_events": 49,
+      "fix_risk": 0.9074,
+      "control_units": 54,
+      "control_events": 43.12,
+      "control_risk": 0.7985,
+      "relative_risk": 1.136,
+      "ci95": [
+       1.041,
+       1.257
+      ]
+     },
+     "gitlab": {
+      "incidents": 151,
+      "fix_units": 151,
+      "fix_events": 117,
+      "fix_risk": 0.7748,
+      "control_units": 151,
+      "control_events": 108.36,
+      "control_risk": 0.7176,
+      "relative_risk": 1.08,
+      "ci95": [
+       1.018,
+       1.148
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.096,
+      "ci95": [
+       1.044,
+       1.151
+      ]
+     }
+    }
+   },
+   "S2_recently_touched_controls": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 159,
+      "fix_events": 133,
+      "fix_risk": 0.8365,
+      "control_units": 3915,
+      "control_events": 3348.0,
+      "control_risk": 0.8552,
+      "relative_risk": 0.978,
+      "ci95": [
+       0.882,
+       1.088
+      ],
+      "relative_risk_by_seed": {
+       "1": 0.98,
+       "2": 0.975,
+       "3": 0.976,
+       "4": 0.979,
+       "5": 0.98
+      }
+     },
+     "gitlab": {
+      "incidents": 159,
+      "fix_units": 1135,
+      "fix_events": 763,
+      "fix_risk": 0.6722,
+      "control_units": 28100,
+      "control_events": 20293.0,
+      "control_risk": 0.7222,
+      "relative_risk": 0.931,
+      "ci95": [
+       0.858,
+       1.0
+      ],
+      "relative_risk_by_seed": {
+       "1": 0.927,
+       "2": 0.932,
+       "3": 0.937,
+       "4": 0.928,
+       "5": 0.93
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 0.938,
+      "ci95": [
+       0.874,
+       0.998
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 56,
+      "fix_risk": 0.918,
+      "control_units": 61,
+      "control_events": 54.0,
+      "control_risk": 0.8852,
+      "relative_risk": 1.037,
+      "ci95": [
+       0.957,
+       1.118
+      ]
+     },
+     "gitlab": {
+      "incidents": 159,
+      "fix_units": 159,
+      "fix_events": 136,
+      "fix_risk": 0.8553,
+      "control_units": 159,
+      "control_events": 139.48,
+      "control_risk": 0.8772,
+      "relative_risk": 0.975,
+      "ci95": [
+       0.93,
+       1.019
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 0.992,
+      "ci95": [
+       0.954,
+       1.029
+      ]
+     }
+    }
+   },
+   "S3_same_extension": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 162,
+      "fix_events": 136,
+      "fix_risk": 0.8395,
+      "control_units": 4050,
+      "control_events": 2746.0,
+      "control_risk": 0.678,
+      "relative_risk": 1.238,
+      "ci95": [
+       1.129,
+       1.376
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.23,
+       "2": 1.243,
+       "3": 1.232,
+       "4": 1.241,
+       "5": 1.245
+      }
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 1217,
+      "fix_events": 822,
+      "fix_risk": 0.6754,
+      "control_units": 30350,
+      "control_events": 15517.0,
+      "control_risk": 0.5113,
+      "relative_risk": 1.321,
+      "ci95": [
+       1.23,
+       1.431
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.315,
+       "2": 1.313,
+       "3": 1.329,
+       "4": 1.318,
+       "5": 1.331
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.309,
+      "ci95": [
+       1.231,
+       1.401
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 56,
+      "fix_risk": 0.918,
+      "control_units": 61,
+      "control_events": 50.84,
+      "control_risk": 0.8334,
+      "relative_risk": 1.101,
+      "ci95": [
+       1.019,
+       1.198
+      ]
+     },
+     "gitlab": {
+      "incidents": 163,
+      "fix_units": 163,
+      "fix_events": 139,
+      "fix_risk": 0.8528,
+      "control_units": 163,
+      "control_events": 128.24,
+      "control_risk": 0.7867,
+      "relative_risk": 1.084,
+      "ci95": [
+       1.036,
+       1.137
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.089,
+      "ci95": [
+       1.048,
+       1.134
+      ]
+     }
+    }
+   },
+   "S4_new_files_in": {
+    "file_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 165,
+      "fix_events": 137,
+      "fix_risk": 0.8303,
+      "control_units": 4125,
+      "control_events": 2649.0,
+      "control_risk": 0.6422,
+      "relative_risk": 1.293,
+      "ci95": [
+       1.162,
+       1.46
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.315,
+       "2": 1.288,
+       "3": 1.269,
+       "4": 1.302,
+       "5": 1.292
+      }
+     },
+     "gitlab": {
+      "incidents": 166,
+      "fix_units": 1492,
+      "fix_events": 948,
+      "fix_risk": 0.6354,
+      "control_units": 37225,
+      "control_events": 17305.0,
+      "control_risk": 0.4649,
+      "relative_risk": 1.367,
+      "ci95": [
+       1.264,
+       1.504
+      ],
+      "relative_risk_by_seed": {
+       "1": 1.359,
+       "2": 1.367,
+       "3": 1.376,
+       "4": 1.357,
+       "5": 1.375
+      }
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.357,
+      "ci95": [
+       1.262,
+       1.474
+      ]
+     }
+    },
+    "incident_level": {
+     "wikimedia": {
+      "incidents": 61,
+      "fix_units": 61,
+      "fix_events": 56,
+      "fix_risk": 0.918,
+      "control_units": 61,
+      "control_events": 49.96,
+      "control_risk": 0.819,
+      "relative_risk": 1.121,
+      "ci95": [
+       1.039,
+       1.219
+      ]
+     },
+     "gitlab": {
+      "incidents": 166,
+      "fix_units": 166,
+      "fix_events": 140,
+      "fix_risk": 0.8434,
+      "control_units": 166,
+      "control_events": 130.16,
+      "control_risk": 0.7841,
+      "relative_risk": 1.076,
+      "ci95": [
+       1.024,
+       1.128
+      ]
+     },
+     "both_mantel_haenszel": {
+      "relative_risk": 1.088,
+      "ci95": [
+       1.045,
+       1.132
+      ]
+     }
+    }
+   }
+  }
+ }
+}
