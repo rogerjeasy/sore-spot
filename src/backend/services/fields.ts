@@ -7,8 +7,10 @@ import { kvs } from '@forge/kvs';
 import type { World } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import { setAppField } from '../jira/writes';
+import { enqueue } from '../jobs/queue';
 import { findWorkItems, listFollowUpRoles } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
+import { lookForPressureFields } from './fieldLookup';
 import { splitNoise } from './linkedNoise';
 import type { PressureBook } from './pressure';
 import { fieldCountsOf, loadPressure } from './pressure';
@@ -52,7 +54,25 @@ async function rankedBook(world: World, settings: EffectiveSettings): Promise<Pr
   return { ...book, rows: splitNoise(book, settings).ranked };
 }
 
-export async function refreshPressureFields(followUpIds: readonly string[]): Promise<void> {
+/** How often, and how far apart, a field job comes back while Jira has not made the fields. */
+export const FIELD_RETRY = { attempts: 8, delaySeconds: 120 } as const;
+
+/**
+ * Fields not yet known: the job comes back in two minutes, up to eight times. After that,
+ * the next screen or event that finds the fields writes every follow-up's values.
+ */
+async function comeBackLater(followUpIds: readonly string[], attempt: number): Promise<void> {
+  if (attempt >= FIELD_RETRY.attempts) return;
+  const job = { type: 'fields' as const, followUpIds: [...followUpIds], attempt: attempt + 1 };
+  await enqueue(job, FIELD_RETRY.delaySeconds);
+}
+
+export async function refreshPressureFields(
+  followUpIds: readonly string[],
+  attempt = 0,
+): Promise<void> {
+  if (followUpIds.length === 0) return;
+  if (!(await lookForPressureFields())) return comeBackLater(followUpIds, attempt);
   const settings = await readSettings();
   const items = await findWorkItems([...new Set(followUpIds)]);
   const books = new Map<World, PressureBook>();

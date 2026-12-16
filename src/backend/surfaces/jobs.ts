@@ -8,7 +8,7 @@ import { loadSampleWorld, removeSampleWorld } from '../sample/loader';
 import { noteAgentAssignee } from '../services/agentNote';
 import { sendWeeklyDigest } from '../services/digest';
 import { runDraft } from '../services/drafter';
-import { refreshPressureFields } from '../services/fields';
+import { refreshAllPressureFields, refreshPressureFields } from '../services/fields';
 import { formSoreSpot } from '../services/formation';
 import { lookNow } from '../services/pulse';
 import { intake } from '../services/intake';
@@ -28,7 +28,8 @@ const RUNNERS: { [T in JobType]: Runner<T> } = {
   refresh: (job) => intake(job.workItemId),
   effect: (job) => runEffect(job.effectId),
   scan: (job) => runScan(job.scanId, job.from),
-  fields: (job) => refreshPressureFields(job.followUpIds),
+  fields: (job) => refreshPressureFields(job.followUpIds, job.attempt),
+  fields_all: () => refreshAllPressureFields(),
   mark: (job) => refreshMarks(job.issueIds),
   sample_load: (job) => loadSampleWorld(job.by),
   sample_remove: (job) => removeSampleWorld(job.deleteRecords),

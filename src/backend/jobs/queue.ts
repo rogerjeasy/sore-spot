@@ -22,8 +22,13 @@ export type Job =
   | { type: 'effect'; effectId: string }
   /** Read the site's incidents. A long read goes on in a new job from `from`. */
   | { type: 'scan'; scanId: string; from?: number }
-  /** Refresh the two pressure fields of these follow-ups. */
-  | { type: 'fields'; followUpIds: string[] }
+  /**
+   * Refresh the two pressure fields of these follow-ups. While Jira has not yet made the
+   * fields, the job comes back later; `attempt` counts how often it has.
+   */
+  | { type: 'fields'; followUpIds: string[]; attempt?: number }
+  /** Refresh the two pressure fields of every follow-up: the fields were just found. */
+  | { type: 'fields_all' }
   /** Set or clear the flag that lets the panel appear on these work items. */
   | { type: 'mark'; issueIds: string[] }
   | { type: 'sample_load'; by: Requester }

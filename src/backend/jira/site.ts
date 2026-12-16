@@ -4,6 +4,8 @@
  */
 import { route } from '@forge/api';
 import type { PressureFieldIds, SiteState } from '../../shared/settings';
+import type { FieldPlaces } from '../../shared/siteFields';
+import { mergeFieldPlaces } from '../../shared/siteFields';
 import { FIELD_MODULE } from '../keys';
 import { latestEvidence } from '../store/ledger/evidence';
 import { unknownSite } from '../store/support/settings';
@@ -36,9 +38,7 @@ async function readPriorityOrder(): Promise<string[]> {
 const isModuleField = (field: Field, moduleKey: string): boolean =>
   field.schema?.custom?.endsWith(`/static/${moduleKey}`) ?? false;
 
-function locateFields(
-  fields: Field[],
-): Pick<SiteState, 'pressureFields' | 'affectedServicesField' | 'majorIncidentField'> {
+function locateFields(fields: Field[]): FieldPlaces {
   const pressureFields: PressureFieldIds = {
     runInto: fields.find((field) => isModuleField(field, FIELD_MODULE.runInto))?.id,
     workWaiting: fields.find((field) => isModuleField(field, FIELD_MODULE.workWaiting))?.id,
@@ -47,6 +47,11 @@ function locateFields(
   const major = fields.find((field) => field.schema?.custom?.includes(MAJOR_INCIDENT_TYPE));
   return { pressureFields, affectedServicesField: affected?.id, majorIncidentField: major?.id };
 }
+
+const readFields = (): Promise<Field[]> => jiraGet<Field[]>('app', route`/rest/api/3/field`);
+
+/** One look at the site's field list: where Sore Spot's own fields and JSM's fields are. */
+export const readFieldPlaces = async (): Promise<FieldPlaces> => locateFields(await readFields());
 
 /**
  * A pipeline reports to Jira when some work item has a production deployment that
@@ -69,7 +74,7 @@ export async function detectSite(previous?: SiteState): Promise<SiteState> {
   const base = previous ?? unknownSite();
   const [priorityOrder, fields, serverInfo, hasCodeHost, hasDeploymentInfo] = await Promise.all([
     orDefault(readPriorityOrder, base.priorityOrder),
-    orDefault(() => jiraGet<Field[]>('app', route`/rest/api/3/field`), []),
+    orDefault(readFields, []),
     orDefault(() => jiraGet<ServerInfo>('app', route`/rest/api/3/serverInfo`), {}),
     anyIssue('development[commits].all > 0', 'app'),
     orDefault(detectDeploymentInfo, false),
@@ -81,7 +86,7 @@ export async function detectSite(previous?: SiteState): Promise<SiteState> {
     timeZone: serverInfo.serverTimeZone ?? base.timeZone,
     hasCodeHost: hasCodeHost ?? false,
     hasDeploymentInfo,
-    ...locateFields(fields),
+    ...mergeFieldPlaces(locateFields(fields), base.pressureFields),
     detectedAt: new Date().toISOString(),
   };
 }

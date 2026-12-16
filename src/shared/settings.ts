@@ -132,6 +132,8 @@ export interface SiteState {
   /** Jira Service Management's "Major incident" field, when the site has one. */
   majorIncidentField?: string;
   detectedAt: string;
+  /** The last look for the two pressure fields, while one of them was still missing. */
+  fieldsLookedAt?: string;
 }
 
 /** The settings as the rules use them: the team's choices over the site's own values. */

@@ -10,15 +10,21 @@ import { findWorkItems, listRolesOf } from '../store/catalogue/workItems';
 import { listWaiting } from '../store/ledger/waiting';
 import { readSettings, readSiteState, writeSiteState } from '../store/support/settings';
 import { retryPendingEffects } from '../writer/effects';
+import { backfillIfJustFound } from './fieldLookup';
 import { refreshAllPressureFields } from './fields';
 import { settleSoreSpots } from './lifecycle';
 import { refreshMarks } from './marks';
 import { healedToRecheck } from './sweepScope';
 
-/** Examines the site again, keeping the day Sore Spot was installed. */
+/**
+ * Examines the site again, keeping the day Sore Spot was installed. A look that finds the
+ * two pressure fields for the first time writes every follow-up's values.
+ */
 export async function refreshSite(): Promise<void> {
   const previous = await readSiteState();
-  await writeSiteState(await detectSite(previous));
+  const next = await detectSite(previous);
+  await writeSiteState(next);
+  if (previous) await backfillIfJustFound(previous, next);
 }
 
 /** Every work item that should carry the panel's flag. */

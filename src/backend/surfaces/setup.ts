@@ -3,6 +3,7 @@
  * been read once. Every entry point passes through here, so Sore Spot works even when
  * the install event was missed.
  */
+import { lookForPressureFields } from '../services/fieldLookup';
 import { requestScan } from '../services/siteScan';
 import { refreshSite } from '../services/sweep';
 import { ensureSchema, runMigrations } from '../store/schema/migrate';
@@ -11,12 +12,17 @@ import { readSiteState } from '../store/support/settings';
 
 let ready = false;
 
-export async function ensureReady(): Promise<void> {
-  if (ready) return;
+async function setUp(): Promise<void> {
   await ensureSchema();
   if (!(await readSiteState())) await refreshSite();
   if (!(await latestScan())) await requestScan();
   ready = true;
+}
+
+/** Ready, and Sore Spot's two fields looked for again while Jira has not yet made them. */
+export async function ensureReady(): Promise<void> {
+  if (!ready) await setUp();
+  await lookForPressureFields();
 }
 
 /** Run on install and on upgrade: new tables, a fresh look at the site, and a scan. */
