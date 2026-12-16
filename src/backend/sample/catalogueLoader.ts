@@ -1,6 +1,7 @@
 /** The sample world's catalogue rows: work items, sore spots, their words, places and roles. */
 import type { FollowUpEvaluation } from '../../core/lifecycle';
 import type { StatusCategory } from '../../shared/domain';
+import { SAMPLE_DEPLOYMENT } from '../../shared/healingWords';
 import { saveCardVersion } from '../store/catalogue/cards';
 import { addEntry } from '../store/catalogue/footprint';
 import { createSoreSpot } from '../store/catalogue/soreSpots';
@@ -19,7 +20,6 @@ const STATUS_NAME: Record<StatusCategory, string> = {
   in_progress: 'In Progress',
   done: 'Done',
 };
-export const SAMPLE_DEPLOYMENT = 'Sample data: loaded as a past production deployment.';
 
 export interface LoadContext {
   world: SampleWorld;

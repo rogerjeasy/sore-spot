@@ -4,11 +4,11 @@
  * task. Read from state and the ledger: it changes nothing and heals nothing. The note takes
  * the same form a card would, so a viewer who may not read the incident learns only whom to ask.
  */
-import { healingsToName, isRecentHealing } from '../../core/healed';
+import { healingsToName, inCompletionOrder, isRecentHealing } from '../../core/healed';
 import type { CardForm } from '../../shared/domain';
 import { shippedWords } from '../../shared/healingWords';
 import type { EffectiveSettings } from '../../shared/settings';
-import type { HealedNote } from '../../shared/views/card';
+import type { HealedNote, ShippedFollowUp } from '../../shared/views/card';
 import type { SoreSpotWithState } from '../store/rows';
 import type { FollowUp } from './followUps';
 import { bySoreSpot, loadFollowUps } from './followUps';
@@ -25,10 +25,12 @@ export interface HealedInput {
   formOf: (soreSpot: SoreSpotWithState) => Promise<CardForm>;
 }
 
-const shippedOf = (followUps: readonly FollowUp[]): string[] =>
-  followUps
-    .filter((followUp) => followUp.evaluation.counts)
-    .map((followUp) => shippedWords(followUp.item.itemKey, followUp.evaluation));
+const shippedOf = (followUps: readonly FollowUp[]): ShippedFollowUp[] =>
+  inCompletionOrder(
+    followUps
+      .filter((followUp) => followUp.evaluation.counts)
+      .map((followUp) => shippedWords(followUp.item.itemKey, followUp.evaluation)),
+  );
 
 async function noteOf(
   soreSpot: SoreSpotWithState,

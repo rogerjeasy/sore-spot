@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { cardStoryLines, renderForAgent } from '../../src/shared/agentText';
 import { toBridgeReply } from '../../src/shared/bridge/reply';
 import { showDatesIn } from '../../src/shared/format';
-import { HEALED, healedNoteLine, shippedWords } from '../../src/shared/healingWords';
+import {
+  HEALED,
+  healedNoteLine,
+  SAMPLE_DEPLOYMENT,
+  shippedWords,
+} from '../../src/shared/healingWords';
 import type { CardView, CheckResult, HealedNote } from '../../src/shared/views/card';
 
 const card = (change: Partial<CardView> = {}): CardView => ({
@@ -186,51 +191,72 @@ describe('renderForAgent: a sore spot that healed here', () => {
 
 describe('shippedWords: how each follow-up counted, and what record says so', () => {
   const at = '2026-12-16T09:30:00.000Z';
+  const how = (key: string, counted: Parameters<typeof shippedWords>[1]) =>
+    shippedWords(key, counted).how;
   it('says each kind of record in its own words', () => {
     const deployed = (evidence: object) =>
-      shippedWords('FERN-15', {
+      how('FERN-15', {
         verdict: 'deployed',
         evidence: { state: 'successful', at, readHow: '', ...evidence } as never,
       });
-    expect(deployed({ kind: 'E2' })).toBe(
-      'FERN-15 was deployed to production (seen in the Teamwork Graph)',
-    );
-    expect(deployed({ kind: 'E4', by: { name: 'Sam Lee' } })).toBe(
-      'FERN-15 was confirmed live by Sam Lee',
-    );
+    expect(deployed({ kind: 'E2' })).toBe('deployed to production (seen in the Teamwork Graph)');
+    expect(deployed({ kind: 'E4', by: { name: 'Sam Lee' } })).toBe('confirmed live by Sam Lee');
     expect(
       deployed({
         kind: 'E5',
         readHow: 'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
       }),
-    ).toBe(
-      'FERN-15 was deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
-    );
+    ).toBe('deployed to Production by change ITO-181 (Deployment 14 of Billing:master)');
     expect(
       deployed({
         kind: 'E1',
         readHow: 'Jira’s search found a successful deployment to production for this work item.',
       }),
     ).toBe(
-      'FERN-15 was deployed to production (Jira’s search found a successful deployment to production for this work item)',
+      'deployed to production (Jira’s search found a successful deployment to production for this work item)',
+    );
+    expect(deployed({ kind: 'E1', readHow: SAMPLE_DEPLOYMENT })).toBe(
+      'deployed to production (sample data)',
     );
   });
   it('says work with no code, and work from before the install, plainly', () => {
-    expect(shippedWords('FERN-16', { verdict: 'done_no_code' })).toBe(
-      'FERN-16 was done, with no code to deploy',
-    );
-    expect(shippedWords('FERN-17', { verdict: 'history' })).toBe(
-      'FERN-17 was done before Sore Spot was installed (deployment not checked)',
+    expect(how('FERN-16', { verdict: 'done_no_code' })).toBe('done with no code to deploy');
+    expect(how('FERN-17', { verdict: 'history' })).toBe(
+      'done before Sore Spot was installed (deployment not checked)',
     );
   });
-  it('joins several follow-ups in one sentence', () => {
-    const line = healedNoteLine(
-      healedNote({
-        shipped: ['FERN-15 was deployed to production', 'FERN-16 was done, with no code to deploy'],
-      }),
+  it('dates each follow-up by its deployment, or by the day it was done', () => {
+    const evidence = { kind: 'E1', state: 'successful', at, readHow: '' } as const;
+    expect(shippedWords('FERN-15', { verdict: 'deployed', evidence }).at).toBe(at);
+    expect(shippedWords('FERN-16', { verdict: 'done_no_code', doneAt: at }).at).toBe(at);
+  });
+});
+
+describe('healedNoteLine: several follow-ups', () => {
+  showDatesIn('UTC');
+  const shipped = [
+    { key: 'FERN-16', how: 'deployed to production (sample data)' },
+    { key: 'FERN-17', how: 'done with no code to deploy' },
+    { key: 'FERN-15', how: 'deployed to production (recorded by hand by Ana Ruiz)' },
+  ];
+
+  it('leads with the last follow-up, then names the earlier ones one to a clause', () => {
+    const line = healedNoteLine(healedNote({ shipped }));
+    expect(line).toBe(
+      `Healed: FERN-3 (Customers charged twice at checkout) healed on 16 December 2026, when its last follow-up, FERN-15, was deployed to production (recorded by hand by Ana Ruiz). Its other follow-ups were finished earlier: FERN-16, deployed to production (sample data); FERN-17, done with no code to deploy. Its stopgap is no longer the only protection and may be removed: ${STOPGAP} Cleanup task: FERN-31. No answer is asked for it.`,
     );
+  });
+
+  it('two follow-ups: one earlier clause, no semicolon', () => {
+    const line = healedNoteLine(healedNote({ shipped: shipped.slice(1) }));
     expect(line).toContain(
-      'when FERN-15 was deployed to production and FERN-16 was done, with no code to deploy.',
+      'when its last follow-up, FERN-15, was deployed to production (recorded by hand by Ana Ruiz). Its other follow-ups were finished earlier: FERN-17, done with no code to deploy.',
     );
+    expect(line).not.toContain(';');
+  });
+
+  it('no follow-up on record: only the day it healed', () => {
+    const line = healedNoteLine(healedNote({ shipped: [] }));
+    expect(line).toContain('healed on 16 December 2026. Its stopgap');
   });
 });

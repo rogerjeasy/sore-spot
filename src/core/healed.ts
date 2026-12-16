@@ -58,3 +58,15 @@ export function healingsToName(
     .slice(0, MAX_CARDS)
     .map((subject) => subject.id);
 }
+
+/**
+ * The follow-ups that counted, oldest first, so the last is the one whose finish completed the
+ * healing. One with no known time is taken as the earliest; equal times keep their order.
+ */
+export function inCompletionOrder<T extends { at?: string }>(followUps: readonly T[]): T[] {
+  const when = (followUp: T): number => {
+    const at = followUp.at === undefined ? Number.NaN : time(followUp.at);
+    return Number.isNaN(at) ? Number.NEGATIVE_INFINITY : at;
+  };
+  return [...followUps].sort((a, b) => (when(a) === when(b) ? 0 : when(a) < when(b) ? -1 : 1));
+}

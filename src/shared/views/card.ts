@@ -119,6 +119,15 @@ export interface CardView {
   currentAnswer?: AnswerView;
 }
 
+/** A follow-up that counted toward a healing: "FERN-15", "deployed to production (sample data)". */
+export interface ShippedFollowUp {
+  key: string;
+  /** How it counted, with the record it rests on, as a phrase after "was". */
+  how: string;
+  /** When it came to count: its deployment, or the day it was done. */
+  at?: string;
+}
+
 /**
  * A sore spot on these places that healed recently: silent, asking nothing, and named so that
  * whoever does the cleanup sees that the fix shipped and what may now go.
@@ -133,8 +142,8 @@ export interface HealedNote {
   story?: {
     incident: RelatedIncident;
     healedAt: string;
-    /** How each follow-up counted, with the record it rests on: "FERN-15 was deployed ...". */
-    shipped: string[];
+    /** How each follow-up counted, oldest first: the last one's finish completed the healing. */
+    shipped: ShippedFollowUp[];
     stopgap?: string;
     /** The cleanup task, once a person has asked Sore Spot to open it. */
     cleanup?: WorkItemRef;

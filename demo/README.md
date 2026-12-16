@@ -56,6 +56,6 @@ claude
 
 > I'm on FERN-48: remove the stopgap left by FERN-3. FERN-15 has shipped, and its fix is on main.
 
-(Use the cleanup task's own key.) The check now says `Healed: FERN-3 ... when FERN-15 was
-deployed to production`, names the cleanup task, and still says it does not mean the code
-is safe. The agent can see the fix in the code and remove the guard.
+(Use the cleanup task's own key.) The check now says `Healed: FERN-3 ... when its last
+follow-up, FERN-15, was deployed to production`, lists the follow-ups finished earlier, names
+the cleanup task, and still says it does not mean the code is safe. The agent can see the fix in the code and remove the guard.

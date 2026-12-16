@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { HealedSubject } from '../../src/core/healed';
-import { healingsToName, isRecentHealing, RECENT_HEALING_DAYS } from '../../src/core/healed';
+import {
+  healingsToName,
+  inCompletionOrder,
+  isRecentHealing,
+  RECENT_HEALING_DAYS,
+} from '../../src/core/healed';
 import type { DeploymentEvidence, FollowUpFact } from '../../src/core/lifecycle';
 import { evaluateLifecycle } from '../../src/core/lifecycle';
 import { DAY_MS } from '../../src/shared/domain';
@@ -113,5 +118,31 @@ describe('a rollback takes the healed note away', () => {
     expect(result.state).toBe('healed');
     const verdicts = result.followUps.map((each) => each.verdict);
     expect(healingsToName([healed({ verdicts })], [], NOW)).toEqual(['s1']);
+  });
+});
+
+describe('inCompletionOrder: the follow-up whose finish completed the healing comes last', () => {
+  it('orders oldest first, and puts a follow-up with no known time first', () => {
+    const ordered = inCompletionOrder([
+      { key: 'FERN-15', at: daysAgo(1) },
+      { key: 'FERN-17', at: daysAgo(5) },
+      { key: 'FERN-18' },
+      { key: 'FERN-16', at: daysAgo(9) },
+    ]);
+    expect(ordered.map((followUp) => followUp.key)).toEqual([
+      'FERN-18',
+      'FERN-16',
+      'FERN-17',
+      'FERN-15',
+    ]);
+  });
+
+  it('keeps the given order when times are equal or unreadable', () => {
+    const ordered = inCompletionOrder([
+      { key: 'A', at: daysAgo(2) },
+      { key: 'B', at: daysAgo(2) },
+      { key: 'C', at: 'not a date' },
+    ]);
+    expect(ordered.map((followUp) => followUp.key)).toEqual(['C', 'A', 'B']);
   });
 });
