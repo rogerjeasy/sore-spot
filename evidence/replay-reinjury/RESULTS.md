@@ -217,9 +217,13 @@ them is the code, which is the point of the study and also its main limit.
   a week" cut is a judgement call, so both cuts are given. The busy-ness rates
   come from the windows the replay studies happened to query, not from a fixed
   calendar period.
-- **No baseline.** We do not compare with how often two unrelated incidents'
-  fixes share a file by chance, or with the same files when no follow-up was
-  open. Long-open follow-ups catch more later incidents simply because they are
+- **No baseline here; see `../replay-baseline/`.** This study does not
+  compare with how often two unrelated incidents' fixes share a file by
+  chance, or with the same files when no follow-up was open. The baseline
+  study compares fix files with matched files of the same repository and
+  prior activity over the same windows: fix files were 2.4× as likely to be
+  touched by a later incident's fix while the follow-up was open (95% CI
+  1.8–3.2; Wikimedia 4.1×, GitLab.com 2.3×). Long-open follow-ups catch more later incidents simply because they are
   open longer: the median follow-up had been open about 270 days on B's day in
   both organisations. The "any time after A" row (35 and 783 pairs) shows how
   many overlapping later incidents there were in total; it is context, not a

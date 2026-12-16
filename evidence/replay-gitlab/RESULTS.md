@@ -38,6 +38,12 @@ changes (p75 121.25) by 9 people (p75 59.75).
 **Still open today** (9 follow-ups across 9 incidents, open a median of 699.5
 days): median 126 changes by 61 people.
 
+> **Baseline (added 2026-12-16).** Against matched files of the same repository
+> and prior activity over the same windows, fix files were changed again 1.3×
+> as often, and about 1× as often as files also changed in the fortnight the
+> fix landed. Being touched by a *later incident's* fix is the specific signal
+> (2.4×, 95% CI 1.8–3.2). See `../replay-baseline/RESULTS.md`.
+
 ### Sensitivity checks
 
 | Variant | n | Changed while open | Changes, median / p75 | People, median / p75 |
