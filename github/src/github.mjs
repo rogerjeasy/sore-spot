@@ -63,7 +63,8 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
       pages(`/repos/${repository}/pulls/${number}/files`, MAX_FILE_PAGES),
 
     /**
-     * The action's own comment, found by its hidden marker.
+     * The action's own comment, found by its hidden marker. Only a bot's: anyone can paste
+     * the marker into a comment of their own, and that comment is not the action's to edit.
      * @param {string} repository
      * @param {number} number
      * @param {string} marker
@@ -74,7 +75,9 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
         `/repos/${repository}/issues/${number}/comments`,
         MAX_COMMENT_PAGES,
       );
-      return comments.find((comment) => String(comment.body ?? '').startsWith(marker));
+      return comments.find(
+        (comment) => comment.user?.type === 'Bot' && String(comment.body ?? '').startsWith(marker),
+      );
     },
 
     /**

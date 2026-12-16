@@ -247,7 +247,7 @@ In GitHub, keep them as two repository secrets; see [github/README.md](../github
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 730 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 731 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, and the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in
 them calls a site.

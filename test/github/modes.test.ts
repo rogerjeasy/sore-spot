@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { BridgeUnreachable, callBridge } from '../../github/src/bridge.mjs';
 import { MARKER } from '../../github/src/comment.mjs';
 import { readInputs } from '../../github/src/context.mjs';
+import { gitHub } from '../../github/src/github.mjs';
 import { runMode } from '../../github/src/modes.mjs';
 import { isSignedBridgeBody } from '../../src/shared/bridge/signature';
 
@@ -234,5 +235,19 @@ describe('callBridge', () => {
         fetchImpl: fake(status, body),
       }),
     ).rejects.toThrow(message);
+  });
+});
+
+describe('gitHub().findComment', () => {
+  it('finds the bot’s own comment by its marker, never a person’s copy of it', async () => {
+    const comments = [
+      { id: 1, body: `${MARKER} pasted by someone`, user: { type: 'User' } },
+      { id: 2, body: `${MARKER}\nthe check`, user: { type: 'Bot' } },
+    ];
+    const gh = gitHub({
+      token: 't',
+      fetchImpl: (async () => new Response(JSON.stringify(comments))) as never,
+    });
+    expect(await gh.findComment('acme/app', 12, MARKER)).toMatchObject({ id: 2 });
   });
 });
