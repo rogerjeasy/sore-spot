@@ -1,6 +1,7 @@
 /** The parts the settings page is made of: a titled group, and what every group is given. */
 import React from 'react';
-import { Heading, Stack } from '@forge/react';
+import { Stack } from '@forge/react';
+import { Fold } from '../components/Fold';
 import type { TeamSettings } from '../../shared/settings';
 import type { SettingsView } from '../../shared/views/settings';
 
@@ -12,11 +13,17 @@ export interface PartProps {
   change: Change;
 }
 
-export const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (
-  <Stack space="space.150">
-    <Heading size="xsmall" as="h3">
-      {title}
-    </Heading>
-    {children}
-  </Stack>
+/** A group of rules, folded to its title and one line until someone opens it. */
+export const Group = ({
+  title,
+  summary,
+  children,
+}: {
+  title: string;
+  summary?: string;
+  children: React.ReactNode;
+}) => (
+  <Fold title={title} summary={summary}>
+    <Stack space="space.150">{children}</Stack>
+  </Fold>
 );

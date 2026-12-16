@@ -27,7 +27,10 @@ const PIPELINE_WHY =
   'A deployment recorded by hand is written into Jira’s own deployment records, beside your real pipeline’s. So on this site’s own follow-ups it is off unless you turn it on. Turn it on only if no pipeline reports to Jira and you want people to record production deployments by hand.';
 
 const Records = ({ team, isDisabled, change }: PartProps) => (
-  <Group title="How this site keeps its records">
+  <Group
+    title="How this site keeps its records"
+    summary="Which work types and labels mark an incident, a follow-up and a fix."
+  >
     <Names
       id="incident-types"
       label="Work types that are incidents"
@@ -89,7 +92,10 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
   const fields =
     site.pressureFields.runInto && site.pressureFields.workWaiting ? 'found' : 'not found yet';
   return (
-    <Group title="What Sore Spot found on this site">
+    <Group
+      title="What Sore Spot found on this site"
+      summary="Code host, pipeline, deployments by hand, and the two Jira fields."
+    >
       <Fact
         label="A code host reports commits to Jira"
         value={site.hasCodeHost ? 'yes' : 'no. Every follow-up is taken to have code'}
@@ -159,7 +165,7 @@ export const SettingsPage = () => {
         <Quiet>Only a Jira admin can change the rules. Everyone can read them.</Quiet>
       )}
       {/* The fields are uncontrolled: after a save they start again from what was stored. */}
-      <Stack key={saves} space="space.300">
+      <Stack key={saves} space="space.150">
         <Records {...parts} />
         <Asking {...parts} />
         <Targets {...parts} />

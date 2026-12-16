@@ -25,7 +25,10 @@ const MODEL_CLASSES: ReadonlyArray<Option<'haiku' | 'sonnet'>> = [
 const onOff = (value: boolean): OnOff => (value ? 'on' : 'off');
 
 export const Extras = ({ team, isDisabled, change }: PartProps) => (
-  <Group title="Digest, drafts and silent files">
+  <Group
+    title="Digest, drafts and silent files"
+    summary="The weekly email, model drafts of a card’s words, and files that never match."
+  >
     <Choice
       id="weekly-digest"
       label="The weekly digest"

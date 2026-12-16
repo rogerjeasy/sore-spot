@@ -39,6 +39,11 @@ import {
 } from './parts';
 
 export interface CardProps extends AnswerProps {
+  /**
+   * The work item is this sore spot's own follow-up: the card says what to watch for, and
+   * neither asks it for an answer nor lists it as still open.
+   */
+  isCure?: boolean;
   /** Opens the review of this sore spot, where the screen can. */
   onOpenReview?: (soreSpotId: string) => void;
 }
@@ -52,6 +57,11 @@ const StillOpen = ({ story, compact = false }: { story: CardStory; compact?: boo
     </Row>
   ) : null;
 
+/** At the panel's width a long warning stops at a word, and the full card says the rest. */
+const SHORT = 150;
+const shortened = (line: string): string =>
+  line.length <= SHORT ? line : `${line.slice(0, line.lastIndexOf(' ', SHORT)).trimEnd()}…`;
+
 const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean }) => (
   <>
     {!compact && story.whatHappened ? (
@@ -61,7 +71,7 @@ const Words = ({ story, compact = false }: { story: CardStory; compact?: boolean
     ) : null}
     {story.watchFor ? (
       <Row label={LABEL.watchFor} narrow={compact}>
-        <Text>{story.watchFor}</Text>
+        <Text>{compact ? shortened(story.watchFor) : story.watchFor}</Text>
       </Row>
     ) : null}
   </>
@@ -198,8 +208,18 @@ export const CompactCard = (props: CardProps) => {
             <IncidentLine story={story} short />
             <ServicesOnly story={story} />
             <Words story={story} compact />
-            <StillOpen story={story} compact />
-            <AnswerSection {...props} />
+            <StillOpen
+              story={
+                props.isCure
+                  ? {
+                      ...story,
+                      stillOpen: story.stillOpen.filter((line) => line.key !== props.workItemKey),
+                    }
+                  : story
+              }
+              compact
+            />
+            {props.isCure ? null : <AnswerSection {...props} />}
             <Inline>
               <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
                 Open the full card

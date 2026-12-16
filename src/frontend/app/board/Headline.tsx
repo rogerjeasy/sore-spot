@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
-import { compactLine } from '../../../shared/pressureWords';
+import { asksLine, compactLine } from '../../../shared/pressureWords';
 import type { BoardView } from '../../../shared/views/board';
 import { TargetMark } from '../../components/Target';
 import { sunken } from '../../components/styles';
@@ -24,6 +24,11 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
             <TargetMark target={first.target} />
             <Text>{compactLine(first)}</Text>
           </Inline>
+          {asksLine(first) ? (
+            <Text size="small" color="color.text.subtle">
+              {asksLine(first)}
+            </Text>
+          ) : null}
         </Stack>
         <Button appearance="primary" onClick={() => onOpen(first.followUp.id)}>
           See its pressure

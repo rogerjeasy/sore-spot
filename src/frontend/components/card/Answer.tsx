@@ -1,15 +1,6 @@
 /** The three answers, and the answer a change has already given. */
 import React, { useState } from 'react';
-import {
-  Button,
-  ButtonGroup,
-  Inline,
-  LoadingButton,
-  Lozenge,
-  Stack,
-  Text,
-  Textfield,
-} from '@forge/react';
+import { Button, Inline, LoadingButton, Lozenge, Stack, Text, Textfield } from '@forge/react';
 import type { AnswerKind } from '../../../shared/domain';
 import { ANSWER_KINDS } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
@@ -26,6 +17,13 @@ import {
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
+
+/** Waiting wears yellow on every screen; the other two answers let the work go on. */
+const ANSWER_APPEARANCE = {
+  not_affected: 'default',
+  plan_changed: 'inprogress',
+  waiting: 'moved',
+} as const satisfies Record<AnswerKind, string>;
 
 export interface AnswerProps {
   card: CardView;
@@ -74,7 +72,7 @@ export const CurrentAnswer = ({
 }) => (
   <Stack space="space.075">
     <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance="inprogress">{ANSWER_WORD[answer.kind]}</Lozenge>
+      <Lozenge appearance={ANSWER_APPEARANCE[answer.kind]}>{ANSWER_WORD[answer.kind]}</Lozenge>
       {answer.waitingFor ? <Text>{`for ${answer.waitingFor.key}`}</Text> : null}
     </Inline>
     <Text>{`“${answer.line}”`}</Text>
@@ -99,7 +97,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
   };
   return (
     <Stack space="space.100">
-      <ButtonGroup label="Your answer">
+      <Inline space="space.050" shouldWrap rowSpace="space.050">
         {ANSWER_KINDS.map((each) => (
           <Button
             key={each}
@@ -110,7 +108,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
             {ANSWER_WORD[each]}
           </Button>
         ))}
-      </ButtonGroup>
+      </Inline>
       {kind ? (
         <Stack space="space.075">
           <Quiet>{ANSWER_MEANING[kind]}</Quiet>

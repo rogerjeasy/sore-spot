@@ -25,9 +25,8 @@ export function examplesIn(sample: DemoStatus | undefined): CheckExample[] {
 const buttonOf = (example: CheckExample): string =>
   example.workItem ? `Check ${example.workItem.key}` : 'Try it';
 
-/** What the change is, then the file and what checking it shows. */
-const whatOf = (example: CheckExample): string =>
-  example.workItem?.title ?? `A change to ${example.path}, with no work item`;
+/** The file is what tells two examples of one change apart, so it leads. */
+const fileOf = (path: string): string => path.split('/').pop() ?? path;
 
 interface Props {
   examples: CheckExample[];
@@ -49,8 +48,15 @@ const ExampleRow = ({
     </Box>
     <Box xcss={grow}>
       <Stack space="space.025">
-        <Text>{whatOf(example)}</Text>
-        <Quiet>{example.workItem ? `${example.path}. ${example.note}` : example.note}</Quiet>
+        <Inline space="space.075" alignBlock="baseline" shouldWrap>
+          <Text weight="semibold">{fileOf(example.path)}</Text>
+          <Quiet>
+            {example.workItem ? example.workItem.title : 'no work item: nothing is counted'}
+          </Quiet>
+        </Inline>
+        <Text size="small" color="color.text.subtle">
+          {example.note}
+        </Text>
       </Stack>
     </Box>
   </Inline>

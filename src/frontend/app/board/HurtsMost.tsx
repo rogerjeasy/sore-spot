@@ -6,7 +6,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
-import { asksLine, rankLine, runIntoLine } from '../../../shared/pressureWords';
+import { runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { EMPTY, LABEL, SENTENCE, zeroColumnsLine } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
@@ -31,15 +31,13 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
         See its pressure
       </Button>
     </Inline>
-    {asksLine(pressure) ? <Quiet>{asksLine(pressure)}</Quiet> : null}
-    {rankLine(pressure) ? <Quiet>{rankLine(pressure)}</Quiet> : null}
   </Stack>
 );
 
 /** The incidents a follow-up answers, and how often its kind came back since it opened. */
 const IncidentsCell = ({ count, cameBack }: { count: number; cameBack?: number }) => (
   <Stack space="space.025">
-    <Text>{String(count)}</Text>
+    <Text weight="semibold">{String(count)}</Text>
     {cameBack ? <Lozenge appearance="removed">{`came back ${cameBack}×`}</Lozenge> : null}
   </Stack>
 );
@@ -53,27 +51,39 @@ const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
   </Stack>
 );
 
+/** The count first, in bold, and who did it under it, so the numbers line up down the column. */
+const HitCell = ({ pressure }: { pressure: FollowUpPressure }) => {
+  const [count, ...by] = runIntoLine(pressure).split(', ');
+  return (
+    <Inline space="space.075" alignBlock="baseline" shouldWrap>
+      <Text weight="semibold">{count}</Text>
+      {by.length ? <Quiet>{by.join(', ')}</Quiet> : null}
+    </Inline>
+  );
+};
+
 interface Column {
   title: string;
   cell: (pressure: FollowUpPressure) => ReactNode;
   /** A count column: hidden when it is zero on every row. */
   count?: (pressure: FollowUpPressure) => number;
+  width?: number;
 }
 
 const COUNTS: Column[] = [
   {
     title: 'Work waiting',
-    cell: (p) => <Text>{String(p.workWaiting)}</Text>,
+    cell: (p) => <Text weight="semibold">{String(p.workWaiting)}</Text>,
     count: (p) => p.workWaiting,
   },
   {
     title: 'Times hit (30 days)',
-    cell: (p) => <Text>{runIntoLine(p)}</Text>,
+    cell: (p) => <HitCell pressure={p} />,
     count: (p) => p.runInto,
   },
   {
     title: 'Plans changed',
-    cell: (p) => <Text>{String(p.plansChanged)}</Text>,
+    cell: (p) => <Text weight="semibold">{String(p.plansChanged)}</Text>,
     count: (p) => p.plansChanged,
   },
 ];
@@ -82,17 +92,15 @@ const isAllZero = (column: Column, rows: readonly FollowUpPressure[]): boolean =
   column.count !== undefined && rows.every((pressure) => column.count?.(pressure) === 0);
 
 /** Times hit is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
-const ZeroLine = ({ rows }: { rows: FollowUpPressure[] }) => {
+const ZeroLine = ({ rows, same }: { rows: FollowUpPressure[]; same?: string }) => {
   const zero = COUNTS.filter((column) => isAllZero(column, rows));
-  if (rows.length === 0 || zero.length === 0) return null;
   const runInto = COUNTS[1] as Column;
-  return (
-    <Text>
-      {zero.includes(runInto)
-        ? SENTENCE.nobodyRanIntoYet
-        : zeroColumnsLine(zero.map((column) => column.title))}
-    </Text>
-  );
+  if (rows.length && zero.includes(runInto)) return <Text>{SENTENCE.nobodyRanIntoYet}</Text>;
+  const said = [
+    rows.length && zero.length ? zeroColumnsLine(zero.map((column) => column.title)) : '',
+    same ?? '',
+  ].filter(Boolean);
+  return said.length ? <Quiet>{said.join(' ')}</Quiet> : null;
 };
 
 interface Props {
@@ -112,30 +120,56 @@ const InJira = ({ href }: { href?: string }) =>
     </Text>
   ) : null;
 
+/** A column that says the same on every row is said once, above the table, instead. */
+const noOwner = (rows: readonly FollowUpPressure[]): boolean =>
+  rows.length > 1 && rows.every((pressure) => !pressure.owner?.name && !pressure.owner?.accountId);
+
+const oneIncidentEach = (rows: readonly FollowUpPressure[]): boolean =>
+  rows.length > 1 && rows.every((pressure) => pressure.incidents === 1 && !pressure.cameBack);
+
+const sameOnEveryRow = (rows: readonly FollowUpPressure[]): string | undefined => {
+  const said = [
+    noOwner(rows) ? 'none has an owner' : '',
+    oneIncidentEach(rows) ? 'each answers one incident' : '',
+  ].filter(Boolean);
+  return said.length ? `Of these follow-ups, ${said.join(', and ')}.` : undefined;
+};
+
 export const HurtsMost = ({ rows, onOpen, backlogSearch }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const counts = COUNTS.filter((column) => !isAllZero(column, rows));
   const columns: Column[] = [
-    { title: 'Rank', cell: (p) => <Text weight="bold">{String(p.rank)}</Text> },
+    { title: 'Rank', cell: (p) => <Text weight="bold">{String(p.rank)}</Text>, width: 5 },
     {
       title: 'Follow-up',
       cell: (p) => <FollowUpCell pressure={p} allProposed={allProposed} onOpen={onOpen} />,
+      width: 42,
     },
     { title: 'Open', cell: (p) => <OpenCell pressure={p} /> },
-    { title: 'Owner', cell: (p) => <Person person={p.owner} /> },
+    ...(noOwner(rows)
+      ? []
+      : [{ title: 'Owner', cell: (p: FollowUpPressure) => <Person person={p.owner} /> }]),
     { title: 'Label', cell: (p) => <Text>{p.priorityName ?? '–'}</Text> },
-    {
-      title: 'Incidents',
-      cell: (p) => <IncidentsCell count={p.incidents} cameBack={p.cameBack} />,
-    },
+    ...(oneIncidentEach(rows)
+      ? []
+      : [
+          {
+            title: 'Incidents',
+            cell: (p: FollowUpPressure) => (
+              <IncidentsCell count={p.incidents} cameBack={p.cameBack} />
+            ),
+          },
+        ]),
     ...counts,
   ];
+  const same = sameOnEveryRow(rows);
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
-      <ZeroLine rows={rows} />
+      <ZeroLine rows={rows} same={same} />
       <Table
         columns={columns.map((column) => column.title)}
+        widths={columns.map((column) => column.width)}
         rows={rows.map((pressure) =>
           row(pressure.followUp.id, ...columns.map((column) => column.cell(pressure))),
         )}

@@ -4,6 +4,7 @@ import { compactLine, rankLine } from '../../shared/pressureWords';
 import type { FollowUpPressure } from '../../shared/views/pressure';
 import { Quiet, WorkItemLink } from '../components/basics';
 import { numberColumn } from '../components/styles';
+import { TargetMark } from '../components/Target';
 
 /** One follow-up on a narrow dashboard: its rank, its link, and its counts in one line. */
 export const PressureRow = ({ pressure }: { pressure: FollowUpPressure }) => (
@@ -15,6 +16,7 @@ export const PressureRow = ({ pressure }: { pressure: FollowUpPressure }) => (
       <WorkItemLink item={pressure.followUp} withTitle />
       <Inline space="space.075" alignBlock="center" shouldWrap>
         {pressure.proposedOnly ? <Lozenge>Not yet reviewed</Lozenge> : null}
+        {pressure.declined ? null : <TargetMark target={pressure.target} />}
         <Quiet>{compactLine(pressure)}</Quiet>
       </Inline>
       {rankLine(pressure) ? <Quiet>{rankLine(pressure)}</Quiet> : null}

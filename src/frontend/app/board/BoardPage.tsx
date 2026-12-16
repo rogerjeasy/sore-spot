@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Heading, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
+import { Box, Heading, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
 import type { BoardView } from '../../../shared/views/board';
@@ -63,10 +63,11 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
         <Tab>{`Sore spots (${board.toReview.length + board.open.length})`}</Tab>
         <Tab>{`Healed (${board.history.length})`}</Tab>
-        <Tab>More: trends, repeats, upkeep</Tab>
+        <Tab>More</Tab>
       </TabList>
       <TabPanel>
         <Stack space="space.100">
+          <Box paddingBlockStart="space.100" />
           <HurtsMost rows={board.hurtsMost} onOpen={followUp} backlogSearch={board.backlogSearch} />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>
@@ -105,7 +106,7 @@ export const BoardPage = () => {
   return (
     <Section
       title="The board"
-      lead="Which unfinished follow-up to ship next, counted at the code. It never ranks people or teams."
+      lead="Which unfinished follow-up to ship next, counted at the code. It ranks work, never people."
       aside={<WorldSwitch board={data} onChoose={setWorld} />}
     >
       <Problem message={error} />
