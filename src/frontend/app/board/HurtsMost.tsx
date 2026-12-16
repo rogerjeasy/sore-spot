@@ -55,10 +55,10 @@ const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
 const HitCell = ({ pressure }: { pressure: FollowUpPressure }) => {
   const [count, ...by] = runIntoLine(pressure).split(', ');
   return (
-    <Stack space="space.0">
+    <Inline space="space.075" alignBlock="baseline" shouldWrap>
       <Text weight="semibold">{count}</Text>
       {by.length ? <Quiet>{by.join(', ')}</Quiet> : null}
-    </Stack>
+    </Inline>
   );
 };
 
@@ -92,15 +92,15 @@ const isAllZero = (column: Column, rows: readonly FollowUpPressure[]): boolean =
   column.count !== undefined && rows.every((pressure) => column.count?.(pressure) === 0);
 
 /** Times hit is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
-const ZeroLine = ({ rows }: { rows: FollowUpPressure[] }) => {
+const ZeroLine = ({ rows, same }: { rows: FollowUpPressure[]; same?: string }) => {
   const zero = COUNTS.filter((column) => isAllZero(column, rows));
-  if (rows.length === 0 || zero.length === 0) return null;
   const runInto = COUNTS[1] as Column;
-  return zero.includes(runInto) ? (
-    <Text>{SENTENCE.nobodyRanIntoYet}</Text>
-  ) : (
-    <Quiet>{zeroColumnsLine(zero.map((column) => column.title))}</Quiet>
-  );
+  if (rows.length && zero.includes(runInto)) return <Text>{SENTENCE.nobodyRanIntoYet}</Text>;
+  const said = [
+    rows.length && zero.length ? zeroColumnsLine(zero.map((column) => column.title)) : '',
+    same ?? '',
+  ].filter(Boolean);
+  return said.length ? <Quiet>{said.join(' ')}</Quiet> : null;
 };
 
 interface Props {
@@ -166,8 +166,7 @@ export const HurtsMost = ({ rows, onOpen, backlogSearch }: Props) => {
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
-      <ZeroLine rows={rows} />
-      {same ? <Quiet>{same}</Quiet> : null}
+      <ZeroLine rows={rows} same={same} />
       <Table
         columns={columns.map((column) => column.title)}
         widths={columns.map((column) => column.width)}

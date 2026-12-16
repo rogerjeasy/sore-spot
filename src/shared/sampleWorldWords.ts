@@ -45,7 +45,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
     walk: ({ change, followUp }) => [
       {
         title: 'See what hurts most',
-        line: 'T216140 leads the board: labelled Low, open a year, its code changed 36 times.',
+        line: 'T216140 leads the board: labelled Low, open almost a year, far past its target.',
         button: 'Open the board',
       },
       {

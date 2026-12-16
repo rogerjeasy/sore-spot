@@ -16,7 +16,10 @@ const AUDIENCES: ReadonlyArray<Option<Audience | 'auto'>> = [
 ];
 
 export const Asking = ({ view, team, isDisabled, change }: PartProps) => (
-  <Group title="When an answer is asked for, and how far an agent may go alone">
+  <Group
+    title="When an answer is asked for, and how far an agent may go alone"
+    summary="Which severities ask for an answer, need a person to confirm, or are hands off for agents."
+  >
     <Names
       id="priority-order"
       label="Priorities as severity, most severe first"

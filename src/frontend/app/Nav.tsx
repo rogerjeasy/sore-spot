@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ButtonGroup, Inline, Text } from '@forge/react';
+import { Box, Button, ButtonGroup, Inline, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import { PROMISE } from '../../shared/words';
 import { ROUTE } from '../links';
@@ -36,13 +36,15 @@ export const Nav = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return (
-    <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.100">
-      <Pages pathname={pathname} onGo={navigate} />
-      {isCurrent(pathname, ROUTE.start) ? null : (
-        <Text size="small" color="color.text.subtle">
-          {PROMISE}
-        </Text>
-      )}
-    </Inline>
+    <Box paddingBlockEnd="space.200">
+      <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.100">
+        <Pages pathname={pathname} onGo={navigate} />
+        {isCurrent(pathname, ROUTE.start) ? null : (
+          <Text size="small" color="color.text.subtle">
+            {PROMISE}
+          </Text>
+        )}
+      </Inline>
+    </Box>
   );
 };

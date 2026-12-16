@@ -170,17 +170,15 @@ export const SampleWorld = (props: SampleProps) => {
   return (
     <Box xcss={surface}>
       <Stack space="space.200">
-        <Inline space="space.200" alignBlock="start" spread="space-between" shouldWrap>
-          <Box xcss={grow}>
-            <Stack space="space.050">
-              <Heading size="small" as="h2">
-                {words.title}
-              </Heading>
-              <Text color="color.text.subtle">{words.short}</Text>
-            </Stack>
-          </Box>
-          <SampleTag world="sample" label={words.tag} />
-        </Inline>
+        <Stack space="space.050">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
+            <Heading size="small" as="h3">
+              {words.title}
+            </Heading>
+            <SampleTag world="sample" label={words.tag} />
+          </Inline>
+          <Text color="color.text.subtle">{words.short}</Text>
+        </Stack>
         <DemoStatusLine
           status={status}
           loading="Creating the sample project in Jira. This takes a minute or two"

@@ -17,7 +17,10 @@ const ON_OFF: ReadonlyArray<Option<'on' | 'off'>> = [
 ];
 
 export const Targets = ({ team, isDisabled, change }: PartProps) => (
-  <Group title="Targets, and what else Sore Spot shows">
+  <Group
+    title="Targets, and what else Sore Spot shows"
+    summary="How many weeks a follow-up has before it is late. Targets never change the ranking."
+  >
     <Choice
       id="target-severe"
       label="Target for a follow-up of an incident that asks for an answer"

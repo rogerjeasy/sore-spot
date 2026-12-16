@@ -5,7 +5,7 @@ import type { ReviewRole, RoleInput } from '../../../shared/views/review';
 import { Quiet, WorkItemLink } from '../../components/basics';
 import type { Option } from '../../components/Choice';
 import { Choice } from '../../components/Choice';
-import { grow } from '../../components/styles';
+import { grow, roleChoice } from '../../components/styles';
 
 const ALL_ROLES: ReadonlyArray<Option<WorkRoleKind>> = [
   { label: 'A follow-up', value: 'follow_up' },
@@ -35,13 +35,15 @@ interface RowProps {
 
 const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
   <Stack space="space.075">
-    <Inline space="space.100" alignBlock="baseline" shouldWrap>
-      <WorkItemLink item={role.workItem} withTitle />
-      <Lozenge>{role.statusName}</Lozenge>
-      {role.proposed ? <Lozenge appearance="new">Proposed from the records</Lozenge> : null}
-    </Inline>
-    <Inline space="space.150" shouldWrap rowSpace="space.100" alignBlock="start">
+    <Inline space="space.150" shouldWrap rowSpace="space.100" alignBlock="center">
       <Box xcss={grow}>
+        <Inline space="space.100" alignBlock="baseline" shouldWrap>
+          <WorkItemLink item={role.workItem} withTitle />
+          <Lozenge>{role.statusName}</Lozenge>
+          {role.proposed ? <Lozenge appearance="new">Proposed from the records</Lozenge> : null}
+        </Inline>
+      </Box>
+      <Box xcss={roleChoice}>
         <Choice
           id={`role-${role.workItem.id}`}
           options={rolesFor(extras, draft.role)}
@@ -51,7 +53,7 @@ const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
         />
       </Box>
       {draft.role === 'follow_up' ? (
-        <Box xcss={grow}>
+        <Box xcss={roleChoice}>
           <Choice
             id={`code-${role.workItem.id}`}
             options={CODE}
