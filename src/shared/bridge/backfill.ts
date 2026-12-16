@@ -10,8 +10,11 @@ import { asCount, asKeys, asText, BridgeRequestError, MAX_TEXT } from './read';
 export const MAX_BACKFILL_ITEMS = 25;
 export const MAX_BACKFILL_PATHS = 50;
 
-/** Another tracker's id, such as Phabricator's T216140: letters, digits and a few marks. */
-const REF = /^[A-Za-z0-9][A-Za-z0-9._:#-]{0,39}$/;
+/**
+ * Another tracker's id, such as Phabricator's T216140: it starts with a letter and holds a digit,
+ * so a plain word can never be asked about and the preflight cannot probe titles for words.
+ */
+const REF = /^(?=[^\d]*\d)[A-Za-z][A-Za-z0-9._:#-]{1,39}$/;
 
 export interface BackfillItem {
   /** A Jira work item key named in the commits. */

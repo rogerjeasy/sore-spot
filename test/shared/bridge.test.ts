@@ -261,6 +261,8 @@ describe('parseBridgeRequest: past commits', () => {
         { key: 'fern-15', paths: ['a.ts', 'a.ts', 'b.ts'], commits: 3 },
         { ref: 'T216140', paths: ['c.pp'] },
         { ref: 'not an id!', paths: ['d.ts'] },
+        { ref: 'varnish', paths: ['e.pp'] },
+        { ref: '216140', paths: ['f.pp'] },
         { key: 'FERN-16', paths: [] },
         'nonsense',
       ],
