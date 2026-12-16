@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Button, Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
-import type { OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
+import { noProjectLine, REMOVE, removeOwnWhat } from '../../../shared/startWords';
+import type { DemoStatus, OwnIncidentInput, ProjectOption } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
+import { ConfirmButton } from '../../components/ConfirmButton';
 import { Section } from '../../components/Section';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
 import type { MadeProps } from './OwnIncidentMade';
@@ -9,6 +11,8 @@ import { OwnIncidentMade } from './OwnIncidentMade';
 
 interface Props extends MadeProps {
   projects: ProjectOption[];
+  /** Where a project can come from when the list is empty. */
+  sample: { loading: boolean; canLoad: boolean };
   busy: boolean;
   onMake: (input: OwnIncidentInput) => void;
   onRemove: () => void;
@@ -44,33 +48,40 @@ const WillCreate = () => (
 
 const ProjectField = ({
   projects,
+  sample,
   onChange,
-}: {
-  projects: ProjectOption[];
-  onChange: (id: string) => void;
-}) => (
+}: Pick<Props, 'projects' | 'sample'> & { onChange: (id: string) => void }) => (
   <Stack space="space.050">
     <Label labelFor="project">Project to make the records in</Label>
-    <Select
-      inputId="project"
-      options={projects.map((project) => ({
-        label: `${project.name} (${project.key})`,
-        value: project.id,
-      }))}
-      placeholder="Choose a project"
-      onChange={(option) => onChange(option?.value ?? '')}
-    />
+    {projects.length === 0 ? (
+      <Text>{noProjectLine(sample)}</Text>
+    ) : (
+      <Select
+        inputId="project"
+        options={projects.map((project) => ({
+          label: `${project.name} (${project.key})`,
+          value: project.id,
+        }))}
+        placeholder="Choose a project"
+        onChange={(option) => onChange(option?.value ?? '')}
+      />
+    )}
   </Stack>
 );
+
+/** The keys of the work items made, for the question asked before they are deleted. */
+const madeKeys = ({ records }: DemoStatus): string[] =>
+  [records?.incident, records?.fix, records?.followUp].flatMap((item) => (item ? [item.key] : []));
 
 const EMPTY_FORM: OwnIncidentInput = { whatBroke: '', promised: '', service: '', projectId: '' };
 
 const Form = ({
   projects,
+  sample,
   busy,
   status,
   onMake,
-}: Pick<Props, 'projects' | 'busy' | 'status' | 'onMake'>) => {
+}: Pick<Props, 'projects' | 'sample' | 'busy' | 'status' | 'onMake'>) => {
   const [form, setForm] = useState(EMPTY_FORM);
   const set = (name: keyof OwnIncidentInput) => (value: string) =>
     setForm((current) => ({ ...current, [name]: value }));
@@ -98,7 +109,7 @@ const Form = ({
         value={form.service}
         onChange={set('service')}
       />
-      <ProjectField projects={projects} onChange={set('projectId')} />
+      <ProjectField projects={projects} sample={sample} onChange={set('projectId')} />
       <WillCreate />
       <Inline>
         <LoadingButton
@@ -138,9 +149,13 @@ export const OwnIncident = (props: Props) => {
       ) : null}
       {ready || status.state === 'failed' ? (
         <Inline space="space.100" alignBlock="center" shouldWrap>
-          <LoadingButton appearance="subtle" isLoading={busy} onClick={onRemove}>
-            Remove everything this made
-          </LoadingButton>
+          <ConfirmButton
+            words={REMOVE.own}
+            what={removeOwnWhat(madeKeys(status))}
+            appearance="subtle"
+            isLoading={busy}
+            onConfirm={onRemove}
+          />
           <Quiet>Deletes the work items it made and the sore spot.</Quiet>
         </Inline>
       ) : null}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { age, plural, wordFor } from '../../../shared/format';
+import { READING_SITE } from '../../../shared/startWords';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { EMPTY, NEXT_STEP } from '../../../shared/words';
 import { Loading, Quiet } from '../../components/basics';
@@ -33,6 +34,14 @@ const Found = ({ scan }: { scan: ScanView }) => (
   </StatRow>
 );
 
+/** While the site's incidents are read: what is happening, for how long, and what to do meanwhile. */
+const Reading = () => (
+  <Stack space="space.050">
+    <Loading label={READING_SITE.spinner} />
+    <Quiet>{READING_SITE.detail}</Quiet>
+  </Stack>
+);
+
 /** When the counts are zero, one line says what to do next. */
 const NextStep = ({ scan }: { scan: ScanView }) => {
   if (scan.incidentsFound === 0) return <Text>{EMPTY.board}</Text>;
@@ -62,7 +71,7 @@ export const FoundOnSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }:
       title="1. What we found on your site"
       lead="Read from the incidents this site already holds. Nothing here is sample data."
     >
-      {reading ? <Loading label="Reading this site’s incidents" /> : <Found scan={scan} />}
+      {reading ? <Reading /> : <Found scan={scan} />}
       {scan.status === 'done' ? <NextStep scan={scan} /> : null}
       {scan.status === 'failed' ? <Text>The site could not be read. Try again.</Text> : null}
       {!reading && view.recurrence ? (

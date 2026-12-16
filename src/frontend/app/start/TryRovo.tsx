@@ -1,6 +1,10 @@
-/** After the sample world loads: the same answers, asked of the Sore Spot agent in Rovo. */
+/**
+ * After the sample world loads: the same answers, asked of the Sore Spot agent in Rovo where
+ * the site has it, and of a coding agent through the MCP server where it does not.
+ */
 import React from 'react';
 import { CodeBlock, Stack, Text } from '@forge/react';
+import { ROVO } from '../../../shared/startWords';
 import type { DemoStatus } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
 
@@ -23,14 +27,14 @@ const Prompt = ({ text }: { text: string }) => (
 
 export const TryRovo = ({ records }: { records: Records }) => (
   <Stack space="space.100">
-    <Text weight="semibold">Try it with Rovo</Text>
-    <Text>
-      Open Ask Rovo in Jira’s top bar, choose Agents, then Sore Spot, and paste one of these. It
-      answers from the same records as these pages.
-    </Text>
+    <Text weight="semibold">{ROVO.title}</Text>
+    <Text>{ROVO.howTo}</Text>
     {rovoPrompts(records).map((text) => (
       <Prompt key={text} text={text} />
     ))}
-    <Quiet>Rovo needs to be switched on for this site, and its agents use Rovo credits.</Quiet>
+    <Quiet>{ROVO.cost}</Quiet>
+    <Text>{ROVO.without}</Text>
+    <Prompt text={ROVO.mcpCommand} />
+    <Quiet>{ROVO.afterCommand}</Quiet>
   </Stack>
 );

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Stack } from '@forge/react';
+import { Stack, Text } from '@forge/react';
 import { useNavigate } from '@forge/react/router';
 import type { ApiName } from '../../../shared/api';
+import { FIRST_LOOK } from '../../../shared/startWords';
 import type { OwnIncidentInput, StartView } from '../../../shared/views/start';
 import { call } from '../../api';
 import { Loading, Problem } from '../../components/basics';
@@ -24,6 +25,14 @@ const isWorking = (view: StartView): boolean =>
   view.scan.status === 'running' ||
   view.scan.status === 'never';
 
+/** The first visit waits while Sore Spot gets ready: it says what it is doing, and for how long. */
+const FirstLook = () => (
+  <Stack space="space.100">
+    <Loading label={FIRST_LOOK.spinner} />
+    <Text>{FIRST_LOOK.detail}</Text>
+  </Stack>
+);
+
 /** The first screen after installing: what was found, the sample world, and your own incident. */
 export const StartPage = () => {
   const navigate = useNavigate();
@@ -33,7 +42,7 @@ export const StartPage = () => {
   const act = (name: StartCall) => () => void run(async () => setData(await call(name)));
   const make = (input: OwnIncidentInput) =>
     void run(async () => setData(await call('makeOwnIncident', input)));
-  if (loading && !data) return <Loading label="Reading this site" />;
+  if (loading && !data) return <FirstLook />;
   if (!data) return <Problem message={error} />;
   return (
     <Stack space="space.300">
@@ -60,6 +69,10 @@ export const StartPage = () => {
         status={data.own}
         progress={data.ownProgress}
         projects={data.projects}
+        sample={{
+          loading: data.sample.state === 'loading',
+          canLoad: data.canManageSample && ['absent', 'failed'].includes(data.sample.state),
+        }}
         busy={busy}
         onMake={make}
         onRemove={act('removeOwnIncident')}

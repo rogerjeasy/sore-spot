@@ -1,8 +1,10 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
+import { REMOVE, removeSampleWhat } from '../../../shared/startWords';
 import type { WorkItemRef } from '../../../shared/views/card';
 import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
 import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
+import { ConfirmButton } from '../../components/ConfirmButton';
 import { Section } from '../../components/Section';
 import type { CheckPrefill } from '../../links';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
@@ -114,13 +116,13 @@ const Actions = ({ status, busy, onLoad, onRemove }: ActionProps) => {
         </LoadingButton>
       )}
       {ready || failed ? (
-        <LoadingButton
+        <ConfirmButton
+          words={REMOVE.sample}
+          what={removeSampleWhat(status.projectKey)}
           appearance={removalFailed ? 'primary' : 'subtle'}
           isLoading={busy}
-          onClick={onRemove}
-        >
-          Remove the sample world
-        </LoadingButton>
+          onConfirm={onRemove}
+        />
       ) : null}
       {(ready || failed) && status.projectKey ? (
         <Quiet>{`Jira project ${status.projectKey}. Removing moves it to Jira’s trash.`}</Quiet>

@@ -98,10 +98,10 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
 3. **Your own incident.** Two lines of text become a real incident, fix and follow-up on
    your site, with a file path of your choosing. Then check, answer and heal it yourself: the
    same rules, on records you made.
-4. **Ask Rovo.** Ask Rovo → Agents → Sore Spot: "Which follow-ups are under the most
-   pressure?" or "I'm about to change jobs/venue_payouts.py for FERN-29. What should I
-   know?" Start here gives the prompts with your site's keys.
-5. **A coding agent.** The same ten tools are an MCP server. [demo/](demo/README.md) holds
+4. **Ask Rovo**, where the site has it. Ask Rovo → Agents → Sore Spot: "Which follow-ups
+   are under the most pressure?" or "I'm about to change jobs/venue_payouts.py for
+   FERN-29. What should I know?" Start here gives the prompts with your site's keys.
+5. **A coding agent**, with or without Rovo. The same ten tools are an MCP server. [demo/](demo/README.md) holds
    the sample company's code and the agent skill, and the three commands that connect
    Claude Code to it.
 
