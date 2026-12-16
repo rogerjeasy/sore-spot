@@ -46,9 +46,11 @@ export function scanLine(scan: ScanView): string {
 export const ROVO = {
   title: 'Try it with an agent',
   howTo:
-    'If this site has Ask Rovo in Jira’s top bar, open it, choose Agents, then Sore Spot, and paste one of these. It answers from the same records as these pages.',
+    'If this site has Ask Rovo in Jira’s top bar, open it, choose Agents, then Sore Spot, and paste one of these. It answers from the same records.',
+  /** The fold that holds the way in without Rovo, as it reads after "Show" or "Hide". */
+  withoutFold: 'how to ask a coding agent instead',
   without:
-    'No Ask Rovo on this site? A coding agent reaches the same ten tools through Sore Spot’s MCP server. A site admin turns them on at admin.atlassian.com → Apps → Sites → this site → Connected apps → Sore Spot → Tools. Then, in Claude Code:',
+    'A coding agent reaches the same ten tools through Sore Spot’s MCP server, with or without Rovo. A site admin turns them on at admin.atlassian.com → Apps → Sites → this site → Connected apps → Sore Spot → Tools. Then, in Claude Code:',
   mcpCommand:
     'claude mcp add --transport http sore-spot https://mcp.atlassian.com/forge/21bfc380-4a78-40a3-92ab-d1de3e5bd714',
   afterCommand:

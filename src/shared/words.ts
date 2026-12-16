@@ -179,7 +179,7 @@ export const SENTENCE = {
   linkedNotFollowUp:
     'Linked to an incident, but an incident or a monitoring alert itself, so it is not ranked as a follow-up.',
   checkFraming:
-    'Name the files a change will touch, and see exactly what a coding agent is told before it edits them: the same check, shown on a screen. Name a work item to count it; leave it empty to rehearse.',
+    'Name the files a change will touch and see exactly what a coding agent is told before it edits them.',
 } as const;
 
 /** One sentence for count columns left out because every row is zero. */

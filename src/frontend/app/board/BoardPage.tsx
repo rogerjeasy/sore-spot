@@ -6,6 +6,7 @@ import type { BoardView } from '../../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
+import { Disclosure } from '../../components/Disclosure';
 import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { ROUTE } from '../../links';
@@ -72,7 +73,9 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
       <TabPanel>
         <Stack space="space.100">
           <HurtsMost rows={board.hurtsMost} onOpen={followUp} backlogSearch={board.backlogSearch} />
-          <Quiet>{SENTENCE.rankingRule}</Quiet>
+          <Disclosure what="how this is ranked">
+            <Quiet>{SENTENCE.rankingRule}</Quiet>
+          </Disclosure>
         </Stack>
       </TabPanel>
       <TabPanel>

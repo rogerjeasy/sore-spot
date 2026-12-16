@@ -7,6 +7,7 @@ import { CodeBlock, Stack, Text } from '@forge/react';
 import { ROVO } from '../../../shared/startWords';
 import type { DemoStatus } from '../../../shared/views/start';
 import { Quiet } from '../../components/basics';
+import { Disclosure } from '../../components/Disclosure';
 
 type Records = NonNullable<DemoStatus['records']>;
 
@@ -33,8 +34,12 @@ export const TryRovo = ({ records }: { records: Records }) => (
       <Prompt key={text} text={text} />
     ))}
     <Quiet>{ROVO.cost}</Quiet>
-    <Text>{ROVO.without}</Text>
-    <Prompt text={ROVO.mcpCommand} />
-    <Quiet>{ROVO.afterCommand}</Quiet>
+    <Disclosure what={ROVO.withoutFold}>
+      <Stack space="space.100">
+        <Text>{ROVO.without}</Text>
+        <Prompt text={ROVO.mcpCommand} />
+        <Quiet>{ROVO.afterCommand}</Quiet>
+      </Stack>
+    </Disclosure>
   </Stack>
 );
