@@ -20,7 +20,7 @@ function summaryOf(result: CheckResult): string {
     case 'note':
       return 'Sore Spot: a note only. Nothing is asked of this change.';
     case 'cure':
-      return `Sore Spot: this is the cure for ${keysOf(result.cureFor)}. Nothing is asked of it.`;
+      return `Sore Spot: this is ${keysOf(result.cureFor)}, the follow-up that heals the sore spot. Nothing is asked of it.`;
     case 'waiting':
       return `Sore Spot: this change waits for ${result.waitingFor?.key ?? 'a follow-up'}. It can merge once that ships, or its answer changes.`;
     case 'hands_off':
