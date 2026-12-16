@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Inline, LoadingButton, Text } from '@forge/react';
 import { useNavigate, useParams } from '@forge/react/router';
 import { formatDate } from '../../../shared/format';
+import { APPROVE, savedLine } from '../../../shared/reviewWords';
 import type { ReviewInput, ReviewView } from '../../../shared/views/review';
 import { call } from '../../api';
 import { Loading, Notice, Problem, Quiet, SampleTag, WorkItemLink } from '../../components/basics';
@@ -53,12 +54,7 @@ function heldOf(view: ReviewView): boolean | undefined {
 }
 
 const approveLabel = (view: ReviewView): string =>
-  view.words.approved ? 'Save the review' : 'Approve and open';
-
-const savedLine = (view: ReviewView): string =>
-  view.state === 'healed'
-    ? 'Approved. Nothing is left unfinished, so this sore spot has healed.'
-    : 'Approved. This sore spot is open.';
+  view.words.approved ? APPROVE.again : APPROVE.first;
 
 /** The review being read and edited: what is stored, the draft, and the act of approving. */
 function useReview(soreSpotId: string) {
@@ -78,7 +74,7 @@ function useReview(soreSpotId: string) {
       const view = await call('approveReview', draft);
       setData(view);
       setDraft(toDraft(view));
-      setSaved(savedLine(view));
+      setSaved(savedLine(view.state));
     });
   return {
     view: data,
