@@ -14,6 +14,7 @@ import type { EffectiveSettings } from '../../shared/settings';
 import type { AnswerView, CheckResult } from '../../shared/views/card';
 import type { As } from '../jira/client';
 import { incidentAccess } from '../jira/viewerReader';
+import { loadedSampleWorld } from '../sample/status';
 import { currentAnswersOfChange } from '../store/ledger/answers';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
@@ -154,6 +155,12 @@ function choose(requests: readonly CardRequest[], settings: EffectiveSettings) {
   return { shown: ordered.shown.map((each) => each.request), more: ordered.more };
 }
 
+/** Sample records name their world, so an agent is never told the wrong one. */
+async function sampleOf(soreSpots: readonly SoreSpotWithState[]) {
+  if (!soreSpots.some((soreSpot) => soreSpot.world === 'sample')) return undefined;
+  return { world: await loadedSampleWorld() };
+}
+
 export async function check(input: CheckInput): Promise<CheckResult> {
   const settings = await readSettings();
   const change = input.workItemKey
@@ -190,5 +197,6 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     cureFor: isCure && ref ? [ref] : undefined,
     waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
     healed: notes.length > 0 ? notes : undefined,
+    sample: await sampleOf([...live, ...healed]),
   };
 }

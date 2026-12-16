@@ -13,6 +13,7 @@ import { ANSWER_KINDS } from '../../shared/domain';
 import { ANSWER_WORD, SENTENCE } from '../../shared/words';
 import { setClock } from '../clock';
 import { incidentAccess } from '../jira/viewerReader';
+import { sampleWorldFor } from '../sample/status';
 import { giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
@@ -135,7 +136,8 @@ export const unfinishedFromIncident = tool(async (payload) => {
   if (limited && (await incidentAccess(soreSpot.incidentId)) !== 'can_read') {
     return `A restricted incident left a sore spot here. Ask: ${soreSpot.team}.`;
   }
-  return renderUnfinished(await readReview(soreSpot.id, await readSettings()));
+  const review = await readReview(soreSpot.id, await readSettings());
+  return renderUnfinished(review, await sampleWorldFor(review.world));
 });
 
 /** An agent that has the repository says which files the fix changed. The owner decides. */
@@ -149,5 +151,5 @@ export const reportFixChangedFiles = tool(async (payload, actor) => {
     actor,
     by: await requesterOf(actor.accountId),
   });
-  return renderFixFiles(result);
+  return renderFixFiles(result, await sampleWorldFor(result.soreSpot.world));
 });

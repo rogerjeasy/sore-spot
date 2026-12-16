@@ -2,6 +2,7 @@
  * The two hunt tools (architecture, decision D16): short calls an agent with the repository
  * pulls. The search itself happens on the agent's side, between the two.
  */
+import { sampleWorldFor } from '../sample/status';
 import { nextHuntBrief, reportHunt } from '../services/huntAgent';
 import { UserError } from '../services/workItems';
 import { readSettings } from '../store/support/settings';
@@ -11,7 +12,8 @@ import { requesterOf } from './requesters';
 
 export const takeHuntBrief = extraTool(async (payload, actor) => {
   const incident = text(payload.incident).toUpperCase() || undefined;
-  return renderBrief(await nextHuntBrief(await requesterOf(actor.accountId), incident));
+  const brief = await nextHuntBrief(await requesterOf(actor.accountId), incident);
+  return renderBrief(brief, await sampleWorldFor(brief.world));
 });
 
 export const reportHuntPlaces = extraTool(async (payload, actor) => {

@@ -13,6 +13,8 @@ export interface SampleWorldWords {
   tag: string;
   /** Its name on the board's switch between this site's records and the sample's. */
   switchName: string;
+  /** What an agent is told about records from this world, in one sentence. */
+  agentNote: string;
   board: string;
   check: (changeKey?: string) => string;
   deploy: (followUpKey?: string) => string;
@@ -28,6 +30,8 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       'Five real incidents from Wikimedia’s public record, their real follow-ups, and the 86 real changes that ran into the code they touched, by 17 people, replayed as of 12 February 2020. Sore Spot treats that day as today: ages and 30-day counts are as they stood then, and the dates on its screens move with it. Each Jira work item keeps the real dates and links to its public source. Card words are ours, summarised from each public report. People are not named, and nobody was asked anything then: the answers are yours to give. Not made or endorsed by Wikimedia.',
     tag: 'Public record, replayed',
     switchName: 'Public record: Wikimedia',
+    agentNote:
+      'Sample data: Wikimedia’s public incident record, replayed as of 12 February 2020. Each work item links to its public source.',
     board:
       'Open the board. The first row is T216140, labelled Low and open for a year. In that year 4 people changed the code it covers 36 times.',
     check: (changeKey) =>
@@ -41,6 +45,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       'Fernhill Tickets is an invented company that sells tickets online. Its seven incidents, their follow-ups and five weeks of work that ran into them are created as real Jira records in one sample project, labelled as sample data on every screen.',
     tag: 'Sample data',
     switchName: 'Sample: Fernhill',
+    agentNote: 'Sample data: Fernhill Tickets is an invented company.',
     board:
       'Open the board. The first row is a follow-up that has been open for months, labelled Low, with work waiting for it.',
     check: (changeKey) =>
@@ -53,3 +58,10 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
 /** A sample status written before there were two worlds is Fernhill's. */
 export const wordsOfWorld = (world: SampleWorldId | undefined): SampleWorldWords =>
   SAMPLE_WORLD_WORDS[world ?? 'fernhill'];
+
+/** Said when the loaded world is not known, such as after the sample was removed. */
+const UNNAMED_SAMPLE_NOTE = 'Sample data, not this site’s own records.';
+
+/** The one sentence an agent is told about sample records: which world they belong to. */
+export const sampleNoteOf = (world: SampleWorldId | undefined): string =>
+  world ? SAMPLE_WORLD_WORDS[world].agentNote : UNNAMED_SAMPLE_NOTE;

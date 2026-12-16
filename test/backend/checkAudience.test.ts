@@ -48,6 +48,7 @@ vi.mock('../../src/backend/services/followUps', () => ({
   bySoreSpot: () => new Map(),
 }));
 vi.mock('../../src/backend/services/stopgaps', () => ({ findCleanup: async () => undefined }));
+vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'wikimedia' }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/workItems', () => ({ nameWorkItem: async () => undefined }));
 vi.mock('../../src/backend/services/cards', () => ({
@@ -144,6 +145,7 @@ describe('check: the cards a viewer sees', () => {
     jira.found = touching(soreSpot('a', '1', 'limited', 'sample'));
     const result = await check({ ...person, readers: ['user'] });
     expect(formsOf(result.cards)).toEqual({ a: 'restricted' });
+    expect(result.sample).toEqual({ world: 'wikimedia' });
   });
 
   it('without a viewer, a shared card speaks and a limited one is restricted, asking nothing', async () => {

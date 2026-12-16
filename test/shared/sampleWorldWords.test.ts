@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   SAMPLE_WORLD_ORDER,
   SAMPLE_WORLD_WORDS,
+  sampleNoteOf,
   wordsOfWorld,
 } from '../../src/shared/sampleWorldWords';
+import { renderForAgent } from '../../src/shared/agentText';
 
 describe('the sample worlds on Start here', () => {
   it('offers the real public record first, and the invented company second', () => {
@@ -30,5 +32,21 @@ describe('the sample worlds on Start here', () => {
 
   it('reads a status written before there were two worlds as Fernhill', () => {
     expect(wordsOfWorld(undefined)).toBe(SAMPLE_WORLD_WORDS.fernhill);
+  });
+
+  it('tells an agent which sample world the records belong to, never the wrong one', () => {
+    expect(sampleNoteOf('wikimedia')).toContain('Wikimedia’s public incident record');
+    expect(sampleNoteOf('wikimedia')).not.toContain('Fernhill');
+    expect(sampleNoteOf('fernhill')).toContain('Fernhill Tickets is an invented company');
+    const text = renderForAgent({
+      outcome: 'nothing',
+      cards: [],
+      moreCount: 0,
+      rehearsal: true,
+      matchedByPathOnly: false,
+      sample: { world: 'wikimedia' },
+    });
+    expect(text).toContain('replayed as of 12 February 2020');
+    expect(text).not.toContain('Fernhill');
   });
 });

@@ -3,7 +3,8 @@
  * own incident. Both are built by a job, so the screen reads their state from here.
  */
 import { kvs } from '@forge/kvs';
-import type { DemoKind, DemoStatus } from '../../shared/views/start';
+import type { World } from '../../shared/domain';
+import type { DemoKind, DemoStatus, SampleWorldId } from '../../shared/views/start';
 import { JiraError } from '../jira/client';
 
 const keyOf = (kind: DemoKind): string => `demo:${kind}`;
@@ -46,3 +47,13 @@ export function describeLoadFailure(error: unknown, projectKey?: string): string
   const reason = error instanceof Error ? error.message : String(error);
   return `${reason.replace(/\.?$/, '.')} ${kept}`;
 }
+
+/** The sample world on the site now. A status written before there were two is Fernhill's. */
+export async function loadedSampleWorld(): Promise<SampleWorldId | undefined> {
+  const status = await readDemoStatus('sample');
+  return status.state === 'absent' ? undefined : (status.world ?? 'fernhill');
+}
+
+/** Which sample world records of this world belong to: none for the site's own records. */
+export const sampleWorldFor = (world: World): Promise<SampleWorldId | undefined> =>
+  world === 'sample' ? loadedSampleWorld() : Promise.resolve(undefined);

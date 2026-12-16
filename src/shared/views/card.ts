@@ -12,6 +12,7 @@ import type {
   SoreSpotState,
   World,
 } from '../domain';
+import type { SampleWorldId } from './start';
 
 /** A pointer to a Jira work item, safe to show to the card's audience. */
 export interface WorkItemRef {
@@ -166,4 +167,6 @@ export interface CheckResult {
   waitingFor?: WorkItemRef;
   /** Healed sore spots on the same places. They change nothing in the outcome. */
   healed?: HealedNote[];
+  /** Set when the matched records are sample data: which sample world they belong to. */
+  sample?: { world?: SampleWorldId };
 }

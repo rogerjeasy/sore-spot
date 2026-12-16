@@ -5,13 +5,16 @@ import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure'
 import type { ReviewView } from '../../shared/views/review';
 import type { FixFilesResult } from '../services/fixFiles';
 import { EMPTY, LABEL, STATE_WORD } from '../../shared/words';
+import { sampleNoteOf } from '../../shared/sampleWorldWords';
+import type { World } from '../../shared/domain';
+import type { SampleWorldId } from '../../shared/views/start';
 
-const SAMPLE_NOTE = 'These are sample data: Fernhill Tickets is an invented company.';
 const NEVER_SAFE =
   'Sore Spot never says that code is safe. It reports what recorded incidents left unfinished.';
 
-const worldNote = (world: BoardView['world']): string[] =>
-  world === 'sample' ? [SAMPLE_NOTE] : [];
+/** Sample records say which sample world they belong to: the invented one or the replay. */
+const worldNote = (world: World, sampleWorld: SampleWorldId | undefined): string[] =>
+  world === 'sample' ? [sampleNoteOf(sampleWorld)] : [];
 
 const cameBackPart = (row: FollowUpPressure): string =>
   row.cameBack ? `its incident came back ${times(row.cameBack)} since it opened, ` : '';
@@ -41,7 +44,7 @@ export function renderPressure(board: BoardView): string {
   return [
     'Unfinished follow-ups, ranked by pressure. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times run into in the last 30 days, then age.',
     ...board.hurtsMost.map(pressureLine),
-    ...worldNote(board.world),
+    ...worldNote(board.world, board.sampleWorld),
   ].join('\n');
 }
 
@@ -56,10 +59,14 @@ export function renderWaiting(
 ): string {
   const about = followUpKey ? ` for ${followUpKey}` : '';
   if (items.length === 0) return `No work is waiting${about}.`;
-  return [`Work waiting${about}:`, ...items.map(waitingLine), ...worldNote(board.world)].join('\n');
+  return [
+    `Work waiting${about}:`,
+    ...items.map(waitingLine),
+    ...worldNote(board.world, board.sampleWorld),
+  ].join('\n');
 }
 
-export function renderUnfinished(review: ReviewView): string {
+export function renderUnfinished(review: ReviewView, sampleWorld?: SampleWorldId): string {
   const followUps = review.roles.filter(
     (role) => role.role === 'follow_up' || role.role === 'possible',
   );
@@ -72,11 +79,14 @@ export function renderUnfinished(review: ReviewView): string {
     `Sore spot of ${review.incident.key}, ${formatDate(review.incident.occurredAt)}: ${review.incident.title}. ${STATE_WORD[review.state]}.`,
     ...(lines.length ? lines : ['No follow-up is linked to this incident.']),
     `Ask: ${review.team}.`,
-    ...worldNote(review.world),
+    ...worldNote(review.world, sampleWorld),
   ].join('\n');
 }
 
-export function renderFixFiles({ soreSpot, added, known, silent }: FixFilesResult): string {
+export function renderFixFiles(
+  { soreSpot, added, known, silent }: FixFilesResult,
+  sampleWorld?: SampleWorldId,
+): string {
   const owner = soreSpot.ownerName ?? 'The incident’s owner';
   return [
     added.length
@@ -85,7 +95,7 @@ export function renderFixFiles({ soreSpot, added, known, silent }: FixFilesResul
     known.length ? `Already known: ${known.join(', ')}.` : '',
     silent.length ? `Left out, as files that say nothing: ${silent.join(', ')}.` : '',
     'A reported file warns nobody until the incident’s owner approves it at review.',
-    ...(soreSpot.world === 'sample' ? [SAMPLE_NOTE] : []),
+    ...worldNote(soreSpot.world, sampleWorld),
   ]
     .filter(Boolean)
     .join('\n');

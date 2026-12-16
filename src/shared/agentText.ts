@@ -9,6 +9,7 @@ import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
 import { matchedLine } from './placeWords';
 import { acceptedLine } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
+import { sampleNoteOf } from './sampleWorldWords';
 
 const RESULT_WORD: Record<CheckResult['outcome'], string> = {
   nothing: 'nothing recorded here',
@@ -109,6 +110,7 @@ function closingLines(result: CheckResult): string[] {
     lines.push(`${plural(result.moreCount, 'more sore spot')} matched and are not shown.`);
   if (result.matchedByPathOnly) lines.push(SENTENCE.pathOnly);
   if (result.rehearsal) lines.push(SENTENCE.rehearsal);
+  if (result.sample) lines.push(sampleNoteOf(result.sample.world));
   return lines;
 }
 
