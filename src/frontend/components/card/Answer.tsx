@@ -46,7 +46,7 @@ const Confirmation = ({ answer, onChanged }: { answer: AnswerView; onChanged: ()
   };
   if (!answer.unconfirmed) {
     return answer.confirmedBy?.name ? (
-      <Quiet>{`Confirmed by ${answer.confirmedBy.name}.`}</Quiet>
+      <Quiet>{`Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`}</Quiet>
     ) : null;
   }
   return (
