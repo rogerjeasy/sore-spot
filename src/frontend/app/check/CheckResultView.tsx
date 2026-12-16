@@ -15,10 +15,20 @@ interface Props {
   onOpenReview: (soreSpotId: string) => void;
 }
 
+/** The same colours as the panel's verdict: open red, waiting yellow, nothing grey. */
+const OUTCOME_APPEARANCE = {
+  nothing: 'default',
+  note: 'default',
+  answer_needed: 'removed',
+  waiting: 'moved',
+  cure: 'removed',
+  hands_off: 'removed',
+} as const satisfies Record<CheckResult['outcome'], string>;
+
 const Outcome = ({ check }: { check: CheckResult }) => (
   <Inline space="space.100" alignBlock="center" shouldWrap>
     <Lozenge
-      appearance={check.outcome === 'answer_needed' ? 'moved' : 'default'}
+      appearance={OUTCOME_APPEARANCE[check.outcome]}
       isBold={check.outcome === 'answer_needed'}
     >
       {OUTCOME_WORD[check.outcome]}

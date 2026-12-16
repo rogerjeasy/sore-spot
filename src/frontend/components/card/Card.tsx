@@ -39,6 +39,11 @@ import {
 } from './parts';
 
 export interface CardProps extends AnswerProps {
+  /**
+   * The work item is this sore spot's own follow-up: the card says what to watch for, and
+   * neither asks it for an answer nor lists it as still open.
+   */
+  isCure?: boolean;
   /** Opens the review of this sore spot, where the screen can. */
   onOpenReview?: (soreSpotId: string) => void;
 }
@@ -203,8 +208,18 @@ export const CompactCard = (props: CardProps) => {
             <IncidentLine story={story} short />
             <ServicesOnly story={story} />
             <Words story={story} compact />
-            <StillOpen story={story} compact />
-            <AnswerSection {...props} />
+            <StillOpen
+              story={
+                props.isCure
+                  ? {
+                      ...story,
+                      stillOpen: story.stillOpen.filter((line) => line.key !== props.workItemKey),
+                    }
+                  : story
+              }
+              compact
+            />
+            {props.isCure ? null : <AnswerSection {...props} />}
             <Inline>
               <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
                 Open the full card

@@ -33,16 +33,10 @@ interface RowProps {
   onChange: (changes: Partial<RoleInput>) => void;
 }
 
+/** The choice first, at one width, so a list of linked items reads as one column. */
 const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
   <Stack space="space.075">
-    <Inline space="space.150" shouldWrap rowSpace="space.100" alignBlock="center">
-      <Box xcss={grow}>
-        <Inline space="space.100" alignBlock="baseline" shouldWrap>
-          <WorkItemLink item={role.workItem} withTitle />
-          <Lozenge>{role.statusName}</Lozenge>
-          {role.proposed ? <Lozenge appearance="new">Proposed from the records</Lozenge> : null}
-        </Inline>
-      </Box>
+    <Inline space="space.150" alignBlock="center">
       <Box xcss={roleChoice}>
         <Choice
           id={`role-${role.workItem.id}`}
@@ -52,7 +46,16 @@ const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
           onChange={(value) => onChange({ role: value })}
         />
       </Box>
-      {draft.role === 'follow_up' ? (
+      <Box xcss={grow}>
+        <Inline space="space.100" alignBlock="baseline" shouldWrap>
+          <WorkItemLink item={role.workItem} withTitle />
+          <Lozenge>{role.statusName}</Lozenge>
+          {role.proposed ? <Lozenge appearance="new">Proposed from the records</Lozenge> : null}
+        </Inline>
+      </Box>
+    </Inline>
+    {draft.role === 'follow_up' ? (
+      <Inline space="space.150" alignBlock="center">
         <Box xcss={roleChoice}>
           <Choice
             id={`code-${role.workItem.id}`}
@@ -62,9 +65,9 @@ const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
             onChange={(value) => onChange({ codeStatement: value })}
           />
         </Box>
-      ) : null}
-    </Inline>
-    {draft.role === 'follow_up' && role.verdict ? <Quiet>{`Now: ${role.verdict}.`}</Quiet> : null}
+        {role.verdict ? <Quiet>{`Now: ${role.verdict}.`}</Quiet> : null}
+      </Inline>
+    ) : null}
   </Stack>
 );
 

@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { Button, Inline, Stack, Text, TextArea } from '@forge/react';
 import { age, plural } from '../../shared/format';
+import type { CardView } from '../../shared/views/card';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
 import { call } from '../api';
@@ -21,6 +22,10 @@ import { Proofs } from './Proofs';
 import { Verdict } from './Verdict';
 
 type Open = OpenAppPage;
+
+/** This work item is one of the card's own unfinished follow-ups. */
+const isFollowUpOf = (card: CardView, key: string): boolean =>
+  card.story?.stillOpen.some((line) => line.key === key) ?? false;
 
 const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Open }) => (
   <Stack space="space.075">
@@ -102,6 +107,7 @@ const Body = ({
         key={card.soreSpotId}
         card={card}
         workItemKey={view.workItem.key}
+        isCure={isFollowUpOf(card, view.workItem.key)}
         onChanged={reload}
         onOpenReview={(id) => open(ROUTE.review(id))}
       />
