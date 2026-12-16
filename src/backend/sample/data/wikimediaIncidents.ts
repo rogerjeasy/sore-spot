@@ -48,7 +48,7 @@ export const WIKIMEDIA_INCIDENTS: SampleIssue[] = [
   incident({
     ref: 'varnish',
     page: '2019-02-11 varnish',
-    title: 'Varnish redirected every upload and maps request (11 February 2019)',
+    title: 'Varnish redirected every upload and maps request (real date: 11 February 2019)',
     services: ['Varnish'],
     priority: 'High',
     why: 'users could not load media',
@@ -61,7 +61,7 @@ export const WIKIMEDIA_INCIDENTS: SampleIssue[] = [
   incident({
     ref: 'gerrit',
     page: '2019-03-27 gerrit',
-    title: 'Gerrit stopped responding and was restarted (27 March 2019)',
+    title: 'Gerrit stopped responding and was restarted (real date: 27 March 2019)',
     services: ['Gerrit'],
     priority: 'Medium',
     why: 'Gerrit was down for about twelve minutes, with slow days before',
@@ -73,7 +73,7 @@ export const WIKIMEDIA_INCIDENTS: SampleIssue[] = [
   incident({
     ref: 'portSaturation',
     page: '2019-06-03 eqiad-port-saturation',
-    title: 'One client saturated a router port in eqiad (3 June 2019)',
+    title: 'One client saturated a router port in eqiad (real date: 3 June 2019)',
     services: ['Network', 'Varnish'],
     priority: 'Medium',
     why: 'the report found no user-facing impact',
@@ -86,7 +86,8 @@ export const WIKIMEDIA_INCIDENTS: SampleIssue[] = [
   incident({
     ref: 'mwApi',
     page: '2020-01-08 mw-api',
-    title: 'Server errors in every data centre after a MediaWiki config change (8 January 2020)',
+    title:
+      'Server errors in every data centre after a MediaWiki config change (real date: 8 January 2020)',
     services: ['MediaWiki API', 'Varnish'],
     priority: 'High',
     why: 'users in every data centre got server errors',
@@ -99,7 +100,8 @@ export const WIKIMEDIA_INCIDENTS: SampleIssue[] = [
   incident({
     ref: 'maps',
     page: '2020-02-04 maps',
-    title: 'Maps servers ran out of CPU and outside sites were blocked (4 February 2020)',
+    title:
+      'Maps servers ran out of CPU and outside sites were blocked (real date: 4 February 2020)',
     services: ['Maps'],
     priority: 'High',
     why: 'about 1.44 million errors were served to maps users',
