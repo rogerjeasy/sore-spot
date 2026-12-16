@@ -2,6 +2,7 @@
 import { cardStoryLines } from '../agentText';
 import { plural } from '../format';
 import type { CardView, CheckResult } from '../views/card';
+import { awaitingConfirmation } from '../verdictWords';
 import { EMPTY } from '../words';
 import type { BridgeCard, BridgeCheckReply } from './protocol';
 
@@ -18,7 +19,7 @@ function summaryOf(result: CheckResult): string {
     case 'nothing':
       return `Sore Spot: ${EMPTY.check}`;
     case 'note':
-      return 'Sore Spot: a note only. Nothing is asked of this change.';
+      return 'Sore Spot: go ahead. Nothing more is asked of this change.';
     case 'cure':
       return `Sore Spot: this is ${keysOf(result.cureFor)}, the follow-up that heals the sore spot. Nothing is asked of it.`;
     case 'waiting':
@@ -27,6 +28,8 @@ function summaryOf(result: CheckResult): string {
       return 'Sore Spot: only a person may change this code.';
     default:
       if (result.rehearsal) return NEEDS_WORK_ITEM;
+      if (awaitingConfirmation(result))
+        return `Sore Spot: waiting for a person to confirm the answer in Jira, on ${result.workItem?.key ?? 'the work item'}.`;
       return `Sore Spot: this change touches ${plural(result.cards.length, 'sore spot')} and an answer is needed. Answer on the Sore Spot card of this pull request.`;
   }
 }

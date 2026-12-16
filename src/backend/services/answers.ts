@@ -166,7 +166,13 @@ async function ensureTouch(
   });
 }
 
-export async function giveAnswer(input: AnswerInput): Promise<AnswerRow> {
+/** The recorded answer, with whom to ask and what it waits for, so a reply can say both. */
+export interface GivenAnswer extends AnswerRow {
+  team: string;
+  waitingForKey?: string;
+}
+
+export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const line = validate(input);
   const settings = await readSettings();
   const [soreSpot, change] = await Promise.all([
@@ -202,7 +208,7 @@ export async function giveAnswer(input: AnswerInput): Promise<AnswerRow> {
   }
   if (followUp) await joinWaitingList(waitingChange, followUp);
   await refreshCopies(soreSpot, change, settings);
-  return answer;
+  return { ...answer, team: soreSpot.team, waitingForKey: followUp?.item.itemKey };
 }
 
 /** The pressure fields and the panel's flag follow the ledger, through the queue. */

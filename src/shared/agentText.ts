@@ -5,20 +5,12 @@
  */
 import { asSentence, days, formatDate, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
-import { ASKED_WORD, EMPTY, LABEL, OUTCOME_WORD, SENTENCE } from './words';
+import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
+import { answerLines, verdictLine } from './verdictWords';
 import { matchedLine } from './placeWords';
 import { acceptedLine } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
 import { sampleNoteOf } from './sampleWorldWords';
-
-const RESULT_WORD: Record<CheckResult['outcome'], string> = {
-  nothing: 'nothing recorded here',
-  note: 'note',
-  answer_needed: 'answer needed',
-  waiting: 'waiting',
-  cure: 'this is the cure',
-  hands_off: 'hands off: an agent may not change this code',
-};
 
 /** A note asks nothing: the agent carries on. Trial 1 showed agents stopping on notes. */
 const AGENT_GO_AHEAD = 'Do the work you were asked for, keeping what "Watch for" says.';
@@ -69,7 +61,7 @@ function storyLines(card: CardView): string[] {
   return lines;
 }
 
-function answerLines(card: CardView): string[] {
+function askedLines(card: CardView, workItemKey?: string): string[] {
   // Hands off holds whatever answer the change already has: only a person may change this code.
   if (card.asked === 'person_only')
     return [
@@ -77,14 +69,7 @@ function answerLines(card: CardView): string[] {
       'Do not edit these places. Tell the person you work for, and stop here.',
     ];
   const answer = card.currentAnswer;
-  if (answer) {
-    const state = answer.unconfirmed
-      ? ' It is unconfirmed: a person must confirm it.'
-      : answer.confirmedBy
-        ? ` Confirmed by ${personName(answer.confirmedBy)}.`
-        : '';
-    return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
-  }
+  if (answer) return answerLines(answer, card.team, workItemKey);
   if (card.asked === 'nothing') return [ASKED_WORD.nothing, AGENT_GO_AHEAD];
   return [
     ASKED_WORD[card.asked],
@@ -100,8 +85,12 @@ export function cardStoryLines(card: CardView): string[] {
   return [...[state, places].filter(Boolean), ...storyLines(card)];
 }
 
-function cardLines(card: CardView): string[] {
-  return [`--- sore spot id: ${card.soreSpotId}`, ...cardStoryLines(card), ...answerLines(card)];
+function cardLines(card: CardView, workItemKey?: string): string[] {
+  return [
+    `--- sore spot id: ${card.soreSpotId}`,
+    ...cardStoryLines(card),
+    ...askedLines(card, workItemKey),
+  ];
 }
 
 function closingLines(result: CheckResult): string[] {
@@ -126,16 +115,10 @@ function nothingOpenLines(result: CheckResult): string[] {
 /** Renders a check result exactly as an agent receives it. */
 export function renderForAgent(result: CheckResult): string {
   if (result.outcome === 'nothing') return nothingOpenLines(result).join('\n');
-  const head = [`Result: ${RESULT_WORD[result.outcome]}.`];
-  if (result.outcome === 'hands_off')
-    head.push('Stop. Give this work to the person you work for. Do not edit these places.');
-  if (result.outcome === 'cure' && result.cureFor) {
-    head.push(`This work item is the follow-up that heals the sore spot. Nothing is asked of it.`);
-  }
-  if (result.waitingFor) head.push(`${OUTCOME_WORD.waiting} for ${result.waitingFor.key}.`);
+  const workItemKey = result.workItem?.key;
   return [
-    ...head,
-    ...result.cards.flatMap(cardLines),
+    verdictLine(result),
+    ...result.cards.flatMap((card) => cardLines(card, workItemKey)),
     ...healedLines(result),
     ...closingLines(result),
   ].join('\n');

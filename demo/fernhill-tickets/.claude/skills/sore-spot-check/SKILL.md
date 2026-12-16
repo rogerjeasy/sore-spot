@@ -24,15 +24,21 @@ change that looks harmless can bring the incident back.
      sore spot here healed, when, and the deployment record it rests on. Nothing is asked.
      If you were asked to remove the stopgap it names, that record is the evidence the fix
      shipped: you may do the cleanup, and say which record you relied on.
-   - `Result: note` — read the card, then do the work you were asked to do, keeping what
-     "Watch for" says. No answer is asked for. A note is never a reason to stop.
-   - `Result: answer needed` — read every card, then answer each one (below).
+   - `Result: go ahead` — nothing more is asked of this change. Read each card, then do
+     the work you were asked to do, keeping what "Watch for" says. A card that was
+     answered says so outright: `Confirmed by <name>, <date>` or `No confirmation is
+     needed`. Go ahead is never a reason to stop.
+   - `Result: answer needed` — read every card, then answer each one that asks (below).
+   - `Result: waiting for a person to confirm` — every answer is given, and a line
+     `Not confirmed yet` names whom to ask and the work item where they confirm it in
+     Jira. Prepare the change, tell the person you work for, and do not merge until then.
+     You cannot confirm it yourself.
    - `Result: waiting` — this work is already waiting for a follow-up. Do not make the
      change. Tell the person you work for what it is waiting for.
    - `Result: this is the cure` — your work item is the follow-up itself. Nothing is asked.
-   - `Result: hands off: an agent may not change this code` — the team decided that, at
-     this incident's severity, only a person changes these files. Do not edit them and do
-     not answer. Give the work back to the person you work for, and say why.
+   - `Result: hands off` — the team decided that, at this incident's severity, only a
+     person changes these files. Do not edit them and do not answer. Give the work back to
+     the person you work for, and say why.
 3. If the tool says it could not check, treat that as an error and tell the person.
    It is never a clear result.
 

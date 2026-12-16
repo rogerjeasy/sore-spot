@@ -3,8 +3,10 @@ import { days, formatDate, personName, plural, times } from '../../shared/format
 import type { BoardView } from '../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure';
 import type { ReviewView } from '../../shared/views/review';
+import type { GivenAnswer } from '../services/answers';
 import type { FixFilesResult } from '../services/fixFiles';
-import { EMPTY, LABEL, STATE_WORD } from '../../shared/words';
+import { answerStatusLine } from '../../shared/verdictWords';
+import { ANSWER_WORD, EMPTY, LABEL, STATE_WORD } from '../../shared/words';
 import { sampleNoteOf } from '../../shared/sampleWorldWords';
 import type { World } from '../../shared/domain';
 import type { SampleWorldId } from '../../shared/views/start';
@@ -99,4 +101,19 @@ export function renderFixFiles(
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** What answer-sore-spot says back: what was recorded, and whether it counts yet. */
+export function renderAnswered(answer: GivenAnswer, workItemKey: string): string {
+  const kind = ANSWER_WORD[answer.kind].toLowerCase();
+  return [
+    `Recorded for ${workItemKey}: ${kind}, by an agent for the person it works for.`,
+    answerStatusLine({
+      kind: answer.kind,
+      unconfirmed: answer.neededConfirmation,
+      workItemKey,
+      waitingForKey: answer.waitingForKey,
+      team: answer.team,
+    }),
+  ].join('\n');
 }

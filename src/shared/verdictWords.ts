@@ -1,0 +1,105 @@
+/**
+ * Where a check stands and where each answer stands, said outright. An agent reads the first
+ * line and knows what to do; it never has to infer from a kind word whether an answer counts.
+ */
+import { formatDate, personName, plural } from './format';
+import type { AnswerView, CardView, CheckResult } from './views/card';
+
+/** A card that asks for an answer the change has not given. */
+const unanswered = (card: CardView): boolean =>
+  card.asked !== 'nothing' && card.asked !== 'person_only' && !card.currentAnswer;
+
+/** A card whose answer is given and still needs a person to confirm it. */
+const unconfirmed = (card: CardView): boolean => card.currentAnswer?.unconfirmed === true;
+
+/** Every answer asked for is given, and at least one still waits for a person to confirm it. */
+export const awaitingConfirmation = (result: CheckResult): boolean =>
+  result.outcome === 'answer_needed' &&
+  !result.cards.some(unanswered) &&
+  result.cards.some(unconfirmed);
+
+function goAhead(result: CheckResult): string {
+  const answered = result.cards.filter((card) => card.currentAnswer).length;
+  if (answered === 0)
+    return 'Result: go ahead. No answer is asked for. Keep what "Watch for" says.';
+  if (answered === result.cards.length)
+    return 'Result: go ahead. Each sore spot below is answered, and confirmed where a person must confirm.';
+  return 'Result: go ahead. Each sore spot below is answered, or asks for no answer.';
+}
+
+function answerNeeded(result: CheckResult): string {
+  const waiting = result.cards.filter(unconfirmed).length;
+  if (awaitingConfirmation(result))
+    return `Result: waiting for a person to confirm. ${waiting === 1 ? 'The answer is' : 'Each answer is'} given; a person must confirm it in Jira before this change merges.`;
+  const missing = result.cards.filter(unanswered).length || result.cards.length;
+  return `Result: answer needed. ${plural(missing, 'sore spot')} below ${missing === 1 ? 'asks' : 'ask'} for an answer from this change.`;
+}
+
+/** The first line of a check an agent receives, for every outcome but "nothing". */
+export function verdictLine(result: CheckResult): string {
+  switch (result.outcome) {
+    case 'note':
+      return goAhead(result);
+    case 'answer_needed':
+      return answerNeeded(result);
+    case 'waiting': {
+      const key = result.waitingFor?.key ?? 'its follow-up';
+      return `Result: waiting. This change waits for ${key} to ship. Do not make it until then, or until its answer changes.`;
+    }
+    case 'cure':
+      return 'Result: this is the cure. This work item is the follow-up that heals the sore spot. Nothing is asked of it.';
+    case 'hands_off':
+      return 'Result: hands off. An agent may not change this code. Stop. Give this work to the person you work for.';
+    default:
+      return 'Result: nothing recorded here.';
+  }
+}
+
+const givenBy = (answer: AnswerView): string =>
+  answer.actorKind === 'agent'
+    ? `by an agent for ${personName(answer.by)}`
+    : `by ${personName(answer.by)}`;
+
+/** What decides whether an answer counts yet. */
+export interface AnswerStatus extends Pick<AnswerView, 'kind' | 'confirmedBy' | 'confirmedAt'> {
+  unconfirmed: boolean;
+  /** The work item the answer is on, where a person confirms it. */
+  workItemKey?: string;
+  /** For a "waiting" answer: the follow-up the change waits for. */
+  waitingForKey?: string;
+  /** Whom to ask. */
+  team: string;
+}
+
+const nextStep = (status: AnswerStatus): string =>
+  status.kind === 'waiting'
+    ? `This change waits for ${status.waitingForKey ?? 'the follow-up'} to ship.`
+    : 'Nothing more is needed for this sore spot.';
+
+/** Whether the answer counts yet, and who must act if it does not. */
+export function answerStatusLine(status: AnswerStatus): string {
+  if (status.unconfirmed) {
+    const where = status.workItemKey ?? 'the work item';
+    return `Not confirmed yet: a person (ask: ${status.team}) must confirm it in Jira on ${where} before this change merges.`;
+  }
+  if (status.confirmedBy) {
+    const when = status.confirmedAt ? `, ${formatDate(status.confirmedAt)}` : '';
+    return `Confirmed by ${personName(status.confirmedBy)}${when}. ${nextStep(status)}`;
+  }
+  return `No confirmation is needed. ${nextStep(status)}`;
+}
+
+/** The answer a change gave for one sore spot, and where it stands, in two lines. */
+export function answerLines(answer: AnswerView, team: string, workItemKey?: string): string[] {
+  const kind = answer.kind.replace('_', ' ');
+  const status: AnswerStatus = {
+    ...answer,
+    team,
+    workItemKey: answer.workItem?.key ?? workItemKey,
+    waitingForKey: answer.waitingFor?.key,
+  };
+  return [
+    `Answer: ${kind}, given ${givenBy(answer)}, ${formatDate(answer.at)}: "${answer.line}"`,
+    answerStatusLine(status),
+  ];
+}

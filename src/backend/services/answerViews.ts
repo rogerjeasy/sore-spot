@@ -25,6 +25,7 @@ function toView(
     at: answer.at,
     unconfirmed: !acceptable,
     confirmedBy: confirmation ? toPerson(confirmation.byAccountId, confirmation.byName) : undefined,
+    confirmedAt: confirmation?.at,
     waitingFor: answer.followUpId ? refs.get(answer.followUpId) : undefined,
     workItem: answer.workItemId ? refs.get(answer.workItemId) : undefined,
   };

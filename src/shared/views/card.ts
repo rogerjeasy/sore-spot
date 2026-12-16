@@ -103,6 +103,8 @@ export interface AnswerView {
   /** True when the line for agents says a person must confirm, and nobody has yet. */
   unconfirmed: boolean;
   confirmedBy?: PersonRef;
+  /** When the person confirmed it. */
+  confirmedAt?: string;
   waitingFor?: WorkItemRef;
   workItem?: WorkItemRef;
 }

@@ -10,7 +10,7 @@ import { parsePathList } from '../../core/paths';
 import { renderForAgent } from '../../shared/agentText';
 import type { Actor, AnswerKind } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
-import { ANSWER_WORD, SENTENCE } from '../../shared/words';
+import { SENTENCE } from '../../shared/words';
 import { setClock } from '../clock';
 import { incidentAccess } from '../jira/viewerReader';
 import { sampleWorldFor } from '../sample/status';
@@ -21,7 +21,13 @@ import { findSoreSpotOfIncident, reportFixFiles } from '../services/fixFiles';
 import { readReview } from '../services/reviewView';
 import { UserError } from '../services/workItems';
 import { readSettings } from '../store/support/settings';
-import { renderFixFiles, renderPressure, renderUnfinished, renderWaiting } from './actionText';
+import {
+  renderAnswered,
+  renderFixFiles,
+  renderPressure,
+  renderUnfinished,
+  renderWaiting,
+} from './actionText';
 import { requesterOf } from './requesters';
 import { ensureReady } from './setup';
 
@@ -109,10 +115,7 @@ export const answerSoreSpot = tool(async (payload, actor) => {
     surface: 'tool',
     readers: READERS,
   });
-  const confirmation = answer.neededConfirmation
-    ? ' A named person must confirm this answer on the work item before the change is merged.'
-    : '';
-  return `Recorded for ${workItemKey}: ${ANSWER_WORD[answer.kind]}, by an agent for the person it works for.${confirmation}`;
+  return renderAnswered(answer, workItemKey);
 });
 
 export const listPressure = tool(async () => renderPressure(await readBoard()));

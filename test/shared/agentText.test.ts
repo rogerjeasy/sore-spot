@@ -47,6 +47,8 @@ const card = (change: Partial<CardView> = {}): CardView => ({
   ...change,
 });
 
+const ref = { id: 'w', key: 'PAY-9', title: 'Tidy the charge code' };
+
 const result = (change: Partial<CheckResult> = {}): CheckResult => ({
   outcome: 'answer_needed',
   cards: [card()],
@@ -65,7 +67,9 @@ describe('renderForAgent: the facts, and what is asked', () => {
   });
   it('gives the story, the open follow-up and the question', () => {
     const text = renderForAgent(result());
-    expect(text).toContain('Result: answer needed.');
+    expect(text.split('\n')[0]).toBe(
+      'Result: answer needed. 1 sore spot below asks for an answer from this change.',
+    );
     expect(text).toContain('--- sore spot id: s1');
     expect(text).toContain('INC-7');
     expect(text).toContain('Watch for: Do not add retries.');
@@ -98,8 +102,17 @@ describe('renderForAgent: the facts, and what is asked', () => {
         unconfirmed: true,
       },
     });
-    expect(renderForAgent(result({ outcome: 'note', cards: [answered] }))).toContain(
-      'It is unconfirmed',
+    const text = renderForAgent(
+      result({ outcome: 'answer_needed', cards: [answered], workItem: ref }),
+    );
+    expect(text.split('\n')[0]).toBe(
+      'Result: waiting for a person to confirm. The answer is given; a person must confirm it in Jira before this change merges.',
+    );
+    expect(text).toContain(
+      'Not confirmed yet: a person (ask: Payments team) must confirm it in Jira on PAY-9 before this change merges.',
+    );
+    expect(toBridgeReply(result({ cards: [answered], workItem: ref })).summary).toBe(
+      'Sore Spot: waiting for a person to confirm the answer in Jira, on PAY-9.',
     );
   });
   it('the pull request card shows the same story lines', () => {
@@ -175,7 +188,7 @@ describe('renderForAgent: a sore spot that healed here', () => {
 
   it('follows the cards when another sore spot here is still open', () => {
     const text = renderForAgent(result({ healed: [healedNote()] }));
-    expect(text.split('\n')[0]).toBe('Result: answer needed.');
+    expect(text.split('\n')[0]).toMatch(/^Result: answer needed\. /);
     expect(text.indexOf('Still open: OPS-1')).toBeLessThan(text.indexOf('Healed: FERN-3'));
     expect(text).not.toContain(HEALED.nothingOpen);
   });
