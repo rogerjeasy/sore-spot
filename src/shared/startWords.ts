@@ -61,3 +61,9 @@ export function noProjectLine(sample: { loading: boolean; canLoad: boolean }): s
     return `${none} Load the sample world above and make your incident in its project, or create a project in Jira and come back.`;
   return `${none} Create a project in Jira, or ask a Jira admin for the right to create work in one, and come back.`;
 }
+
+/** How to walk a loop again from its first step, once a step was skipped. */
+export const START_AGAIN = {
+  sample: 'To walk it in order, remove the sample world and load it again.',
+  own: 'To walk it in order, remove your incident and make it again.',
+} as const;

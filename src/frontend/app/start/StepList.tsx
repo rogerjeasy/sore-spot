@@ -2,13 +2,12 @@
 import React from 'react';
 import type { ReactNode } from 'react';
 import { Box, Inline, Lozenge, SectionMessage, Stack, Text } from '@forge/react';
+import type { StepMark } from '../../../shared/loop';
+import { loopLeftLine, loopState } from '../../../shared/loop';
 import { numberColumn } from '../../components/styles';
 
-export interface Step {
-  key: string;
+export interface Step extends StepMark {
   text: string;
-  /** Undefined for a step that leaves no record, such as opening a page. */
-  done?: boolean;
 }
 
 const StepRow = ({ step, number }: { step: Step; number: number }) => (
@@ -30,26 +29,31 @@ const StepRow = ({ step, number }: { step: Step; number: number }) => (
 interface Props {
   title: string;
   steps: Step[];
-  /** Said once the last step that leaves a record is done. */
+  /** Said once every step that leaves a record is done. */
   closed?: { title: string; children: ReactNode };
+  /** How to walk the loop again from the start, said when a step was skipped. */
+  startAgain?: string;
 }
 
-/** The loop is closed by its last recorded step: healing, whether or not a card was answered. */
-const isClosed = (steps: readonly Step[]): boolean =>
-  steps.filter((step) => step.done !== undefined).at(-1)?.done === true;
+const START_AGAIN = 'To see it whole, walk the steps again in order.';
 
-export const StepList = ({ title, steps, closed }: Props) => (
-  <Stack space="space.150">
-    <Text weight="semibold">{title}</Text>
-    <Stack space="space.100">
-      {steps.map((step, index) => (
-        <StepRow key={step.key} step={step} number={index + 1} />
-      ))}
+export const StepList = ({ title, steps, closed, startAgain = START_AGAIN }: Props) => {
+  const state = loopState(steps);
+  const left = loopLeftLine(state, startAgain);
+  return (
+    <Stack space="space.150">
+      <Text weight="semibold">{title}</Text>
+      <Stack space="space.100">
+        {steps.map((step, index) => (
+          <StepRow key={step.key} step={step} number={index + 1} />
+        ))}
+      </Stack>
+      {closed && state.kind === 'closed' ? (
+        <SectionMessage appearance="success" title={closed.title}>
+          {closed.children}
+        </SectionMessage>
+      ) : null}
+      {left ? <Text>{left}</Text> : null}
     </Stack>
-    {closed && isClosed(steps) ? (
-      <SectionMessage appearance="success" title={closed.title}>
-        {closed.children}
-      </SectionMessage>
-    ) : null}
-  </Stack>
-);
+  );
+};

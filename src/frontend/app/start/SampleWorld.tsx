@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import { REMOVE, removeSampleWhat } from '../../../shared/startWords';
+import { REMOVE, removeSampleWhat, START_AGAIN } from '../../../shared/startWords';
 import type { WorkItemRef } from '../../../shared/views/card';
 import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
 import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
@@ -79,6 +79,7 @@ const Steps = ({ status, progress, onCheck, onOpenBoard }: StepsProps) => {
         title="Three steps, about a minute each"
         steps={stepsOf(records, progress)}
         closed={LOOP_CLOSED}
+        startAgain={START_AGAIN.sample}
       />
       <Inline space="space.100" shouldWrap>
         <Button appearance="primary" onClick={onOpenBoard}>
