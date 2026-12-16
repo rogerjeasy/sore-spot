@@ -31,10 +31,15 @@ Sore Spot keeps no passwords, email addresses, or contents of source files.
 
 ## Where it goes
 
-Nowhere outside Atlassian. Sore Spot sends no data to any server of its own or of a third
-party. The Jira app and the Bitbucket app talk to each other only through a signed Forge web
-trigger, which Atlassian hosts. The optional first draft of a card's words is written by
-Forge's own language model, which Atlassian hosts. Sore Spot has no analytics or tracking.
+Nowhere outside Atlassian, except the check result a team's own GitHub Action asks for
+(below). Sore Spot sends no data to any server of its own or of a third party. The Jira app
+talks to the optional Bitbucket app and GitHub Action only through a signed Forge web
+trigger, which Atlassian hosts, with one secret per paired repository. Where a team adds the
+GitHub Action, the check writes the cards' approved words, as plain text, into a comment on
+the team's own pull request; a sore spot of a restricted incident says only whom to ask. A
+deployment report gets counts back, nothing more. The optional first draft of a card's words
+is written by Forge's own language model, which Atlassian hosts. Sore Spot has no analytics
+or tracking.
 
 ## Logs
 
