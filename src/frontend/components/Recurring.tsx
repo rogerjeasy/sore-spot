@@ -62,7 +62,7 @@ const Others = ({ items, count }: { items: RecurrenceItem[]; count: number }) =>
   const line = `${plural(count, 'other kind')} of incident came back with no follow-up linked.`;
   return (
     <Stack space="space.075">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Inline space="space.100" alignBlock="baseline" shouldWrap>
         <Quiet>{line}</Quiet>
         {items.length ? (
           <Button appearance="subtle" spacing="compact" onClick={() => setOpen(!open)}>

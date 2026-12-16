@@ -35,7 +35,7 @@ const TITLE: Record<NumberKind, string> = {
 
 const TouchLine = ({ row }: { row: TouchRow }) => (
   <Stack space="space.050">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
+    <Inline space="space.100" alignBlock="baseline" shouldWrap>
       <Text color="color.text.subtle">{formatDate(row.at)}</Text>
       {row.workItem ? <WorkItemLink item={row.workItem} withTitle /> : null}
       <Lozenge>{row.actorKind === 'agent' ? 'An agent' : 'A person'}</Lozenge>

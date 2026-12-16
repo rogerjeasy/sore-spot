@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Inline, LoadingButton, Text } from '@forge/react';
+import { Button, Heading, Inline, LoadingButton, Text } from '@forge/react';
 import { useNavigate, useParams } from '@forge/react/router';
 import { formatDate } from '../../../shared/format';
 import { APPROVE, savedLine } from '../../../shared/reviewWords';
@@ -177,7 +177,9 @@ export const ReviewPage = () => {
       <ExtraParts view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />
       <Divider />
-      <Text weight="semibold">History</Text>
+      <Heading size="xsmall" as="h3">
+        History
+      </Heading>
       <History entries={view.history} />
     </Section>
   );

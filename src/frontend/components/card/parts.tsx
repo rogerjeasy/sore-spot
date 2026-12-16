@@ -36,7 +36,7 @@ export const IncidentLine = ({ story, short = false }: { story: CardStory; short
   return (
     <Stack space="space.025">
       <Text weight="semibold">{incident.title}</Text>
-      <Inline space="space.075" alignBlock="center" shouldWrap>
+      <Inline space="space.075" alignBlock="baseline" shouldWrap>
         <Text size="small" color="color.text.subtle">{`${date} ·`}</Text>
         <WorkItemLink item={incident} />
       </Inline>
@@ -85,7 +85,7 @@ export const OpenFollowUp = ({
 );
 
 export const DoneFollowUp = ({ line }: { line: FollowUpLine }) => (
-  <Inline space="space.075" alignBlock="center" shouldWrap>
+  <Inline space="space.075" alignBlock="baseline" shouldWrap>
     <WorkItemLink item={line} withTitle />
     {line.evidenceLine ? <Quiet>{`· ${line.evidenceLine}`}</Quiet> : null}
   </Inline>

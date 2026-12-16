@@ -32,7 +32,7 @@ const deploymentLine = (deployment: ChainDeployment): string =>
 
 const Item = ({ item }: { item: ChainItem }) => (
   <Stack space="space.050">
-    <Inline space="space.075" alignBlock="center">
+    <Inline space="space.075" alignBlock="baseline">
       <Lozenge>{ROLE[item.role]}</Lozenge>
       <WorkItemLink item={item.workItem} withTitle />
     </Inline>

@@ -119,7 +119,7 @@ const Footer = ({
       ? `Words approved by ${story.approvedBy.name}, ${formatDate(story.approvedAt)}`
       : 'Not yet reviewed by the incident’s owner. This is the incident’s own title.';
   return (
-    <Inline space="space.150" alignBlock="center" shouldWrap>
+    <Inline space="space.150" alignBlock="baseline" shouldWrap>
       <Quiet>{approved}</Quiet>
       {onOpenReview ? (
         <Button appearance="subtle" spacing="compact" onClick={() => onOpenReview(card.soreSpotId)}>

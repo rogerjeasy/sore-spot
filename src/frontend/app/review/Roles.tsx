@@ -35,7 +35,7 @@ interface RowProps {
 
 const RoleRow = ({ extras, role, draft, isDisabled, onChange }: RowProps) => (
   <Stack space="space.075">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
+    <Inline space="space.100" alignBlock="baseline" shouldWrap>
       <WorkItemLink item={role.workItem} withTitle />
       <Lozenge>{role.statusName}</Lozenge>
       {role.proposed ? <Lozenge appearance="new">Proposed from the records</Lozenge> : null}

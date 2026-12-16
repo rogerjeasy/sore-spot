@@ -38,7 +38,7 @@ const DecidedNote = ({ decided }: { decided: DecidedView }) => (
     <Stack space="space.075">
       <Text>{`“${decided.reason}” — ${personName(decided.by)}`}</Text>
       {(decided.followUps ?? []).map((item) => (
-        <Inline key={item.id} space="space.050" alignBlock="center">
+        <Inline key={item.id} space="space.050" alignBlock="baseline">
           <Quiet>Closed without being done:</Quiet>
           <WorkItemLink item={item} withTitle />
         </Inline>

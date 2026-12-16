@@ -39,12 +39,7 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
     ) : null}
     <Stack space="space.100">
       <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
-      <SoreSpotList
-        items={board.open}
-        empty={EMPTY.open}
-        action="Open"
-        onOpen={onOpen}
-      />
+      <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
     </Stack>
   </Stack>
 );
