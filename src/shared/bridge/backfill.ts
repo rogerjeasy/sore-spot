@@ -70,3 +70,50 @@ export function toBackfill(
   const items = raw.items.map(asItem).filter((item) => item !== undefined);
   return { kind: 'backfill', repository, items };
 }
+
+/**
+ * The preflight: before any file is sent, only the keys and ids past commits name, so a large
+ * history sends files only for the few keys Sore Spot knows. At most this many a request.
+ */
+export const MAX_PREFLIGHT_IDS = 2000;
+
+export interface BridgeBackfillKeysRequest {
+  kind: 'backfill_keys';
+  repository: string;
+  /** Jira work item keys. */
+  keys: string[];
+  /** Other trackers' ids. */
+  refs: string[];
+}
+
+/**
+ * Which of the keys and ids name an open sore spot the pairing may speak of. Only what was
+ * asked comes back: the Action keeps it to itself, and prints counts only.
+ */
+export interface BridgeBackfillKeysReply {
+  kind: 'backfill_keys';
+  asked: number;
+  keys: string[];
+  refs: string[];
+}
+
+const asRefs = (value: unknown): string[] => [
+  ...new Set(
+    (Array.isArray(value) ? value : [])
+      .map((ref) => asText(ref, 40))
+      .filter((ref) => REF.test(ref)),
+  ),
+];
+
+export function toBackfillKeys(
+  raw: Record<string, unknown>,
+  repository: string,
+): BridgeBackfillKeysRequest {
+  const asked = [raw.keys, raw.refs].reduce<number>(
+    (count, list) => count + (Array.isArray(list) ? list.length : 0),
+    0,
+  );
+  if (asked > MAX_PREFLIGHT_IDS)
+    throw new BridgeRequestError(`Ask about at most ${MAX_PREFLIGHT_IDS} keys a request.`);
+  return { kind: 'backfill_keys', repository, keys: asKeys(raw.keys), refs: asRefs(raw.refs) };
+}

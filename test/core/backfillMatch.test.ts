@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillLine, mentions, soreSpotsNamed } from '../../src/core/backfillMatch';
+import { backfillLine, knownNames, mentions, soreSpotsNamed } from '../../src/core/backfillMatch';
 
 const KNOWN = [
   { soreSpotId: 's1', key: 'WMF-1', title: 'Varnish: upload unreachable' },
@@ -36,5 +36,30 @@ describe('soreSpotsNamed', () => {
     expect(backfillLine({ ref: 'T216140' }, 'acme/api')).toBe(
       'past commits naming T216140 in acme/api',
     );
+  });
+});
+
+describe('knownNames', () => {
+  it('gives the same answer as soreSpotsNamed, name by name', () => {
+    const names = [
+      { key: 'WMF-7' },
+      { key: 'OPS-1' },
+      { ref: 'T216140' },
+      { ref: 't184086' },
+      { ref: 'T1' },
+      { ref: 'VCL' },
+      { ref: 'test.vcl' },
+    ];
+    const known = [...KNOWN, { soreSpotId: 's4', key: 'WMF-10', title: 'Move test.vcl' }];
+    expect(knownNames(names, known)).toEqual(
+      names.filter((named) => soreSpotsNamed(named, known).length > 0),
+    );
+    expect(knownNames(names, known).map((named) => named.key ?? named.ref)).toEqual([
+      'WMF-7',
+      'T216140',
+      't184086',
+      'VCL',
+      'test.vcl',
+    ]);
   });
 });

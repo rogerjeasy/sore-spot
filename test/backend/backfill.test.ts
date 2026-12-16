@@ -75,7 +75,8 @@ vi.mock('../../src/backend/services/fixFiles', () => ({
   },
 }));
 
-const { receiveBackfill } = await import('../../src/backend/services/backfill');
+const { receiveBackfill, receiveBackfillKeys } =
+  await import('../../src/backend/services/backfill');
 const { receivePullRequestFiles } = await import('../../src/backend/services/pullRequestFiles');
 
 const REPOSITORY = 'wikimedia/operations-puppet';
@@ -205,5 +206,54 @@ describe('receivePullRequestFiles, from a scoped pairing', () => {
   it('the shared secret proposes as before', async () => {
     state.places = [{ soreSpotId: 's1', repository: REPOSITORY, status: 'approved' }];
     expect(await receivePullRequestFiles(merged, undefined)).toMatchObject({ soreSpots: 1 });
+  });
+});
+
+describe('receiveBackfillKeys: the preflight', () => {
+  const ask = (keys: string[], refs: string[]) =>
+    ({ kind: 'backfill_keys', repository: REPOSITORY, keys, refs }) as const;
+
+  it('says which keys and ids name an open sore spot, and proposes nothing', async () => {
+    const reply = await receiveBackfillKeys(
+      ask(['WMF-1', 'WMF-7', 'WMF-8', 'WMF-2', 'OPS-404'], ['T216140', 't216140', 'T2161400']),
+      undefined,
+    );
+    // WMF-2 is the incident of a healed sore spot: silent, so not known here.
+    expect(reply).toEqual({
+      kind: 'backfill_keys',
+      asked: 8,
+      keys: ['WMF-1', 'WMF-7', 'WMF-8'],
+      refs: ['T216140', 't216140'],
+    });
+    expect(state.proposals).toHaveLength(0);
+    expect(state.comments).toHaveLength(0);
+  });
+  it('agrees with the files that would be taken, key by key', async () => {
+    const keys = ['WMF-1', 'WMF-2', 'OPS-404'];
+    const known = await receiveBackfillKeys(ask(keys, ['T216140', 'T1']), undefined);
+    const taken = await receiveBackfill(
+      request([
+        ...keys.map((key) => ({ key, paths: [`${key}.pp`], commits: 1 })),
+        { ref: 'T216140', paths: ['t.pp'], commits: 1 },
+        { ref: 'T1', paths: ['u.pp'], commits: 1 },
+      ]),
+      undefined,
+    );
+    expect(known.keys.length + known.refs.length).toBe(taken.matched);
+  });
+  it('a scoped pairing knows only the sore spots of its own repository', async () => {
+    state.places = [{ soreSpotId: 's1', repository: 'acme/other', status: 'approved' }];
+    const reply = await receiveBackfillKeys(ask(['WMF-1'], ['T216140']), {
+      repository: REPOSITORY,
+    });
+    expect(reply).toMatchObject({ asked: 2, keys: [], refs: [] });
+  });
+  it('asks nothing of the store for an empty request', async () => {
+    expect(await receiveBackfillKeys(ask([], []), undefined)).toEqual({
+      kind: 'backfill_keys',
+      asked: 0,
+      keys: [],
+      refs: [],
+    });
   });
 });

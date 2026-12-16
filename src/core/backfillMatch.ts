@@ -33,6 +33,34 @@ export function soreSpotsNamed(named: NamedBy, known: readonly KnownWorkItem[]):
   return [...new Set(hits.map((item) => item.soreSpotId))];
 }
 
+const WORD = /^[A-Za-z0-9]+$/;
+
+/**
+ * Which of many names name a sore spot at all, quickly: a key by the set of known keys, an id
+ * by the set of words in known summaries, read once. Same answer as soreSpotsNamed, item by
+ * item, for a preflight of thousands.
+ */
+export function knownNames<T extends NamedBy>(
+  names: readonly T[],
+  known: readonly KnownWorkItem[],
+): T[] {
+  const keys = new Set(known.map((item) => item.key));
+  const words = new Set(
+    known.flatMap((item) =>
+      item.title
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(Boolean),
+    ),
+  );
+  return names.filter((named) => {
+    if (named.key) return keys.has(named.key);
+    const ref = named.ref ?? '';
+    if (WORD.test(ref)) return words.has(ref.toLowerCase());
+    return soreSpotsNamed(named, known).length > 0;
+  });
+}
+
 /** How the commits are named in the review and the history: "past commits naming T216140". */
 export const backfillLine = (named: NamedBy, repository: string): string =>
   `past commits naming ${named.key ?? named.ref ?? 'a work item'} in ${repository}`;

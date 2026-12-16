@@ -8,13 +8,15 @@
  */
 import type {
   BackfillItem,
+  BridgeBackfillKeysReply,
+  BridgeBackfillKeysRequest,
   BridgeBackfillReply,
   BridgeBackfillRequest,
 } from '../../shared/bridge/protocol';
 import { isSilent } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
-import type { KnownWorkItem } from '../../core/backfillMatch';
-import { backfillLine, soreSpotsNamed } from '../../core/backfillMatch';
+import type { KnownWorkItem, NamedBy } from '../../core/backfillMatch';
+import { backfillLine, knownNames, soreSpotsNamed } from '../../core/backfillMatch';
 import { isPlainPath } from '../../core/paths';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRolesOf } from '../store/catalogue/workItems';
@@ -103,6 +105,39 @@ async function tellOwner({ soreSpot, lines, paths }: Proposed, repository: strin
   );
 }
 
+/**
+ * The sore spots past commits may name, and their work items: open ones only, since a healed
+ * or retired sore spot is silent and files proposed now would warn nobody, and for a scoped
+ * pairing only those of its own repository.
+ */
+async function matchable(binding: ScopeBinding) {
+  const open = (await listSoreSpots()).filter((soreSpot) => !isSilent(soreSpot.state));
+  const soreSpots = await soreSpotsInScope(open, binding);
+  return { soreSpots, known: await knownWorkItems(soreSpots) };
+}
+
+/**
+ * The preflight: which keys and ids name a sore spot past commits may propose files to. The
+ * same match as receiveBackfill, so a key said here is a key whose files will be taken.
+ */
+export async function receiveBackfillKeys(
+  request: BridgeBackfillKeysRequest,
+  binding: ScopeBinding,
+): Promise<BridgeBackfillKeysReply> {
+  const asked = request.keys.length + request.refs.length;
+  const reply: BridgeBackfillKeysReply = { kind: 'backfill_keys', asked, keys: [], refs: [] };
+  if (asked === 0) return reply;
+  const { known } = await matchable(binding);
+  const names: NamedBy[] = [
+    ...request.keys.map((key) => ({ key })),
+    ...request.refs.map((ref) => ({ ref })),
+  ];
+  for (const named of knownNames(names, known))
+    if (named.key) reply.keys.push(named.key);
+    else if (named.ref) reply.refs.push(named.ref);
+  return reply;
+}
+
 export async function receiveBackfill(
   request: BridgeBackfillRequest,
   binding: ScopeBinding,
@@ -113,11 +148,8 @@ export async function receiveBackfill(
     ...{ matched: 0, filesProposed: 0, ignored: 0 },
   };
   if (request.items.length === 0) return reply;
-  // A healed or retired sore spot is silent: files proposed now would warn nobody.
-  const open = (await listSoreSpots()).filter((soreSpot) => !isSilent(soreSpot.state));
-  const soreSpots = await soreSpotsInScope(open, binding);
+  const { soreSpots, known } = await matchable(binding);
   const byId = new Map(soreSpots.map((soreSpot) => [soreSpot.id, soreSpot]));
-  const known = await knownWorkItems(soreSpots);
   const proposed = new Map<string, Proposed>();
   for (const item of request.items) {
     const named = soreSpotsNamed(item, known).flatMap((id) => byId.get(id) ?? []);

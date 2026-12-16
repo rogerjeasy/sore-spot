@@ -6,13 +6,24 @@
  */
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
-import type { BridgeBackfillReply, BridgeBackfillRequest } from './backfill';
-import { toBackfill } from './backfill';
+import type {
+  BridgeBackfillKeysReply,
+  BridgeBackfillKeysRequest,
+  BridgeBackfillReply,
+  BridgeBackfillRequest,
+} from './backfill';
+import { toBackfill, toBackfillKeys } from './backfill';
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 import { toDeployment } from './deployment';
 import { asCount, asKeys, asLink, asText, BridgeRequestError, MAX_KEYS, required } from './read';
 
-export type { BackfillItem, BridgeBackfillReply, BridgeBackfillRequest } from './backfill';
+export type {
+  BackfillItem,
+  BridgeBackfillKeysReply,
+  BridgeBackfillKeysRequest,
+  BridgeBackfillReply,
+  BridgeBackfillRequest,
+} from './backfill';
 export type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 export { BridgeRequestError } from './read';
 
@@ -78,6 +89,7 @@ export type BridgeRequest =
   | BridgeAnswerRequest
   | BridgeFixFilesRequest
   | BridgeBackfillRequest
+  | BridgeBackfillKeysRequest
   | BridgeDeploymentRequest;
 
 /** One sore spot on the pull request, in the form its audience allows. */
@@ -114,6 +126,7 @@ export type BridgeReply =
   | BridgeCheckReply
   | BridgeFixFilesReply
   | BridgeBackfillReply
+  | BridgeBackfillKeysReply
   | BridgeDeploymentReply;
 
 const MAX_PATHS = 500;
@@ -190,7 +203,7 @@ const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFile
   paths: shared.paths,
 });
 
-const KINDS = new Set(['check', 'answer', 'fix_files', 'backfill', 'deployment']);
+const KINDS = new Set(['check', 'answer', 'fix_files', 'backfill', 'backfill_keys', 'deployment']);
 
 /** Keeps only what a request may hold, whatever it carried. */
 export function parseBridgeRequest(body: string): BridgeRequest {
@@ -208,5 +221,6 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
   if (raw.kind === 'deployment') return toDeployment(raw, shared.repository);
   if (raw.kind === 'backfill') return toBackfill(raw, shared.repository);
+  if (raw.kind === 'backfill_keys') return toBackfillKeys(raw, shared.repository);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);
 }

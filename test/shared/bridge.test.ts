@@ -283,3 +283,31 @@ describe('parseBridgeRequest: past commits', () => {
     expect(() => parse({ kind: 'backfill', repository: 'r' })).toThrow(/names no commits/);
   });
 });
+
+describe('parseBridgeRequest: the backfill preflight', () => {
+  const parse = (body: object) => parseBridgeRequest(JSON.stringify(body));
+  it('keeps real keys and ids, each once', () => {
+    expect(
+      parse({
+        kind: 'backfill_keys',
+        repository: 'acme/api',
+        keys: ['fern-15', 'FERN-15', 'UTF', 'nope'],
+        refs: ['T216140', 'T216140', 'not an id!'],
+      }),
+    ).toEqual({
+      kind: 'backfill_keys',
+      repository: 'acme/api',
+      keys: ['FERN-15'],
+      refs: ['T216140'],
+    });
+  });
+  it('takes 2,000 keys and ids a request, and no more', () => {
+    const keys = Array.from({ length: 1500 }, (_, index) => `AB-${index + 1}`);
+    const refs = Array.from({ length: 500 }, (_, index) => `T${index + 1}`);
+    const asked = parse({ kind: 'backfill_keys', repository: 'r', keys, refs });
+    expect(asked.kind === 'backfill_keys' && asked.keys.length + asked.refs.length).toBe(2000);
+    expect(() =>
+      parse({ kind: 'backfill_keys', repository: 'r', keys, refs: [...refs, 'T9999'] }),
+    ).toThrow(/at most 2000 keys/);
+  });
+});

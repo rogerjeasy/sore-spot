@@ -21,6 +21,7 @@ const KIND_WORDS: Record<string, string> = {
   answer: 'an answer',
   fix_files: 'a merged pull request’s files',
   backfill: 'past commits’ files',
+  backfill_keys: 'past commits’ keys',
   deployment: 'a deployment',
 };
 

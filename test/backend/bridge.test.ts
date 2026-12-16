@@ -62,6 +62,10 @@ vi.mock('../../src/backend/services/backfill', () => ({
     world.bindings.push(binding);
     return { kind: 'backfill' };
   },
+  receiveBackfillKeys: async (_request: unknown, binding: unknown) => {
+    world.bindings.push(binding);
+    return { kind: 'backfill_keys', asked: 1, keys: [], refs: [] };
+  },
 }));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   findSoreSpot: async (id: string) => (id === 'gone' ? undefined : { id }),
@@ -432,6 +436,18 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     };
     expect((await bridge(post(backfill, secret, naming(made.id)))).statusCode).toBe(200);
     expect(world.bindings).toEqual([{ repository: 'acme/api' }, { repository: 'acme/api' }]);
+  });
+  it('the preflight of past commits’ keys is bound too, and is GitHub’s alone', async () => {
+    const { made, secret } = await github();
+    const preflight = { kind: 'backfill_keys', repository: 'acme/api', keys: ['FERN-15'] };
+    expect((await bridge(post(preflight, secret, naming(made.id)))).statusCode).toBe(200);
+    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
+    const workspace = await bitbucket();
+    const fromBitbucket = await bridge(
+      post(preflight, workspace.secret, naming(workspace.made.id)),
+    );
+    expect(fromBitbucket.statusCode).toBe(400);
+    expect(bodyOf(fromBitbucket).error).toMatch(/do not send past commits’ keys/);
   });
   it('the shared secret is bound to nothing, as before', async () => {
     await bridge(post(FIX_FILES));
