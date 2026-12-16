@@ -30,8 +30,10 @@ const MODES = { check, 'fix-files': fixFiles, deployment };
  * @param {boolean} checking
  */
 function noSecrets(deps, checking) {
-  const said =
-    'No bridge address or secret is available to this run, so nothing was sent. A pull request from a fork gets no secrets.';
+  const why = checking
+    ? 'Set the two repository secrets; a pull request from a fork gets none.'
+    : 'Set the two repository secrets SORE_SPOT_BRIDGE_URL and SORE_SPOT_BRIDGE_SECRET.';
+  const said = `No bridge address or secret is available to this run, so nothing was sent. ${why}`;
   if (!checking) {
     deps.log.notice(said);
     return 0;
