@@ -194,11 +194,14 @@ export const NEXT_STEP = {
 
 export const EMPTY = {
   board:
-    'No resolved incidents found on this site. Load the sample world, or make your own incident.',
+    'No sore spots here yet. Under Start here, load the sample world or make your own incident.',
   hurtsMost: 'Every follow-up from a reviewed incident is deployed.',
   toReview: 'No sore spots are waiting for an owner.',
-  waiting: 'No work is waiting for a follow-up.',
-  history: 'No sore spot has healed yet.',
+  open: 'No sore spot is open. One opens when its owner reviews it.',
+  waiting:
+    'No work is waiting for a follow-up. Work waits here when someone answers “Waiting” on a card.',
+  history:
+    'No sore spot has healed yet. One heals when its follow-up’s production deployment reaches Jira.',
   repeats: 'No incident has happened again on code an earlier sore spot had marked.',
   check: `${SENTENCE.nothingHere} ${SENTENCE.notSafe}`,
 } as const;

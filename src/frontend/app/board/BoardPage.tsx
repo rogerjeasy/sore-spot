@@ -41,7 +41,7 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
       <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
       <SoreSpotList
         items={board.open}
-        empty="No sore spot is open."
+        empty={EMPTY.open}
         action="Open"
         onOpen={onOpen}
       />
