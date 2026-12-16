@@ -59,7 +59,8 @@ const errorOf = (text) => {
  * @returns {Promise<T>}
  */
 export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
-  const body = JSON.stringify(request);
+  // Says which code host speaks: a repository's own pairing speaks for GitHub only.
+  const body = JSON.stringify({ ...request, host: 'github' });
   /** @type {Response} */
   let response;
   try {

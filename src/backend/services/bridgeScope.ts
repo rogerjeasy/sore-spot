@@ -1,0 +1,84 @@
+/**
+ * What a scoped pairing may do, beyond signing: speak only as its own code host, send only the
+ * requests that code host sends, name only its own repository, and act only on sore spots
+ * whose approved places name that repository, or none. The site-wide secret, paired before
+ * scopes existed, keeps its old reach: it is bound by none of this.
+ */
+import type { BridgeRequest } from '../../shared/bridge/protocol';
+import { BridgeRequestError } from '../../shared/bridge/protocol';
+import type { CodeHost } from '../../shared/bridge/scope';
+import { isInScope, isKindOf, SCOPE_WORDS } from '../../shared/bridge/scope';
+import { repositoryVerdict } from '../../core/pipelineReport';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import { findSoreSpot } from '../store/catalogue/soreSpots';
+import type { Signer } from './bridgePairing';
+
+/** The repository a scoped pairing's request is bound to; undefined for the site-wide secret. */
+export type ScopeBinding = { repository: string } | undefined;
+
+const KIND_WORDS: Record<string, string> = {
+  check: 'a check',
+  answer: 'an answer',
+  fix_files: 'a merged pull request’s files',
+  backfill: 'past commits’ files',
+  deployment: 'a deployment',
+};
+
+const refuse = (signer: Signer & { kind: 'scoped' }, what: string): never => {
+  throw new BridgeRequestError(
+    `This pairing is for the ${SCOPE_WORDS[signer.host]} ${signer.scope} only, and ${what}. Pair it in Jira, under Rules.`,
+  );
+};
+
+/** Refuses what a scoped secret may not say. Returns what its request is bound to. */
+export function requireInScope(
+  signer: Signer,
+  request: BridgeRequest,
+  declaredHost?: CodeHost,
+): ScopeBinding {
+  if (signer.kind === 'shared' || request.kind === 'ping') return undefined;
+  if (declaredHost && declaredHost !== signer.host)
+    refuse(signer, `the request says it comes from ${declaredHost}`);
+  if (!isKindOf(signer.host, request.kind))
+    refuse(signer, `${SCOPE_WORDS[signer.host]} pairings do not send ${KIND_WORDS[request.kind]}`);
+  if (!isInScope(signer, request.repository, declaredHost ?? signer.host))
+    refuse(signer, `the request names ${request.repository}`);
+  return { repository: request.repository };
+}
+
+/**
+ * Only GitHub's pairings are refused a person: a workflow can write any account id, and a
+ * GitHub account is not an Atlassian one. An answer from GitHub is given in Jira.
+ */
+export const takesAccountId = (signer: Signer): boolean =>
+  signer.kind === 'shared' || signer.host === 'bitbucket';
+
+/** The sore spots a bound request may act on: none whose places name another repository. */
+export async function soreSpotsInScope<T extends { id: string }>(
+  soreSpots: readonly T[],
+  binding: ScopeBinding,
+): Promise<T[]> {
+  if (!binding || soreSpots.length === 0) return [...soreSpots];
+  const places = await listEntriesOf(soreSpots.map((soreSpot) => soreSpot.id));
+  return soreSpots.filter(
+    (soreSpot) =>
+      repositoryVerdict(
+        places.filter((place) => place.soreSpotId === soreSpot.id),
+        binding.repository,
+      ) !== 'other',
+  );
+}
+
+/** An answer from a bound request: only for a sore spot of its own repository. */
+export async function requireSoreSpotInScope(
+  soreSpotId: string,
+  binding: ScopeBinding,
+): Promise<void> {
+  if (!binding) return;
+  const soreSpot = await findSoreSpot(soreSpotId);
+  // One that no longer exists is said by the answer itself.
+  if (!soreSpot || (await soreSpotsInScope([soreSpot], binding)).length > 0) return;
+  throw new BridgeRequestError(
+    `This sore spot's places name another repository than ${binding.repository}, so this pairing cannot answer for it. Answer in Jira.`,
+  );
+}

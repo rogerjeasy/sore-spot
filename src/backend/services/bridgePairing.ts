@@ -78,13 +78,16 @@ async function scopedCandidate(pairing: ScopedPairingView): Promise<Candidate | 
 export async function candidateSigners(named: {
   pairingId?: string;
   repository?: string;
+  host?: CodeHost;
 }): Promise<Candidate[]> {
   const scoped = await readScoped();
-  const { pairingId, repository } = named;
+  const { pairingId, repository, host } = named;
   const picked =
     pairingId && PAIRING_ID.test(pairingId)
       ? scoped.filter((pairing) => pairing.id === pairingId)
-      : scoped.filter((pairing) => repository !== undefined && isInScope(pairing, repository));
+      : scoped.filter(
+          (pairing) => repository !== undefined && isInScope(pairing, repository, host),
+        );
   const found = await Promise.all(picked.map(scopedCandidate));
   const shared = await kvs.getSecret<string>(SHARED_SECRET_KEY);
   return [

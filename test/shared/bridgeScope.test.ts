@@ -4,6 +4,7 @@ import { bridgeStatusLine, pastingSteps, SHARED_LINE } from '../../src/shared/br
 import {
   addressFor,
   isInScope,
+  isKindOf,
   normaliseScope,
   pairingIdInUrl,
 } from '../../src/shared/bridge/scope';
@@ -42,6 +43,23 @@ describe('isInScope', () => {
     expect(isInScope(pairing, 'acme/payments')).toBe(true);
     expect(isInScope(pairing, 'acmecorp/payments')).toBe(false);
     expect(isInScope(pairing, 'acme')).toBe(false);
+  });
+});
+
+describe('the code host is part of the scope', () => {
+  it('a Bitbucket workspace never speaks for a GitHub repository of the same name', () => {
+    const workspace = { host: 'bitbucket', scope: 'acme' } as const;
+    expect(isInScope(workspace, 'acme/api', 'bitbucket')).toBe(true);
+    expect(isInScope(workspace, 'acme/api', 'github')).toBe(false);
+    const repository = { host: 'github', scope: 'acme/api' } as const;
+    expect(isInScope(repository, 'acme/api', 'bitbucket')).toBe(false);
+  });
+  it('each code host sends only its own kinds of request', () => {
+    expect(isKindOf('github', 'answer')).toBe(false);
+    expect(isKindOf('github', 'backfill')).toBe(true);
+    expect(isKindOf('bitbucket', 'answer')).toBe(true);
+    expect(isKindOf('bitbucket', 'deployment')).toBe(false);
+    expect(isKindOf('bitbucket', 'backfill')).toBe(false);
   });
 });
 

@@ -21,6 +21,9 @@ const world = vi.hoisted(() => ({
   /** Who can browse which work item: "KEY:accountId". */
   browsers: new Set<string>(),
   jiraDown: false,
+  /** The approved places of each sore spot, as far as their repository goes. */
+  places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
+  bindings: [] as unknown[],
 }));
 
 vi.mock('@forge/kvs', () => ({
@@ -49,10 +52,23 @@ vi.mock('../../src/backend/services/pullRequestCheck', () => ({
   },
 }));
 vi.mock('../../src/backend/services/pullRequestFiles', () => ({
-  receivePullRequestFiles: async () => ({ kind: 'fix_files', soreSpots: 0, proposed: 0 }),
+  receivePullRequestFiles: async (_request: unknown, binding: unknown) => {
+    world.bindings.push(binding);
+    return { kind: 'fix_files', soreSpots: 0, proposed: 0 };
+  },
 }));
 vi.mock('../../src/backend/services/backfill', () => ({
-  receiveBackfill: async () => ({ kind: 'backfill' }),
+  receiveBackfill: async (_request: unknown, binding: unknown) => {
+    world.bindings.push(binding);
+    return { kind: 'backfill' };
+  },
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpot: async (id: string) => (id === 'gone' ? undefined : { id }),
+}));
+vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  listEntriesOf: async (ids: string[]) =>
+    world.places.filter((place) => ids.includes(place.soreSpotId)),
 }));
 vi.mock('../../src/backend/services/pipelineDeployment', () => ({
   receivePipelineDeployment: async (request: { keys: string[] }) => ({
@@ -146,6 +162,8 @@ beforeEach(() => {
   world.checks = [];
   world.answers = [];
   world.jiraDown = false;
+  world.places = [];
+  world.bindings = [];
   world.browsers = new Set([`FERN-22:${ADA}`]);
   world.people = new Map([
     [ADA, { accountId: ADA, accountType: 'atlassian', active: true, displayName: 'Ada' }],
@@ -260,7 +278,7 @@ describe('a pairing for one repository', () => {
       }),
     );
     expect(response.statusCode).toBe(400);
-    expect(bodyOf(response).error).toMatch(/for acme\/api only, and the request names acme\/web/);
+    expect(bodyOf(response).error).toMatch(/acme\/api only, and the request names acme\/web/);
     expect(world.checks).toHaveLength(0);
   });
   it('cannot be passed off as another repository’s pairing', async () => {
@@ -336,5 +354,87 @@ describe('who may pair', () => {
     ['gitlab', 'acme/api'],
   ])('refuses %s scope %s', async (host, scope) => {
     await expect(pairBridge({ host: host as 'github', scope }, {})).rejects.toThrow();
+  });
+});
+
+describe('a scoped pairing is bound to its code host and its repository', () => {
+  const FIX_FILES = {
+    kind: 'fix_files',
+    repository: 'acme/api',
+    pullRequestId: 4,
+    title: 'FERN-15 fix',
+    keys: ['FERN-15'],
+    paths: ['a.ts'],
+  };
+  const github = () => pairBridge({ host: 'github', scope: 'acme/api' }, {});
+  const bitbucket = () => pairBridge({ host: 'bitbucket', scope: 'acme' }, {});
+  const naming = (id: string) => ({ headers: { [BRIDGE_HEADER.pairing]: id } });
+
+  it('a GitHub pairing never stands for a person: its check is made for nobody', async () => {
+    const { made, secret } = await github();
+    expect((await bridge(post(CHECK, secret, naming(made.id)))).statusCode).toBe(200);
+    expect(world.checks[0]?.accountId).toBeUndefined();
+  });
+  it('a GitHub pairing cannot answer, whatever account it names', async () => {
+    const { made, secret } = await github();
+    const response = await bridge(post(ANSWER, secret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/pairings do not send an answer/);
+    expect(world.answers).toHaveLength(0);
+  });
+  it('a Bitbucket workspace cannot speak as GitHub, nor report a deployment', async () => {
+    const { made, secret } = await bitbucket();
+    const asGitHub = await bridge(post({ ...CHECK, host: 'github' }, secret, naming(made.id)));
+    expect(asGitHub.statusCode).toBe(400);
+    expect(bodyOf(asGitHub).error).toMatch(/says it comes from github/);
+    const deployment = await bridge(
+      post(
+        {
+          kind: 'deployment',
+          repository: 'acme/api',
+          keys: ['FERN-15'],
+          state: 'successful',
+          environment: { name: 'production', type: 'production' },
+          pipeline: { provider: 'Bitbucket', name: 'deploy', runId: 3 },
+        },
+        secret,
+        naming(made.id),
+      ),
+    );
+    expect(deployment.statusCode).toBe(400);
+  });
+  it('a workspace pairing is not found for a GitHub request by its repository alone', async () => {
+    const { secret } = await bitbucket();
+    expect((await bridge(post({ ...CHECK, host: 'github' }, secret))).statusCode).toBe(401);
+  });
+  it('a Bitbucket answer is taken for a sore spot of its own repository', async () => {
+    const { made, secret } = await bitbucket();
+    world.places = [{ soreSpotId: 's1', repository: 'acme/api', status: 'approved' }];
+    const response = await bridge(post({ ...ANSWER, host: 'bitbucket' }, secret, naming(made.id)));
+    expect(response.statusCode).toBe(200);
+    expect(world.answers).toHaveLength(1);
+  });
+  it('a Bitbucket answer is refused for a sore spot whose places name another repository', async () => {
+    const { made, secret } = await bitbucket();
+    world.places = [{ soreSpotId: 's1', repository: 'other/payments', status: 'approved' }];
+    const response = await bridge(post(ANSWER, secret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/name another repository than acme\/api/);
+    expect(world.answers).toHaveLength(0);
+  });
+  it('merged files and past commits go on bound to the pairing’s repository', async () => {
+    const { made, secret } = await github();
+    await bridge(post(FIX_FILES, secret, naming(made.id)));
+    const backfill = {
+      kind: 'backfill',
+      repository: 'acme/api',
+      items: [{ key: 'FERN-15', paths: ['a.ts'], commits: 2 }],
+    };
+    expect((await bridge(post(backfill, secret, naming(made.id)))).statusCode).toBe(200);
+    expect(world.bindings).toEqual([{ repository: 'acme/api' }, { repository: 'acme/api' }]);
+  });
+  it('the shared secret is bound to nothing, as before', async () => {
+    await bridge(post(FIX_FILES));
+    expect(world.bindings).toEqual([undefined]);
   });
 });

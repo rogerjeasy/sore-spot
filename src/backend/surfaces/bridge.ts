@@ -16,7 +16,8 @@ import type { WebTriggerRequest, WebTriggerResponse } from '@forge/api';
 import { kvs } from '@forge/kvs';
 import type { BridgeReply, BridgeRequest } from '../../shared/bridge/protocol';
 import { BridgeRequestError, parseBridgeRequest } from '../../shared/bridge/protocol';
-import { isInScope, PAIRING_PARAMETER } from '../../shared/bridge/scope';
+import type { CodeHost } from '../../shared/bridge/scope';
+import { asCodeHost, PAIRING_PARAMETER } from '../../shared/bridge/scope';
 import {
   BRIDGE_HEADER,
   isSignedBridgeBody,
@@ -26,6 +27,9 @@ import {
 import { setClock } from '../clock';
 import type { Signer } from '../services/bridgePairing';
 import { candidateSigners } from '../services/bridgePairing';
+import type { ScopeBinding } from '../services/bridgeScope';
+import { requireInScope, requireSoreSpotInScope, takesAccountId } from '../services/bridgeScope';
+import { receiveBackfill } from '../services/backfill';
 import { answerPullRequest, checkPullRequest } from '../services/pullRequestCheck';
 import { receivePipelineDeployment } from '../services/pipelineDeployment';
 import { receivePullRequestFiles } from '../services/pullRequestFiles';
@@ -44,13 +48,17 @@ function headerOf(request: WebTriggerRequest, name: string): string | undefined 
   return found?.[1]?.[0];
 }
 
-/** The repository a body names, read only to choose which secrets to try. */
-function repositoryNamedIn(body: string): string | undefined {
+/**
+ * The repository and code host a body names, read before the signature only to choose which
+ * secrets to try, and after it to hold a scoped pairing to its own code host.
+ */
+function namedIn(body: string): { repository?: string; host?: CodeHost } {
   try {
-    const repository = (JSON.parse(body) as { repository?: unknown }).repository;
-    return typeof repository === 'string' ? repository : undefined;
+    const raw = JSON.parse(body) as { repository?: unknown; host?: unknown };
+    const repository = typeof raw.repository === 'string' ? raw.repository : undefined;
+    return { repository, host: asCodeHost(raw.host) };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -60,7 +68,7 @@ async function signerOf(request: WebTriggerRequest): Promise<Signer | undefined>
   const candidates = await candidateSigners({
     pairingId:
       headerOf(request, BRIDGE_HEADER.pairing) ?? request.queryParameters?.[PAIRING_PARAMETER]?.[0],
-    repository: repositoryNamedIn(body),
+    ...namedIn(body),
   });
   const signed = {
     timestamp: headerOf(request, BRIDGE_HEADER.timestamp),
@@ -68,15 +76,6 @@ async function signerOf(request: WebTriggerRequest): Promise<Signer | undefined>
     body,
   };
   return candidates.find((candidate) => isSignedBridgeBody(candidate.secret, signed))?.signer;
-}
-
-/** A scoped secret speaks for its own repository or workspace, and nothing else. */
-function requireInScope(signer: Signer, request: BridgeRequest): void {
-  if (signer.kind === 'shared' || request.kind === 'ping') return;
-  if (!isInScope(signer, request.repository))
-    throw new BridgeRequestError(
-      `This pairing is for ${signer.scope} only, and the request names ${request.repository}. Pair that repository in Jira, under Rules.`,
-    );
 }
 
 /**
@@ -97,20 +96,28 @@ export async function isFirstSight(signature: string): Promise<boolean> {
   }
 }
 
-async function handle(request: BridgeRequest): Promise<BridgeReply> {
+async function handle(
+  request: BridgeRequest,
+  signer: Signer,
+  binding: ScopeBinding,
+): Promise<BridgeReply> {
   if (request.kind === 'ping') return { kind: 'ping', ok: true };
   await ensureReady();
   await setClock();
   // A merged pull request's files: the app acts, and no person stands behind the request.
-  if (request.kind === 'fix_files') return receivePullRequestFiles(request);
+  if (request.kind === 'fix_files') return receivePullRequestFiles(request, binding);
+  // Past commits' files: proposed, exactly like a merged pull request's.
+  if (request.kind === 'backfill') return receiveBackfill(request, binding);
   // A pipeline's deployment: the pipeline's word, labelled as its report.
   if (request.kind === 'deployment') return receivePipelineDeployment(request);
   // The account id the body names is replaced by the one Jira vouches for, or by none.
+  const said = takesAccountId(signer) ? request.accountId : undefined;
   if (request.kind === 'check') {
-    const by = await knownPerson(request.accountId);
+    const by = await knownPerson(said);
     return checkPullRequest({ ...request, accountId: by.accountId }, by);
   }
-  const by = await answeringPerson(request.accountId, request.workItemKey);
+  await requireSoreSpotInScope(request.soreSpotId, binding);
+  const by = await answeringPerson(said, request.workItemKey);
   return answerPullRequest({ ...request, accountId: by.accountId }, by);
 }
 
@@ -124,8 +131,8 @@ export async function bridge(request: WebTriggerRequest): Promise<WebTriggerResp
     if (!(await isFirstSight(signature)))
       return respond(409, { error: 'This request was already received.' });
     const parsed = parseBridgeRequest(request.body ?? '');
-    requireInScope(signer, parsed);
-    return respond(200, await handle(parsed));
+    const binding = requireInScope(signer, parsed, namedIn(request.body ?? '').host);
+    return respond(200, await handle(parsed, signer, binding));
   } catch (error) {
     if (error instanceof BridgeRequestError || error instanceof UserError)
       return respond(400, { error: error.message });

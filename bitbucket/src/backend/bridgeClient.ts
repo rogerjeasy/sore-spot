@@ -39,7 +39,8 @@ export async function callBridge<R extends BridgeReply>(
   pairing: Pairing,
   request: BridgeRequest,
 ): Promise<R> {
-  const body = JSON.stringify(request);
+  // Says which code host speaks: a workspace's own pairing speaks for Bitbucket only.
+  const body = JSON.stringify({ ...request, host: 'bitbucket' });
   // A workspace's own pairing is named in its address; the shared secret's address names none.
   const headers = bridgeHeaders(pairing.secret, body, Date.now(), pairingIdInUrl(pairing.url));
   const response = await within(

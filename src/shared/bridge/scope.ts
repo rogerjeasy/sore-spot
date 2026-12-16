@@ -57,11 +57,29 @@ export interface Scope {
   scope: string;
 }
 
+/** The code host a request says it comes from: "github" or "bitbucket", else undefined. */
+export const asCodeHost = (value: unknown): CodeHost | undefined =>
+  CODE_HOSTS.find((host) => host === value);
+
 /**
- * True when a request naming this repository may be signed by this scope's secret. A GitHub
- * repository is itself; a Bitbucket workspace holds every repository named "workspace/...".
+ * What each code host's companion sends, and nothing else. Only Bitbucket knows Atlassian
+ * accounts, so only it answers; only the GitHub Action reports deployments and past commits.
  */
-export function isInScope(pairing: Scope, repository: string): boolean {
+const KINDS_OF: Record<CodeHost, ReadonlySet<string>> = {
+  github: new Set(['ping', 'check', 'fix_files', 'deployment', 'backfill']),
+  bitbucket: new Set(['ping', 'check', 'answer', 'fix_files']),
+};
+
+export const isKindOf = (host: CodeHost, kind: string): boolean => KINDS_OF[host].has(kind);
+
+/**
+ * True when a request naming this repository, from this code host, may be signed by this
+ * scope's secret. The code host is part of the scope: a Bitbucket workspace "acme" never
+ * speaks for the GitHub repository acme/api. A GitHub repository is itself; a Bitbucket
+ * workspace holds every repository named "workspace/...".
+ */
+export function isInScope(pairing: Scope, repository: string, host?: CodeHost): boolean {
+  if (host !== undefined && host !== pairing.host) return false;
   const named = repository.trim().toLowerCase();
   if (pairing.host === 'github') return named === pairing.scope;
   return named.startsWith(`${pairing.scope}/`);
