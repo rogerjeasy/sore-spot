@@ -1,4 +1,5 @@
 /** The board: three numbers and four lists (description, section 8.7). */
+import type { SampleWorldId } from './start';
 import type { AnswerKind, World } from '../domain';
 import type { StopgapNote } from './healing';
 import type { DebtPoint, HealingReceipt, HeldCount } from './receipt';
@@ -83,6 +84,8 @@ export interface BoardView {
   world: World;
   /** Both worlds, so the screen can offer the other one. Real and sample never mix. */
   worlds: WorldSummary[];
+  /** Which sample world is loaded, to name it on the switch. */
+  sampleWorld?: SampleWorldId;
   numbers: BoardNumbers;
   hurtsMost: FollowUpPressure[];
   /** Linked work that is itself an incident or a monitoring alert: listed apart, never ranked. */

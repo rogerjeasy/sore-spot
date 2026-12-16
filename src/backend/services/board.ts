@@ -1,5 +1,6 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
 import { readRecurrence } from './recurrence';
+import { readDemoStatus } from '../sample/status';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
 import { pressureSearchUrl } from '../../shared/backlogSearch';
 import type { World } from '../../shared/domain';
@@ -127,7 +128,7 @@ const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>
 
 export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
-  const worlds = await worldSummaries();
+  const [worlds, sample] = await Promise.all([worldSummaries(), readDemoStatus('sample')]);
   const world = preferredWorld(worlds, asked);
   const [book, healing, changed, recurrence] = await Promise.all([
     loadPressure(world, settings, new Date(), 'viewer'),
@@ -155,6 +156,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   return {
     world,
     worlds,
+    sampleWorld: sample.world,
     numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
     hurtsMost: ranked,
     linked,

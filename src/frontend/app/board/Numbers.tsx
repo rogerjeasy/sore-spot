@@ -3,12 +3,14 @@ import React from 'react';
 import { Button, ButtonGroup } from '@forge/react';
 import type { World } from '../../../shared/domain';
 import { age, wordFor } from '../../../shared/format';
+import { wordsOfWorld } from '../../../shared/sampleWorldWords';
 import type { BoardView } from '../../../shared/views/board';
 import { SampleTag } from '../../components/basics';
 import { Stat, StatRow } from '../../components/Stat';
 import type { NumberQuestion } from './NumberRowsDialog';
 
-const WORLD_NAME: Record<World, string> = { real: 'This site', sample: 'Sample world' };
+const worldName = (world: World, board: BoardView): string =>
+  world === 'real' ? 'This site' : wordsOfWorld(board.sampleWorld).switchName;
 
 /** Real and sample records never mix in a count, so the board shows one world at a time. */
 export const WorldSwitch = ({
@@ -21,7 +23,8 @@ export const WorldSwitch = ({
   const present = board.worlds.filter(
     (summary) => summary.soreSpots > 0 || summary.world === board.world,
   );
-  if (present.length < 2) return <SampleTag world={board.world} />;
+  if (present.length < 2)
+    return <SampleTag world={board.world} label={wordsOfWorld(board.sampleWorld).tag} />;
   return (
     <ButtonGroup label="Which records the board shows">
       {present.map((summary) => (
@@ -30,7 +33,7 @@ export const WorldSwitch = ({
           isSelected={summary.world === board.world}
           onClick={() => onChoose(summary.world)}
         >
-          {WORLD_NAME[summary.world]}
+          {worldName(summary.world, board)}
         </Button>
       ))}
     </ButtonGroup>

@@ -1,5 +1,5 @@
 /** The lines that put a follow-up's pressure into words, wherever it is listed. */
-import { age, formatDate, personName, plural } from './format';
+import { age, byWhom, formatDate, personName, plural } from './format';
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
@@ -11,7 +11,7 @@ export const asksLine = (pressure: FollowUpPressure): string =>
 export const runIntoLine = (pressure: FollowUpPressure): string =>
   pressure.runInto === 0
     ? '0'
-    : `${pressure.runInto}, by ${plural(pressure.byPeople, 'person', 'people')} and ${plural(pressure.byAgents, 'agent')}`;
+    : `${pressure.runInto}, ${byWhom(pressure.byPeople, pressure.byAgents)}`;
 
 export const rankLine = (pressure: FollowUpPressure): string =>
   pressure.labelCheck ? `Ranked ${pressure.rank} of ${pressure.of}. ${pressure.labelCheck}` : '';

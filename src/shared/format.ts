@@ -49,6 +49,15 @@ export const plural = (count: number, singular: string, pluralForm = `${singular
 /** "11 times", "once" reads oddly beside numbers, so counts stay numeric. */
 export const times = (count: number): string => plural(count, 'time');
 
+/** Who ran into it: "by 6 people and 3 agents", leaving out a side with none. */
+export function byWhom(people: number, agents: number): string {
+  const sides = [
+    people > 0 || agents === 0 ? plural(people, 'person', 'people') : '',
+    agents > 0 ? plural(agents, 'agent') : '',
+  ].filter(Boolean);
+  return `by ${sides.join(' and ')}`;
+}
+
 export const days = (count: number): string => plural(count, 'day');
 
 const DAYS_IN_MONTH = 30.44;

@@ -2,7 +2,7 @@
 import { ConfirmLive } from './ConfirmLive';
 import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
-import { age, formatDayMonth, plural, times } from '../../shared/format';
+import { age, byWhom, formatDayMonth, plural, times } from '../../shared/format';
 import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
@@ -38,7 +38,7 @@ const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) =>
   <Stack space="space.100">
     <Text weight="semibold">In the last 30 days</Text>
     <Row label={LABEL.runInto} narrow={narrow}>
-      <Text>{`${times(panel.runInto)}, by ${plural(panel.byPeople, 'person', 'people')} and ${plural(panel.byAgents, 'agent')}`}</Text>
+      <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
     </Row>
     <Row label={LABEL.plansChanged} narrow={narrow}>
       <Text>{String(panel.plansChanged)}</Text>
