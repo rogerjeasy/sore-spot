@@ -113,7 +113,11 @@ One button removes the sample world. It goes to Jira's trash.
   it has it. Then open **Apps → Sore Spot → Start here**.
 - **[Install Sore Spot for Bitbucket](https://developer.atlassian.com/console/install/4c04f0eb-969b-41b8-a488-35d67202bde5?signature=AYABeH3HVE2YdxpaugC4ban6GjYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAANJov%2F3SQSd7duwpcG0n%2BxP%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI0MuIFJj82dl6a9nyKxyJZJxJEKdxUfrN52DhikJrM8Bxw7tYyUf78ttdPbs8gUbj9hZUnsKaEigSwQC5zQiX%2FWtg%3D&product=bitbucket)**, optional: a pull request check that asks the
   same question, and the fix's files from merged pull requests. Pairing is under Sore Spot →
-  Rules → Pair with Bitbucket.
+  Rules → Pair a code host.
+- **[Sore Spot for GitHub](github/README.md)**, optional: a GitHub Action with the same pull
+  request check, the fix's files from merged pull requests, and production deployments
+  reported by the deploy workflow, so a sore spot can heal from a real pipeline. Same pairing:
+  two repository secrets.
 
 ## Where it lives
 
@@ -146,7 +150,7 @@ Every feature, the pull request check, the extras and how it is built:
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 630 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 730 tests (`npm test`).
 - **Two ways of reading.** For a person on a screen or an agent working for them, Sore Spot
   reads Jira as that person, so Jira's permissions apply. In the background it reads as the
   app and shows nobody anything.
@@ -180,7 +184,10 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
   evaluated, on the review as the person looking, and every five minutes for work a change
   left short of production.
 - The deployment evidence comes from Jira's deployment records. Where no pipeline reports
-  to Jira, the test pipeline records a deployment by hand, and the history says who did.
+  to Jira, the test pipeline records a deployment by hand, and the history says who did. A
+  GitHub deploy workflow can report through the bridge instead; the history names its run.
+- The GitHub Action is tested against the bridge's own parser and signature rule, not yet
+  on a real GitHub repository paired with a deployed site.
 - The Rovo agent and its actions ran on a freshly provisioned demo site with Rovo
   ([docs/verification.md](docs/verification.md)). The MCP server needs a site admin to turn
   on the app's tools for outside clients; [demo/](demo/README.md) has the steps.
