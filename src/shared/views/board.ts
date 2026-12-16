@@ -55,12 +55,14 @@ export interface StaleFilesItem {
   count: number;
 }
 
-/** A change in Jira that Sore Spot asked for and could not yet make. It is retried daily. */
+/** A change in Jira that Sore Spot asked for and could not yet make. It is retried daily, five tries in all. */
 export interface PendingEffectItem {
   id: string;
   what: string;
   workItemKey?: string;
   attempts: number;
+  /** Tried as often as Sore Spot tries: it is no longer retried. */
+  givenUp: boolean;
   lastError?: string;
   since: string;
 }

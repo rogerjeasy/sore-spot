@@ -1,0 +1,85 @@
+/** An effect runs under one claim, is retried a few times, and then is failed for good. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const db = vi.hoisted(() => ({
+  queries: [] as { query: string; params: readonly unknown[] }[],
+  affected: 1,
+  row: undefined as unknown,
+  comments: 0,
+}));
+
+vi.mock('../../src/backend/store/db', () => ({
+  createMapper: () => (row: unknown) => row,
+  execute: async (query: string, params: readonly unknown[]) => {
+    db.queries.push({ query, params });
+    return db.affected;
+  },
+  select: async () => [],
+  selectOne: async () => db.row,
+  insert: async () => true,
+  limitTo: (rows: number) => ` LIMIT ${rows}`,
+  newId: () => 'id',
+  nowIso: () => '2026-12-16T00:00:00.000Z',
+}));
+vi.mock('../../src/backend/jira/writes', () => ({
+  addComment: async () => {
+    db.comments += 1;
+  },
+  linkBlockedBy: async () => undefined,
+  unlinkBlockedBy: async () => undefined,
+  notifyAboutIssue: async () => undefined,
+}));
+vi.mock('../../src/backend/jira/deployments', () => ({ submitDeployment: async () => undefined }));
+vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
+
+const { claimEffect, markEffectFailed, MAX_EFFECT_ATTEMPTS } =
+  await import('../../src/backend/store/ledger/effects');
+const { runEffect } = await import('../../src/backend/writer/effects');
+
+const pending = (status = 'pending') => ({
+  id: 'e1',
+  kind: 'comment',
+  status,
+  attempts: 0,
+  detail: { kind: 'comment', issueId: '10', lines: ['Go ahead'] },
+});
+
+beforeEach(() => {
+  db.queries = [];
+  db.affected = 1;
+  db.comments = 0;
+});
+
+describe('effects: one run at a time, and an end to retrying', () => {
+  it('claims in one statement, from pending or from a dead run only', async () => {
+    expect(await claimEffect('e1', new Date('2026-12-16T01:00:00.000Z'))).toBe(true);
+    const [claim] = db.queries;
+    expect(claim?.query).toContain("SET status = 'running'");
+    expect(claim?.query).toContain("status = 'pending' OR (status = 'running' AND claimed_at < ?)");
+    expect(claim?.params).toEqual(['2026-12-16T01:00:00.000Z', 'e1', '2026-12-16T00:45:00.000Z']);
+  });
+
+  it('does not write a comment when another run holds the claim', async () => {
+    db.row = pending();
+    db.affected = 0;
+    await runEffect('e1');
+    expect(db.comments).toBe(0);
+  });
+
+  it('writes once when it holds the claim, and never runs a failed effect', async () => {
+    db.row = pending();
+    await runEffect('e1');
+    expect(db.comments).toBe(1);
+    db.row = pending('failed');
+    await runEffect('e1');
+    expect(db.comments).toBe(1);
+  });
+
+  it('marks an effect failed for good on its last try, and pending before that', async () => {
+    await markEffectFailed('e1', 'Jira said no');
+    const [failed] = db.queries;
+    expect(failed?.query).toMatch(/^UPDATE effect SET status = CASE WHEN attempts \+ 1 >= \?/);
+    expect(failed?.query).toContain("THEN 'failed' ELSE 'pending' END");
+    expect(failed?.params).toEqual([MAX_EFFECT_ATTEMPTS, 'Jira said no', 'e1']);
+  });
+});

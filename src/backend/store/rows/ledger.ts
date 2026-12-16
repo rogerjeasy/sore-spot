@@ -95,10 +95,12 @@ export interface EffectRow {
   dedupeKey: string;
   issueId?: string;
   detail?: unknown;
-  status: 'pending' | 'done' | 'failed';
+  status: 'pending' | 'running' | 'done' | 'failed';
   attempts: number;
   lastError?: string;
   createdAt: string;
+  /** When the run now holding it took its claim. */
+  claimedAt?: string;
   doneAt?: string;
 }
 

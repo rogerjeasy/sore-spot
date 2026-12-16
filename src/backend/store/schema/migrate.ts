@@ -19,6 +19,8 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'v002_widen_footprint_entry_source',
     'ALTER TABLE footprint_entry MODIFY COLUMN source VARCHAR(16) NOT NULL',
   ],
+  // One run holds an effect at a time; a claim older than fifteen minutes is a dead run's.
+  ['v003_add_effect_claimed_at', 'ALTER TABLE effect ADD COLUMN claimed_at VARCHAR(24) NULL'],
 ];
 
 const migrations = CHANGES.reduce(
@@ -32,7 +34,7 @@ const migrations = CHANGES.reduce(
 let ready: Promise<void> | undefined;
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v007';
+const SCHEMA_FLAG = 'schema:v008';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

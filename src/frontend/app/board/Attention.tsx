@@ -82,7 +82,7 @@ const PendingTable = ({ items }: { items: PendingEffectItem[] }) => (
         item.id,
         <Text>{item.what}</Text>,
         <Text>{item.workItemKey ?? '–'}</Text>,
-        <Text>{String(item.attempts)}</Text>,
+        <Text>{item.givenUp ? `${item.attempts}, given up` : String(item.attempts)}</Text>,
         <Text>{formatDate(item.since)}</Text>,
         <Quiet>{item.lastError ?? '–'}</Quiet>,
       ),
@@ -109,7 +109,7 @@ export const Attention = ({ view, onOpen }: { view: AttentionView } & OnOpen) =>
         <PendingTable items={view.pending} />
       </Part>
       {view.pendingHidden > 0 ? (
-        <Quiet>{`${plural(view.pendingHidden, 'change')} in Jira ${wordFor(view.pendingHidden, 'is', 'are')} still pending and retried daily. A Jira admin can see which.`}</Quiet>
+        <Quiet>{`${plural(view.pendingHidden, 'change')} in Jira ${wordFor(view.pendingHidden, 'is', 'are')} not yet written. A Jira admin can see which.`}</Quiet>
       ) : null}
     </Stack>
   );

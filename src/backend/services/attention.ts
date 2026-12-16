@@ -19,7 +19,7 @@ import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems } from '../store/catalogue/workItems';
 import { currentAnswers } from '../store/ledger/answers';
-import { listPendingEffects } from '../store/ledger/effects';
+import { listUnwrittenEffects } from '../store/ledger/effects';
 import { lastTouchPerEntry, touchesSince } from '../store/ledger/touches';
 import type { EffectRow, SoreSpotWithState } from '../store/rows';
 import { groupBy } from './refs';
@@ -73,8 +73,9 @@ async function staleOf(soreSpots: readonly SoreSpotWithState[]): Promise<Map<str
  * the viewer may see. Only a Jira admin, who can act on it, reads the list; others the count.
  */
 async function pendingEffects(): Promise<Pick<AttentionView, 'pending' | 'pendingHidden'>> {
-  // An effect not yet tried is simply in the queue. One that failed is worth showing.
-  const failed = (await listPendingEffects()).filter((effect) => effect.attempts > 0);
+  // An effect not yet tried is simply in the queue. One that failed is worth showing,
+  // whether it will be tried again or was given up.
+  const failed = await listUnwrittenEffects();
   if (failed.length === 0) return { pending: [], pendingHidden: 0 };
   if (!(await isJiraAdmin())) return { pending: [], pendingHidden: failed.length };
   return { pending: await toPendingItems(failed), pendingHidden: 0 };
@@ -88,6 +89,7 @@ async function toPendingItems(failed: readonly EffectRow[]): Promise<PendingEffe
     what: EFFECT_WORD[effect.kind] ?? effect.kind,
     workItemKey: effect.issueId ? keyOf.get(effect.issueId) : undefined,
     attempts: effect.attempts,
+    givenUp: effect.status === 'failed',
     lastError: effect.lastError,
     since: effect.createdAt,
   }));
