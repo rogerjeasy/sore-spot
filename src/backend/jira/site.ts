@@ -55,12 +55,17 @@ export const readFieldPlaces = async (): Promise<FieldPlaces> => locateFields(aw
 
 /**
  * A pipeline reports to Jira when some work item has a production deployment that
- * Sore Spot's own test pipeline did not record.
+ * Sore Spot's own test pipeline did not record. A pipeline that reports through the bridge
+ * (E6) is a real pipeline: Sore Spot only carried its record into Jira.
  */
 async function detectDeploymentInfo(): Promise<boolean> {
   const deployed = await findAnyDeployed();
   if (deployed.length === 0) return false;
-  const ours = new Set((await latestEvidence(deployed)).map((evidence) => evidence.workItemId));
+  const ours = new Set(
+    (await latestEvidence(deployed))
+      .filter((evidence) => evidence.kind !== 'E6')
+      .map((evidence) => evidence.workItemId),
+  );
   return deployed.some((issueId) => !ours.has(issueId));
 }
 

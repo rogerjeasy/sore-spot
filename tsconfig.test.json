@@ -1,4 +1,8 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // The GitHub Action is plain JavaScript; its tests read its types from its JSDoc.
+    "allowJs": true
+  },
   "include": ["test"]
 }

@@ -164,6 +164,87 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
   ])('refuses %s', (_label, body, message) => {
     expect(() => parseBridgeRequest(body)).toThrow(message);
   });
+  it('reads a deployment, keeping only what a pipeline may say', () => {
+    const request = parseBridgeRequest(
+      JSON.stringify({
+        kind: 'deployment',
+        repository: 'acme/app',
+        paths: ['ignored.ts'],
+        accountId: '5b10ac8d82e05b22cc7d4ef5',
+        keys: ['fern-15', 'FERN-15', 'nope'],
+        state: 'successful',
+        environment: { name: ' Production ', type: 'production' },
+        pipeline: {
+          provider: 'GitHub Actions',
+          name: 'workflow Deploy',
+          runId: 9_876_543_210,
+          runNumber: 42,
+          link: 'https://github.com/acme/app/actions/runs/9876543210',
+        },
+        commit: 'ABCDEF1234567',
+        rollbackOf: 3,
+      }),
+    );
+    expect(request).toEqual({
+      kind: 'deployment',
+      repository: 'acme/app',
+      keys: ['FERN-15'],
+      state: 'successful',
+      environment: { name: 'Production', type: 'production' },
+      pipeline: {
+        provider: 'GitHub Actions',
+        name: 'workflow Deploy',
+        runId: 9_876_543_210,
+        runNumber: 42,
+        link: 'https://github.com/acme/app/actions/runs/9876543210',
+      },
+      commit: 'abcdef1234567',
+    });
+    // A deployment takes nothing back: only a rollback names a run.
+    expect(
+      request.kind === 'deployment' && 'rollbackOf' in request ? request.rollbackOf : 'none',
+    ).toBe(undefined);
+  });
+  it('a deployment names an unknown environment type as unmapped, and drops odd fields', () => {
+    const request = parseBridgeRequest(
+      JSON.stringify({
+        kind: 'deployment',
+        repository: 'r',
+        keys: ['OPS-1'],
+        state: 'rolled_back',
+        rollbackOf: 5,
+        environment: { name: 'eu', type: 'moon' },
+        pipeline: { name: 'deploy', runId: 7, runNumber: -1, link: 'http://plain' },
+        commit: 'not a sha',
+      }),
+    );
+    expect(request).toMatchObject({
+      state: 'rolled_back',
+      rollbackOf: 5,
+      environment: { name: 'eu', type: 'unmapped' },
+      pipeline: { provider: 'A pipeline', runId: 7, runNumber: undefined, link: undefined },
+      commit: undefined,
+    });
+  });
+  it.each([
+    ['no work item', { keys: [] }, /work item/],
+    ['an unknown state', { state: 'deployed' }, /successful or rolled_back/],
+    ['a rollback that names no run', { state: 'rolled_back' }, /run whose deployment/],
+    ['no run', { pipeline: { name: 'deploy' } }, /pipeline run/],
+    ['a run that is not a whole number', { pipeline: { name: 'd', runId: '12' } }, /pipeline run/],
+    ['no pipeline name', { pipeline: { runId: 3 } }, /pipeline/],
+    ['no environment', { environment: {} }, /environment/],
+  ])('refuses a deployment with %s', (_label, change, message) => {
+    const base = {
+      kind: 'deployment',
+      repository: 'r',
+      keys: ['OPS-1'],
+      state: 'successful',
+      environment: { name: 'production', type: 'production' },
+      pipeline: { name: 'deploy', runId: 3 },
+    };
+    expect(() => parseBridgeRequest(JSON.stringify({ ...base, ...change }))).toThrow(message);
+  });
   it('a ping is a ping', () => {
     expect(parseBridgeRequest('{"kind":"ping","anything":1}')).toEqual({ kind: 'ping' });
   });

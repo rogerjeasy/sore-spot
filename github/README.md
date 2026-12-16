@@ -1,0 +1,222 @@
+# Sore Spot for GitHub
+
+A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does three jobs:
+
+1. **Checks each pull request.** It reads which files the pull request changes, asks Sore Spot
+   whether they touch a sore spot, and writes one comment with what it found. While an answer
+   is needed, the step fails, so a required status check holds the merge.
+2. **Proposes a merged fix's files.** When a pull request that names an incident, or the work
+   item that fixed it, is merged, its files go to the incident's owner as proposed places.
+   Nobody types file paths by hand. They warn nobody until the owner approves them.
+3. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
+   reached production. Sore Spot writes the deployment into Jira's own deployment records,
+   under this workflow's name and with a link to the run. Then the ordinary healing rule
+   decides: a sore spot heals when every follow-up is done and deployed.
+
+It runs on Node alone. There is no install step and no package: only `node:crypto`, `node:fs`
+and `fetch`.
+
+## Set it up
+
+### 1. Pair a code host in Jira
+
+A Jira admin opens **Apps → Sore Spot → Rules**. Under "The pull request check", choose
+**Pair a code host**. Jira shows two things, once:
+
+- **the address**: Sore Spot's bridge, a long `https://` web address;
+- **the secret**: 64 letters and digits. It is not shown again.
+
+Bitbucket and GitHub share one pairing. Pairing again makes a new secret and retires the old
+one: update it everywhere it is kept.
+
+### 2. Make two repository secrets in GitHub
+
+In the GitHub repository, open **Settings → Secrets and variables → Actions → New repository
+secret**, and make:
+
+| Secret name               | Value                 |
+| ------------------------- | --------------------- |
+| `SORE_SPOT_BRIDGE_URL`    | the address from Jira |
+| `SORE_SPOT_BRIDGE_SECRET` | the secret from Jira  |
+
+### 3. Add the workflow
+
+Save this as `.github/workflows/sore-spot.yml`. It checks pull requests and sends a merged
+pull request's files:
+
+```yaml
+name: Sore Spot
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  check:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: rogerjeasy/sore-spot/github@main
+        with:
+          bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+          bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+          mode: check
+
+  fix-files:
+    if: github.event.action == 'closed' && github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    steps:
+      - uses: rogerjeasy/sore-spot/github@main
+        with:
+          bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+          bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+          mode: fix-files
+```
+
+Then add a step at the end of the workflow that deploys to production:
+
+```yaml
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy.sh production
+
+      # Only after the deploy succeeded.
+      - uses: rogerjeasy/sore-spot/github@main
+        if: success()
+        with:
+          bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+          bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+          mode: deployment
+          environment: production
+```
+
+To use the action from your own copy instead, copy this `github/` folder into your repository,
+for example as `.github/actions/sore-spot/`, and write `uses: ./.github/actions/sore-spot`
+after `actions/checkout`.
+
+### 4. Make the check required (optional)
+
+To hold the merge while an answer is needed, open **Settings → Branches** (or **Rules →
+Rulesets**), protect the main branch, and require the status check named **check**. GitHub
+offers required checks on public repositories on every plan; on a private repository it
+needs a paid plan. Without it, the check still shows its result and comments.
+
+## What each mode does
+
+### `check`
+
+- Reads the pull request's changed files, with renames, from GitHub (up to 3,000 files).
+- Reads the Jira work item from the pull request's **title**, else its **branch**, as Jira
+  does: `FERN-22 Faster payouts`, or `fern/FERN-22-payouts`. Upper case, as Jira writes keys.
+  The `keys` input overrides it.
+- Writes or updates **one** comment, found again by a hidden marker, and only among comments
+  the action's own token wrote (`github-actions[bot]` with the workflow's token): a marker
+  pasted into someone else's comment is ignored. It shows each card as plain text: no
+  markup, links or mentions from Jira. The work item's link is shown only when it is on an
+  `atlassian.net` site. A sore spot of a restricted incident shows only whom to ask.
+- **Fails the step** when the check does not pass: an answer is needed, or the change waits
+  for a follow-up. It passes otherwise.
+- **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.
+  The comment links to it. A GitHub account is not a Jira account, so the answer is given in
+  Jira, by a named person. Then **re-run the job**: re-running checks again. Editing the title
+  or pushing a commit checks again too.
+- **It fails closed.** When Sore Spot refuses the request, the check fails. When Sore Spot
+  cannot be reached, the pairing is wrong, or no secret reaches the run, the check fails too,
+  unless the workflow sets `fail-open: true`; then it passes. Either way the comment says
+  plainly that nothing was checked. The bridge's address never appears in the comment or the
+  log.
+
+### `fix-files`
+
+- Runs on a merged pull request. Sends the files it left in place (the new path of a rename,
+  never a deleted file) and every work item key named in the title and the branch.
+- Sore Spot proposes them to the sore spot of a named incident, or of the incident a named work
+  item fixed. The incident's owner approves them at review, and is told in a Jira comment.
+- It never fails the workflow.
+
+### `deployment`
+
+- Reports that this run deployed to an environment. Use it after the deploy, with
+  `if: success()`.
+- **Which work items:** the `keys` input, else the keys in the event (the pushed commits'
+  messages, or the pull request's title and branch), else the pull requests the deployed commit
+  came from. A merge commit "Merge pull request #12 from acme/FERN-15-fix" names FERN-15.
+- **Environment:** `environment` is its name (default `production`). Its type is
+  `environment-type`; left out, an environment named `production`, `prod` or `live` is
+  production, and any other name is unmapped. **Only production heals**: for anything else,
+  Sore Spot records nothing and says so.
+- **What Sore Spot accepts.** The report is taken only for a work item that is an approved
+  follow-up of a sore spot. It is refused when that sore spot's approved places name another
+  repository. Each run is recorded once: running the job again records nothing new. The work
+  item still has to be done in Jira before its sore spot heals: the report never moves it.
+- **How it is labelled.** Jira's deployment record, the card and the sore spot's history say
+  "Reported by GitHub Actions, acme/app workflow Deploy run 42", with the run's link. Never a
+  person's name, and never "by hand".
+- **Rollbacks.** Set `state: rolled_back` and `rollback-of-run` to the id of the run whose
+  deployment it takes back (the number in that run's address, `.../actions/runs/<id>`). Sore
+  Spot takes it only when the latest deployment on record is this repository's report of that
+  run. A rolled-back follow-up no longer counts, and its sore spot opens again.
+- It never fails the deploy. What Sore Spot refused, or could not hear, is a warning.
+
+## Inputs
+
+| Input              | Default               | What it is                                                    |
+| ------------------ | --------------------- | ------------------------------------------------------------- |
+| `bridge-url`       |                       | The address from Jira's pairing. Keep it as a secret.         |
+| `bridge-secret`    |                       | The secret from Jira's pairing. Keep it as a secret.          |
+| `mode`             | `check`               | `check`, `fix-files` or `deployment`                          |
+| `environment`      | `production`          | For `deployment`: the environment's name                      |
+| `environment-type` | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
+| `state`            | `successful`          | For `deployment`: `successful` or `rolled_back`               |
+| `rollback-of-run`  |                       | For a rollback: the id of the run whose deployment it undoes  |
+| `keys`             |                       | Jira keys to use instead of the ones read from GitHub         |
+| `fail-open`        | `false`               | For `check`: pass when Sore Spot cannot be reached            |
+| `repository`       | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
+| `github-token`     | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
+
+Outputs, for `check`: `passes` (`true` or `false`) and `outcome` (`nothing`, `note`,
+`answer_needed`, `waiting`, `cure`, `hands_off`, or `not_checked`).
+
+## A fork or a mirror
+
+Sore Spot matches a change to its sore spots by repository and path. It knows a repository by
+the name its places were recorded with, such as `wikimedia/operations-puppet`. A workflow in a
+fork (`ada/operations-puppet`) or a mirror runs under another name, so its pull requests would
+match nothing. Set `repository` to the name Sore Spot knows:
+
+```yaml
+- uses: rogerjeasy/sore-spot/github@main
+  with:
+    bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+    bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+    mode: check
+    repository: wikimedia/operations-puppet
+```
+
+Every request then names `wikimedia/operations-puppet`: the check, a merged pull request's
+files, and a deployment. GitHub is still asked about the fork itself, and a deployment's link
+still points at the fork's run. A deployment is refused when a sore spot's places name another
+repository, so set the same name in the deploy workflow too.
+
+## What crosses, and what does not
+
+- Every request is signed with the pairing secret: an HMAC-SHA256 of the timestamp, a dot and
+  the body, in the headers `x-sore-spot-timestamp` and `x-sore-spot-signature`. Sore Spot
+  refuses a request with a wrong signature, one older than five minutes, and one it has seen
+  before.
+- No person crosses: a GitHub user is not an Atlassian account, so no account is sent. Sore
+  Spot reads as the app, and each limited sore spot takes its restricted form.
+- A deployment's reply is counts only, because a public repository's logs are public.
+- A pull request from a fork gets no secrets. The action then sends nothing. The check fails,
+  saying nothing was checked, unless the workflow sets `fail-open: true`.

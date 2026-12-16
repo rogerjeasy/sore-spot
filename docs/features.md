@@ -139,8 +139,8 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
   "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
   card, as themselves, and the check reads the new result.
-- **One trust rule:** the address accepts four kinds of request only: a ping, a check, an
-  answer, and the files of a merged pull request. Each is signed with HMAC-SHA256 over a
+- **One trust rule:** the address accepts five kinds of request only: a ping, a check, an
+  answer, the files of a merged pull request, and a pipeline's deployment. Each is signed with HMAC-SHA256 over a
   timestamp and the body, and refused if older than five minutes.
   A Jira admin pairs under Rules; the secret is shown once and kept encrypted. Pairing again
   replaces it.
@@ -153,6 +153,26 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 
 The cost, decided on purpose: a public address means the Jira app is not eligible for
 "Runs on Atlassian". A check holds a merge only where the repository makes it required.
+
+### On GitHub
+
+A GitHub Action, in `github/`, does the same through the same pairing, with no install
+step: plain JavaScript on Node, no packages. Its README has the whole setup and a workflow.
+
+- **The check** reads a pull request's files and renames, writes or updates one comment with
+  the cards, and fails the step while an answer is needed, so a required status check holds
+  the merge. The answer is given in Jira, on the work item's Sore Spot panel, which the
+  comment links; re-running the job checks again. No account crosses: a GitHub user is not an
+  Atlassian account.
+- **A merged pull request** sends the files it left in place, as on Bitbucket.
+- **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
+  records under the workflow's name, with the run's link, and kept as evidence E6. The
+  ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
+  for production, only for an approved follow-up, never when the sore spot's approved places
+  name another repository, and each run once. A rollback names the run it takes back, and is
+  taken only when that run's report from this repository is the latest deployment on record.
+  The card and the history say "Reported by GitHub Actions, acme/app workflow Deploy run 42",
+  never a person and never "by hand". The test pipeline's setting does not apply.
 
 ## Things it never does
 
@@ -182,6 +202,8 @@ src/
 skills/        The skill an outside coding agent loads.
 bitbucket/     The pull request check: its own manifest, the merge check, the card, pairing.
                It shares src/shared/bridge (the protocol and the signature) with the Jira app.
+github/        The GitHub Action: the check, a merged fix's files, and deployments.
+               Plain JavaScript on Node; its tests read its requests with the bridge's parser.
 manifest.yml   Every module, function and scope.
 ```
 
@@ -219,14 +241,16 @@ forge deploy -e development
 forge install -e development --product bitbucket --site https://bitbucket.org/<workspace>
 ```
 
-To pair: in Jira, Sore Spot, Rules, choose "Pair with Bitbucket". In Bitbucket, open
+To pair: in Jira, Sore Spot, Rules, choose "Pair a code host". In Bitbucket, open
 Workspace settings, Forge apps, Sore Spot for Bitbucket, and paste the address and secret.
+In GitHub, keep them as two repository secrets; see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 605 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
-the shared words and bridge protocol, and the backend's access checks, retries, resumable
-sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in them calls a site.
+Tests: 752 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+the shared words and bridge protocol, the GitHub Action, and the backend's access checks,
+retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked. Nothing in
+them calls a site.
 
 While the companion is a development app, Bitbucket shows its pages only to the app's owner,
 who must also be a workspace admin: Bitbucket asks each person to allow the app first, and

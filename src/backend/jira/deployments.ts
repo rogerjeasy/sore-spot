@@ -3,7 +3,8 @@
  *
  * Jira tells an app nothing when a deployment succeeds, so evidence E1 is read by search.
  * The test pipeline writes one record into Jira's own deployment records, where a team's
- * real pipeline will write once it is connected (architecture, section 7.4).
+ * real pipeline will write once it is connected (architecture, section 7.4). A pipeline that
+ * reports through the bridge is written there too, under its own name and with its run's link.
  */
 import { route } from '@forge/api';
 import type { DeploymentState } from '../../shared/domain';
@@ -17,6 +18,18 @@ export const TEST_PIPELINE = {
   environmentName: 'Production',
 } as const;
 
+/** A run of a real pipeline that reported its deployment through the bridge. */
+export interface ReportedRun {
+  /** "GitHub Actions" */
+  provider: string;
+  /** "acme/app workflow Deploy": the pipeline, as Jira lists it. */
+  pipeline: string;
+  /** "Reported by GitHub Actions, acme/app workflow Deploy run 42" */
+  line: string;
+  link?: string;
+  environment: string;
+}
+
 export interface DeploymentRecord {
   issueId: string;
   issueKey: string;
@@ -25,6 +38,8 @@ export interface DeploymentRecord {
   sequence: number;
   recordedBy: string;
   siteUrl: string;
+  /** Present when a pipeline reported it; absent when a person recorded it by hand. */
+  reported?: ReportedRun;
 }
 
 interface BulkResponse {
@@ -32,24 +47,47 @@ interface BulkResponse {
   rejectedDeployments?: Array<{ errors?: Array<{ message?: string }> }>;
 }
 
-function toPayload(record: DeploymentRecord): unknown {
+const cut = (text: string, max = 255): string => text.slice(0, max);
+
+/** "prod-eu": an environment's id, the same for every run that names it. */
+const environmentId = (name: string): string =>
+  cut(name.toLowerCase().replace(/[^a-z0-9._-]+/g, '-'), 100) || 'production';
+
+/** What Jira shows of the record: who made it, and where to look. */
+function describe(record: DeploymentRecord, verb: string, issueUrl: string) {
+  const run = record.reported;
+  if (!run) {
+    return {
+      displayName: `${verb} of ${record.issueKey}, recorded by hand`,
+      url: issueUrl,
+      description: `${verb} recorded by hand by ${record.recordedBy}, through the Sore Spot test pipeline. No pipeline ran.`,
+      pipeline: { id: TEST_PIPELINE.id, displayName: TEST_PIPELINE.name, url: issueUrl },
+      environment: { id: TEST_PIPELINE.environmentId, displayName: TEST_PIPELINE.environmentName },
+    };
+  }
+  const url = run.link ?? issueUrl;
+  return {
+    displayName: cut(`${verb} of ${record.issueKey}, reported by ${run.provider}`),
+    url,
+    description: cut(`${run.line}. Sent through Sore Spot's paired bridge.`),
+    pipeline: { id: cut(`sore-spot-bridge:${run.pipeline}`), displayName: cut(run.pipeline), url },
+    environment: { id: environmentId(run.environment), displayName: cut(run.environment) },
+  };
+}
+
+export function toPayload(record: DeploymentRecord): unknown {
   const issueUrl = `${record.siteUrl}/browse/${record.issueKey}`;
   const verb = record.state === 'successful' ? 'Deployment' : 'Rollback';
+  const { environment, ...shown } = describe(record, verb, issueUrl);
   return {
     deploymentSequenceNumber: record.sequence,
     updateSequenceNumber: Date.now(),
     associations: [{ associationType: 'issueIdOrKeys', values: [record.issueKey] }],
-    displayName: `${verb} of ${record.issueKey}, recorded by hand`,
-    url: issueUrl,
-    description: `${verb} recorded by hand by ${record.recordedBy}, through the Sore Spot test pipeline. No pipeline ran.`,
+    ...shown,
     lastUpdated: new Date().toISOString(),
     state: record.state,
-    pipeline: { id: TEST_PIPELINE.id, displayName: TEST_PIPELINE.name, url: issueUrl },
-    environment: {
-      id: TEST_PIPELINE.environmentId,
-      displayName: TEST_PIPELINE.environmentName,
-      type: 'production',
-    },
+    // Only a production deployment is ever written: nothing else heals.
+    environment: { ...environment, type: 'production' },
     schemaVersion: '1.0',
   };
 }

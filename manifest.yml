@@ -85,11 +85,12 @@ modules:
       type: number
       readOnly: true
 
-  # --- The test pipeline writes into Jira's own deployment records --------------------------
+  # --- The test pipeline, and pipelines paired through the bridge, write into Jira's own -----
+  # deployment records. Each record names who made it: a person by hand, or the pipeline's run.
   devops:deploymentInfoProvider:
     - key: sore-spot-test-pipeline
       name:
-        value: Sore Spot test pipeline (recorded by hand)
+        value: Sore Spot deployments (recorded by hand, or reported by a paired pipeline)
       homeUrl: https://developer.atlassian.com/cloud/jira/software/deployments/
 
   # --- Agent tools: Rovo actions, also offered to outside agents through MCP ---------------

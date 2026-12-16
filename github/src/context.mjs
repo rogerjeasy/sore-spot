@@ -1,0 +1,102 @@
+// @ts-check
+/**
+ * Where the action runs: its inputs, GitHub's own variables, and the ways it speaks back to
+ * the workflow (annotations, outputs, the job summary). Read from the environment only.
+ */
+import { appendFileSync } from 'node:fs';
+import { keysInput } from './keys.mjs';
+
+/** @typedef {Record<string, string | undefined>} Env */
+
+/**
+ * GitHub passes an input named "bridge-url" as INPUT_BRIDGE-URL.
+ * @param {Env} env
+ * @param {string} name
+ */
+const input = (env, name) => (env[`INPUT_${name.toUpperCase()}`] ?? '').trim();
+
+/** @param {Env} env */
+export function readInputs(env) {
+  const rollbackOf = Number(input(env, 'rollback-of-run'));
+  return {
+    bridgeUrl: input(env, 'bridge-url'),
+    bridgeSecret: input(env, 'bridge-secret'),
+    mode: input(env, 'mode') || 'check',
+    environment: input(env, 'environment') || 'production',
+    environmentType: input(env, 'environment-type'),
+    state: input(env, 'state') || 'successful',
+    keys: keysInput(input(env, 'keys')),
+    rollbackOf: Number.isSafeInteger(rollbackOf) && rollbackOf > 0 ? rollbackOf : undefined,
+    token: input(env, 'github-token'),
+    /** The name Sore Spot knows this repository by, for a fork or a mirror. */
+    repository: input(env, 'repository'),
+    /** When Sore Spot cannot be reached, pass the check instead of failing it. Off by default. */
+    failOpen: input(env, 'fail-open').toLowerCase() === 'true',
+  };
+}
+
+/** @typedef {ReturnType<typeof readInputs>} Inputs */
+
+/**
+ * @param {Env} env
+ * @returns {import('./types').RunContext}
+ */
+export function readRun(env) {
+  const runNumber = Number(env.GITHUB_RUN_NUMBER);
+  return {
+    repository: env.GITHUB_REPOSITORY ?? '',
+    sha: env.GITHUB_SHA ?? '',
+    serverUrl: env.GITHUB_SERVER_URL ?? 'https://github.com',
+    workflow: env.GITHUB_WORKFLOW ?? 'workflow',
+    runId: Number(env.GITHUB_RUN_ID),
+    runNumber: Number.isSafeInteger(runNumber) && runNumber > 0 ? runNumber : undefined,
+  };
+}
+
+/**
+ * A workflow command's data: GitHub reads "%", CR and LF as escapes.
+ * @param {string} text
+ */
+const escape = (text) => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+
+/**
+ * How the action speaks to the workflow's log: annotations show on the run's page.
+ * @param {(line: string) => void} [write]
+ */
+export const logger = (write = (line) => console.log(line)) => ({
+  /** @param {string} text */
+  info: (text) => write(text),
+  /** @param {string} text */
+  notice: (text) => write(`::notice::${escape(text)}`),
+  /** @param {string} text */
+  warning: (text) => write(`::warning::${escape(text)}`),
+  /** @param {string} text */
+  error: (text) => write(`::error::${escape(text)}`),
+});
+
+/** @typedef {ReturnType<typeof logger>} Log */
+
+/**
+ * Outputs and the job summary go to files GitHub names in the environment.
+ * @param {Env} env
+ */
+export const workflowFiles = (env) => ({
+  /**
+   * @param {string} name
+   * @param {string} value
+   */
+  setOutput(name, value) {
+    if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${name}=${value}\n`);
+  },
+  /** @param {string} markdown */
+  summary(markdown) {
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
+  },
+});
+
+/**
+ * The repository every request names: the `repository` input, else the one the workflow runs
+ * in. GitHub is always asked about the one the workflow runs in.
+ * @param {{ inputs: Inputs; run: import('./types').RunContext }} deps
+ */
+export const knownRepository = ({ inputs, run }) => inputs.repository || run.repository;

@@ -83,7 +83,7 @@ const pullRequests: Rule = (_settings, { pullRequestCheckPaired }) =>
     : {
         key: 'pull-request-check',
         title: 'No pull request check is paired',
-        line: 'Changes are checked by agents and on “Check a change”, and nothing holds a merge. A Jira admin can pair the Bitbucket companion under Rules.',
+        line: 'Changes are checked by agents and on “Check a change”, and nothing holds a merge. A Jira admin can pair a code host, Bitbucket or GitHub, under Rules.',
       };
 
 const RULES: Rule[] = [deployments, codeHost, services, drafting, digest, pullRequests];

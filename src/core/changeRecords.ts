@@ -172,10 +172,11 @@ export interface HeldEvidence {
 
 /**
  * Should this verdict be recorded as evidence E5? Records that a pipeline or a person wrote
- * come first: Jira's deployment search (E1), the Teamwork Graph (E2) and the test pipeline (E3)
- * are never overwritten, so a rollback they saw stays a rollback. An owner's confirmation (E4)
- * is the last resort, and gives way only to a change record that reached production. A change
- * record replaces its own earlier reading only when it says something new.
+ * come first: Jira's deployment search (E1), the Teamwork Graph (E2), the test pipeline (E3)
+ * and a pipeline's report through the bridge (E6) are never overwritten, so a rollback they
+ * saw stays a rollback. An owner's confirmation (E4) is the last resort, and gives way only to
+ * a change record that reached production. A change record replaces its own earlier reading
+ * only when it says something new.
  */
 export function recordsChangeEvidence(
   held: HeldEvidence | undefined,

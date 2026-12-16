@@ -1,0 +1,263 @@
+/**
+ * A pipeline's deployment, through the bridge: recorded for an approved follow-up of a sore
+ * spot, to production only, from its own repository, once per run, and labelled as the
+ * pipeline's report; a rollback only of its own report. Then the ordinary rule decides. The
+ * store, Jira and the rule are replaced; each test sets up what they hold.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BridgeDeploymentRequest } from '../../src/shared/bridge/protocol';
+
+const state = vi.hoisted(() => ({
+  items: new Map<string, { id: string; itemKey: string; world: string }>(),
+  roles: new Map<string, Array<{ role: string; soreSpotId: string }>>(),
+  places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
+  latest: new Map<string, unknown>(),
+  ledger: [] as Array<{ kind: string; detail?: unknown }>,
+  decisions: [] as Array<{ kind: string; reason?: string; byName?: string; soreSpotId?: string }>,
+  evidence: [] as Array<Record<string, unknown>>,
+  changes: [] as Array<{ effect: { record: Record<string, unknown> }; cause: string }>,
+  settled: [] as Array<{ id: string; cause: string }>,
+}));
+
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  findWorkItemByKey: async (key: string) => state.items.get(key),
+  listRolesOfWorkItems: async ([id]: string[]) => state.roles.get(id ?? '') ?? [],
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpots: async (ids: string[]) => ids.map((id) => ({ id, world: 'real' })),
+}));
+vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  listEntriesOf: async (ids: string[]) =>
+    state.places.filter((place) => ids.includes(place.soreSpotId)),
+}));
+vi.mock('../../src/backend/store/ledger/decisions', () => ({
+  listDecisions: async () => state.ledger,
+  recordDecision: async (decision: { kind: string; reason?: string }) => {
+    state.decisions.push(decision);
+    return { id: 'd1', ...decision };
+  },
+}));
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  latestEvidence: async ([id]: string[]) => {
+    const held = state.latest.get(id ?? '');
+    return held ? [held] : [];
+  },
+  recordEvidence: async (row: Record<string, unknown>) => {
+    state.evidence.push(row);
+    return row;
+  },
+}));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({ site: { baseUrl: 'https://acme.atlassian.net' } }),
+}));
+vi.mock('../../src/backend/writer/effects', () => ({
+  requestChange: async (effect: { record: Record<string, unknown> }, cause: string) => {
+    state.changes.push({ effect, cause });
+  },
+}));
+vi.mock('../../src/backend/services/lifecycle', () => ({
+  settleForWorkItem: async (id: string, cause: string) => {
+    state.settled.push({ id, cause });
+    return [{ soreSpotId: 's1', state: 'healed', changed: true }];
+  },
+}));
+
+const { receivePipelineDeployment } = await import('../../src/backend/services/pipelineDeployment');
+const { reportLine, historyLine } = await import('../../src/backend/services/pipelineRecord');
+
+const REQUEST: BridgeDeploymentRequest = {
+  kind: 'deployment',
+  repository: 'acme/app',
+  keys: ['FERN-15'],
+  state: 'successful',
+  environment: { name: 'Production', type: 'production' },
+  pipeline: {
+    provider: 'GitHub Actions',
+    name: 'workflow Deploy',
+    runId: 9_876_543_210,
+    runNumber: 42,
+    link: 'https://github.com/acme/app/actions/runs/9876543210',
+  },
+  commit: 'abcdef1234567890',
+};
+
+const ROLLBACK: BridgeDeploymentRequest = {
+  ...REQUEST,
+  state: 'rolled_back',
+  pipeline: { ...REQUEST.pipeline, runId: 9_876_543_299, runNumber: 43 },
+  rollbackOf: 9_876_543_210,
+};
+
+/** What the ledger holds once this pipeline has reported REQUEST's run. */
+function reportedBefore(repository = 'acme/app') {
+  state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 9_876_543_210 });
+  state.ledger = [
+    {
+      kind: 'pipeline_deployment',
+      detail: { followUpId: '10015', repository, pipeline: { runId: 9_876_543_210 } },
+    },
+  ];
+}
+
+beforeEach(() => {
+  state.items = new Map([
+    ['FERN-15', { id: '10015', itemKey: 'FERN-15', world: 'real' }],
+    ['FERN-99', { id: '10099', itemKey: 'FERN-99', world: 'real' }],
+  ]);
+  state.roles = new Map([['10015', [{ role: 'follow_up', soreSpotId: 's1' }]]]);
+  state.places = [{ soreSpotId: 's1', repository: 'acme/app', status: 'approved' }];
+  state.latest = new Map();
+  state.ledger = [];
+  state.decisions = [];
+  state.evidence = [];
+  state.changes = [];
+  state.settled = [];
+});
+
+describe('the words: the pipeline and its run, never a person', () => {
+  it('names the pipeline, the repository, the workflow and the run people see', () => {
+    expect(reportLine(REQUEST)).toBe('Reported by GitHub Actions, acme/app workflow Deploy run 42');
+    expect(reportLine(ROLLBACK)).toBe(
+      'Rollback reported by GitHub Actions, acme/app workflow Deploy run 43',
+    );
+  });
+  it('the history adds where it went, the commit and the run’s link', () => {
+    expect(historyLine(REQUEST, 'FERN-15')).toBe(
+      'FERN-15: Reported by GitHub Actions, acme/app workflow Deploy run 42, to Production, commit abcdef123456. https://github.com/acme/app/actions/runs/9876543210',
+    );
+    expect(historyLine(ROLLBACK, 'FERN-15')).toMatch(
+      /, taking back the deployment of run 9876543210\./,
+    );
+  });
+});
+
+describe('receivePipelineDeployment', () => {
+  it('records a follow-up’s deployment as E6, in Jira under the pipeline’s name, then settles', async () => {
+    const reply = await receivePipelineDeployment(REQUEST);
+    expect(reply).toEqual({
+      kind: 'deployment',
+      followUps: 1,
+      recorded: 1,
+      already: 0,
+      refused: 0,
+      changed: 1,
+      notes: [],
+    });
+    expect(state.evidence).toEqual([
+      expect.objectContaining({
+        workItemId: '10015',
+        kind: 'E6',
+        state: 'successful',
+        readHow: 'Reported by GitHub Actions, acme/app workflow Deploy run 42',
+        deploymentSeq: 9_876_543_210,
+      }),
+    ]);
+    expect(state.evidence[0]).not.toHaveProperty('byAccountId');
+    expect(state.decisions).toEqual([
+      expect.objectContaining({ kind: 'pipeline_deployment', soreSpotId: 's1' }),
+    ]);
+    expect(state.decisions[0]?.byName).toBeUndefined();
+    const { effect, cause } = state.changes[0] ?? { effect: { record: {} }, cause: '' };
+    expect(cause).toBe('pipeline:9876543210:successful');
+    expect(effect.record).toMatchObject({
+      issueKey: 'FERN-15',
+      sequence: 9_876_543_210,
+      reported: {
+        provider: 'GitHub Actions',
+        pipeline: 'acme/app workflow Deploy',
+        link: 'https://github.com/acme/app/actions/runs/9876543210',
+        environment: 'Production',
+      },
+    });
+    expect(state.settled).toEqual([{ id: '10015', cause: 'lifecycle' }]);
+  });
+  it('records nothing for an environment that is not production', async () => {
+    const reply = await receivePipelineDeployment({
+      ...REQUEST,
+      environment: { name: 'staging-eu', type: 'staging' },
+    });
+    expect(reply.recorded).toBe(0);
+    expect(reply.notes[0]).toMatch(/Only a deployment to production can heal/);
+    expect(state.evidence).toHaveLength(0);
+    expect(state.changes).toHaveLength(0);
+  });
+  it('records nothing for work items that are not follow-ups of a sore spot', async () => {
+    const reply = await receivePipelineDeployment({ ...REQUEST, keys: ['FERN-99', 'NOPE-1'] });
+    expect(reply).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(reply.notes).toEqual([
+      'None of FERN-99, NOPE-1 is an approved follow-up of a sore spot, so nothing was recorded.',
+    ]);
+    expect(state.evidence).toHaveLength(0);
+  });
+  it('a possible follow-up, not yet confirmed by the owner, is not a pipeline’s to heal', async () => {
+    state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1' }]);
+    expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(state.settled).toHaveLength(0);
+  });
+  it('refuses a report from another repository than the sore spot names, and settles nothing', async () => {
+    state.places = [{ soreSpotId: 's1', repository: 'acme/billing', status: 'approved' }];
+    const reply = await receivePipelineDeployment(REQUEST);
+    expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
+    expect(reply.notes).toEqual([
+      "FERN-15: a sore spot it follows up names another repository than acme/app, so this pipeline's report was refused.",
+    ]);
+    expect(state.evidence).toHaveLength(0);
+    expect(state.changes).toHaveLength(0);
+    expect(state.settled).toHaveLength(0);
+  });
+  it('takes a report for a sore spot that names no repository, and keeps the repository', async () => {
+    state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
+    expect(state.decisions[0]?.reason).toMatch(/acme\/app workflow Deploy/);
+  });
+  it('records the same run once: a retry writes nothing', async () => {
+    reportedBefore();
+    const reply = await receivePipelineDeployment(REQUEST);
+    expect(reply).toMatchObject({ followUps: 1, recorded: 0, already: 1 });
+    expect(state.evidence).toHaveLength(0);
+    expect(state.settled).toHaveLength(0);
+  });
+  it('a later run is a new deployment', async () => {
+    state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 1 });
+    expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
+  });
+  it('a rollback takes back its own report of that run, and settles as a rollback', async () => {
+    reportedBefore();
+    const reply = await receivePipelineDeployment(ROLLBACK);
+    expect(reply.recorded).toBe(1);
+    expect(state.decisions[0]?.kind).toBe('pipeline_rollback');
+    expect(state.evidence[0]).toMatchObject({
+      kind: 'E6',
+      state: 'rolled_back',
+      deploymentSeq: 9_876_543_210,
+    });
+    expect(state.changes[0]?.effect.record).toMatchObject({
+      state: 'rolled_back',
+      sequence: 9_876_543_210,
+    });
+    expect(state.settled).toEqual([{ id: '10015', cause: 'rollback' }]);
+  });
+  it.each([
+    ['no deployment on record', () => undefined],
+    [
+      'a hand-made deployment',
+      () => state.latest.set('10015', { kind: 'E3', state: 'successful', deploymentSeq: 7 }),
+    ],
+    ['the same run reported from another repository', () => reportedBefore('acme/other')],
+    [
+      'another run of this pipeline',
+      () => {
+        reportedBefore();
+        state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 5 });
+      },
+    ],
+  ])('refuses a rollback of %s, and settles nothing', async (_label, arrange) => {
+    arrange();
+    const reply = await receivePipelineDeployment(ROLLBACK);
+    expect(reply).toMatchObject({ recorded: 0, refused: 1 });
+    expect(reply.notes[0]).toMatch(/^FERN-15: .*so its rollback was refused\.$/);
+    expect(state.evidence).toHaveLength(0);
+    expect(state.changes).toHaveLength(0);
+    expect(state.settled).toHaveLength(0);
+  });
+});
