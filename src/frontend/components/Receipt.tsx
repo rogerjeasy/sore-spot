@@ -66,7 +66,10 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
           value={`${days(receipt.tookDays)}: ${formatDate(receipt.occurredAt)} to ${formatDate(receipt.healedAt)}`}
         />
         <Line label="Run into while open" value={times(receipt.runInto)} />
-        <Line label="Plans changed (near misses)" value={plural(receipt.plansChanged, 'change')} />
+        <Line
+          label="Plans changed after a warning"
+          value={plural(receipt.plansChanged, 'change')}
+        />
         <Line label="Work told to go ahead" value={plural(receipt.workReleased, 'work item')} />
       </Stack>
       <ReinjuredLine receipt={receipt} />

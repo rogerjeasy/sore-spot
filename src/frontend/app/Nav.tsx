@@ -30,7 +30,8 @@ const Pages = ({ pathname, onGo }: { pathname: string; onGo: (route: string) => 
 
 /**
  * The same four places on every page, and the one definition under Jira's own title for the
- * app, so nobody has to guess what a sore spot is.
+ * app, so nobody has to guess what a sore spot is. "Start here" says it in its own first
+ * lines, so it is not said twice there.
  */
 export const Nav = () => {
   const navigate = useNavigate();
@@ -43,7 +44,9 @@ export const Nav = () => {
         </Text>
         <Pages pathname={pathname} onGo={navigate} />
       </Inline>
-      <Text color="color.text.subtle">{DEFINITION}</Text>
+      {isCurrent(pathname, ROUTE.start) ? null : (
+        <Text color="color.text.subtle">{DEFINITION}</Text>
+      )}
     </Stack>
   );
 };

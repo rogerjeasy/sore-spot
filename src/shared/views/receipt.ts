@@ -20,7 +20,7 @@ export interface HealingReceipt {
   withinTarget: boolean;
   /** Changes that ran into it while it was open. */
   runInto: number;
-  /** Answers of "plan changed": the near misses it counted. */
+  /** Answers of "plan changed": work that changed its plan after a warning. */
   plansChanged: number;
   /** Work items that were waiting for its follow-ups and were told to go ahead. */
   workReleased: number;

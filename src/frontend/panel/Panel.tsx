@@ -46,7 +46,7 @@ const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Op
 const Waiting = ({ items }: { items: WaitingItem[] }) => (
   <Stack space="space.050">
     {items.map((item) => (
-      <Inline key={item.waitingFor.id} space="space.075" alignBlock="center" shouldWrap>
+      <Inline key={item.waitingFor.id} space="space.075" alignBlock="baseline" shouldWrap>
         <Text weight="semibold">Waiting for</Text>
         <WorkItemLink item={item.waitingFor} withTitle />
         <Quiet>{`for ${age(item.ageDays)}${item.stale ? ': stale, worth a second look' : ''}`}</Quiet>

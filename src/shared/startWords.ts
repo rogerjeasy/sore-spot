@@ -1,4 +1,6 @@
 /** The words of "Start here" that say what is happening, what goes, and what to do next. */
+import { age, plural, wordFor } from './format';
+import type { ScanView } from './views/start';
 
 /** The first visit: the page waits while Sore Spot gets ready on this site. */
 export const FIRST_LOOK = {
@@ -7,20 +9,48 @@ export const FIRST_LOOK = {
     'The first visit sets up Sore Spot’s storage and looks at this site’s priorities, fields and incidents. It takes under a minute the first time. After that, this page opens at once.',
 } as const;
 
-/** Part 1 while the site's own incidents are read. */
+/** While the site's own incidents are read. */
 export const READING_SITE = {
   spinner: 'Reading this site’s incidents',
-  detail:
-    'Usually under a minute the first time. Meanwhile, the sample world below can be loaded: it is kept apart from these counts.',
+  detail: 'Usually under a minute. Meanwhile, try the sample world: it is kept apart.',
 } as const;
+
+/**
+ * What leads "Start here": the site's own incidents once some were found, otherwise the
+ * sample world, with the scan said in one line of words rather than a row of zeros.
+ */
+export type ScanLead = 'reading' | 'failed' | 'nothing' | 'found';
+
+export function scanLead(scan: ScanView, hasRecurrence = false): ScanLead {
+  // A site read again keeps leading with what it found before, so the page does not jump.
+  if (scan.incidentsFound > 0 || hasRecurrence) return 'found';
+  if (scan.status === 'running' || scan.status === 'never') return 'reading';
+  return scan.status === 'failed' ? 'failed' : 'nothing';
+}
+
+/** The scan in one sentence: what was read, and what it means for what to do next. */
+export function scanLine(scan: ScanView): string {
+  if (scan.status === 'running' || scan.status === 'never') return `${READING_SITE.spinner}.`;
+  if (scan.status === 'failed')
+    return 'This site’s incidents could not be read. Read them again, or try the sample world.';
+  if (scan.incidentsFound === 0)
+    return 'Sore Spot read this site: no resolved incident has linked work yet, so nothing is sore. Try the sample world to see the whole loop.';
+  const found = `Found ${plural(scan.incidentsFound, 'resolved incident')} with linked work.`;
+  if (scan.withUnfinished === 0)
+    return `${found} All of that work is finished, so nothing is sore.`;
+  const oldest = scan.oldestDays === undefined ? '' : `, the oldest open ${age(scan.oldestDays)}`;
+  return `${found} ${scan.withUnfinished} still ${wordFor(scan.withUnfinished, 'has', 'have')} unfinished work${oldest}.`;
+}
 
 /** Asking Rovo, for a site that has it, and the same tools for a site that does not. */
 export const ROVO = {
   title: 'Try it with an agent',
   howTo:
-    'If this site has Ask Rovo in Jira’s top bar, open it, choose Agents, then Sore Spot, and paste one of these. It answers from the same records as these pages.',
+    'If this site has Ask Rovo in Jira’s top bar, open it, choose Agents, then Sore Spot, and paste one of these. It answers from the same records.',
+  /** The fold that holds the way in without Rovo, as it reads after "Show" or "Hide". */
+  withoutFold: 'how to ask a coding agent instead',
   without:
-    'No Ask Rovo on this site? A coding agent reaches the same ten tools through Sore Spot’s MCP server. A site admin turns them on at admin.atlassian.com → Apps → Sites → this site → Connected apps → Sore Spot → Tools. Then, in Claude Code:',
+    'A coding agent reaches the same ten tools through Sore Spot’s MCP server, with or without Rovo. A site admin turns them on at admin.atlassian.com → Apps → Sites → this site → Connected apps → Sore Spot → Tools. Then, in Claude Code:',
   mcpCommand:
     'claude mcp add --transport http sore-spot https://mcp.atlassian.com/forge/21bfc380-4a78-40a3-92ab-d1de3e5bd714',
   afterCommand:
@@ -61,3 +91,9 @@ export function noProjectLine(sample: { loading: boolean; canLoad: boolean }): s
     return `${none} Load the sample world above and make your incident in its project, or create a project in Jira and come back.`;
   return `${none} Create a project in Jira, or ask a Jira admin for the right to create work in one, and come back.`;
 }
+
+/** How to walk a loop again from its first step, once a step was skipped. */
+export const START_AGAIN = {
+  sample: 'To walk it in order, remove the sample world and load it again.',
+  own: 'To walk it in order, remove your incident and make it again.',
+} as const;

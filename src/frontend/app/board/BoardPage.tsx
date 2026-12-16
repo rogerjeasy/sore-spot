@@ -6,6 +6,7 @@ import type { BoardView } from '../../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
+import { Disclosure } from '../../components/Disclosure';
 import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { ROUTE } from '../../links';
@@ -38,12 +39,7 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
     ) : null}
     <Stack space="space.100">
       <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
-      <SoreSpotList
-        items={board.open}
-        empty="No sore spot is open."
-        action="Open"
-        onOpen={onOpen}
-      />
+      <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
     </Stack>
   </Stack>
 );
@@ -72,7 +68,9 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
       <TabPanel>
         <Stack space="space.100">
           <HurtsMost rows={board.hurtsMost} onOpen={followUp} backlogSearch={board.backlogSearch} />
-          <Quiet>{SENTENCE.rankingRule}</Quiet>
+          <Disclosure what="how this is ranked">
+            <Quiet>{SENTENCE.rankingRule}</Quiet>
+          </Disclosure>
         </Stack>
       </TabPanel>
       <TabPanel>

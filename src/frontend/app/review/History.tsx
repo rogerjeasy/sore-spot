@@ -7,7 +7,7 @@ import { Mark } from '../../components/Mark';
 
 const Entry = ({ entry }: { entry: HistoryEntry }) => (
   <Stack space="space.025">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
+    <Inline space="space.100" alignBlock="baseline" shouldWrap>
       <Text color="color.text.subtle">{formatDate(entry.at)}</Text>
       {entry.state ? <Mark state={entry.state} /> : null}
       <Text weight="medium">{entry.title}</Text>

@@ -45,7 +45,7 @@ export const StopgapNoteView = ({ note, onChanged, narrow = false }: Props) => (
     <Text>{note.stopgap}</Text>
     <Quiet>{SENTENCE.stopgapMayGo}</Quiet>
     {note.cleanup ? (
-      <Inline space="space.075" alignBlock="center" shouldWrap>
+      <Inline space="space.075" alignBlock="baseline" shouldWrap>
         <Quiet>{`${LABEL.cleanupTask}:`}</Quiet>
         <WorkItemLink item={note.cleanup} withTitle />
       </Inline>

@@ -1,6 +1,6 @@
 /**
  * Incidents that keep coming back, read from the site's own history. The kinds that still
- * have an unfinished follow-up lead, with the follow-up that would have stopped them; kinds
+ * have an unfinished follow-up lead, with the follow-up still promised for them; kinds
  * nobody promised to fix are folded into one line, so helpdesk noise does not lead.
  */
 import React, { useState } from 'react';
@@ -62,7 +62,7 @@ const Others = ({ items, count }: { items: RecurrenceItem[]; count: number }) =>
   const line = `${plural(count, 'other kind')} of incident came back with no follow-up linked.`;
   return (
     <Stack space="space.075">
-      <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Inline space="space.100" alignBlock="baseline" shouldWrap>
         <Quiet>{line}</Quiet>
         {items.length ? (
           <Button appearance="subtle" spacing="compact" onClick={() => setOpen(!open)}>

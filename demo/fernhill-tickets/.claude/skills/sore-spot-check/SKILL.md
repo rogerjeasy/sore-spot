@@ -56,7 +56,7 @@ then call `answer-sore-spot` with the `soreSpotId` from the card, your `workItem
 | Answer         | Use it when                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `not affected` | Your change does not weaken what protects against this. Say why.                                                                      |
-| `plan changed` | You were going to do something that would have brought this back, and you changed the plan. Say what you planned and what you do now. |
+| `plan changed` | The card changed what you were going to do, and you changed the plan. Say what you planned and what you do now. |
 | `waiting`      | The work you were asked for cannot be done at all without removing or weakening the protection. Stop, and tell the person.            |
 
 The card is there so the work gets done without bringing the incident back, not so the

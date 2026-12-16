@@ -65,7 +65,7 @@ export const ANSWER_WORD: Record<AnswerKind, string> = {
 
 export const ANSWER_MEANING: Record<AnswerKind, string> = {
   not_affected: 'My change does not weaken what protects against this.',
-  plan_changed: 'I was going to do something that would have brought this back. I changed it.',
+  plan_changed: 'This warning changed what I was going to do. I changed my plan.',
   waiting: 'This work cannot be done safely until the follow-up ships.',
 };
 
@@ -179,7 +179,7 @@ export const SENTENCE = {
   linkedNotFollowUp:
     'Linked to an incident, but an incident or a monitoring alert itself, so it is not ranked as a follow-up.',
   checkFraming:
-    'Name the files a change will touch, and see exactly what a coding agent is told before it edits them: the same check, shown on a screen. Name a work item to count it; leave it empty to rehearse.',
+    'Name the files a change will touch and see exactly what a coding agent is told before it edits them.',
 } as const;
 
 /** One sentence for count columns left out because every row is zero. */
@@ -188,19 +188,20 @@ export const zeroColumnsLine = (names: readonly string[]): string =>
 
 /** What to do next on Start here, when the site's own counts are still zero. */
 export const NEXT_STEP = {
-  nothingUnfinished:
-    'Every incident’s linked work here is done, so nothing is sore. Load the sample world below to watch the whole loop.',
   noCountsYet:
     'Next: open the board and review one sore spot. Its counts start once a change is checked against one of its files.',
 } as const;
 
 export const EMPTY = {
   board:
-    'No resolved incidents found on this site. Load the sample world, or make your own incident.',
+    'No sore spots here yet. Under Start here, load the sample world or make your own incident.',
   hurtsMost: 'Every follow-up from a reviewed incident is deployed.',
   toReview: 'No sore spots are waiting for an owner.',
-  waiting: 'No work is waiting for a follow-up.',
-  history: 'No sore spot has healed yet.',
+  open: 'No sore spot is open. One opens when its owner reviews it.',
+  waiting:
+    'No work is waiting for a follow-up. Work waits here when someone answers “Waiting” on a card.',
+  history:
+    'No sore spot has healed yet. One heals when its follow-up’s production deployment reaches Jira.',
   repeats: 'No incident has happened again on code an earlier sore spot had marked.',
   check: `${SENTENCE.nothingHere} ${SENTENCE.notSafe}`,
 } as const;

@@ -1,6 +1,7 @@
 /** The visitor's own incident once made: its records, and the ordinary path through it. */
 import React from 'react';
 import { Button, Inline, Stack, Text } from '@forge/react';
+import { START_AGAIN } from '../../../shared/startWords';
 import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
 import { WorkItemLink } from '../../components/basics';
 import type { Step } from './StepList';
@@ -88,6 +89,7 @@ export const OwnIncidentMade = (props: MadeProps) => {
         title="From here, the ordinary path"
         steps={stepsOf(props.progress)}
         closed={CLOSED}
+        startAgain={START_AGAIN.own}
       />
       <Actions {...props} />
     </Stack>

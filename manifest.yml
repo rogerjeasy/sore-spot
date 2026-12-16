@@ -24,6 +24,7 @@ modules:
         function: resolver
       render: native
       title: Sore Spot
+      icon: resource:icons;sore-spot.svg
 
   jira:issueContext:
     - key: sore-spot-panel
@@ -33,6 +34,7 @@ modules:
       render: native
       title: Sore Spot
       label: Sore spot on this work
+      icon: resource:icons;sore-spot.svg
       # The lozenge beside the label: open, to review, waiting or healed, read on each collapse.
       dynamicProperties:
         function: panel-status
@@ -51,6 +53,7 @@ modules:
         function: resolver
       render: native
       title: Sore Spot rules
+      icon: resource:icons;sore-spot.svg
       useAsConfig: true
 
   # --- The board's first rows on a team's own dashboard -------------------------------------
@@ -59,6 +62,7 @@ modules:
       title: 'Sore Spot: what hurts most'
       description: The unfinished incident follow-ups that cost the most, ranked by a
         published rule. Counts only; it never ranks people.
+      # The gadget's thumbnail takes an absolute URL only, so it keeps Atlassian's generic one.
       thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
       resource: gadget
       render: native
@@ -503,6 +507,9 @@ resources:
     path: src/frontend/gadget/index.tsx
   - key: automation
     path: src/frontend/automation/index.tsx
+  # The app's mark: a plaster over one red spot. Used as the icon of the page, panel and rules.
+  - key: icons
+    path: static/icon
 
 permissions:
   scopes:

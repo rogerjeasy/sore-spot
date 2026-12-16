@@ -14,7 +14,7 @@ export const Proofs = ({ notes }: { notes: ProofNote[] }) => (
   <Stack space="space.100">
     {notes.map((note) => (
       <Stack key={note.soreSpotId} space="space.050">
-        <Inline space="space.075" alignBlock="center" shouldWrap>
+        <Inline space="space.075" alignBlock="baseline" shouldWrap>
           <Text weight="semibold">A test that guards a cure</Text>
           <Mark state={note.state} />
           <WorkItemLink item={note.incident} withTitle />

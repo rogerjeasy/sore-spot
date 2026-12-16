@@ -69,7 +69,7 @@ export const Numbers = ({ board, onAsk, onTab }: Props) => {
         compact
         value={numbers.plansChanged}
         label={`${wordFor(numbers.plansChanged, 'plan')} changed in 30 days`}
-        note="Changes that would have brought an incident back."
+        note="Work that changed its plan after a warning."
         onOpen={() => onAsk({ kind: 'plans_changed', world })}
       />
     </StatRow>

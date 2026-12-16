@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import { REMOVE, removeSampleWhat } from '../../../shared/startWords';
+import { REMOVE, removeSampleWhat, START_AGAIN } from '../../../shared/startWords';
 import type { WorkItemRef } from '../../../shared/views/card';
 import type { DemoStatus, LoopProgress } from '../../../shared/views/start';
 import { Quiet, SampleTag, WorkItemLink } from '../../components/basics';
@@ -30,11 +30,10 @@ const ABOUT =
 /** A fourth thing to see, outside the three steps: the line that holds an agent back. */
 const AgentAnswer = ({ item }: { item?: WorkItemRef }) =>
   item ? (
-    <Inline space="space.050" alignBlock="center" shouldWrap>
-      <Text>Also there: an agent answered for</Text>
-      <WorkItemLink item={item} />
-      <Text>and its answer waits for a person to confirm. Open the work item to see it.</Text>
-    </Inline>
+    <Text>
+      Also there: an agent answered for <WorkItemLink item={item} />, and its answer waits for a
+      person to confirm. Open the work item to see it.
+    </Text>
   ) : null;
 
 const stepsOf = (records: NonNullable<DemoStatus['records']>, progress?: LoopProgress): Step[] => [
@@ -79,6 +78,7 @@ const Steps = ({ status, progress, onCheck, onOpenBoard }: StepsProps) => {
         title="Three steps, about a minute each"
         steps={stepsOf(records, progress)}
         closed={LOOP_CLOSED}
+        startAgain={START_AGAIN.sample}
       />
       <Inline space="space.100" shouldWrap>
         <Button appearance="primary" onClick={onOpenBoard}>
@@ -104,7 +104,7 @@ const Actions = ({ status, busy, onLoad, onRemove }: ActionProps) => {
   const removalFailed = failed && status.failedWhile === 'removing';
   const loadLabel = failed ? 'Try again' : 'Load the sample world';
   return (
-    <Inline space="space.100" alignBlock="center" shouldWrap>
+    <Inline space="space.150" alignBlock="baseline" shouldWrap>
       {ready || removalFailed ? null : (
         <LoadingButton
           appearance="primary"
@@ -142,7 +142,7 @@ export const SampleWorld = (props: Props) => {
   const ready = status.state === 'ready';
   return (
     <Section
-      title="2. See it work in three minutes"
+      title="See it work in three minutes"
       lead="One button loads a sample world. One removes it."
       aside={<SampleTag world="sample" />}
     >
