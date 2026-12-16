@@ -77,7 +77,11 @@ function answerLines(card: CardView): string[] {
     ];
   const answer = card.currentAnswer;
   if (answer) {
-    const state = answer.unconfirmed ? ' It is unconfirmed: a person must confirm it.' : '';
+    const state = answer.unconfirmed
+      ? ' It is unconfirmed: a person must confirm it.'
+      : answer.confirmedBy
+        ? ` Confirmed by ${personName(answer.confirmedBy)}.`
+        : '';
     return [`Current answer: ${answer.kind.replace('_', ' ')}. "${answer.line}"${state}`];
   }
   if (card.asked === 'nothing') return [ASKED_WORD.nothing, AGENT_GO_AHEAD];
