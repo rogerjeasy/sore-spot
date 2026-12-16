@@ -38,6 +38,11 @@ export interface BridgeDeploymentRequest {
     runNumber?: number;
     link?: string;
   };
+  /**
+   * For a rollback: the run whose deployment it takes back. Only a deployment this pipeline
+   * reported, from this repository, can be rolled back by it.
+   */
+  rollbackOf?: number;
   commit?: string;
 }
 
@@ -49,10 +54,12 @@ export interface BridgeDeploymentReply {
   recorded: number;
   /** Already recorded from this run: nothing was written twice. */
   already: number;
+  /** Follow-ups whose report was refused: each is said in the notes. */
+  refused: number;
   /** Sore spots that healed, or opened again after a rollback, because of it. */
   changed: number;
-  /** Why nothing was recorded, when nothing could be. */
-  note?: string;
+  /** Why something was not recorded, one plain line each. */
+  notes: string[];
 }
 
 function asState(value: unknown): DeploymentState {
@@ -88,16 +95,21 @@ export function toDeployment(
   const keys = asKeys(raw.keys).slice(0, MAX_KEYS);
   if (keys.length === 0) throw new BridgeRequestError('The request names no work item.');
   const environment = asRecord(raw.environment);
+  const state = asState(raw.state);
+  const rollbackOf = asCount(raw.rollbackOf);
+  if (state === 'rolled_back' && !rollbackOf)
+    throw new BridgeRequestError('A rollback names the run whose deployment it takes back.');
   return {
     kind: 'deployment',
     repository,
     keys,
-    state: asState(raw.state),
+    state,
     environment: {
       name: required(asText(environment.name, 64), 'environment'),
       type: asEnvironmentType(environment.type),
     },
     pipeline: asPipeline(raw.pipeline),
+    rollbackOf: state === 'rolled_back' ? rollbackOf : undefined,
     commit: asCommit(raw.commit),
   };
 }

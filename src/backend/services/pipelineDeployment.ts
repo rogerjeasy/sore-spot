@@ -1,69 +1,38 @@
 /**
  * A deployment reported by a real pipeline through the paired bridge, such as a GitHub Actions
  * run after its deploy job. It goes where the test pipeline's goes: into Jira's own deployment
- * records, and into the ledger as evidence (E6). Then the ordinary healing rule decides.
- * Nothing here sets a state.
+ * records, and into the ledger as evidence (E6). Then the ordinary healing rule decides, and
+ * that rule still needs the follow-up to be done: nothing here moves a work item or sets a state.
  *
  * It is the pipeline's word, said with the pairing secret, and it is labelled so: Jira, the
  * card and the history name the pipeline and its run, never a person, and never "by hand".
- * The test pipeline's setting does not apply: this is a real pipeline. Only a deployment to
- * production is recorded, only for a follow-up of a sore spot, and each run only once.
+ * The test pipeline's setting does not apply: this is a real pipeline. The report is bound to
+ * what it can know (src/core/pipelineReport.ts): production only, approved follow-ups only,
+ * its own repository, each run once, and a rollback only of its own earlier report.
  */
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from '../../shared/bridge/protocol';
-import type { ReportedRun } from '../jira/deployments';
+import type { EarlierReport } from '../../core/pipelineReport';
+import { isSameReport, repositoryVerdict, rollbackRefusal } from '../../core/pipelineReport';
+import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
-import { recordDecision } from '../store/ledger/decisions';
-import { latestEvidence, recordEvidence } from '../store/ledger/evidence';
+import { listDecisions } from '../store/ledger/decisions';
+import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows';
-import { readSettings } from '../store/support/settings';
-import { requestChange } from '../writer/effects';
 import { settleForWorkItem } from './lifecycle';
+import { submitToJira, writeDown } from './pipelineRecord';
 
-interface Subject {
+export interface Subject {
   item: WorkItemRow;
   soreSpots: SoreSpotWithState[];
   latest?: EvidenceRow;
 }
 
-type Held = Pick<EvidenceRow, 'kind' | 'state' | 'deploymentSeq'>;
-
-/** "acme/app workflow Deploy": the pipeline, as Jira lists it. */
-export const pipelineName = (request: BridgeDeploymentRequest): string =>
-  `${request.repository} ${request.pipeline.name}`;
-
-/** "Reported by GitHub Actions, acme/app workflow Deploy run 42": kept with the evidence. */
-export function reportLine(request: BridgeDeploymentRequest): string {
-  const { provider, runNumber, runId } = request.pipeline;
-  const what = request.state === 'successful' ? 'Reported' : 'Rollback reported';
-  return `${what} by ${provider}, ${pipelineName(request)} run ${runNumber ?? runId}`;
-}
-
-/** The history's line: the report, where it went, which commit, and the run's link. */
-export function historyLine(request: BridgeDeploymentRequest, key: string): string {
-  const commit = request.commit ? `, commit ${request.commit.slice(0, 12)}` : '';
-  const link = request.pipeline.link ? ` ${request.pipeline.link}` : '';
-  return `${key}: ${reportLine(request)}, to ${request.environment.name}${commit}.${link}`;
-}
-
-/** The same run, saying the same thing again: a retry, recorded once. */
-export const isSameRun = (held: Held | undefined, request: BridgeDeploymentRequest): boolean =>
-  held?.kind === 'E6' &&
-  held.state === request.state &&
-  held.deploymentSeq === request.pipeline.runId;
-
-/** A rollback takes back a deployment on record. With none, it would only mislead the rule. */
-export const hasNothingToRollBack = (
-  held: Held | undefined,
-  request: BridgeDeploymentRequest,
-): boolean => request.state === 'rolled_back' && held?.state !== 'successful';
-
+/** Only an approved follow-up: a possible one is the owner's to confirm, not a pipeline's. */
 async function loadFollowUp(key: string): Promise<Subject | undefined> {
   const item = await findWorkItemByKey(key);
   if (!item) return undefined;
-  const roles = (await listRolesOfWorkItems([item.id])).filter(
-    (role) => role.role === 'follow_up' || role.role === 'possible',
-  );
+  const roles = (await listRolesOfWorkItems([item.id])).filter((role) => role.role === 'follow_up');
   if (roles.length === 0) return undefined;
   const [soreSpots, evidence] = await Promise.all([
     findSoreSpots(roles.map((role) => role.soreSpotId)),
@@ -72,64 +41,46 @@ async function loadFollowUp(key: string): Promise<Subject | undefined> {
   return { item, soreSpots, latest: evidence[0] };
 }
 
-async function writeDown(subject: Subject, request: BridgeDeploymentRequest): Promise<void> {
-  const reason = historyLine(request, subject.item.itemKey);
-  const kind = request.state === 'successful' ? 'pipeline_deployment' : 'pipeline_rollback';
+interface ReportDetail {
+  followUpId?: string;
+  repository?: string;
+  pipeline?: { runId?: number };
+}
+
+/** This pipeline's own report of the run a rollback names, as its decision kept it. */
+async function earlierReport(
+  subject: Subject,
+  runId: number | undefined,
+): Promise<EarlierReport | undefined> {
   for (const soreSpot of subject.soreSpots) {
-    await recordDecision({
-      soreSpotId: soreSpot.id,
-      kind,
-      reason,
-      detail: {
-        followUpId: subject.item.id,
-        repository: request.repository,
-        pipeline: request.pipeline,
-        environment: request.environment,
-        commit: request.commit,
-      },
-      world: soreSpot.world,
-    });
+    const found = (await listDecisions(soreSpot.id))
+      .filter((decision) => decision.kind === 'pipeline_deployment')
+      .map((decision) => (decision.detail ?? {}) as ReportDetail)
+      .find((detail) => detail.followUpId === subject.item.id && detail.pipeline?.runId === runId);
+    if (found?.repository && runId) return { repository: found.repository, runId };
   }
-  // Evidence E6: a pipeline's report. The run's id is its sequence, so a retry is known.
-  await recordEvidence({
-    workItemId: subject.item.id,
-    kind: 'E6',
-    state: request.state,
-    readHow: reportLine(request),
-    deploymentSeq: request.pipeline.runId,
-    world: subject.item.world,
-  });
+  return undefined;
 }
 
-const runOf = (request: BridgeDeploymentRequest): ReportedRun => ({
-  provider: request.pipeline.provider,
-  pipeline: pipelineName(request),
-  line: reportLine(request),
-  link: request.pipeline.link,
-  environment: request.environment.name,
-});
-
-/** Into Jira's own deployment records, as the test pipeline writes, under the pipeline's name. */
-async function submitToJira(subject: Subject, request: BridgeDeploymentRequest): Promise<void> {
-  const { site } = await readSettings();
-  await requestChange(
-    {
-      kind: 'deployment',
-      record: {
-        issueId: subject.item.id,
-        issueKey: subject.item.itemKey,
-        state: request.state,
-        sequence: request.pipeline.runId,
-        recordedBy: request.pipeline.provider,
-        siteUrl: site.baseUrl,
-        reported: runOf(request),
-      },
-    },
-    `pipeline:${request.pipeline.runId}:${request.state}`,
+/** Why this follow-up's report is refused, in one plain line; undefined when it is taken. */
+async function refusalFor(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+): Promise<string | undefined> {
+  const places = await listEntriesOf(subject.soreSpots.map((soreSpot) => soreSpot.id));
+  const verdicts = subject.soreSpots.map((soreSpot) =>
+    repositoryVerdict(
+      places.filter((place) => place.soreSpotId === soreSpot.id),
+      request.repository,
+    ),
   );
+  if (verdicts.includes('other'))
+    return `a sore spot it follows up names another repository than ${request.repository}, so this pipeline's report was refused`;
+  if (request.state !== 'rolled_back') return undefined;
+  return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
 }
 
-/** Records one follow-up's deployment and lets the rule decide. Returns the states it moved. */
+/** Records one follow-up's report and lets the rule decide. Returns the states it moved. */
 async function recordFor(subject: Subject, request: BridgeDeploymentRequest): Promise<number> {
   await writeDown(subject, request);
   await submitToJira(subject, request);
@@ -144,28 +95,35 @@ const notProduction = (request: BridgeDeploymentRequest): string =>
   `Only a deployment to production can heal a sore spot. ${request.environment.name} is a ${request.environment.type} environment, so nothing was recorded.`;
 
 const noFollowUp = (request: BridgeDeploymentRequest): string =>
-  `None of ${request.keys.join(', ')} is a follow-up of a sore spot, so nothing was recorded.`;
+  `None of ${request.keys.join(', ')} is an approved follow-up of a sore spot, so nothing was recorded.`;
 
 export async function receivePipelineDeployment(
   request: BridgeDeploymentRequest,
 ): Promise<BridgeDeploymentReply> {
   const reply: BridgeDeploymentReply = {
     kind: 'deployment',
-    followUps: 0,
-    recorded: 0,
-    already: 0,
-    changed: 0,
+    ...{ followUps: 0, recorded: 0, already: 0, refused: 0, changed: 0 },
+    notes: [],
   };
-  if (request.environment.type !== 'production') return { ...reply, note: notProduction(request) };
+  if (request.environment.type !== 'production')
+    return { ...reply, notes: [notProduction(request)] };
   for (const key of request.keys) {
     const subject = await loadFollowUp(key);
     if (!subject) continue;
     reply.followUps += 1;
-    if (isSameRun(subject.latest, request)) reply.already += 1;
-    if (isSameRun(subject.latest, request) || hasNothingToRollBack(subject.latest, request))
+    if (isSameReport(subject.latest, request)) {
+      reply.already += 1;
       continue;
+    }
+    const refusal = await refusalFor(subject, request);
+    if (refusal) {
+      reply.refused += 1;
+      reply.notes.push(`${key}: ${refusal}.`);
+      continue;
+    }
     reply.changed += await recordFor(subject, request);
     reply.recorded += 1;
   }
-  return reply.followUps === 0 ? { ...reply, note: noFollowUp(request) } : reply;
+  if (reply.followUps === 0) reply.notes.push(noFollowUp(request));
+  return reply;
 }

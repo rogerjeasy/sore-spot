@@ -1,0 +1,80 @@
+/**
+ * What a pipeline's report through the bridge may do, as plain rules. A signed report is the
+ * word of whoever holds the pairing secret, so it is bound to what it can know: its own
+ * repository, its own runs. It never decides a state; the lifecycle rule does, and that rule
+ * still needs the follow-up to be done.
+ */
+import type { BridgeDeploymentRequest } from '../shared/bridge/deployment';
+import { repositoryKeysOf } from './matcher';
+import { normalizeRepository } from './paths';
+
+/** The latest evidence held for a follow-up. */
+export interface HeldReport {
+  kind: string;
+  state: string;
+  deploymentSeq?: number;
+}
+
+/** A place of a sore spot, as far as its repository goes. */
+export interface PlaceRepository {
+  repository?: string;
+  status: string;
+}
+
+/** The deployment a report is about: its own run, or for a rollback the run it takes back. */
+export const sequenceOf = (request: BridgeDeploymentRequest): number =>
+  request.state === 'rolled_back' ? (request.rollbackOf ?? 0) : request.pipeline.runId;
+
+/** The same report again, such as a retried run: recorded once. */
+export const isSameReport = (held: HeldReport | undefined, request: BridgeDeploymentRequest) =>
+  held?.kind === 'E6' && held.state === request.state && held.deploymentSeq === sequenceOf(request);
+
+function sameRepository(place: string, reported: string): boolean {
+  const wanted = normalizeRepository(place);
+  if (!wanted) return false;
+  // A place named by its name alone ("billing") is the repository of that name.
+  if (wanted.includes('/')) return wanted === normalizeRepository(reported);
+  return repositoryKeysOf(reported).includes(wanted);
+}
+
+/**
+ * Whose code a sore spot names. "other": its approved places name repositories, and not this
+ * one, so this repository's pipeline cannot say the fix shipped. "none": it names no
+ * repository, and the report is taken, with its repository kept in the history.
+ */
+export function repositoryVerdict(
+  places: readonly PlaceRepository[],
+  reported: string,
+): 'same' | 'none' | 'other' {
+  const named = places.filter((place) => place.status === 'approved' && place.repository);
+  if (named.length === 0) return 'none';
+  return named.some((place) => sameRepository(place.repository ?? '', reported)) ? 'same' : 'other';
+}
+
+/** What this pipeline itself reported before: kept with its decision in the ledger. */
+export interface EarlierReport {
+  repository: string;
+  runId: number;
+}
+
+/**
+ * A rollback takes back only a deployment this pipeline reported: the latest evidence must be
+ * its own successful report (E6) of that very run, from the same repository. The test
+ * pipeline holds hand-made records to the same rule. Undefined when the rollback may go.
+ */
+export function rollbackRefusal(
+  held: HeldReport | undefined,
+  earlier: EarlierReport | undefined,
+  request: BridgeDeploymentRequest,
+): string | undefined {
+  const run = request.rollbackOf;
+  const heldOurs = held?.kind === 'E6' && held.state === 'successful' && held.deploymentSeq === run;
+  const sameRun =
+    earlier !== undefined &&
+    earlier.runId === run &&
+    normalizeRepository(earlier.repository) === normalizeRepository(request.repository);
+  const ours = heldOurs && sameRun;
+  return ours
+    ? undefined
+    : `the latest deployment on record is not run ${run} of ${request.repository}, so its rollback was refused`;
+}
