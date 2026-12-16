@@ -1,0 +1,78 @@
+/**
+ * The shapes the action reads and sends. Only what it uses: GitHub's payloads say much more.
+ * The bridge's own shapes live in src/shared/bridge; the tests hold the two together.
+ */
+export interface PullRequest {
+  number: number;
+  title?: string;
+  html_url?: string;
+  merged?: boolean;
+  head?: { ref?: string; sha?: string };
+}
+
+export interface GitHubEvent {
+  action?: string;
+  pull_request?: PullRequest;
+  head_commit?: { message?: string } | null;
+  commits?: Array<{ message?: string }>;
+  workflow_run?: { head_branch?: string; display_title?: string };
+}
+
+export interface ChangedFile {
+  filename: string;
+  /** added, removed, modified, renamed, copied, changed or unchanged */
+  status?: string;
+  previous_filename?: string;
+}
+
+export interface Change {
+  paths: string[];
+  renames: Array<{ from: string; to: string }>;
+  /** What the pull request left in place: never a removed file. */
+  kept: string[];
+}
+
+export type Outcome = 'nothing' | 'note' | 'answer_needed' | 'waiting' | 'cure' | 'hands_off';
+
+export interface BridgeCard {
+  soreSpotId: string;
+  lines: string[];
+  answerable: boolean;
+  answer?: { kind: string; line: string; unconfirmed: boolean };
+}
+
+export interface CheckReply {
+  kind: 'check';
+  outcome: Outcome;
+  passes: boolean;
+  summary: string;
+  cards: BridgeCard[];
+  workItemKey?: string;
+  workItemLink?: string;
+}
+
+export interface FixFilesReply {
+  kind: 'fix_files';
+  soreSpots: number;
+  proposed: number;
+}
+
+export interface DeploymentReply {
+  kind: 'deployment';
+  followUps: number;
+  recorded: number;
+  already: number;
+  refused: number;
+  changed: number;
+  notes: string[];
+}
+
+/** Where the action runs, read from GitHub's own variables. */
+export interface RunContext {
+  repository: string;
+  sha: string;
+  serverUrl: string;
+  workflow: string;
+  runId: number;
+  runNumber?: number;
+}

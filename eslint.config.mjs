@@ -35,6 +35,12 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // The GitHub Action: plain JavaScript that runs on Node alone, under the same size rules.
+    files: ['github/**/*.mjs'],
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', fetch: 'readonly' } },
+    rules: { ...sizeLimits, eqeqeq: ['error', 'always'] },
+  },
   { files: ['src/core/**/*.ts'], rules: corePurity },
   {
     files: ['src/shared/**/*.ts'],

@@ -1,0 +1,98 @@
+// @ts-check
+/**
+ * The few GitHub calls the action makes, with the workflow's own token: a pull request's
+ * files, its comments, and the pull requests a commit came from.
+ */
+
+const PER_PAGE = 100;
+/** GitHub lists at most 3,000 files of a pull request. */
+const MAX_FILE_PAGES = 30;
+const MAX_COMMENT_PAGES = 10;
+
+/**
+ * @param {object} options
+ * @param {string} options.token
+ * @param {string} [options.apiUrl]
+ * @param {typeof fetch} [options.fetchImpl]
+ */
+export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = fetch }) {
+  /**
+   * @param {string} method
+   * @param {string} path
+   * @param {object} [body]
+   * @returns {Promise<any>}
+   */
+  async function call(method, path, body) {
+    const response = await fetchImpl(`${apiUrl}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'sore-spot-action',
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status} to ${method} ${path}.`);
+    return response.status === 204 ? undefined : response.json();
+  }
+
+  /**
+   * @param {string} path
+   * @param {number} maxPages
+   * @returns {Promise<any[]>}
+   */
+  async function pages(path, maxPages) {
+    const all = [];
+    for (let page = 1; page <= maxPages; page++) {
+      const items = await call('GET', `${path}?per_page=${PER_PAGE}&page=${page}`);
+      all.push(...items);
+      if (items.length < PER_PAGE) break;
+    }
+    return all;
+  }
+
+  return {
+    /**
+     * @param {string} repository
+     * @param {number} number
+     * @returns {Promise<import('./types').ChangedFile[]>}
+     */
+    listFiles: (repository, number) =>
+      pages(`/repos/${repository}/pulls/${number}/files`, MAX_FILE_PAGES),
+
+    /**
+     * The action's own comment, found by its hidden marker.
+     * @param {string} repository
+     * @param {number} number
+     * @param {string} marker
+     * @returns {Promise<{ id: number } | undefined>}
+     */
+    async findComment(repository, number, marker) {
+      const comments = await pages(
+        `/repos/${repository}/issues/${number}/comments`,
+        MAX_COMMENT_PAGES,
+      );
+      return comments.find((comment) => String(comment.body ?? '').startsWith(marker));
+    },
+
+    /**
+     * @param {string} repository
+     * @param {number} number
+     * @param {string} body
+     * @param {{ id: number } | undefined} existing
+     */
+    writeComment: (repository, number, body, existing) =>
+      existing
+        ? call('PATCH', `/repos/${repository}/issues/comments/${existing.id}`, { body })
+        : call('POST', `/repos/${repository}/issues/${number}/comments`, { body }),
+
+    /**
+     * @param {string} repository
+     * @param {string} sha
+     * @returns {Promise<import('./types').PullRequest[]>}
+     */
+    pullsOfCommit: (repository, sha) => call('GET', `/repos/${repository}/commits/${sha}/pulls`),
+  };
+}

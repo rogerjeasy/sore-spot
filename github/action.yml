@@ -1,0 +1,58 @@
+name: Sore Spot
+description: >-
+  Checks pull requests against Sore Spot's sore spots in Jira, proposes a merged fix's files
+  to the incident's owner, and reports production deployments so a sore spot can heal.
+author: Sore Spot
+branding:
+  icon: activity
+  color: red
+
+inputs:
+  bridge-url:
+    description: The bridge address Jira showed when a Jira admin paired a code host. Keep it as a secret.
+    required: true
+  bridge-secret:
+    description: The bridge secret Jira showed once, at pairing. Keep it as a secret.
+    required: true
+  mode:
+    description: check (on a pull request), fix-files (on a merged pull request) or deployment (after a deploy).
+    required: false
+    default: check
+  environment:
+    description: For mode deployment, the environment's name. Only production heals a sore spot.
+    required: false
+    default: production
+  environment-type:
+    description: >-
+      For mode deployment, the environment's type: production, staging, testing, development
+      or unmapped. Left out, an environment named production, prod or live is production.
+    required: false
+    default: ''
+  state:
+    description: For mode deployment, successful or rolled_back.
+    required: false
+    default: successful
+  rollback-of-run:
+    description: For a rollback, the id of the run whose deployment it takes back.
+    required: false
+    default: ''
+  keys:
+    description: >-
+      Jira work item keys to use instead of the ones named in the pull request's title or
+      branch, or in the deployed commits. Separated by commas or new lines.
+    required: false
+    default: ''
+  github-token:
+    description: The token used to read the pull request's files and write its comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  passes:
+    description: For mode check, true when the check passes.
+  outcome:
+    description: For mode check, what Sore Spot found, such as nothing, note, answer_needed or waiting.
+
+runs:
+  using: node24
+  main: index.mjs
