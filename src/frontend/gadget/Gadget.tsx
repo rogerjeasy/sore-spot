@@ -4,7 +4,7 @@
  * team's other numbers, without opening Sore Spot.
  */
 import React from 'react';
-import { Button, Inline, Stack, Text } from '@forge/react';
+import { Button, Inline, Stack, Text, useProductContext } from '@forge/react';
 import { plural } from '../../shared/format';
 import type { GadgetView } from '../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../shared/words';
@@ -15,6 +15,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import { useViewerClock } from '../hooks/useViewerClock';
 import { ROUTE } from '../links';
+import { gadgetWorld } from '../../shared/gadgetConfig';
 import { PressureRow } from './PressureRow';
 
 const ROWS = 5;
@@ -42,7 +43,12 @@ const Rows = ({ view }: { view: GadgetView }) =>
 export const Gadget = () => {
   useViewerClock();
   const open = useOpenAppPage();
-  const { data, error, loading } = useLoad(() => call('getHurtsMost', { limit: ROWS }));
+  const context = useProductContext();
+  const world = gadgetWorld(context);
+  const { data, error, loading } = useLoad(
+    () => (context ? call('getHurtsMost', { limit: ROWS, world }) : new Promise<never>(() => {})),
+    `${Boolean(context)}:${world ?? 'auto'}`,
+  );
   if (loading && !data) return <Loading label="Counting" />;
   if (!data) return <Problem message={error} />;
   return (
@@ -53,7 +59,7 @@ export const Gadget = () => {
         <Quiet>{SENTENCE.rankingRule}</Quiet>
       </Disclosure>
       <Inline>
-        <Button spacing="compact" onClick={() => open(ROUTE.board)}>
+        <Button spacing="compact" onClick={() => open(`${ROUTE.board}?world=${data.world}`)}>
           Open the board
         </Button>
       </Inline>

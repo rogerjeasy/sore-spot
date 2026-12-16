@@ -3,6 +3,7 @@
  * The same ranking as the board, read from the same pressure book, and nothing else: linked
  * incidents and alerts are taken out first, as on the board.
  */
+import type { World } from '../../shared/domain';
 import type { GadgetView } from '../../shared/views/board';
 import { readSettings } from '../store/support/settings';
 import { numbersOf, preferredWorld, worldSummaries } from './board';
@@ -12,9 +13,10 @@ import { loadPressure } from './pressure';
 
 const MAX_ROWS = 10;
 
-export async function readHurtsMost(limit: number): Promise<GadgetView> {
+/** `asked` is the world the gadget was set to show; without one, the site's own records win. */
+export async function readHurtsMost(limit: number, asked?: World): Promise<GadgetView> {
   const settings = await readSettings();
-  const world = preferredWorld(await worldSummaries());
+  const world = preferredWorld(await worldSummaries(), asked);
   const [book, changed] = await Promise.all([
     loadPressure(world, settings, new Date(), 'viewer'),
     readNumberRows({ kind: 'plans_changed', world }),

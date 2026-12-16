@@ -18,6 +18,10 @@ export const isSilent = (state: SoreSpotState): boolean =>
 /** Real and sample records never mix in a count. */
 export type World = 'real' | 'sample';
 
+/** A world named by a screen or a saved setting: only the two worlds there are, anything else is none. */
+export const asWorld = (value: unknown): World | undefined =>
+  value === 'real' || value === 'sample' ? value : undefined;
+
 /** Who may read a sore spot's story. */
 export type Audience = 'shared' | 'limited';
 

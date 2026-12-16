@@ -66,6 +66,10 @@ modules:
       thumbnail: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
       resource: gadget
       render: native
+      # Which records the gadget shows: the site's own, or the loaded public sample.
+      edit:
+        resource: gadget-edit
+        render: native
       resolver:
         function: resolver
 
@@ -428,6 +432,8 @@ resources:
     path: src/frontend/admin/index.tsx
   - key: gadget
     path: src/frontend/gadget/index.tsx
+  - key: gadget-edit
+    path: src/frontend/gadget/edit.tsx
   - key: automation
     path: src/frontend/automation/index.tsx
   # The app's mark: a plaster over one red spot. Used as the icon of the page, panel and rules.

@@ -61,7 +61,7 @@ export interface Api {
   makeOwnIncident: { payload: OwnIncidentInput; result: StartView };
   removeOwnIncident: { payload: undefined; result: StartView };
   getBoard: { payload: { world?: World }; result: BoardView };
-  getHurtsMost: { payload: { limit: number }; result: GadgetView };
+  getHurtsMost: { payload: { limit: number; world?: World }; result: GadgetView };
   getNumberRows: {
     payload: { kind: NumberKind; world: World; followUpId?: string };
     result: NumberRows;

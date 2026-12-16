@@ -1,5 +1,6 @@
 /** Every call a screen can make. Each handler is a thin step from the contract to a service. */
 import { renderForAgent } from '../../shared/agentText';
+import { asWorld } from '../../shared/domain';
 import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
 import { parsePathList } from '../../core/paths';
 import { formatDate, plural } from '../../shared/format';
@@ -90,8 +91,8 @@ const handlers: Handlers = {
     await requestOwnRemove();
     return readStart();
   },
-  getBoard: (payload) => readBoard(payload?.world),
-  getHurtsMost: (payload) => readHurtsMost(payload?.limit ?? 5),
+  getBoard: (payload) => readBoard(asWorld(payload?.world)),
+  getHurtsMost: (payload) => readHurtsMost(payload?.limit ?? 5, asWorld(payload?.world)),
   getNumberRows: (payload) => readNumberRows(payload),
   getCheckOptions: () => readCheckOptions(),
   checkChange: checkOnScreen,
