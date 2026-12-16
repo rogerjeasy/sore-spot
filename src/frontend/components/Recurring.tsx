@@ -98,7 +98,8 @@ export const Recurring = ({ view, onOpenFollowUp }: Props) => {
           yAccessor="count"
           colorAccessor="series"
           colorPalette={[{ key: 'Came back after its follow-up was opened', value: '#C9372C' }]}
-          height={Math.max(140, 44 * Math.min(lead.length, CHART_ROWS))}
+          // Title, subtitle, legend and axis take about 140px; below that the bars get no room.
+          height={140 + 48 * Math.min(lead.length, CHART_ROWS)}
           title="Incidents that came back while their follow-up was unfinished"
           subtitle="Each bar counts repeats after the follow-up was opened to stop them"
         />
