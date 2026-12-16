@@ -177,6 +177,7 @@ export async function readPressurePanel(
     sharedIncidents: incidents,
     plannedInPath: planned,
     done,
+    doneInJira: !done && !subject.item.declined && subject.item.statusCategory === 'done',
     deployment,
     outcome: done ? await readHealingOutcome(item.id, subject.soreSpots) : undefined,
   };

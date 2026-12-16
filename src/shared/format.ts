@@ -75,6 +75,10 @@ export function span(dayCount: number): string {
 export const age = (dayCount: number): string =>
   dayCount < DAYS_IN_YEAR ? days(Math.round(dayCount)) : span(dayCount);
 
+/** How a follow-up's age is said: its age while unfinished; done in Jira, it is not yet deployed. */
+export const followUpAge = (line: { ageDays: number; doneInJira?: boolean }): string =>
+  line.doneInJira ? 'Done in Jira, not yet deployed' : `Open ${age(line.ageDays)}`;
+
 /**
  * Within its target a promise is counted in weeks: "Week 5 of 8". Once late, it says how far
  * past: "4 weeks past its 8-week target", in days for the first week and months after two.

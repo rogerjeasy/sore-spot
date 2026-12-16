@@ -40,6 +40,8 @@ export interface FollowUpLine extends WorkItemRef {
   done: boolean;
   declined: boolean;
   ageDays: number;
+  /** Done in Jira and not yet deployed to production: its sore spot stays open. */
+  doneInJira?: boolean;
   owner?: PersonRef;
   runInto: number;
   waiting: number;

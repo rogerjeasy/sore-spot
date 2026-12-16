@@ -35,6 +35,10 @@ function toLine(followUp: FollowUp, book: PressureBook | undefined, now: Date): 
     ...toWorkItemRef(followUp.item),
     done: followUp.evaluation.counts,
     declined: followUp.item.declined,
+    doneInJira:
+      !followUp.evaluation.counts &&
+      !followUp.item.declined &&
+      followUp.item.statusCategory === 'done',
     ageDays: ageInDays(followUp.item.createdAt, now),
     owner: toPerson(followUp.item.assigneeAccountId, followUp.item.assigneeName),
     runInto: pressure?.runInto ?? 0,

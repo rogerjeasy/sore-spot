@@ -63,6 +63,8 @@ export interface PressurePanel extends FollowUpPressure {
   /** Searched in Jira as the viewer, so it may differ between viewers. Null when unknown. */
   plannedInPath: number | null;
   done: boolean;
+  /** Done in Jira and not yet deployed to production: the pressure stays. */
+  doneInJira: boolean;
   deployment: DeploymentStatus;
   /** Present once the follow-up counts: what its shipping changed. */
   outcome?: HealingOutcome;

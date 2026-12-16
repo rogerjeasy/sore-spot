@@ -31,7 +31,10 @@ const ownerOf = (line: FollowUpLine): string =>
 
 function stillOpenLine(line: FollowUpLine): string {
   const pressure = `Run into ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
-  return `Still open: ${line.key} ${line.title}, open ${days(line.ageDays)}, ${ownerOf(line)}. ${pressure}.`;
+  const state = line.doneInJira
+    ? 'done in Jira but not yet deployed to production'
+    : `open ${days(line.ageDays)}`;
+  return `Still open: ${line.key} ${line.title}, ${state}, ${ownerOf(line)}. ${pressure}.`;
 }
 
 function restrictedLines(card: CardView): string[] {

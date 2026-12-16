@@ -2,7 +2,7 @@
 import React from 'react';
 import { Box, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import {
-  age as ageWords,
+  followUpAge,
   asOpeningSentence,
   formatDate,
   formatDayMonth,
@@ -53,7 +53,7 @@ const ownerInWords = ({ owner }: FollowUpLine): string | undefined =>
 
 /** "Open 173 days · no owner", on one line of one size. */
 const AgeAndOwner = ({ line }: { line: FollowUpLine }) => {
-  const age = `Open ${ageWords(line.ageDays)} ·`;
+  const age = `${followUpAge(line)} ·`;
   const owner = ownerInWords(line);
   if (owner) return <Text size="small">{`${age} ${owner}`}</Text>;
   return (
