@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Inline, SectionMessage, Stack, Text } from '@forge/react';
-import { formatDayMonth, plural } from '../../shared/format';
+import { incidentDate, incidentTitle, plural } from '../../shared/format';
 import type { RelatedIncident } from '../../shared/views/card';
 import type { HealingOutcome } from '../../shared/views/healing';
 import { LABEL, SENTENCE } from '../../shared/words';
@@ -19,7 +19,7 @@ interface Props {
 }
 
 const incidentLine = (incident: RelatedIncident): string =>
-  `${incident.key} (${formatDayMonth(incident.occurredAt)}) · ${incident.title}`;
+  `${incident.key} (${incidentDate(incident, true)}) · ${incidentTitle(incident)}`;
 
 type ListedState = 'healed' | 'open' | 'proposed';
 

@@ -1,5 +1,13 @@
 /** What the question tools say back to an agent: counted facts, each naming its source. */
-import { days, formatDate, personName, plural, times } from '../../shared/format';
+import {
+  days,
+  formatDate,
+  incidentDate,
+  incidentTitle,
+  personName,
+  plural,
+  times,
+} from '../../shared/format';
 import type { BoardView } from '../../shared/views/board';
 import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure';
 import type { ReviewView } from '../../shared/views/review';
@@ -78,7 +86,7 @@ export function renderUnfinished(review: ReviewView, sampleWorld?: SampleWorldId
     return `${role.workItem.key} ${role.workItem.title}: ${role.verdict ?? role.statusName}${kind}.`;
   });
   return [
-    `Sore spot of ${review.incident.key}, ${formatDate(review.incident.occurredAt)}: ${review.incident.title}. ${STATE_WORD[review.state]}.`,
+    `Sore spot of ${review.incident.key}, ${incidentDate(review.incident)}: ${incidentTitle(review.incident)}. ${STATE_WORD[review.state]}.`,
     ...(lines.length ? lines : ['No follow-up is linked to this incident.']),
     `Ask: ${review.team}.`,
     ...worldNote(review.world, sampleWorld),

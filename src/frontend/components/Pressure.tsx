@@ -2,7 +2,7 @@
 import { ConfirmLive } from './ConfirmLive';
 import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
-import { byWhom, followUpAge, formatDayMonth, plural, times } from '../../shared/format';
+import { byWhom, followUpAge, incidentDate, plural, times } from '../../shared/format';
 import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
@@ -65,7 +65,7 @@ const Ahead = ({ panel }: { panel: PressurePanel }) => (
     {panel.sharedIncidents.length ? (
       <Text>
         {`${LABEL.sharedIncidents}: ${panel.sharedIncidents
-          .map((incident) => `${incident.key} (${formatDayMonth(incident.occurredAt)})`)
+          .map((incident) => `${incident.key} (${incidentDate(incident, true)})`)
           .join(' · ')}`}
       </Text>
     ) : null}

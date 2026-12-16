@@ -7,6 +7,7 @@ import {
   wordsOfWorld,
 } from '../../src/shared/sampleWorldWords';
 import { renderForAgent } from '../../src/shared/agentText';
+import { incidentDate, incidentTitle } from '../../src/shared/format';
 
 describe('the sample worlds on Start here', () => {
   it('offers the real public record first, and the invented company second', () => {
@@ -48,5 +49,24 @@ describe('the sample worlds on Start here', () => {
     });
     expect(text).toContain('replayed as of 12 February 2020');
     expect(text).not.toContain('Fernhill');
+  });
+});
+
+describe('a replayed incident is dated by its real day', () => {
+  const varnish = {
+    title: 'Varnish redirected every upload and maps request (real date: 11 February 2019)',
+    occurredAt: '2025-12-15T12:00:00.000Z',
+  };
+
+  it('leads with the real date and drops the moved one and the note', () => {
+    expect(incidentDate(varnish)).toBe('11 February 2019');
+    expect(incidentDate(varnish, true)).toBe('11 February 2019');
+    expect(incidentTitle(varnish)).toBe('Varnish redirected every upload and maps request');
+  });
+
+  it('dates any other incident by its own date', () => {
+    const own = { title: 'Bills sent twice', occurredAt: '2026-03-02T10:00:00.000Z' };
+    expect(incidentDate(own)).toBe('2 March 2026');
+    expect(incidentTitle(own)).toBe('Bills sent twice');
   });
 });

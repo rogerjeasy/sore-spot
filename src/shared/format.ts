@@ -38,6 +38,29 @@ export const formatDate = (iso: string): string => inWords(iso, FULL);
 /** "12 June". */
 export const formatDayMonth = (iso: string): string => inWords(iso, DAY_MONTH);
 
+/**
+ * A replayed sample incident keeps its real date in its Jira title: "(real date: 11 February
+ * 2019)". Its stored date is moved so that ages read as on the replay day, so a screen that
+ * names the date uses the real one, and drops the note from the title beside it.
+ */
+const REAL_DATE = /\s*\(real date: ([^)]+)\)\s*$/;
+
+export interface DatedIncident {
+  title: string;
+  occurredAt: string;
+}
+
+/** The title without the real-date note, for a place that shows the date beside it. */
+export const incidentTitle = (incident: Pick<DatedIncident, 'title'>): string =>
+  incident.title.replace(REAL_DATE, '');
+
+/** When an incident happened: the real day for a replayed record, never the moved one. */
+export function incidentDate(incident: DatedIncident, short = false): string {
+  const real = REAL_DATE.exec(incident.title)?.[1];
+  if (real) return real;
+  return short ? formatDayMonth(incident.occurredAt) : formatDate(incident.occurredAt);
+}
+
 /** "task" or "tasks", for a count shown apart from its word. */
 export const wordFor = (count: number, singular: string, pluralForm = `${singular}s`): string =>
   count === 1 ? singular : pluralForm;

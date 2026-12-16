@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Heading, Inline, LoadingButton, Text } from '@forge/react';
 import { useNavigate, useParams } from '@forge/react/router';
-import { formatDate } from '../../../shared/format';
+import { incidentDate, incidentTitle } from '../../../shared/format';
 import { APPROVE, savedLine } from '../../../shared/reviewWords';
 import type { ReviewInput, ReviewView } from '../../../shared/views/review';
 import { call } from '../../api';
@@ -26,8 +26,8 @@ import { ReviewForm } from './ReviewForm';
 const Header = ({ view }: { view: ReviewView }) => (
   <Inline space="space.100" alignBlock="center" shouldWrap>
     <Mark state={view.state} />
-    <Text color="color.text.subtle">{formatDate(view.incident.occurredAt)}</Text>
-    <WorkItemLink item={view.incident} withTitle />
+    <Text color="color.text.subtle">{incidentDate(view.incident)}</Text>
+    <WorkItemLink item={{ ...view.incident, title: incidentTitle(view.incident) }} withTitle />
     {view.priorityName ? <Quiet>{`Priority ${view.priorityName}`}</Quiet> : null}
     {view.owner?.name ? <Quiet>{`· ${view.owner.name} ran this incident`}</Quiet> : null}
   </Inline>

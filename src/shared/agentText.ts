@@ -3,7 +3,7 @@
  * receives" on the Check a change screen, so the two are the same words by construction.
  * Sore Spot gives the facts and asks for an answer. It does not tell the agent what to do.
  */
-import { asSentence, days, formatDate, personName, plural, times } from './format';
+import { asSentence, days, incidentDate, incidentTitle, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, verdictLine } from './verdictWords';
@@ -39,7 +39,7 @@ function storyLines(card: CardView): string[] {
   if (!story) return restrictedLines(card);
   const { incident } = story;
   const lines = [
-    `Sore spot: ${incident.key}, ${formatDate(incident.occurredAt)}. ${asSentence(incident.title)}`,
+    `Sore spot: ${incident.key}, ${incidentDate(incident)}. ${asSentence(incidentTitle(incident))}`,
   ];
   if (story.whyHere) {
     lines.push(

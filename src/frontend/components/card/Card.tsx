@@ -17,7 +17,7 @@ import {
   Stack,
   Text,
 } from '@forge/react';
-import { formatDate, formatDayMonth } from '../../../shared/format';
+import { formatDate, incidentDate, incidentTitle } from '../../../shared/format';
 import type { CardStory, CardView } from '../../../shared/views/card';
 import { acceptedLine } from '../../../shared/pressureWords';
 import { LABEL } from '../../../shared/words';
@@ -93,7 +93,7 @@ const FullRows = ({ card, story }: { card: CardView; story: CardStory }) => (
         {story.also.map((incident) => (
           <Text
             key={incident.key}
-          >{`${incident.key} (${formatDayMonth(incident.occurredAt)}): ${incident.title}`}</Text>
+          >{`${incident.key} (${incidentDate(incident, true)}): ${incidentTitle(incident)}`}</Text>
         ))}
       </Row>
     ) : null}

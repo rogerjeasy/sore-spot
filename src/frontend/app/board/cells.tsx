@@ -1,7 +1,7 @@
 /** Table cells shared by the board's lists. Hook-free, so they can live inside a table. */
 import React from 'react';
 import { Button, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { plural } from '../../../shared/format';
+import { incidentTitle, plural } from '../../../shared/format';
 import type { ReviewListItem } from '../../../shared/views/review';
 import { Quiet, WorkItemLink } from '../../components/basics';
 import type { TableRow } from '../../components/Table';
@@ -19,7 +19,7 @@ export const IncidentCell = ({ item }: { item: ReviewListItem }) =>
     </Stack>
   ) : (
     <Stack space="space.025">
-      <WorkItemLink item={item.incident} withTitle />
+      <WorkItemLink item={{ ...item.incident, title: incidentTitle(item.incident) }} withTitle />
       {item.reportedFiles ? (
         <Inline>
           <Lozenge appearance="new">{`${plural(item.reportedFiles, 'reported file')} to approve`}</Lozenge>

@@ -2,10 +2,11 @@
 import React from 'react';
 import { Box, Inline, Lozenge, Stack, Text, xcss } from '@forge/react';
 import {
-  followUpAge,
   asOpeningSentence,
+  followUpAge,
   formatDate,
-  formatDayMonth,
+  incidentDate,
+  incidentTitle,
   plural,
   times,
 } from '../../../shared/format';
@@ -32,10 +33,10 @@ export const CardHeader = ({ card }: { card: CardView }) => (
  */
 export const IncidentLine = ({ story, short = false }: { story: CardStory; short?: boolean }) => {
   const { incident } = story;
-  const date = short ? formatDayMonth(incident.occurredAt) : formatDate(incident.occurredAt);
+  const date = incidentDate(incident, short);
   return (
     <Stack space="space.025">
-      <Text weight="semibold">{incident.title}</Text>
+      <Text weight="semibold">{incidentTitle(incident)}</Text>
       <Inline space="space.075" alignBlock="baseline" shouldWrap>
         <Text size="small" color="color.text.subtle">{`${date} ·`}</Text>
         <WorkItemLink item={incident} />

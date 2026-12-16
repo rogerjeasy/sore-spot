@@ -1,7 +1,7 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
 import { Inline, Lozenge, Stack, Text } from '@forge/react';
-import { age, formatDate } from '../../../shared/format';
+import { age, formatDate, incidentDate } from '../../../shared/format';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { WaitingItem } from '../../../shared/views/pressure';
 import type { ReviewListItem } from '../../../shared/views/review';
@@ -52,7 +52,7 @@ export const SoreSpotList = ({ items, empty, action, onOpen }: SoreSpotListProps
         item.soreSpotId,
         <Mark state={item.state} />,
         <IncidentCell item={item} />,
-        <Text>{item.restricted ? NOT_SHOWN : formatDate(item.incident.occurredAt)}</Text>,
+        <Text>{item.restricted ? NOT_SHOWN : incidentDate(item.incident)}</Text>,
         <Person person={item.owner} />,
         <Text>{String(item.unfinished)}</Text>,
         <OpenCell item={item} action={action} onOpen={onOpen} />,
