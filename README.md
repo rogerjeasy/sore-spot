@@ -1,32 +1,50 @@
 # Sore Spot
 
-**An incident is not over when service is restored. It is over when the follow-up ships.
-Until then, the code says so.**
+**An incident is not over when service is restored. It is over when the follow-up ships.**
 
 After an incident, the team promises the real fix as follow-up work, and the code keeps
 changing while it waits. Sore Spot is a Forge app for Jira and Jira Service Management that
 keeps each incident's code _sore_ until its follow-up is **deployed to production**, not
-just closed. While it is sore, anyone about to change that code, a person or a coding
-agent, is told what happened, what to watch for and what is still unfinished. Every time
-that happens is counted, and the count re-ranks the backlog. When the follow-up's
-deployment reaches Jira, the warning stops by itself and the work that was waiting is told
-to go ahead.
+just closed.
 
-It runs on Forge, reads only what the team already records, and needs nothing new from
-anyone except two minutes from the incident's owner.
+It is for people like Dana, a reliability lead (a composite persona, not a real user) who
+has to decide every Monday which "Low" follow-up is really urgent.
+
+- **Warn.** Anyone about to change sore code, a person on the work item or a coding agent
+  through MCP, gets one short card: what happened, the stopgap that must keep working, and
+  the unfinished follow-up that would end the warning.
+- **Weigh.** Every run-in is counted against the follow-up. The board ranks follow-ups by a
+  published rule, and two Jira fields carry the counts, so Jira's own search sorts by them.
+- **Heal.** When the follow-up's production deployment reaches Jira, the warning stops by
+  itself, the work that was waiting is told to go ahead, and the stopgap is flagged safe to
+  remove.
+
+**[Sore Spot for GitHub](github/README.md)** brings the same loop to a repository: a GitHub
+Action checks each pull request (one comment, and a failed check while an answer is
+needed), sends a merged fix's files to the incident's owner, and reports production
+deployments from a real pipeline, written into Jira's own deployment records under the
+pipeline's name.
+
+**Try it on a real record.** Start here loads "Wikimedia public record, replayed as of 12
+February 2020": five real incidents, their real Phabricator follow-ups, and 86 real later
+changes by 17 people to the fixed files, each linked to its public source. T216140, labelled
+Low and still open today, ranks first. Fernhill Tickets, an invented company, is the second
+world, with coding agents and answers.
+
+**[Install Sore Spot for Jira][install-jira]**, then open **Apps → Sore Spot → Start here**.
+App ID `21bfc380-4a78-40a3-92ab-d1de3e5bd714`.
 
 ## Who it is for
 
 - **The engineer, or the coding agent, about to change old code** they were not there for.
   They get the story at the moment they can act on it, and one clear rule for when to ask.
-- **The reliability or platform lead who owns the incident process.** They get the follow-ups
-  ranked by what they cost, counted, and a record of every change that was made safely
-  because of a card. Atlassian's own handbook gives priority actions four or eight weeks;
-  Sore Spot shows which ones blew through it, and how often work keeps running into them.
-- **Teams that run incidents in Jira Service Management and have started handing work to
-  coding agents.** Agents change more code, faster, and have never been in the incident
-  channel. DORA's 2025 report: AI adoption now improves throughput and "still increases
-  delivery instability".
+  Agents change more code, faster, and were never in the incident channel. DORA's 2025
+  report: AI adoption improves throughput and "still increases delivery instability".
+- **The reliability or platform lead who owns the incident process.** Atlassian's own
+  handbook gives priority actions four or eight weeks; Sore Spot shows which ones blew
+  through it, and how often work keeps running into them.
+- **The engineering manager deciding what ships next.** The counts sit on the follow-up, in
+  Jira's own fields, so the backlog sorts by what hurts.
 
 ## What is different
 
@@ -65,10 +83,14 @@ deployment.**
   [evidence/replay-gitlab](evidence/replay-gitlab/RESULTS.md).
 - **The ending, on coding agents.** Two pre-registered trials, 198 headless Claude Code runs,
   with Sore Spot's own matching and agent text served by a local harness. After a fix had
-  shipped, agents with Sore Spot finished **14 of 14** cleanups across both trials. A
-  leftover "do not remove" comment let **6 of 14** through, and a leftover instruction file
-  **8 of 14**: a warning that never ends becomes the obstacle.
+  shipped, agents with Sore Spot completed **13 of 14** cleanups across both trials, by the
+  pre-registered measure (one run left a failing test of its own). A leftover "do not
+  remove" comment let **6 of 14** through, and a leftover instruction file **8 of 14**: a
+  warning that never ends becomes the obstacle. No arm without any warning was run on
+  cleanups, so this beats a stale warning, not no warning.
   [evidence/trial-v2](evidence/trial-v2/RESULTS.md).
+- **The primary measure was not beaten.** Before the fix ships, agents with Sore Spot did
+  stopgap and look-alike tasks safely in 13 of 16 runs, against 14 of 16 with nothing.
 - **Before the fix ships.** In the second trial, with hazards that cannot be read from the
   code, agents with Sore Spot brought no incident back in 16 runs; the agent with no warning
   brought one back twice, in a file where no incident had happened but the same cause lives.
@@ -112,7 +134,7 @@ One button removes the sample world. It goes to Jira's trash.
 
 ## Install
 
-- **[Install Sore Spot for Jira](https://developer.atlassian.com/console/install/21bfc380-4a78-40a3-92ab-d1de3e5bd714?signature=AYABeDoydY72MCJmWOEjcGrriUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAALRaM2N0OVQk%2BvmdFjSu7D%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIjyVFOYVcSRlXnYohjAZHYzeA%2FWg1Oe4A2OxX7BLfeaII5nGywOlkifGBodehbMvJIt1%2BJfqhjH%2FS3I2WjSVS7Zbw%3D&product=jira)** on a Jira site, with Jira Service Management if
+- **[Install Sore Spot for Jira][install-jira]** on a Jira site, with Jira Service Management if
   it has it. Then open **Apps → Sore Spot → Start here**.
 - **[Install Sore Spot for Bitbucket](https://developer.atlassian.com/console/install/4c04f0eb-969b-41b8-a488-35d67202bde5?signature=AYABeH3HVE2YdxpaugC4ban6GjYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAANJov%2F3SQSd7duwpcG0n%2BxP%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI0MuIFJj82dl6a9nyKxyJZJxJEKdxUfrN52DhikJrM8Bxw7tYyUf78ttdPbs8gUbj9hZUnsKaEigSwQC5zQiX%2FWtg%3D&product=bitbucket)**, optional: a pull request check that asks the
   same question, and the fix's files from merged pull requests. Pairing is under Sore Spot →
@@ -153,7 +175,7 @@ Every feature, the pull request check, the extras and how it is built:
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 799 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 803 tests (`npm test`).
 - **Two ways of reading.** For a person on a screen or an agent working for them, Sore Spot
   reads Jira as that person, so Jira's permissions apply. In the background it reads as the
   app and shows nobody anything.
@@ -213,3 +235,5 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
   a major incident has not been seen on the development site.
 - A Rovo agent needs Rovo credits; the development site (Jira Free) has none.
 - Installing an app that reads the Teamwork Graph needs an organisation admin.
+
+[install-jira]: https://developer.atlassian.com/console/install/21bfc380-4a78-40a3-92ab-d1de3e5bd714?signature=AYABeDoydY72MCJmWOEjcGrriUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAALRaM2N0OVQk%2BvmdFjSu7D%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIjyVFOYVcSRlXnYohjAZHYzeA%2FWg1Oe4A2OxX7BLfeaII5nGywOlkifGBodehbMvJIt1%2BJfqhjH%2FS3I2WjSVS7Zbw%3D&product=jira
