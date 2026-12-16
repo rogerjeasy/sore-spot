@@ -51,6 +51,12 @@ describe('checkComment', () => {
     expect(comment).toContain('Then re-run this job');
     expect(comment).toContain('Re-running this job checks again.');
   });
+  it('a change waiting only for a person to confirm says that, not that an answer is needed', () => {
+    const summary = 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.';
+    const waiting = checkComment({ ...HELD, summary }, CONTEXT);
+    expect(waiting).toContain(summary);
+    expect(waiting).not.toContain('an answer is needed');
+  });
   it('a check with no work item asks for one in the title or branch', () => {
     const named = checkComment({ ...HELD, workItemKey: undefined }, CONTEXT);
     expect(named).toContain('Name the Jira work item in the pull request title or branch');

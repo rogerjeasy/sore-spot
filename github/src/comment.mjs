@@ -102,6 +102,8 @@ const footer = ({ repository, sha, fileCount }) =>
  */
 export function leadOf(reply) {
   if (reply.outcome !== 'answer_needed' || !reply.workItemKey) return reply.summary;
+  // Every card answered, waiting only for a person to confirm: the summary already says so.
+  if (/waiting for a person to confirm/.test(reply.summary)) return reply.summary;
   const count = reply.cards.length;
   return `Sore Spot: this change touches ${count} ${count === 1 ? 'sore spot' : 'sore spots'} and an answer is needed. Answer in Jira, on the Sore Spot panel of ${reply.workItemKey}.`;
 }
