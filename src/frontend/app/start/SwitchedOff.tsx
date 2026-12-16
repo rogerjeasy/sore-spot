@@ -16,7 +16,7 @@ export const SwitchedOff = ({ notes }: { notes: SwitchedOffNote[] }) => {
       lead="None of it stops Sore Spot from working."
       aside={
         <Button appearance="subtle" onClick={() => setOpen(!open)}>
-          {open ? 'Hide' : 'Show what and why'}
+          {open ? 'Hide what and why' : 'Show what and why'}
         </Button>
       }
     >

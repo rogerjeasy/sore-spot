@@ -8,7 +8,7 @@ import { DEFINITION } from '../../../shared/words';
 
 export const Intro = () => (
   <Stack space="space.075">
-    <Heading size="medium" as="h2">
+    <Heading size="small" as="h2">
       Start here
     </Heading>
     <Text>{DEFINITION}</Text>
