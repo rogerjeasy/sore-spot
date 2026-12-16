@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Sore Spot for GitHub. Runs with Node alone: no install step and no packages, only
- * node:crypto, node:fs and fetch. See README.md.
+ * node:crypto, node:fs, node:child_process (git, for backfill) and fetch. See README.md.
  */
 import { readFileSync } from 'node:fs';
 import { logger, workflowFiles } from './src/context.mjs';

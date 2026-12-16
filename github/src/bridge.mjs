@@ -20,6 +20,9 @@ export class BridgeUnreachable extends Error {
   }
 }
 
+/** Sore Spot answered, and did not accept the pairing: trying again cannot help. */
+export class BridgeNotAccepted extends BridgeUnreachable {}
+
 /** The words shown when the bridge did not answer at all. */
 export const NOT_REACHED = 'Sore Spot could not be reached.';
 
@@ -76,8 +79,8 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
   const text = await response.text();
   if (response.status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
   if (response.status === 401)
-    throw new BridgeUnreachable(
-      'Sore Spot did not accept the signature. Pair again in Jira, and update both secrets.',
+    throw new BridgeNotAccepted(
+      'Sore Spot did not accept the signature. Pair again in Jira (Rules, Pair a code host), and update both secrets.',
     );
   if (!response.ok) throw new BridgeUnreachable(`Sore Spot answered ${response.status}.`);
   try {
