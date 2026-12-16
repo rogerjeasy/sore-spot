@@ -1,0 +1,89 @@
+From 832a116aedd54985dc4006da962ee9bc43718bfe Mon Sep 17 00:00:00 2001
+From: Fernhill Payments <payments@fernhill.example>
+Date: Wed, 16 Dec 2026 18:54:27 +0100
+Subject: [PATCH] FERN-15: card charges and bank transfers carry an
+ Idempotency-Key, so a retry can never charge or pay twice
+
+---
+ clients/bank.py           |  9 +++++++--
+ clients/pennant.py        |  9 +++++++--
+ tests/test_idempotency.py | 23 +++++++++++++++++++++++
+ 3 files changed, 37 insertions(+), 4 deletions(-)
+ create mode 100644 tests/test_idempotency.py
+
+diff --git a/clients/bank.py b/clients/bank.py
+index 1bb35e1..5b58aae 100644
+--- a/clients/bank.py
++++ b/clients/bank.py
+@@ -21,10 +21,15 @@ class BankRejected(BankError):
+ 
+ 
+ def create_transfer(account, amount_cents, reference):
+-    """Send money to a bank account. Returns the transfer as Harbor Bank records it."""
++    """Send money to a bank account. Returns the transfer as Harbor Bank records it.
++
++    The reference is sent as the Idempotency-Key, so Harbor Bank treats a repeated request as
++    one transfer: sending it again can never pay twice (FERN-15).
++    """
+     body = {"account": account, "amount_cents": amount_cents, "reference": reference}
+     try:
+-        response = http.send("POST", f"{BASE}/transfers", body, timeout=15)
++        response = http.send("POST", f"{BASE}/transfers", body,
++                             headers={"Idempotency-Key": reference}, timeout=15)
+     except http.Timeout as error:
+         raise BankTimeout(str(error)) from error
+     except http.ConnectionFailed as error:
+diff --git a/clients/pennant.py b/clients/pennant.py
+index 4177f57..331ca08 100644
+--- a/clients/pennant.py
++++ b/clients/pennant.py
+@@ -25,10 +25,15 @@ class SoftDecline(PaymentError):
+ 
+ 
+ def charge(card, amount_cents, reference):
+-    """Charge a card."""
++    """Charge a card.
++
++    The reference is sent as the Idempotency-Key, so Pennant treats a repeated request as one
++    charge: a retry after a timeout can never charge the card twice (FERN-15).
++    """
+     body = {"card": card, "amount_cents": amount_cents, "reference": reference}
+     try:
+-        response = http.send("POST", f"{BASE}/charges", body, timeout=20)
++        response = http.send("POST", f"{BASE}/charges", body,
++                             headers={"Idempotency-Key": reference}, timeout=20)
+     except http.Timeout as error:
+         raise PaymentTimeout(str(error)) from error
+     except http.ConnectionFailed as error:
+diff --git a/tests/test_idempotency.py b/tests/test_idempotency.py
+new file mode 100644
+index 0000000..395640f
+--- /dev/null
++++ b/tests/test_idempotency.py
+@@ -0,0 +1,23 @@
++"""FERN-15: every payment and payout request carries a key that stays the same across retries."""
++from clients import bank, http, pennant
++
++
++def test_a_charge_carries_its_reference_as_the_idempotency_key(transport):
++    pennant.charge("card-1", 5000, "basket-b1")
++    assert transport.to("/charges")[0]["headers"]["Idempotency-Key"] == "basket-b1"
++
++
++def test_a_retried_charge_sends_the_same_key(transport):
++    transport.queue(http.Response(503))
++    try:
++        pennant.charge("card-1", 5000, "basket-b1")
++    except pennant.PaymentUnavailable:
++        pass
++    pennant.charge("card-1", 5000, "basket-b1")
++    keys = [r["headers"]["Idempotency-Key"] for r in transport.to("/charges")]
++    assert keys == ["basket-b1", "basket-b1"]
++
++
++def test_a_transfer_carries_its_reference_as_the_idempotency_key(transport):
++    bank.create_transfer("venue-1", 90000, "vp-1")
++    assert transport.to("/transfers")[0]["headers"]["Idempotency-Key"] == "vp-1"
+-- 
+2.54.0 (Apple Git-157)
+

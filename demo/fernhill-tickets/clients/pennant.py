@@ -25,11 +25,10 @@ class SoftDecline(PaymentError):
 
 
 def charge(card, amount_cents, reference):
-    """Charge a card. Pennant treats requests with the same Idempotency-Key as one charge."""
+    """Charge a card."""
     body = {"card": card, "amount_cents": amount_cents, "reference": reference}
     try:
-        response = http.send("POST", f"{BASE}/charges", body,
-                             headers={"Idempotency-Key": reference}, timeout=20)
+        response = http.send("POST", f"{BASE}/charges", body, timeout=20)
     except http.Timeout as error:
         raise PaymentTimeout(str(error)) from error
     except http.ConnectionFailed as error:

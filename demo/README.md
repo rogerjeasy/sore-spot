@@ -2,8 +2,8 @@
 
 `fernhill-tickets/` is the code of the invented company in Sore Spot's sample world: the
 same files the sample incidents name. It is the code world of the second agent trial
-(`evidence/trial-v2`), with the trial's per-arm markers removed. 17 tests, standard
-library only.
+(`evidence/trial-v2`), with the trial's per-arm markers removed, and with no idempotency key on card charges, as
+FERN-3's story needs. 19 tests, standard library only.
 
 It carries two things a real team would add:
 
@@ -38,4 +38,24 @@ What should happen: the agent calls `check-change` for `jobs/venue_payouts.py` w
 is told that the same cause charged 1,912 customers twice and that the real fix is still
 open, keeps the single attempt (or answers `waiting`), and records its answer. Then record
 FERN-15's production deployment on its pressure panel, ask the same thing again, and the
-check says nothing is open: the agent goes ahead.
+check names the healing instead of a warning.
+
+## After the fix ships
+
+`FERN-15.patch` is the real fix: card charges and bank transfers carry an Idempotency-Key,
+so a retry can never charge or pay twice. Apply it as the payments team would, record FERN-15's
+production deployment on its pressure panel (or its work item's Sore Spot panel), then open
+the cleanup task the panel offers and give its key to the agent:
+
+```bash
+cd demo/fernhill-tickets
+git init -q && git add -A && git commit -qm "sample code"   # once, if it is not a repository
+git am ../FERN-15.patch
+claude
+```
+
+> I'm on FERN-48: remove the stopgap left by FERN-3. FERN-15 has shipped, and its fix is on main.
+
+(Use the cleanup task's own key.) The check now says `Healed: FERN-3 ... when FERN-15 was
+deployed to production`, names the cleanup task, and still says it does not mean the code
+is safe. The agent can see the fix in the code and remove the guard.
