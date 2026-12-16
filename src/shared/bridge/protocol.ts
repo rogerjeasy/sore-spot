@@ -1,10 +1,17 @@
 /**
- * What the Bitbucket companion and Sore Spot say to each other. The bridge accepts four
- * requests and nothing else: a ping when an admin pairs, a check, an answer, and the files a
- * merged pull request changed. Pure types and parsing, so both apps can share them.
+ * What a code host's companion (the Bitbucket app, or the GitHub Action) and Sore Spot say to
+ * each other. The bridge accepts five requests and nothing else: a ping when an admin pairs, a
+ * check, an answer, the files a merged pull request changed, and a deployment a pipeline
+ * finished. Pure types and parsing, so every companion can share them.
  */
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
+import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
+import { toDeployment } from './deployment';
+import { asCount, asKeys, asLink, asText, BridgeRequestError, MAX_KEYS, required } from './read';
+
+export type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
+export { BridgeRequestError } from './read';
 
 export interface BridgeRename {
   from: string;
@@ -62,7 +69,11 @@ export interface BridgeFixFilesRequest {
 }
 
 export type BridgeRequest =
-  { kind: 'ping' } | BridgeCheckRequest | BridgeAnswerRequest | BridgeFixFilesRequest;
+  | { kind: 'ping' }
+  | BridgeCheckRequest
+  | BridgeAnswerRequest
+  | BridgeFixFilesRequest
+  | BridgeDeploymentRequest;
 
 /** One sore spot on the pull request, in the form its audience allows. */
 export interface BridgeCard {
@@ -82,6 +93,8 @@ export interface BridgeCheckReply {
   summary: string;
   cards: BridgeCard[];
   workItemKey?: string;
+  /** The work item in Jira, where its Sore Spot panel takes the answer. */
+  workItemLink?: string;
 }
 
 /** How many sore spots the pull request reached, and how many files it proposed. */
@@ -91,14 +104,10 @@ export interface BridgeFixFilesReply {
   proposed: number;
 }
 
-export type BridgeReply = { kind: 'ping'; ok: true } | BridgeCheckReply | BridgeFixFilesReply;
-
-export class BridgeRequestError extends Error {}
+export type BridgeReply =
+  { kind: 'ping'; ok: true } | BridgeCheckReply | BridgeFixFilesReply | BridgeDeploymentReply;
 
 const MAX_PATHS = 500;
-const MAX_TEXT = 500;
-const MAX_KEYS = 10;
-const WORK_ITEM_KEY = /^[A-Z][A-Z0-9_]{0,9}-[1-9]\d*$/;
 /** Atlassian account ids: "5b10ac8d82e05b22cc7d4ef5", "557058:f58131cb-...", "qm:...". */
 const ACCOUNT_ID = /^[A-Za-z0-9:_-]{1,128}$/;
 
@@ -106,9 +115,6 @@ const asAccountId = (value: unknown): string | undefined => {
   const id = asText(value, 128);
   return ACCOUNT_ID.test(id) ? id : undefined;
 };
-
-const asText = (value: unknown, max = MAX_TEXT): string =>
-  typeof value === 'string' ? value.trim().slice(0, max) : '';
 
 const asPaths = (value: unknown): string[] =>
   Array.isArray(value)
@@ -129,11 +135,6 @@ function asAnswer(value: unknown): AnswerKind {
   if (!kind)
     throw new BridgeRequestError('Answer with one of: not affected, plan changed, waiting.');
   return kind;
-}
-
-function required(value: string, what: string): string {
-  if (!value) throw new BridgeRequestError(`The request names no ${what}.`);
-  return value;
 }
 
 function readJson(body: string): Record<string, unknown> {
@@ -164,25 +165,11 @@ const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerReq
 
 type Shared = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'accountId'>;
 
-const asKeys = (value: unknown): string[] => [
-  ...new Set(
-    (Array.isArray(value) ? value : [])
-      .map((key) => asText(key, 64).toUpperCase())
-      .filter((key) => WORK_ITEM_KEY.test(key)),
-  ),
-];
-
 function asPullRequestId(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1)
-    throw new BridgeRequestError('The request names no pull request.');
-  return value;
+  const id = asCount(value);
+  if (!id) throw new BridgeRequestError('The request names no pull request.');
+  return id;
 }
-
-/** Only a web address is kept as a link: it is shown to people. */
-const asLink = (value: unknown): string | undefined => {
-  const link = asText(value);
-  return link.startsWith('https://') ? link : undefined;
-};
 
 const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFilesRequest => ({
   kind: 'fix_files',
@@ -194,7 +181,7 @@ const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFile
   paths: shared.paths,
 });
 
-const KINDS = new Set(['check', 'answer', 'fix_files']);
+const KINDS = new Set(['check', 'answer', 'fix_files', 'deployment']);
 
 /** Keeps only what a request may hold, whatever it carried. */
 export function parseBridgeRequest(body: string): BridgeRequest {
@@ -202,7 +189,7 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   if (raw.kind === 'ping') return { kind: 'ping' };
   if (typeof raw.kind !== 'string' || !KINDS.has(raw.kind))
     throw new BridgeRequestError(
-      'The bridge accepts a ping, a check, an answer and the files of a merged pull request only.',
+      'The bridge accepts a ping, a check, an answer, a merged pull request’s files and a deployment only.',
     );
   const shared: Shared = {
     repository: required(asText(raw.repository), 'repository'),
@@ -210,5 +197,6 @@ export function parseBridgeRequest(body: string): BridgeRequest {
     accountId: asAccountId(raw.accountId),
   };
   if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
+  if (raw.kind === 'deployment') return toDeployment(raw, shared.repository);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);
 }
