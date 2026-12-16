@@ -93,7 +93,7 @@ export async function cureBriefLines(
       : [restrictedLine(soreSpot)],
   );
   return [
-    `Cure brief for ${followUp.itemKey}: ${followUp.title}.`,
+    `Brief for building ${followUp.itemKey}: ${followUp.title}.`,
     soreSpots.length
       ? `It is the promised follow-up of ${soreSpots.length === 1 ? 'one incident' : `${soreSpots.length} incidents`} whose code stays sore until it ships.`
       : 'No open sore spot waits for it any more.',

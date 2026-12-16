@@ -68,7 +68,7 @@ export async function handToAgent(
       kind: 'hand_to_agent',
       byAccountId: by.accountId,
       byName: by.name,
-      reason: `${item.itemKey} handed to ${agent.name} with its cure brief`,
+      reason: `${item.itemKey} handed to ${agent.name} with its brief`,
       world: soreSpot.world,
     });
   }

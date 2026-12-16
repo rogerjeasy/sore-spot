@@ -47,7 +47,7 @@ export const WIKIMEDIA: SampleWorld = {
     },
     {
       path: FILE.gerritConfig.path,
-      note: 'No work item: a rehearsal. The Gerrit sore spot speaks, and nothing is counted.',
+      note: 'No work item: a trial check. The Gerrit sore spot speaks, and nothing is counted.',
     },
     {
       path: FILE.uploadVcl.path,

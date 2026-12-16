@@ -46,7 +46,7 @@ export const FERNHILL: SampleWorld = {
     },
     {
       path: 'services/search/index_rebuild.py',
-      note: 'No work item: a rehearsal. The search sore spot speaks, and nothing is counted.',
+      note: 'No work item: a trial check. The search sore spot speaks, and nothing is counted.',
     },
     {
       path: 'services/promotions/apply_code.py',
