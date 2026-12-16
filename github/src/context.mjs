@@ -28,6 +28,10 @@ export function readInputs(env) {
     keys: keysInput(input(env, 'keys')),
     rollbackOf: Number.isSafeInteger(rollbackOf) && rollbackOf > 0 ? rollbackOf : undefined,
     token: input(env, 'github-token'),
+    /** The name Sore Spot knows this repository by, for a fork or a mirror. */
+    repository: input(env, 'repository'),
+    /** When Sore Spot cannot be reached, pass the check instead of failing it. Off by default. */
+    failOpen: input(env, 'fail-open').toLowerCase() === 'true',
   };
 }
 
@@ -89,3 +93,10 @@ export const workflowFiles = (env) => ({
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
   },
 });
+
+/**
+ * The repository every request names: the `repository` input, else the one the workflow runs
+ * in. GitHub is always asked about the one the workflow runs in.
+ * @param {{ inputs: Inputs; run: import('./types').RunContext }} deps
+ */
+export const knownRepository = ({ inputs, run }) => inputs.repository || run.repository;

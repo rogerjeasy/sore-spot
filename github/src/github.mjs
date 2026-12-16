@@ -5,6 +5,8 @@
  */
 
 const PER_PAGE = 100;
+/** Who writes the comment with the workflow's own token. */
+export const ACTIONS_BOT = 'github-actions[bot]';
 /** GitHub lists at most 3,000 files of a pull request. */
 const MAX_FILE_PAGES = 30;
 const MAX_COMMENT_PAGES = 10;
@@ -53,6 +55,19 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
     return all;
   }
 
+  /** @type {Promise<string> | undefined} */
+  let me;
+  /**
+   * The token's own login: a personal token can say who it is; the workflow's own token
+   * cannot, and writes as github-actions[bot].
+   * @returns {Promise<string>}
+   */
+  const whoAmI = () =>
+    (me ??= call('GET', '/user').then(
+      (user) => (typeof user?.login === 'string' && user.login ? user.login : ACTIONS_BOT),
+      () => ACTIONS_BOT,
+    ));
+
   return {
     /**
      * @param {string} repository
@@ -63,8 +78,9 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
       pages(`/repos/${repository}/pulls/${number}/files`, MAX_FILE_PAGES),
 
     /**
-     * The action's own comment, found by its hidden marker. Only a bot's: anyone can paste
-     * the marker into a comment of their own, and that comment is not the action's to edit.
+     * The action's own comment, found by its hidden marker. Only one this token wrote: anyone
+     * can paste the marker into a comment of their own, and that comment is not the action's
+     * to overwrite, nor a place to hide the check.
      * @param {string} repository
      * @param {number} number
      * @param {string} marker
@@ -75,8 +91,9 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
         `/repos/${repository}/issues/${number}/comments`,
         MAX_COMMENT_PAGES,
       );
+      const login = await whoAmI();
       return comments.find(
-        (comment) => comment.user?.type === 'Bot' && String(comment.body ?? '').startsWith(marker),
+        (comment) => comment.user?.login === login && String(comment.body ?? '').startsWith(marker),
       );
     },
 

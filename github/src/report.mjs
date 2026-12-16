@@ -5,6 +5,7 @@
  * what Sore Spot could not take is said as a warning.
  */
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
+import { knownRepository } from './context.mjs';
 import { changeOf } from './files.mjs';
 import { keysIn, MAX_KEYS } from './keys.mjs';
 import { deploymentRequest, environmentType, fixFilesRequest } from './requests.mjs';
@@ -31,7 +32,8 @@ async function send(deps, request, say) {
     deps.summary(lines.join('\n\n'));
   } catch (error) {
     if (!(error instanceof BridgeUnreachable || error instanceof BridgeRefused)) throw error;
-    deps.log.warning(`${error.message} Nothing was recorded.`);
+    const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
+    deps.log.warning(`${error.message}${detail} Nothing was recorded.`);
   }
   return 0;
 }
@@ -56,7 +58,12 @@ export async function fixFiles(deps) {
   }
   const change = changeOf(await gh.listFiles(run.repository, pullRequest.number));
   if (change.kept.length === 0) return 0;
-  const request = fixFilesRequest({ repository: run.repository, pullRequest, change, keys });
+  const request = fixFilesRequest({
+    repository: knownRepository(deps),
+    pullRequest,
+    change,
+    keys,
+  });
   return send(deps, request, (/** @type {import('./types').FixFilesReply} */ reply) => [
     `Sore Spot: ${plural(reply.proposed, 'file')} proposed to ${plural(reply.soreSpots, 'sore spot')}, for the incident's owner to approve.`,
   ]);
@@ -129,6 +136,7 @@ export async function deployment(deps) {
   if (keys.length > MAX_KEYS) log.warning(`Only the first ${MAX_KEYS} work items are sent.`);
   const request = deploymentRequest({
     run,
+    repository: knownRepository(deps),
     keys,
     state: inputs.state,
     environment: {

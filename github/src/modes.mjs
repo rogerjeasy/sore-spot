@@ -24,6 +24,27 @@ import { deployment, fixFiles } from './report.mjs';
 const MODES = { check, 'fix-files': fixFiles, deployment };
 
 /**
+ * No address or secret reached this run, as on a pull request from a fork. Nothing is sent. A
+ * check fails closed, like an unreachable Sore Spot, unless the workflow sets fail-open.
+ * @param {Deps} deps
+ * @param {boolean} checking
+ */
+function noSecrets(deps, checking) {
+  const said =
+    'No bridge address or secret is available to this run, so nothing was sent. A pull request from a fork gets no secrets.';
+  if (!checking) {
+    deps.log.notice(said);
+    return 0;
+  }
+  const passes = deps.inputs.failOpen;
+  deps.setOutput('passes', String(passes));
+  deps.setOutput('outcome', 'not_checked');
+  if (passes) deps.log.notice(`${said} The check passes: fail-open is set.`);
+  else deps.log.error(`${said} Nothing was checked, so the check does not pass.`);
+  return passes ? 0 : 1;
+}
+
+/**
  * @param {Deps} deps
  * @returns {Promise<number>} The step's exit code.
  */
@@ -34,14 +55,7 @@ export async function runMode(deps) {
     log.error(`The input "mode" is check, fix-files or deployment, not "${inputs.mode}".`);
     return 1;
   }
-  if (!inputs.bridgeUrl || !inputs.bridgeSecret) {
-    log.notice(
-      'No bridge address or secret is available to this run, so nothing was sent. A pull request from a fork gets no secrets.',
-    );
-    deps.setOutput('passes', 'true');
-    deps.setOutput('outcome', 'not_checked');
-    return 0;
-  }
+  if (!inputs.bridgeUrl || !inputs.bridgeSecret) return noSecrets(deps, mode === check);
   if (mode === check) return mode(deps);
   // A report never fails the workflow: the deploy, or the merge, already happened.
   try {

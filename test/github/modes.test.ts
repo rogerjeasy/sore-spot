@@ -3,7 +3,12 @@
  * sends, what it writes on the pull request, and when it fails the step.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BridgeUnreachable, callBridge } from '../../github/src/bridge.mjs';
+import {
+  BridgeRefused,
+  BridgeUnreachable,
+  callBridge,
+  NOT_REACHED,
+} from '../../github/src/bridge.mjs';
 import { MARKER } from '../../github/src/comment.mjs';
 import { readInputs } from '../../github/src/context.mjs';
 import { gitHub } from '../../github/src/github.mjs';
@@ -117,16 +122,69 @@ describe('mode check', () => {
     expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(0);
     expect(world.written).toHaveLength(0);
   });
-  it('when Sore Spot cannot be reached, the check passes and says so', async () => {
-    world.reply = new BridgeUnreachable('Sore Spot answered 503.');
-    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(0);
-    expect(world.written[0]?.body).toContain('not checked');
-    expect(world.outputs.outcome).toBe('not_checked');
+  it('fails closed: when Sore Spot cannot be reached, the check fails and says nothing was checked', async () => {
+    world.reply = new BridgeUnreachable(NOT_REACHED, 'TypeError (ECONNREFUSED)');
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(1);
+    expect(world.written[0]?.body).toContain('Nothing was checked in this pull request');
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'not_checked' });
+    expect(world.log).toContain(
+      'warning: Sore Spot could not be reached. (TypeError (ECONNREFUSED)) Nothing was checked.',
+    );
   });
-  it('with no secrets, as on a pull request from a fork, it sends nothing and passes', async () => {
-    const code = await runMode(deps({ 'INPUT_BRIDGE-SECRET': '' }, { pull_request: PULL_REQUEST }));
-    expect(code).toBe(0);
+  it('with fail-open, an unreachable Sore Spot passes the check, and says so', async () => {
+    world.reply = new BridgeUnreachable(NOT_REACHED);
+    const event = { pull_request: PULL_REQUEST };
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, event))).toBe(0);
+    expect(world.written[0]?.body).toContain(
+      'the check passes because this workflow sets fail-open',
+    );
+  });
+  it('a request Sore Spot refuses fails the check, even with fail-open', async () => {
+    world.reply = new BridgeRefused('The request names no repository.');
+    const event = { pull_request: PULL_REQUEST };
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, event))).toBe(1);
+    expect(world.outputs.passes).toBe('false');
+  });
+  it('with no secrets, as on a pull request from a fork, it sends nothing and fails closed', async () => {
+    const event = { pull_request: PULL_REQUEST };
+    expect(await runMode(deps({ 'INPUT_BRIDGE-SECRET': '' }, event))).toBe(1);
     expect(world.sent).toHaveLength(0);
+    expect(world.outputs.passes).toBe('false');
+    world.outputs = {};
+    const open = { 'INPUT_BRIDGE-SECRET': '', 'INPUT_FAIL-OPEN': 'true' };
+    expect(await runMode(deps(open, event))).toBe(0);
+    expect(world.outputs.passes).toBe('true');
+  });
+  it('a report with no secrets sends nothing and never fails', async () => {
+    const code = await runMode(deps({ 'INPUT_BRIDGE-SECRET': '', INPUT_MODE: 'deployment' }, {}));
+    expect(code).toBe(0);
+  });
+  it('every request names the repository as Sore Spot knows it, for a fork or a mirror', async () => {
+    world.reply = { ...HELD, passes: true, outcome: 'note' };
+    const known = { INPUT_REPOSITORY: 'wikimedia/operations-puppet' };
+    await runMode(deps(known, { pull_request: PULL_REQUEST }));
+    world.reply = { kind: 'fix_files', soreSpots: 0, proposed: 0 };
+    await runMode(deps({ ...known, INPUT_MODE: 'fix-files' }, { pull_request: PULL_REQUEST }));
+    world.reply = {
+      kind: 'deployment',
+      followUps: 0,
+      recorded: 0,
+      already: 0,
+      refused: 0,
+      changed: 0,
+      notes: [],
+    };
+    await runMode(deps({ ...known, INPUT_MODE: 'deployment', INPUT_KEYS: 'FERN-15' }, {}));
+    expect(world.sent.map((request) => request.repository)).toEqual([
+      'wikimedia/operations-puppet',
+      'wikimedia/operations-puppet',
+      'wikimedia/operations-puppet',
+    ]);
+  });
+  it('without it, the repository is the one the workflow runs in', async () => {
+    world.reply = { ...HELD, passes: true, outcome: 'note' };
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent[0]?.repository).toBe('acme/app');
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
@@ -238,16 +296,58 @@ describe('callBridge', () => {
   });
 });
 
-describe('gitHub().findComment', () => {
-  it('finds the bot’s own comment by its marker, never a person’s copy of it', async () => {
-    const comments = [
-      { id: 1, body: `${MARKER} pasted by someone`, user: { type: 'User' } },
-      { id: 2, body: `${MARKER}\nthe check`, user: { type: 'Bot' } },
-    ];
-    const gh = gitHub({
-      token: 't',
-      fetchImpl: (async () => new Response(JSON.stringify(comments))) as never,
-    });
-    expect(await gh.findComment('acme/app', 12, MARKER)).toMatchObject({ id: 2 });
+describe('gitHub().findComment: only the action’s own comment', () => {
+  const COMMENTS = [
+    { id: 1, body: `${MARKER} pasted by someone`, user: { login: 'mallory', type: 'User' } },
+    { id: 2, body: `${MARKER} from another app`, user: { login: 'other[bot]', type: 'Bot' } },
+    { id: 3, body: `${MARKER}\nthe check`, user: { login: 'github-actions[bot]', type: 'Bot' } },
+    { id: 4, body: `${MARKER}\nby a person's token`, user: { login: 'ada', type: 'User' } },
+  ];
+  const site = (user: { status: number; body?: object }) =>
+    (async (url: string) =>
+      url.endsWith('/user')
+        ? new Response(JSON.stringify(user.body ?? { message: 'no' }), { status: user.status })
+        : new Response(JSON.stringify(COMMENTS))) as never;
+  it('with the workflow’s token, which cannot say who it is: github-actions[bot]', async () => {
+    const gh = gitHub({ token: 't', fetchImpl: site({ status: 403 }) });
+    expect(await gh.findComment('acme/app', 12, MARKER)).toMatchObject({ id: 3 });
+  });
+  it('with a person’s token: that person’s own comment', async () => {
+    const gh = gitHub({ token: 't', fetchImpl: site({ status: 200, body: { login: 'ada' } }) });
+    expect(await gh.findComment('acme/app', 12, MARKER)).toMatchObject({ id: 4 });
+  });
+  it('never a comment someone else wrote with the marker', async () => {
+    const gh = gitHub({ token: 't', fetchImpl: site({ status: 200, body: { login: 'nobody' } }) });
+    expect(await gh.findComment('acme/app', 12, MARKER)).toBeUndefined();
+  });
+});
+
+describe('callBridge never says the bridge’s address', () => {
+  it('a network failure is fixed words; the detail is a name and a code only', async () => {
+    const failing = (async () => {
+      throw Object.assign(new TypeError('fetch failed for https://secret.example/x'), {
+        cause: { code: 'ECONNREFUSED' },
+      });
+    }) as never;
+    const error = await callBridge({
+      url: 'https://secret.example/x',
+      secret: 's',
+      request: {},
+      fetchImpl: failing,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(BridgeUnreachable);
+    const { message, detail } = error as BridgeUnreachable;
+    expect(message).toBe('Sore Spot could not be reached.');
+    expect(detail).toBe('TypeError (ECONNREFUSED)');
+  });
+  it('a reply that is not JSON is said in fixed words', async () => {
+    await expect(
+      callBridge({
+        url: 'https://secret.example/x',
+        secret: 's',
+        request: {},
+        fetchImpl: (async () => new Response('<html>https://secret.example</html>')) as never,
+      }),
+    ).rejects.toThrow(/^Sore Spot answered with something that is not JSON\.$/);
   });
 });

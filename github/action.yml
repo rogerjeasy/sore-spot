@@ -42,6 +42,19 @@ inputs:
       branch, or in the deployed commits. Separated by commas or new lines.
     required: false
     default: ''
+  fail-open:
+    description: >-
+      For mode check: true to pass the check when Sore Spot cannot be reached, or when no secret
+      reaches the run (a pull request from a fork). Default false: the check fails, and says
+      nothing was checked. A request Sore Spot refuses always fails.
+    required: false
+    default: 'false'
+  repository:
+    description: >-
+      The name Sore Spot knows this repository by, for a fork or a mirror, such as
+      wikimedia/operations-puppet. Default: the repository the workflow runs in.
+    required: false
+    default: ''
   github-token:
     description: The token used to read the pull request's files and write its comment.
     required: false

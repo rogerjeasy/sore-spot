@@ -156,6 +156,19 @@ describe('requests, as the bridge reads them', () => {
       commit: 'abcdef1234567890',
     });
   });
+  it('a fork or a mirror names the repository as Sore Spot knows it; the link stays the run’s', () => {
+    const request = deploymentRequest({
+      run: { ...RUN, repository: 'ada/operations-puppet' },
+      repository: 'wikimedia/operations-puppet',
+      keys: ['FERN-15'],
+      state: 'successful',
+      environment: { name: 'production', type: 'production' },
+    });
+    expect(parsed(request)).toMatchObject({
+      repository: 'wikimedia/operations-puppet',
+      pipeline: { link: 'https://github.com/ada/operations-puppet/actions/runs/9876543210' },
+    });
+  });
   it('a rollback names the run it takes back', () => {
     const request = deploymentRequest({
       run: RUN,

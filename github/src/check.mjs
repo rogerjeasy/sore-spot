@@ -2,10 +2,15 @@
 /**
  * Mode "check", on a pull request: ask Sore Spot about the files it changes, write or update
  * one comment with the cards, and fail the step while the check does not pass, so a required
- * status check holds the merge. When Sore Spot cannot be asked, the check passes and says so.
+ * status check holds the merge.
+ *
+ * It fails closed: when Sore Spot refuses the request, the check fails; when Sore Spot cannot be
+ * reached, it fails too, unless the workflow sets `fail-open: true`. Either way the comment says
+ * plainly that nothing was checked.
  */
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { checkComment, leadOf, notCheckedComment, MARKER, worthAComment } from './comment.mjs';
+import { knownRepository } from './context.mjs';
 import { changeOf } from './files.mjs';
 import { checkRequest } from './requests.mjs';
 
@@ -29,10 +34,25 @@ async function ask(deps, request, context) {
     };
   } catch (error) {
     if (!(error instanceof BridgeUnreachable || error instanceof BridgeRefused)) throw error;
-    deps.log.warning(`${error.message} Nothing was checked, so the check passes.`);
-    const body = notCheckedComment(error.message, context);
-    return { body, passes: true, outcome: 'not_checked', summary: error.message, worth: true };
+    return notChecked(deps, error, context);
   }
+}
+
+/**
+ * Nothing was checked: said plainly, and the check fails unless the workflow chose to pass it.
+ * A refusal always fails: Sore Spot read the request and said no.
+ * @param {Deps} deps
+ * @param {BridgeUnreachable | BridgeRefused} error
+ * @param {{ repository: string; sha: string; fileCount: number }} context
+ */
+function notChecked(deps, error, context) {
+  const passes = error instanceof BridgeUnreachable && deps.inputs.failOpen;
+  const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
+  // The details go to the job log only. They never name the bridge's address.
+  deps.log.warning(`${error.message}${detail} Nothing was checked.`);
+  const body = notCheckedComment(error.message, passes, context);
+  const summary = `Sore Spot: nothing was checked. ${error.message}`;
+  return { body, passes, outcome: 'not_checked', summary, worth: true };
 }
 
 /**
@@ -69,7 +89,7 @@ export async function check(deps) {
   const files = await gh.listFiles(run.repository, pullRequest.number);
   const change = changeOf(files);
   const request = checkRequest({
-    repository: run.repository,
+    repository: knownRepository(deps),
     pullRequest,
     change,
     workItemKey: inputs.keys[0],

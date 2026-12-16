@@ -4,8 +4,38 @@ import { signedHeaders } from './sign.mjs';
 
 const TIME_LIMIT_MS = 15_000;
 
-/** Sore Spot could not be reached, or did not accept the pairing: nothing was checked. */
-export class BridgeUnreachable extends Error {}
+/**
+ * Sore Spot could not be reached, or did not accept the pairing: nothing was checked. The
+ * message is fixed words, safe for a pull request; `detail` is for the job log only, and never
+ * holds the bridge's address, which is a secret.
+ */
+export class BridgeUnreachable extends Error {
+  /**
+   * @param {string} message
+   * @param {string} [detail]
+   */
+  constructor(message, detail) {
+    super(message);
+    this.detail = detail;
+  }
+}
+
+/** The words shown when the bridge did not answer at all. */
+export const NOT_REACHED = 'Sore Spot could not be reached.';
+
+/**
+ * Why a call failed, without the address: an error name and a system code, such as
+ * "TypeError (ECONNREFUSED)" or "TimeoutError". Never the error's message, which may hold it.
+ * @param {unknown} error
+ */
+export function failureKind(error) {
+  if (!(error instanceof Error)) return 'unknown error';
+  const cause = /** @type {{ cause?: { code?: unknown } }} */ (error).cause;
+  const code =
+    typeof cause?.code === 'string' && /^[A-Z_]{2,40}$/.test(cause.code) ? cause.code : '';
+  const name = /^[A-Za-z]{1,40}$/.test(error.name) ? error.name : 'Error';
+  return code ? `${name} (${code})` : name;
+}
 
 /** Sore Spot read the request and refused it, in plain words. */
 export class BridgeRefused extends Error {}
@@ -40,8 +70,7 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
       signal: AbortSignal.timeout(TIME_LIMIT_MS),
     });
   } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    throw new BridgeUnreachable(`Sore Spot could not be reached (${why}).`);
+    throw new BridgeUnreachable(NOT_REACHED, failureKind(error));
   }
   const text = await response.text();
   if (response.status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
@@ -50,5 +79,9 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
       'Sore Spot did not accept the signature. Pair again in Jira, and update both secrets.',
     );
   if (!response.ok) throw new BridgeUnreachable(`Sore Spot answered ${response.status}.`);
-  return /** @type {T} */ (JSON.parse(text));
+  try {
+    return /** @type {T} */ (JSON.parse(text));
+  } catch {
+    throw new BridgeUnreachable('Sore Spot answered with something that is not JSON.');
+  }
 }

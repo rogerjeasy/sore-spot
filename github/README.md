@@ -120,16 +120,22 @@ needs a paid plan. Without it, the check still shows its result and comments.
 - Reads the Jira work item from the pull request's **title**, else its **branch**, as Jira
   does: `FERN-22 Faster payouts`, or `fern/FERN-22-payouts`. Upper case, as Jira writes keys.
   The `keys` input overrides it.
-- Writes or updates **one** comment, found again by a hidden marker. It shows each card as
-  plain text. A sore spot of a restricted incident shows only whom to ask.
+- Writes or updates **one** comment, found again by a hidden marker, and only among comments
+  the action's own token wrote (`github-actions[bot]` with the workflow's token): a marker
+  pasted into someone else's comment is ignored. It shows each card as plain text: no
+  markup, links or mentions from Jira. The work item's link is shown only when it is on an
+  `atlassian.net` site. A sore spot of a restricted incident shows only whom to ask.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
 - **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.
   The comment links to it. A GitHub account is not a Jira account, so the answer is given in
   Jira, by a named person. Then **re-run the job**: re-running checks again. Editing the title
   or pushing a commit checks again too.
-- When Sore Spot cannot be reached, or the pairing is wrong, the check **passes and says so**,
-  in the comment and as a warning.
+- **It fails closed.** When Sore Spot refuses the request, the check fails. When Sore Spot
+  cannot be reached, the pairing is wrong, or no secret reaches the run, the check fails too,
+  unless the workflow sets `fail-open: true`; then it passes. Either way the comment says
+  plainly that nothing was checked. The bridge's address never appears in the comment or the
+  log.
 
 ### `fix-files`
 
@@ -175,10 +181,33 @@ needs a paid plan. Without it, the check still shows its result and comments.
 | `state`            | `successful`          | For `deployment`: `successful` or `rolled_back`               |
 | `rollback-of-run`  |                       | For a rollback: the id of the run whose deployment it undoes  |
 | `keys`             |                       | Jira keys to use instead of the ones read from GitHub         |
+| `fail-open`        | `false`               | For `check`: pass when Sore Spot cannot be reached            |
+| `repository`       | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
 | `github-token`     | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
 
 Outputs, for `check`: `passes` (`true` or `false`) and `outcome` (`nothing`, `note`,
 `answer_needed`, `waiting`, `cure`, `hands_off`, or `not_checked`).
+
+## A fork or a mirror
+
+Sore Spot matches a change to its sore spots by repository and path. It knows a repository by
+the name its places were recorded with, such as `wikimedia/operations-puppet`. A workflow in a
+fork (`ada/operations-puppet`) or a mirror runs under another name, so its pull requests would
+match nothing. Set `repository` to the name Sore Spot knows:
+
+```yaml
+- uses: rogerjeasy/sore-spot/github@main
+  with:
+    bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+    bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+    mode: check
+    repository: wikimedia/operations-puppet
+```
+
+Every request then names `wikimedia/operations-puppet`: the check, a merged pull request's
+files, and a deployment. GitHub is still asked about the fork itself, and a deployment's link
+still points at the fork's run. A deployment is refused when a sore spot's places name another
+repository, so set the same name in the deploy workflow too.
 
 ## What crosses, and what does not
 
@@ -189,4 +218,5 @@ Outputs, for `check`: `passes` (`true` or `false`) and `outcome` (`nothing`, `no
 - No person crosses: a GitHub user is not an Atlassian account, so no account is sent. Sore
   Spot reads as the app, and each limited sore spot takes its restricted form.
 - A deployment's reply is counts only, because a public repository's logs are public.
-- A pull request from a fork gets no secrets. The action then sends nothing, and passes.
+- A pull request from a fork gets no secrets. The action then sends nothing. The check fails,
+  saying nothing was checked, unless the workflow sets `fail-open: true`.

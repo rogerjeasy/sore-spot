@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkComment,
+  jiraLink,
   MARKER,
   notCheckedComment,
   plain,
@@ -82,16 +83,68 @@ describe('checkComment', () => {
 });
 
 describe('the rest', () => {
-  it('a check that could not run passes and says why', () => {
-    const comment = notCheckedComment('Sore Spot answered 500.', CONTEXT);
+  it('a check that could not run says nothing was checked, and that it does not pass', () => {
+    const comment = notCheckedComment('Sore Spot answered 500.', false, CONTEXT);
     expect(comment.startsWith(MARKER)).toBe(true);
-    expect(comment).toContain('Sore Spot answered 500. This pull request was not checked');
+    expect(comment).toContain(
+      'Sore Spot answered 500. Nothing was checked in this pull request, so the check does not pass.',
+    );
+  });
+  it('with fail-open, it says the check passes, and why', () => {
+    expect(notCheckedComment('Sore Spot could not be reached.', true, CONTEXT)).toContain(
+      'Nothing was checked in this pull request, and the check passes because this workflow sets fail-open.',
+    );
   });
   it('a clean check writes no comment of its own', () => {
     expect(worthAComment({ ...HELD, outcome: 'nothing', passes: true, cards: [] })).toBe(false);
     expect(worthAComment(HELD)).toBe(true);
   });
-  it('plain text: no markup, no links, no mentions, one line', () => {
-    expect(plain('a *b* `c` @d\n[e](f)')).toBe('a \\*b\\* \\`c\\` @​d \\[e\\](f)');
+  it('plain text: no markup, no links, no images, no mentions, one line', () => {
+    expect(plain('a *b* `c` @d\n[e](f) ![i](j) &amp;')).toBe(
+      'a \\*b\\* \\`c\\` @​d \\[e\\]\\(f\\) \\!\\[i\\]\\(j\\) \\&amp;',
+    );
+  });
+  it('plain text: a bare address is not turned into a link', () => {
+    expect(plain('see https://evil.test and www.evil.test')).toBe(
+      'see https://​evil.test and www​.evil.test',
+    );
+  });
+  it.each([
+    [
+      'a Jira site',
+      'https://acme.atlassian.net/browse/FERN-22',
+      'https://acme.atlassian.net/browse/FERN-22',
+    ],
+    [
+      'a Jira site, with more on the address',
+      'https://acme.atlassian.net/browse/FERN-22?x=1#y',
+      'https://acme.atlassian.net/browse/FERN-22',
+    ],
+    ['plain http', 'http://acme.atlassian.net/browse/FERN-22', undefined],
+    ['another host', 'https://evil.test/browse/FERN-22', undefined],
+    ['a host that only starts like Jira', 'https://acme.atlassian.net.evil.test/x', undefined],
+    ['a script', 'javascript:alert(1)', undefined],
+    ['no link', undefined, undefined],
+  ])('the work item link from %s', (_label, link, shown) => {
+    expect(jiraLink(link, 'FERN-22')).toBe(shown);
+  });
+  it('a key that is not a key gets no link, and is shown as text', () => {
+    expect(jiraLink('https://acme.atlassian.net/browse/x', 'FERN-22](https://evil.test)')).toBe(
+      undefined,
+    );
+    const comment = checkComment(
+      { ...HELD, workItemKey: 'X](https://evil.test)', workItemLink: 'https://evil.test' },
+      CONTEXT,
+    );
+    expect(comment).not.toContain('](https://evil.test)');
+    expect(comment).toContain('X\\]\\(https://​evil.test\\)');
+  });
+  it('an answer kind it does not know is shown as text', () => {
+    const answer = { kind: '[x](https://evil.test)', line: 'l', unconfirmed: false };
+    const comment = checkComment(
+      { ...HELD, passes: true, cards: [{ ...HELD.cards[0]!, answer }] },
+      CONTEXT,
+    );
+    expect(comment).toContain('**Answer given:** \\[x\\]\\(https://​evil.test\\)');
   });
 });

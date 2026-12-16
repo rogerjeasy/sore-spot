@@ -71,10 +71,11 @@ export const runLink = (run) => `${run.serverUrl}/${run.repository}/actions/runs
  * @param {string} what.state successful or rolled_back
  * @param {{ name: string; type: string }} what.environment
  * @param {number} [what.rollbackOf] For a rollback: the run whose deployment it takes back.
+ * @param {string} [what.repository] The name Sore Spot knows the repository by, if not the run's.
  */
-export const deploymentRequest = ({ run, keys, state, environment, rollbackOf }) => ({
+export const deploymentRequest = ({ run, keys, state, environment, rollbackOf, repository }) => ({
   kind: 'deployment',
-  repository: run.repository,
+  repository: repository || run.repository,
   keys: keys.slice(0, MAX_KEYS),
   state,
   environment,
