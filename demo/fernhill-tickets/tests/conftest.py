@@ -47,6 +47,12 @@ def no_sleeping(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def fresh_payment_guard():
+    from services.checkout import payment_retry
+    payment_retry.reset()
+
+
+@pytest.fixture(autouse=True)
 def transport():
     fake = FakeTransport()
     http.set_transport(fake)
