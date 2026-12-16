@@ -1,5 +1,5 @@
 /** The lines that put a follow-up's pressure into words, wherever it is listed. */
-import { age, byWhom, formatDate, personName, plural } from './format';
+import { age, byWhom, formatDate, personName, plural, times } from './format';
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
@@ -16,11 +16,11 @@ export const runIntoLine = (pressure: FollowUpPressure): string =>
 export const rankLine = (pressure: FollowUpPressure): string =>
   pressure.labelCheck ? `Ranked ${pressure.rank} of ${pressure.of}. ${pressure.labelCheck}` : '';
 
-/** "Run into 15 · 3 waiting · open 173 days · labelled Low", for a narrow place. */
+/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. */
 export const compactLine = (pressure: FollowUpPressure): string =>
   [
     pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
-    `Run into ${pressure.runInto}`,
+    `Hit ${times(pressure.runInto)}`,
     `${pressure.workWaiting} waiting`,
     `open ${age(pressure.ageDays)}`,
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',

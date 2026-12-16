@@ -34,7 +34,7 @@ const AgentPicker = ({ agents, chosen, busy, error, onChoose, onHand, onCancel }
   <Stack space="space.100">
     <Quiet>
       Sore Spot assigns the follow-up to the agent and leaves its brief as a comment: the approved
-      words, the places it protects, the stopgap, and what healed means. Restricted stories stay out
+      words, the files it protects, the stopgap, and what healed means. Restricted stories stay out
       of the comment.
     </Quiet>
     {agents.length === 0 ? (

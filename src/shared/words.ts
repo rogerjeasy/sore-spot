@@ -18,7 +18,7 @@ export const HOW_IT_WORKS = [
   },
   {
     step: 'Weigh',
-    line: 'Each time someone runs into it is counted against the follow-up, so the one that hurts most rises to the top.',
+    line: 'Each time work hits sore code, the hit is counted against the follow-up, so the one that hurts most rises to the top.',
   },
   {
     step: 'Heal',
@@ -74,7 +74,7 @@ export const OUTCOME_WORD: Record<CheckOutcome, string> = {
   note: 'Note',
   answer_needed: 'Answer needed',
   waiting: 'Waiting',
-  cure: 'This is the cure',
+  cure: 'This is the follow-up',
   hands_off: 'Hands off',
 };
 
@@ -115,7 +115,7 @@ export const LABEL = {
   ask: 'Ask',
   stopgap: 'Stopgap',
   yourAnswer: 'Your answer',
-  runInto: 'Run into',
+  runInto: 'Times hit',
   plansChanged: 'Plans changed',
   workWaiting: 'Work waiting',
   plannedInPath: 'Planned work in its path',
@@ -139,14 +139,14 @@ export const SENTENCE = {
   nothingHere: 'No recorded incident has left a sore spot here.',
   notSafe: 'This does not mean the code is safe.',
   couldNotCheck: 'Sore Spot could not check. This is an error, not a clear result.',
-  rehearsal: 'This is a rehearsal. No work item is named, so nothing is counted.',
+  rehearsal: 'Nothing was counted: no work item was named.',
   pathOnly: 'Matched by path only, because no repository was named.',
   countedDisclosure: 'This check is counted, without your name, toward the follow-up’s pressure.',
   noAgentRunning:
     'This is the real output of the same check an agent calls. No agent is running here.',
-  noIncidentHere: 'No incident has happened in this place.',
+  noIncidentHere: 'No incident has happened in this file.',
   planningNote:
-    'A note for planning. This work names a service with a sore spot, and no file of it yet, so nothing is asked and nothing is counted.',
+    'For your information only. This work names a service with a sore spot, and no file of it yet, so nothing is asked and nothing is counted.',
   byHand: 'Deployment recorded by hand',
   testPipeline: 'through the test pipeline',
   historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',
@@ -161,19 +161,19 @@ export const SENTENCE = {
   nothingNeedsALook:
     'Nothing needs a look: no noisy sore spot, no forgotten file, no change in Jira still pending.',
   noisyRule:
-    'Every change that met these sore spots in the last 30 days was answered "not affected", at least five of them. Their places probably reach too far: remove the ones that never matter.',
+    'Every change that met these sore spots in the last 30 days was answered "not affected", at least five of them. Their files probably reach too far: remove the ones that never matter.',
   staleRule:
-    'No change has met these files for 90 days. They may have been renamed or moved; the owner can correct the path or remove the place.',
+    'No change has met these files for 90 days. They may have been renamed or moved; the owner can correct the path or remove the file.',
   pendingRule:
     'Sore Spot asked Jira for these changes and Jira refused or did not answer. The record behind each one stands. Each change is tried again every day, five tries in all; after that it is given up and stays listed here.',
   repeatsRule:
-    'A repeat is a later incident on a file or same-cause place that an earlier sore spot had already marked. Shared services alone do not count.',
+    'A repeat is a later incident on a file that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
-    'Ranked by a published rule: incidents that share the follow-up, then incidents of the same kind that came back after it opened, then work waiting, then times run into in the last 30 days, then age. No score, and no model.',
+    'Ranked by a published rule: incidents that share the follow-up, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age. No score, and no model.',
   fieldsAreCopies:
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
   nobodyRanIntoYet:
-    'Nobody has run into these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
+    'Nothing has hit these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
   noneReviewedYet:
     'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
   linkedNotFollowUp:
@@ -208,7 +208,7 @@ export const EMPTY = {
 
 /** The two number fields Sore Spot writes onto a follow-up, so the backlog can sort by them. */
 export const PRESSURE_FIELD_NAME = {
-  runInto: 'Sore Spot: run into (30 days)',
+  runInto: 'Sore Spot: times hit (30 days)',
   workWaiting: 'Sore Spot: work waiting',
 } as const;
 
@@ -219,10 +219,10 @@ export const PRESSURE_FIELD_NAME = {
 export const REPOSITORY_PLACE = {
   matchedOnly: 'Matched by repository only',
   planningNote:
-    'Matched by repository only. A deployment record names this repository, and no file of it, so this is a note for planning: nothing is asked and nothing is counted.',
+    'Matched by repository only. A deployment record names this repository, and no file of it, so it is shown for your information only: nothing is asked and nothing is counted.',
   proposedTitle: 'Repositories from deployment records, waiting for you',
   proposedLead:
-    'A change record in Jira Service Management deployed the fix or a follow-up from these repositories. No file is named, so once approved a change there gets a planning note only: shown, never counted. Name the files below to make it count.',
+    'A change record in Jira Service Management deployed the fix or a follow-up from these repositories. No file is named, so once approved a change there is shown a note only, never counted. Name the files below to make it count.',
   approvedLead:
-    'Approved repositories: a change there gets a planning note, matched by repository only.',
+    'Approved repositories: a change there is shown a note, matched by repository only, never counted.',
 } as const;

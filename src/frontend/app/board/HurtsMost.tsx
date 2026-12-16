@@ -67,7 +67,7 @@ const COUNTS: Column[] = [
     count: (p) => p.workWaiting,
   },
   {
-    title: 'Run into (30 days)',
+    title: 'Times hit (30 days)',
     cell: (p) => <Text>{runIntoLine(p)}</Text>,
     count: (p) => p.runInto,
   },
@@ -81,7 +81,7 @@ const COUNTS: Column[] = [
 const isAllZero = (column: Column, rows: readonly FollowUpPressure[]): boolean =>
   column.count !== undefined && rows.every((pressure) => column.count?.(pressure) === 0);
 
-/** Run into is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
+/** Times hit is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
 const ZeroLine = ({ rows }: { rows: FollowUpPressure[] }) => {
   const zero = COUNTS.filter((column) => isAllZero(column, rows));
   if (rows.length === 0 || zero.length === 0) return null;

@@ -28,7 +28,7 @@ export const FollowUpPage = () => {
         <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
           Back to the board
         </Button>
-        <Button onClick={ask('run_into')}>Open what ran into it</Button>
+        <Button onClick={ask('run_into')}>Open the work that hit it</Button>
         <Button onClick={ask('plans_changed')}>Open the plans that changed</Button>
       </Inline>
       <Problem message={error} />

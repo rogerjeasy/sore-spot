@@ -10,7 +10,7 @@ the pull request check, how it is built and how to run it.
 | ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules       |
 | A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
-| Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts    |
+| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                    |
 | Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
@@ -57,7 +57,7 @@ an SLO of four or eight weeks: four after a severe incident, eight otherwise. Th
 shows "Week 3 of 4" beside each one, or "5 months past its 4-week target" once late, and a Jira admin can change both numbers under Rules.
 
 When a sore spot heals, it gets a **healing receipt**: how long the promise took against the
-target, how many times work ran into it while it was open, how many plans changed, and how
+target, how many times work hit it while it was open, how many plans changed, and how
 much waiting work was told to go ahead. Every line is a count from the records.
 
 Then Sore Spot keeps watching. If a later incident hurts the same code, the earlier sore
@@ -175,7 +175,7 @@ step: plain JavaScript on Node, no packages. Its README has the whole setup and 
 ## Things it never does
 
 - It never says code is safe. No card means only that no recorded incident left a sore spot.
-- It never ranks people or teams, and keeps no list of who ran into a sore spot. A touch
+- It never ranks people or teams, and keeps no list of who hit a sore spot. A touch
   stores a one-way hash, salted per site: enough to count distinct people, never to list them.
 - It never shows words nobody approved. A proposed sore spot is a quiet note.
 - It never shows a restricted incident to someone who cannot read it in Jira. They see that

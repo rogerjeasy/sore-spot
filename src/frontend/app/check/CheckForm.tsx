@@ -56,7 +56,7 @@ const WorkItemField = ({ value, onChange }: WorkItemFieldProps) => (
       defaultValue={value}
       onChange={(event) => onChange(event.target.value)}
     />
-    <Quiet>Name one to count the check. Leave it empty to rehearse: nothing is counted.</Quiet>
+    <Quiet>Name one to count the check. Leave it empty to try it: nothing is counted.</Quiet>
   </Stack>
 );
 

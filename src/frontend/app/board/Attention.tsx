@@ -48,7 +48,7 @@ const NoisyTable = ({ items, onOpen }: { items: NoisyItem[] } & OnOpen) => (
         item.soreSpot.soreSpotId,
         <IncidentCell item={item.soreSpot} />,
         <Text>{`${plural(item.touches, 'change')}, every one "not affected"`}</Text>,
-        <OpenCell item={item.soreSpot} action="Trim its places" onOpen={onOpen} />,
+        <OpenCell item={item.soreSpot} action="Trim its files" onOpen={onOpen} />,
       ),
     )}
     empty=""

@@ -29,7 +29,7 @@ export interface NumberQuestion {
 }
 
 const TITLE: Record<NumberKind, string> = {
-  run_into: 'Work that ran into this in the last 30 days',
+  run_into: 'Work that hit this in the last 30 days',
   plans_changed: 'Plans changed in the last 30 days',
 };
 
@@ -81,7 +81,7 @@ export const NumberRowsDialog = ({
                 <Divider />
               </Stack>
             ))}
-            <Quiet>Counts only. Sore Spot keeps no list of who ran into a sore spot.</Quiet>
+            <Quiet>Counts only. Sore Spot keeps no list of who hit a sore spot.</Quiet>
           </Stack>
         </ModalBody>
         <ModalFooter>

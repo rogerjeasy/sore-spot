@@ -109,10 +109,10 @@ const Footprint = ({ view, draft, isDisabled, change }: Props) => (
       isDisabled={isDisabled}
       onChange={(files) => change({ files })}
     />
-    <Text weight="semibold">Other places where the same cause lives</Text>
+    <Text weight="semibold">Other files where the same cause lives</Text>
     <Quiet>
-      No incident has happened in these places, and their card says so. The next incident often
-      comes from one of them.
+      No incident has happened in these files, and their card says so. The next incident often comes
+      from one of them.
     </Quiet>
     <PlacesEditor
       kind="rhyme"
@@ -170,7 +170,7 @@ export const ReviewForm = (props: Props) => {
       {view.state === 'proposed' ? null : (
         <TextInput
           id="change-reason"
-          label="Why these changes (needed to change which work counts as a follow-up, or to remove a place)"
+          label="Why these changes (needed to change which work counts as a follow-up, or to remove a file)"
           value={draft.changeReason ?? ''}
           long
           isDisabled={isDisabled}

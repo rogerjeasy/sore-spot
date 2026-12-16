@@ -25,7 +25,7 @@ const costs = (row: FollowUpPressure): boolean => row.runInto > 0 || row.workWai
 function digestLines(row: FollowUpPressure): string[] {
   return [
     `${row.followUp.key} ${row.followUp.title} is still open, after ${days(row.ageDays)}.`,
-    `In the last 30 days it was run into ${times(row.runInto)}, ${byWhom(row.byPeople, row.byAgents)}. ${plural(row.plansChanged, 'plan')} changed because of it.`,
+    `In the last 30 days its code was hit ${times(row.runInto)}, ${byWhom(row.byPeople, row.byAgents)}. ${plural(row.plansChanged, 'plan')} changed because of it.`,
     `${plural(row.workWaiting, 'work item')} ${row.workWaiting === 1 ? 'waits' : 'wait'} for it, and it would heal ${plural(row.incidents, 'incident')}.`,
     `It ranks ${row.rank} of ${row.of} on Sore Spot's board.`,
     'You receive this because you are assigned to it or watch it. A Jira admin can switch the weekly digest off in Sore Spot’s rules.',

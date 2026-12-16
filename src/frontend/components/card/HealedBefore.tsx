@@ -9,7 +9,7 @@ export const HealedBeforeRow = ({ before }: { before: HealedBefore }) => (
   <Row label="Healed before">
     <Stack space="space.050">
       <Lozenge appearance="removed" isBold>
-        The last cure did not hold
+        The last fix did not hold
       </Lozenge>
       <Text>{healedBeforeLine(before)}</Text>
     </Stack>

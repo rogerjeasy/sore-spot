@@ -1,7 +1,7 @@
 /**
  * Jira's own search, sorted by the two pressure fields Sore Spot writes: the backlog ranked
- * by what the code ran into, outside Sore Spot's screens. Work waiting first, then times run
- * into, the order the board's published rule gives these two counts.
+ * by how often sore code was hit, outside Sore Spot's screens. Work waiting first, then times
+ * hit, the order the board's published rule gives these two counts.
  */
 import type { PressureFieldIds } from './settings';
 

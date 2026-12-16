@@ -17,7 +17,7 @@ const BLANK = {
   file: { path: '', label: '' },
   rhyme: { path: '', label: '', reason: '', watchFor: '' },
 } as const;
-const ADD = { file: 'Add a file', rhyme: 'Add a same-cause place' } as const;
+const ADD = { file: 'Add a file', rhyme: 'Add a file with the same cause' } as const;
 
 interface RowProps {
   id: string;
@@ -67,7 +67,7 @@ const PlaceRow = ({ id, place, isDisabled, onChange, onRemove }: RowProps) => (
           />
           <TextInput
             id={`${id}-watch`}
-            label="What to watch for in this place (optional)"
+            label="What to watch for in this file (optional)"
             value={place.watchFor ?? ''}
             isDisabled={isDisabled}
             onChange={(watchFor) => onChange({ watchFor })}

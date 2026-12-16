@@ -5,7 +5,7 @@ import type { HealedBefore, HealedNote, ShippedFollowUp } from './views/card';
 import { LABEL, SENTENCE } from './words';
 
 export const healedBeforeLine = (before: HealedBefore): string =>
-  `This code healed once before: ${before.key} (${before.title}) healed on ${formatDate(before.healedAt)}, and this incident hurt the same code again. The last cure did not hold, so treat the open follow-ups as the real fix.`;
+  `This code healed once before: ${before.key} (${before.title}) healed on ${formatDate(before.healedAt)}, and this incident hurt the same code again. The last fix did not hold, so treat the open follow-ups as the real fix.`;
 
 /** A healed sore spot on the checked places. It asks nothing and never says code is safe. */
 export const HEALED = {

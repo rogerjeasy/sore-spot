@@ -117,7 +117,7 @@ const Body = ({
       <Quiet>{`${plural(view.check.moreCount, 'more sore spot')} matched.`}</Quiet>
     ) : null}
     {view.check.outcome === 'cure' ? (
-      <Text>This work item is the cure: when it is deployed, the sore spot heals.</Text>
+      <Text>This work item is the follow-up: when it is deployed, the sore spot heals.</Text>
     ) : null}
     {view.pressure || view.incident ? null : <NameFiles onCheck={onCheck} />}
     <Inline>

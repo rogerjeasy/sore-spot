@@ -13,7 +13,7 @@ has to decide every Monday which "Low" follow-up is really urgent.
 - **Warn.** Anyone about to change sore code, a person on the work item or a coding agent
   through MCP, gets one short card: what happened, the stopgap that must keep working, and
   the unfinished follow-up that would end the warning.
-- **Weigh.** Every run-in is counted against the follow-up. The board ranks follow-ups by a
+- **Weigh.** Every time work hits sore code, it is counted against the follow-up. The board ranks follow-ups by a
   published rule, and two Jira fields carry the counts, so Jira's own search sorts by them.
 - **Heal.** When the follow-up's production deployment reaches Jira, the warning stops by
   itself, the work that was waiting is told to go ahead, and the stopgap is flagged safe to
@@ -60,7 +60,7 @@ then end.**
 | --- | --- | --- |
 | What the warning is | The **unfinished follow-up**: what it is, who owns it, how late it is | "Something went wrong here before" |
 | When it ends | When the follow-up's **production deployment** is recorded in Jira. Done in Jira is not healed | Never, or when someone removes it by hand |
-| What it sends back to the plan | **Counts**: work that ran into it, plans that changed, work left waiting. They rank the follow-ups and are written into two Jira fields, so any backlog, filter or JQL sorts by them | Nothing |
+| What it sends back to the plan | **Counts**: times work hit it, plans that changed, work left waiting. They rank the follow-ups and are written into two Jira fields, so any backlog, filter or JQL sorts by them | Nothing |
 | What happens when the fix ships | Cards stop everywhere, agents no longer need to ask a person, waiting work is told to go ahead in Jira, the stopgap is flagged safe to remove | Nothing |
 | Who decides | Jira's records decide where a sore spot is and when it heals. People decide what it says. A model only drafts words | Often a model's score |
 
@@ -150,7 +150,7 @@ One button removes the sample world. It goes to Jira's trash.
 | --- | --- | --- |
 | Apps → Sore Spot | `jira:globalPage` | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure |
 | A work item | `jira:issueContext` | The card, the answer, what the work waits for. Only on marked work items |
-| Jira's backlog and JQL | `jira:customField` × 2 | "Run into (30 days)" and "Work waiting", to sort any list by pressure |
+| Jira's backlog and JQL | `jira:customField` × 2 | "Times hit (30 days)" and "Work waiting", to sort any list by pressure |
 | A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers |
 | Jira's deployment records | `devops:deploymentInfoProvider` | A test pipeline for sites where no pipeline reports to Jira yet |
 | Rovo, and outside coding agents | `rovo:agent`, `action` × 7, `rovo:mcp`, `rovo:skill` | Check before editing, answer a card, list pressure, report a fix's files |
@@ -166,7 +166,7 @@ Every feature, the pull request check, the extras and how it is built:
 - It never says code is safe. No card means only that no recorded incident left a sore spot.
 - It never heals a sore spot on its own judgement, and never lets a model decide whether a
   change is held. Records decide; people approve.
-- It never ranks people or teams. A run-in stores a salted one-way hash: enough to count
+- It never ranks people or teams. A hit stores a salted one-way hash: enough to count
   distinct people, never to list them.
 - It never shows words the incident's owner did not approve.
 - It never shows anyone an incident, follow-up or waiting work item Jira would not show them.

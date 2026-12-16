@@ -72,7 +72,7 @@ export const RepeatsList = ({ items, onOpen }: Props) => (
     columns={[
       'Later incident',
       'Earlier sore spot',
-      'Shared places',
+      'Shared files',
       'How the earlier touches were answered',
       '',
     ]}

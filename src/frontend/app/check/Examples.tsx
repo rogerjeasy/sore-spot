@@ -23,7 +23,7 @@ export function examplesIn(sample: DemoStatus | undefined): CheckExample[] {
 
 /** The button says what it does to which work item; a rehearsal names no work item. */
 const buttonOf = (example: CheckExample): string =>
-  example.workItem ? `Check ${example.workItem.key}` : 'Rehearse';
+  example.workItem ? `Check ${example.workItem.key}` : 'Try it';
 
 /** What the change is, then the file and what checking it shows. */
 const whatOf = (example: CheckExample): string =>

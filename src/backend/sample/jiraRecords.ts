@@ -70,7 +70,7 @@ function pastStory(touch: SampleTouch, change: PastChange): string {
 const realStory = (touch: SampleTouch, source: string): string =>
   [
     `A real change to ${touch.place}, merged on ${longDate(touch.on)}, while a follow-up of an incident that touched this code was still open.`,
-    'Nobody was asked about it: Sore Spot did not exist then. It is counted here as a run-in.',
+    'Nobody was asked about it: Sore Spot did not exist then. It is counted here as a hit.',
     `Source: ${source}`,
   ].join('\n');
 

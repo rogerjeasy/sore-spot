@@ -23,7 +23,7 @@ const ownerOf = (line: FollowUpLine): string =>
   line.owner ? `owner ${personName(line.owner)}` : LABEL.noOwner;
 
 function stillOpenLine(line: FollowUpLine): string {
-  const pressure = `Run into ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
+  const pressure = `Hit ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
   const state = line.doneInJira
     ? 'done in Jira but not yet deployed to production'
     : `open ${days(line.ageDays)}`;

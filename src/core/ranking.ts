@@ -1,7 +1,7 @@
 /**
  * The ranking rule and the label check (architecture, section 9.4).
  * Ranking is a sort, with no score and no weights: incidents that share the follow-up,
- * then incidents of the same kind that came back since it opened, then work waiting, then times run into, then age. Ties go to the older follow-up.
+ * then incidents of the same kind that came back since it opened, then work waiting, then times hit, then age. Ties go to the older follow-up.
  */
 
 export interface Rankable {

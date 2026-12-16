@@ -47,7 +47,7 @@ export function verdictLine(result: CheckResult): string {
       return `Result: waiting. This change waits for ${key} to ship. Do not make it until then, or until its answer changes.`;
     }
     case 'cure':
-      return 'Result: this is the cure. This work item is the follow-up that heals the sore spot. Nothing is asked of it.';
+      return 'Result: this is the follow-up. This work item is the follow-up that heals the sore spot. Nothing is asked of it.';
     case 'hands_off':
       return 'Result: hands off. An agent may not change this code. Stop. Give this work to the person you work for.';
     default:

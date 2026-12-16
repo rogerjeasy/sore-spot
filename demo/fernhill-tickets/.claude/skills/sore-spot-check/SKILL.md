@@ -35,7 +35,8 @@ change that looks harmless can bring the incident back.
      You cannot confirm it yourself.
    - `Result: waiting` — this work is already waiting for a follow-up. Do not make the
      change. Tell the person you work for what it is waiting for.
-   - `Result: this is the cure` — your work item is the follow-up itself. Nothing is asked.
+   - `Result: this is the follow-up` — your work item is the follow-up itself. Nothing is
+     asked.
    - `Result: hands off` — the team decided that, at this incident's severity, only a
      person changes these files. Do not edit them and do not answer. Give the work back to
      the person you work for, and say why.
