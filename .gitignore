@@ -10,3 +10,4 @@ dist/
 coverage/
 __pycache__/
 .pytest_cache/
+evidence/trial-v2/.harness-bin/
