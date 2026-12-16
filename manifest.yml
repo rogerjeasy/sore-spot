@@ -206,63 +206,6 @@ modules:
           required: false
           description: The repository the files are in, such as owner/name.
 
-    - key: take-hunt-brief
-      name: Take the next hunt brief
-      function: run-hunt-brief
-      actionVerb: GET
-      description: Hands out the next hunt for the same cause, as a brief to search the
-        repository with. The brief holds the cause and its signs in code, the places already
-        known, and the places turned down. Use only with the repository open.
-      inputs:
-        incident:
-          title: Incident
-          type: string
-          required: false
-          description: The key of an incident whose hunt to take. Leave empty for the next one.
-
-    - key: report-hunt
-      name: Report a hunt's places
-      function: run-hunt-report
-      actionVerb: CREATE
-      description: After searching the repository with a hunt brief, report each place
-        where the same cause lives, with one line of why. They are proposed to the incident's
-        owner, who approves or turns down each one. Until then they warn nobody.
-      inputs:
-        huntId:
-          title: Hunt
-          type: string
-          required: true
-          description: The hunt id the brief gave.
-        places:
-          title: Places
-          type: string
-          required: true
-          description: One place per line, as "path | one line of why".
-
-    - key: report-renamed-file
-      name: Report a renamed file
-      function: run-report-rename
-      actionVerb: CREATE
-      description: When a file is renamed or moved in the repository, report its old and new
-        path. Each incident owner whose sore spot names the old path is asked to confirm the
-        new one. The old path keeps matching, so a report never silences a card.
-      inputs:
-        from:
-          title: Old path
-          type: string
-          required: true
-          description: The file's path before the rename.
-        to:
-          title: New path
-          type: string
-          required: true
-          description: The file's path after the rename.
-        repository:
-          title: Repository
-          type: string
-          required: false
-          description: The repository the file is in, such as owner/name.
-
     # For Automation only (the action provider below): a flow's hint that a deployment succeeded.
     - key: deployment-hint
       name: Tell Sore Spot a deployment succeeded
@@ -281,11 +224,11 @@ modules:
           description: The key of the work item that was deployed, such as {{issue.key}}.
 
     - key: get-cure-brief
-      name: Get a follow-up's cure brief
+      name: Get the brief for building a follow-up
       function: run-cure-brief
       actionVerb: GET
       description: For a follow-up an agent is asked to build, gives what it needs - the
-        approved words of each incident it heals, the places it protects, the stopgap that
+        approved words of each incident it heals, the files it protects, the stopgap that
         holds until it ships, and what healed means. Restricted incidents stay restricted.
       inputs:
         followUp:
@@ -318,14 +261,8 @@ modules:
         - For "what is still unfinished from incident X", call unfinished-from-incident.
         - When someone names the files an incident's fix changed, call report-fix-files.
           Say that the files warn nobody until the incident's owner approves them.
-        - When you rename or move a file, or see that one was, call report-renamed-file
-          with its old and new path.
         - When someone asks you to work on a follow-up, call get-cure-brief first and work
           from it. Your work is reviewed as usual.
-        - When someone with the repository open asks to take a hunt, call take-hunt-brief,
-          search the code for the cause it describes, and report what you found with
-          report-hunt, one place per line with one line of why. If you cannot read the code
-          here, say so and do not report.
 
         Rules you never break:
         - Every statement comes from an action's result. Cite the incident and the follow-up
@@ -349,9 +286,6 @@ modules:
         - list-waiting
         - unfinished-from-incident
         - report-fix-files
-        - take-hunt-brief
-        - report-hunt
-        - report-renamed-file
         - get-cure-brief
 
   automation:actionProvider:
@@ -369,9 +303,6 @@ modules:
         - list-waiting
         - unfinished-from-incident
         - report-fix-files
-        - take-hunt-brief
-        - report-hunt
-        - report-renamed-file
         - get-cure-brief
 
   rovo:skill:
@@ -383,9 +314,6 @@ modules:
           - check-change
           - answer-sore-spot
           - report-fix-files
-          - take-hunt-brief
-          - report-hunt
-          - report-renamed-file
           - get-cure-brief
 
   # --- Background work ----------------------------------------------------------------------
@@ -482,16 +410,10 @@ modules:
       handler: index.unfinishedFromIncident
     - key: run-report-files
       handler: index.reportFixChangedFiles
-    - key: run-report-rename
-      handler: index.reportRenamedFile
     - key: run-deployment-hint
       handler: index.deploymentHint
     - key: run-bridge
       handler: index.bridge
-    - key: run-hunt-brief
-      handler: index.takeHuntBrief
-    - key: run-hunt-report
-      handler: index.reportHuntPlaces
     - key: run-cure-brief
       handler: index.getCureBrief
     - key: panel-status

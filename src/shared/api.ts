@@ -77,8 +77,6 @@ export interface Api {
   openCleanupTask: { payload: { soreSpotId: string }; result: Done };
   acceptRisk: { payload: AcceptInput; result: Done };
   retireSoreSpot: { payload: RetireInput; result: Done };
-  requestHunt: { payload: { soreSpotId: string }; result: Done };
-  closeHunt: { payload: { soreSpotId: string }; result: Done };
   getAgents: { payload: { followUpId: string }; result: AgentChoice[] };
   requestDraft: { payload: { soreSpotId: string }; result: Done };
   getChain: { payload: { soreSpotId: string }; result: ChainView };

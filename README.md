@@ -126,7 +126,7 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
 4. **Ask Rovo**, where the site has it. Ask Rovo → Agents → Sore Spot: "Which follow-ups
    are under the most pressure?" or "I'm about to change jobs/venue_payouts.py for
    FERN-29. What should I know?" Start here gives the prompts with your site's keys.
-5. **A coding agent**, with or without Rovo. The same ten tools are an MCP server. [demo/](demo/README.md) holds
+5. **A coding agent**, with or without Rovo. The same seven tools are an MCP server. [demo/](demo/README.md) holds
    the sample company's code and the agent skill, and the three commands that connect
    Claude Code to it.
 
@@ -153,7 +153,7 @@ One button removes the sample world. It goes to Jira's trash.
 | Jira's backlog and JQL | `jira:customField` × 2 | "Run into (30 days)" and "Work waiting", to sort any list by pressure |
 | A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers |
 | Jira's deployment records | `devops:deploymentInfoProvider` | A test pipeline for sites where no pipeline reports to Jira yet |
-| Rovo, and outside coding agents | `rovo:agent`, `action` × 10, `rovo:mcp`, `rovo:skill` | Check before editing, answer a card, list pressure, report a fix's files |
+| Rovo, and outside coding agents | `rovo:agent`, `action` × 7, `rovo:mcp`, `rovo:skill` | Check before editing, answer a card, list pressure, report a fix's files |
 | The Teamwork Graph | `requestTeamworkGraph`, as the viewer | The chain at review: the fix's pull requests and deployments |
 | Background | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL |
 | Settings → Apps | `jira:adminPage` | How this site marks incidents and follow-ups, when an answer is asked |

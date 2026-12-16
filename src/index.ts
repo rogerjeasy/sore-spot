@@ -19,8 +19,6 @@ export {
   unfinishedFromIncident,
 } from './backend/surfaces/actions';
 export { getCureBrief } from './backend/surfaces/cureActions';
-export { reportHuntPlaces, takeHuntBrief } from './backend/surfaces/huntActions';
-export { reportRenamedFile } from './backend/surfaces/renameActions';
 export { deploymentHint } from './backend/surfaces/automation';
 export { bridge } from './backend/surfaces/bridge';
 export { panelStatusHandler as panelStatus } from './backend/services/panelStatus';

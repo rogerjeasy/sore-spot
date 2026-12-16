@@ -16,7 +16,6 @@ import { useRun } from '../../hooks/useRun';
 import { ROUTE } from '../../links';
 import { Chain } from './Chain';
 import { Decisions } from './Decisions';
-import { Hunt } from './Hunt';
 import { ModelDraft } from './ModelDraft';
 import { toDraft } from './draft';
 import { History } from './History';
@@ -119,14 +118,9 @@ const Said = ({ line }: { line?: string }) =>
     </Notice>
   ) : null;
 
-/** The extras, where a Jira admin turned them on: renames and the hunt. */
+/** The extras, where a Jira admin turned them on: renames reported by merged pull requests. */
 const ExtraParts = ({ view, onChanged }: { view: ReviewView; onChanged: () => void }) =>
-  view.extras ? (
-    <>
-      <Renames view={view} onChanged={onChanged} />
-      <Hunt view={view} onChanged={onChanged} />
-    </>
-  ) : null;
+  view.extras ? <Renames view={view} onChanged={onChanged} /> : null;
 
 /** The incident owner's review: the only work Sore Spot asks of anyone. */
 export const ReviewPage = () => {

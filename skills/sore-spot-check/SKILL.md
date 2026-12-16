@@ -1,7 +1,7 @@
 ---
 name: sore-spot-check
 description: Check planned code changes against open sore spots before editing. A sore spot is code an incident left sore because a promised follow-up has not shipped. Use before changing any file, and answer when a check asks for an answer.
-allowed-tools: check-change answer-sore-spot report-fix-files take-hunt-brief report-hunt report-renamed-file get-cure-brief
+allowed-tools: check-change answer-sore-spot report-fix-files get-cure-brief
 ---
 
 # Check before you edit
@@ -90,30 +90,9 @@ that plainly. Report only files the fix itself changed.
 
 If the work item you are given is a follow-up (a comment may say it was handed to you with
 its brief), call `get-cure-brief` with its key first. Work from the brief: the approved
-words, the places the follow-up protects, and the stopgap. Keep the stopgap working until
+words, the files the follow-up protects, and the stopgap. Keep the stopgap working until
 the follow-up ships. You cannot heal the sore spot yourself: it heals when the work is done
 and deployed to production.
-
-## When you are asked to take a hunt
-
-A hunt looks for other places where an incident's cause lives, although no incident
-happened there. Take one only with the repository open.
-
-1. Call `take-hunt-brief` (with `incident` if a key was named). It returns a `huntId`, the
-   cause in the owner's approved words, its signs in code, and the places already known
-   or turned down.
-2. Search the repository yourself for the same cause. Look for the pattern, not the file
-   names. Skip every place the brief lists.
-3. Call `report-hunt` with the `huntId` and `places`: one per line, as
-   `path | one line of why`. At most 20. Report only places where the cause truly lives.
-4. Say plainly that the places warn nobody until the incident's owner approves them. If
-   you found nothing, say so; do not invent places to report.
-
-## When you rename or move a file
-
-Call `report-renamed-file` with `from` (the old path), `to` (the new path) and, if you know
-it, `repository`. The owner of each sore spot that names the old path is asked to confirm
-the new one; once confirmed, it matches as well as the old path. Report only renames you made or can see in the history.
 
 ## What you must never do
 

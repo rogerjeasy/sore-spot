@@ -13,8 +13,8 @@ the pull request check, how it is built and how to run it.
 | Two number fields             | `jira:customField`                               | "Run into (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts    |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                    |
-| Rovo                          | `rovo:agent`, `action` × 10                      | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same ten tools, and a skill that tells an agent to check before it edits                          |
+| Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools, and a skill that tells an agent to check before it edits                        |
 | Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now        |
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                          |
 | Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy    |
@@ -97,7 +97,7 @@ shown, never counted, like a service. Naming the files is what makes it count.
 
 ## Beyond the loop
 
-Four of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
+Three of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
 under Rules, so a new site sees only the loop. A decision already recorded stays visible
 either way.
 
@@ -108,13 +108,11 @@ either way.
   answers, on the board's Repeats tab.
 - **Needs a look.** Places every recent change answered "not affected" (noisy), files no
   check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
-- **The hunt** _(Extras)_. The owner asks; a coding agent with the repository takes the brief, searches
-  for the same cause, and reports places, which wait for the owner's approval.
-- **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a cure
-  brief as a comment. An agent assigned sore work is told once what it must not undo.
+- **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
+  as a comment (the same brief the `get-cure-brief` tool returns). An agent assigned sore work is told once what it must not undo.
 - **The proof** _(Extras)_. The test that shows a cure works keeps a quiet note after healing.
-- **Renamed files** _(Extras)_. An agent reports a rename; the owner confirms; the new path matches as
-  well as the old one, never instead.
+- **Renamed files** _(Extras)_. A merged pull request reports a rename; the owner confirms; the new
+  path matches as well as the old one, never instead.
 - **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, the
   test pipeline, a change record, and, as the last resort where no record can be written or
   read, an owner's confirmation. A healing always says which of these it rests on.

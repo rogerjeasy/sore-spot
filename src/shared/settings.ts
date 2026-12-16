@@ -45,7 +45,7 @@ export interface TeamSettings {
    * actions" an SLO of 4 or 8 weeks: here the levels that ask for an answer get the first.
    */
   targetWeeks: TargetWeeks;
-  /** The hunt, the proof, renames, and accepted or retired: off the everyday path unless on. */
+  /** The proof, renames, and accepted or retired: off the everyday path unless on. */
   extras: boolean;
 }
 

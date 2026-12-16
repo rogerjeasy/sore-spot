@@ -32,7 +32,6 @@ import { confirmLive } from '../services/confirmLive';
 import { decidePlaceRename } from '../services/renames';
 import { requestDraft } from '../services/drafter';
 import { agentsFor, handToAgent } from '../services/handOff';
-import { closeHunt, requestHunt } from '../services/hunt';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { decideRepositoryPlace } from '../services/repositoryPlaces';
 import { UserError } from '../services/workItems';
@@ -128,14 +127,6 @@ const handlers: Handlers = {
   retireSoreSpot: async (payload, caller) => {
     await retireSoreSpot(payload, await caller.named());
     return { message: 'The sore spot is retired. It stays in the history, silent.' };
-  },
-  requestHunt: async (payload, caller) => {
-    await requestHunt(payload.soreSpotId, await caller.named());
-    return { message: 'The hunt is waiting. Ask a coding agent with the repository to take it.' };
-  },
-  closeHunt: async (payload, caller) => {
-    await closeHunt(payload.soreSpotId, await caller.named());
-    return { message: 'The hunt is closed.' };
   },
   getAgents: (payload) => agentsFor(payload.followUpId),
   confirmLive: async (payload, caller) => {
