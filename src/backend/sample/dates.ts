@@ -18,3 +18,24 @@ export function createStoryClock(storyToday: string, now = new Date()): StoryClo
       new Date(Math.min(latest, toTime(day) + shift + minutesLater * 60_000)).toISOString(),
   };
 }
+
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** A story day as written in a description, such as "12 February 2020". It is never moved. */
+export function longDate(day: string): string {
+  const [year, month, date] = day.split('-').map(Number);
+  return `${date} ${MONTHS[(month ?? 1) - 1]} ${year}`;
+}
