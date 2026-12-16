@@ -137,9 +137,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
   "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
   card, as themselves, and the check reads the new result.
-- **One trust rule:** the address accepts six kinds of request only: a ping, a check, an
-  answer, the files of a merged pull request, past commits' files, and a pipeline's
-  deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
+- **One trust rule:** the address accepts seven kinds of request only: a ping, a check, an
+  answer, the files of a merged pull request, past commits' keys and then their files, and a
+  pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
   older than five minutes, or seen before.
 - **One secret per repository.** A Jira admin pairs a named scope under Rules: one GitHub
   repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
@@ -182,8 +182,10 @@ workflow.
   vendored code. With `extra-key-pattern` it also reads another tracker's ids, such as
   Wikimedia's "Bug: T216140"; Sore Spot matches such an id only in the summary of an
   incident, fix or follow-up it already knows. A key that is an incident, its fix or its
-  follow-up proposes its files to that sore spot, for the owner to approve; unknown keys are
-  ignored. A dry run prints what would be sent.
+  follow-up proposes its files to that sore spot, for the owner to approve. A preflight sends
+  the keys alone first, 2,000 a request, and files go only for the keys Sore Spot knows: on
+  Wikimedia's real history, 60,000 commits name 11,828 keys. The log says "N of M keys are
+  known to Sore Spot", counts only. A dry run prints what would be sent, and asks nothing.
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only

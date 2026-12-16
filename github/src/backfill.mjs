@@ -7,7 +7,7 @@
  * Spot proposes them to the sore spots it knows, for each incident's owner to approve, and
  * ignores keys it does not know. Run it by hand, with workflow_dispatch.
  */
-import { BridgeNotAccepted, BridgeRefused, BridgeUnreachable } from './bridge.mjs';
+import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { knownRepository } from './context.mjs';
 import {
   DEFAULT_IGNORE,
@@ -21,16 +21,16 @@ import {
   toItem,
 } from './history.mjs';
 import { extraKeyPattern } from './keys.mjs';
+import { knownItems, knownLine } from './preflight.mjs';
+import { sendWithRetry } from './retry.mjs';
+
+export { ATTEMPTS, sendWithRetry } from './retry.mjs';
 
 /** @typedef {import('./modes.mjs').Deps} Deps */
 /** @typedef {import('./history.mjs').Item} Item */
 
 /** Sore Spot takes at most this many keys a request. */
 export const ITEMS_PER_REQUEST = 25;
-/** How often a request is tried when Sore Spot cannot be reached, and how long it waits. */
-export const ATTEMPTS = 3;
-const WAIT_MS = 2000;
-
 /**
  * The requests to send: at most ITEMS_PER_REQUEST keys each.
  * @param {string} repository
@@ -45,31 +45,6 @@ export function batches(repository, items) {
       items: items.slice(start, start + ITEMS_PER_REQUEST),
     });
   return requests;
-}
-
-/**
- * Sends one request, and again, waiting longer each time, while Sore Spot cannot be reached.
- * A refusal, or a pairing Sore Spot does not accept, is not tried again.
- * @param {Deps} deps
- * @param {object} request
- * @returns {Promise<import('./types').BackfillReply>}
- */
-export async function sendWithRetry(deps, request) {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await deps.bridge(request);
-    } catch (error) {
-      const again =
-        error instanceof BridgeUnreachable &&
-        !(error instanceof BridgeNotAccepted) &&
-        attempt < ATTEMPTS;
-      if (!again) throw error;
-      deps.log.info(
-        `Sore Spot could not be reached; trying again (${attempt + 1} of ${ATTEMPTS}).`,
-      );
-      await deps.sleep(WAIT_MS * 2 ** (attempt - 1));
-    }
-  }
 }
 
 /**
@@ -187,19 +162,52 @@ export async function backfill(deps) {
   const { groups, skipped } = groupCommits(commits, { keep, extra });
   const items = groups.map(toItem).sort((a, b) => idOf(a).localeCompare(idOf(b)));
   const repository = knownRepository(deps);
-  const requests = batches(repository, items);
   const read = `Read ${commits.length} commits since ${inputs.since} in ${repository}: ${items.length} keys name files still in the repository.${skipped ? ` ${skipped} commits naming more than ${MAX_KEYS_PER_COMMIT} keys or changing more than ${MAX_FILES_PER_COMMIT} files were left out.` : ''}`;
   const table = itemTable(items);
   for (const line of [read, ...table]) log.info(line);
+  /** @param {string[]} lines */
+  const sumUp = (lines) =>
+    deps.summary(['### Sore Spot: past commits', read, ...lines, '', ...table].join('\n'));
   if (inputs.dryRun || items.length === 0) {
-    const why = inputs.dryRun ? 'Dry run: nothing was sent.' : 'Nothing to send.';
+    const why = inputs.dryRun
+      ? 'Dry run: the keys were not checked against Sore Spot, and nothing was sent.'
+      : 'Nothing to send.';
     log.notice(why);
-    deps.summary(['### Sore Spot: past commits', read, why, '', ...table].join('\n'));
+    sumUp([why]);
     return 0;
   }
+  return sendKnown(deps, { repository, items, sumUp });
+}
+
+/**
+ * The preflight, then the files of the keys Sore Spot knows.
+ * @param {Deps} deps
+ * @param {{ repository: string; items: Item[]; sumUp: (lines: string[]) => void }} run
+ * @returns {Promise<number>}
+ */
+async function sendKnown(deps, { repository, items, sumUp }) {
+  /** @type {import('./preflight.mjs').Known} */
+  let known;
+  try {
+    known = await knownItems(deps, repository, items);
+  } catch (error) {
+    if (!(error instanceof BridgeUnreachable || error instanceof BridgeRefused)) throw error;
+    const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
+    const said = `${error.message}${detail} The keys could not be checked, so nothing was sent.`;
+    deps.log.error(said);
+    sumUp([said]);
+    return 1;
+  }
+  const knownSaid = knownLine(known, items.length);
+  deps.log.info(knownSaid);
+  if (known.items.length === 0) {
+    sumUp([knownSaid, 'Nothing to send.']);
+    return 0;
+  }
+  const requests = batches(repository, known.items);
   const { totals, sent, failed } = await sendAll(deps, requests);
   const said = totalsLine(totals, sent);
-  log.info(said);
-  deps.summary(['### Sore Spot: past commits', read, said, '', ...table].join('\n'));
+  deps.log.info(said);
+  sumUp([knownSaid, said]);
   return failed ? 1 : 0;
 }

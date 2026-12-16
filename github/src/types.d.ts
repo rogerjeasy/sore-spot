@@ -65,6 +65,13 @@ export interface BackfillReply {
   ignored: number;
 }
 
+export interface BackfillKeysReply {
+  kind: 'backfill_keys';
+  asked: number;
+  keys: string[];
+  refs: string[];
+}
+
 export interface DeploymentReply {
   kind: 'deployment';
   followUps: number;

@@ -167,8 +167,9 @@ jobs:
           # extra-key-pattern: 'Bug: (T\d+)'
 ```
 
-The job summary shows a table of keys, their commits and their most changed files, and what
-Sore Spot did with them. Running it again proposes nothing twice.
+The job summary shows a table of keys, their commits and their most changed files, how many
+of the keys Sore Spot knows, and what it did with them. Running it again proposes nothing
+twice.
 
 ### 5. Make the check required (optional)
 
@@ -224,9 +225,14 @@ needs a paid plan. Without it, the check still shows its result and comments.
 - Keeps only files still in the repository, and leaves out lock files, vendored, built and
   minified code, images, and anything matching `ignore`. A commit naming more than five keys,
   or changing more than 200 files, says nothing about one incident and is left out.
-- Sends each key with its 50 most often changed files, 25 keys a request, signed. When Sore
-  Spot cannot be reached it tries three times, waiting longer each time; when Sore Spot
-  refuses, it stops, and the step fails.
+- **Keys first.** A long history names thousands of keys, and Sore Spot knows a few. So the
+  action first sends the keys and ids alone, 2,000 a request, and Sore Spot answers which of
+  them name a sore spot this pairing may speak of. The log and the job summary say "N of M
+  keys are known to Sore Spot": counts only, since a workflow's log may be public. A Sore
+  Spot too old to check keys first gets every key, as before, and the log says so.
+- Then sends each known key with its 50 most often changed files, 25 keys a request, signed.
+  When Sore Spot cannot be reached it tries three times, waiting longer each time; when Sore
+  Spot refuses, it stops, and the step fails.
 - **What Sore Spot does with it.** A key that is an incident Sore Spot knows, the incident's
   fix, or its follow-up proposes the files to that sore spot. Another tracker's id counts only
   when it stands in the summary of one of those work items: Sore Spot never looks it up
@@ -235,7 +241,8 @@ needs a paid plan. Without it, the check still shows its result and comments.
   one Jira comment per incident. A healed or retired sore spot takes nothing, and keys Sore
   Spot does not know are ignored. The reply is counts only: keys seen, matched, files
   proposed, ignored.
-- `dry-run: true` prints the table and sends nothing; it needs no secret.
+- `dry-run: true` prints the table and sends nothing, not even the keys, so it needs no
+  secret; it says that the keys were not checked against Sore Spot.
 
 ### `deployment`
 

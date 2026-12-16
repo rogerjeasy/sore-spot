@@ -22,6 +22,7 @@ import {
   callBridge,
 } from '../../github/src/bridge.mjs';
 import { readInputs } from '../../github/src/context.mjs';
+import { IDS_PER_PREFLIGHT, preflightBatches } from '../../github/src/preflight.mjs';
 import { extraKeyPattern, keysIn, refsIn } from '../../github/src/keys.mjs';
 import { runMode } from '../../github/src/modes.mjs';
 import { parseBridgeRequest } from '../../src/shared/bridge/protocol';
@@ -155,14 +156,26 @@ describe('reading the history', () => {
 
 const world = {
   sent: [] as Array<Record<string, unknown>>,
+  /** Queued answers, in order; null takes Sore Spot's ordinary answer. */
   replies: [] as unknown[],
   log: [] as string[],
   summary: [] as string[],
   slept: [] as number[],
   shallow: false,
+  known: [] as string[],
 };
 
 const TRACKED = ['jobs/payouts.py', 'jobs/ledger.py', 'modules/varnish/manifests/wikimedia_vcl.pp'];
+
+/** Sore Spot's answer: it knows the keys and ids in world.known. */
+function replyTo(request: Record<string, unknown>) {
+  if (request.kind !== 'backfill_keys')
+    return { kind: 'backfill', keysSeen: 2, matched: 1, filesProposed: 2, ignored: 1 };
+  const keys = (request.keys as string[]).filter((key) => world.known.includes(key));
+  const refs = (request.refs as string[]).filter((ref) => world.known.includes(ref));
+  const asked = (request.keys as string[]).length + (request.refs as string[]).length;
+  return { kind: 'backfill_keys', asked, keys, refs };
+}
 
 function fakeGit(args: string[]): string {
   if (args[0] === 'rev-parse') return world.shallow ? 'true\n' : 'false\n';
@@ -192,13 +205,7 @@ function deps(env: Record<string, string>, bridge?: (request: object) => Promise
       bridge ??
       (async (request: Record<string, unknown>) => {
         world.sent.push(request);
-        const reply = world.replies.shift() ?? {
-          kind: 'backfill',
-          keysSeen: 3,
-          matched: 1,
-          filesProposed: 2,
-          ignored: 2,
-        };
+        const reply = world.replies.shift() ?? replyTo(request);
         if (reply instanceof Error) throw reply;
         return reply;
       }),
@@ -224,6 +231,7 @@ beforeEach(() => {
   world.summary = [];
   world.slept = [];
   world.shallow = false;
+  world.known = ['FERN-15', 'T216140'];
 });
 
 describe('mode backfill', () => {
@@ -232,15 +240,20 @@ describe('mode backfill', () => {
     INPUT_REPOSITORY: 'wikimedia/operations-puppet',
   };
 
-  it('sends every key’s files under the name Sore Spot knows, and sums up the replies', async () => {
+  it('asks which keys Sore Spot knows, then sends files for those only', async () => {
     expect(await runMode(deps(WIKIMEDIA))).toBe(0);
     expect(world.sent).toEqual([
+      {
+        kind: 'backfill_keys',
+        repository: 'wikimedia/operations-puppet',
+        keys: ['FERN-15', 'FERN-16'],
+        refs: ['T216140'],
+      },
       {
         kind: 'backfill',
         repository: 'wikimedia/operations-puppet',
         items: [
           { key: 'FERN-15', commits: 2, paths: ['jobs/payouts.py', 'jobs/ledger.py'] },
-          { key: 'FERN-16', commits: 1, paths: ['jobs/payouts.py'] },
           { ref: 'T216140', commits: 1, paths: ['modules/varnish/manifests/wikimedia_vcl.pp'] },
         ],
       },
@@ -248,8 +261,29 @@ describe('mode backfill', () => {
     const summary = world.summary.join('\n');
     expect(summary).toMatch(/### Sore Spot: past commits/);
     expect(summary).toMatch(/3 keys name files still in the repository/);
+    expect(summary).toMatch(/2 of 3 keys are known to Sore Spot/);
+    expect(world.log.join('\n')).toMatch(/2 of 3 keys are known to Sore Spot/);
     expect(summary).toMatch(/1 named a sore spot Sore Spot knows, and 2 files were proposed/);
     expect(summary).toMatch(/\| T216140 \| 1 \| 1 \|/);
+  });
+  it('sends no files at all when Sore Spot knows none of the keys', async () => {
+    world.known = [];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    expect(world.sent.map((request) => request.kind)).toEqual(['backfill_keys']);
+    expect(world.summary.join('\n')).toMatch(
+      /0 of 3 keys are known to Sore Spot[\s\S]*Nothing to send/,
+    );
+  });
+  it('an older Sore Spot that cannot check keys first gets every key, as before', async () => {
+    world.replies = [
+      new BridgeRefused(
+        'The bridge accepts a ping, a check, an answer, a merged pull request’s files, past commits’ files and a deployment only.',
+      ),
+    ];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    expect(world.sent.map((request) => request.kind)).toEqual(['backfill_keys', 'backfill']);
+    expect((world.sent[1]?.items as unknown[]).length).toBe(3);
+    expect(world.summary.join('\n')).toMatch(/could not check the keys first/);
   });
   it('a dry run prints what would be sent, sends nothing, and needs no secret', async () => {
     const code = await runMode(
@@ -262,7 +296,9 @@ describe('mode backfill', () => {
     );
     expect(code).toBe(0);
     expect(world.sent).toHaveLength(0);
-    expect(world.log).toContain('notice: Dry run: nothing was sent.');
+    expect(world.log).toContain(
+      'notice: Dry run: the keys were not checked against Sore Spot, and nothing was sent.',
+    );
     expect(world.summary.join('\n')).toMatch(
       /\| FERN-15 \| 2 \| 2 \| jobs\/payouts.py, jobs\/ledger.py \|/,
     );
@@ -285,13 +321,23 @@ describe('mode backfill', () => {
   it('tries again while Sore Spot cannot be reached, waiting longer each time', async () => {
     world.replies = [new BridgeUnreachable('Sore Spot answered 503.'), new BridgeUnreachable('x')];
     expect(await runMode(deps(WIKIMEDIA))).toBe(0);
-    expect(world.sent).toHaveLength(3);
+    expect(world.sent.map((request) => request.kind)).toEqual([
+      'backfill_keys',
+      'backfill_keys',
+      'backfill_keys',
+      'backfill',
+    ]);
     expect(world.slept).toEqual([2000, 4000]);
   });
   it('stops, and fails, when Sore Spot refuses or does not accept the pairing', async () => {
     world.replies = [new BridgeRefused('This pairing is for acme/api only.')];
     expect(await runMode(deps(WIKIMEDIA))).toBe(1);
-    expect(world.log.join(' ')).toMatch(/acme\/api only.*Stopped at request 1 of 1/);
+    expect(world.log.join(' ')).toMatch(/acme\/api only. The keys could not be checked/);
+    expect(world.sent).toHaveLength(1);
+    world.replies = [null, new BridgeRefused('Too many.')];
+    world.sent = [];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(1);
+    expect(world.log.join(' ')).toMatch(/Too many. Stopped at request 1 of 1/);
     world.replies = [new BridgeNotAccepted('Sore Spot did not accept the signature.')];
     world.sent = [];
     expect(await runMode(deps(WIKIMEDIA))).toBe(1);
@@ -311,10 +357,7 @@ describe('mode backfill', () => {
       init: { headers: Record<string, string>; body: string },
     ) => {
       seen.push(init);
-      return new Response(
-        JSON.stringify({ kind: 'backfill', keysSeen: 3, matched: 0, filesProposed: 0, ignored: 3 }),
-        { status: 200 },
-      );
+      return new Response(JSON.stringify(replyTo(JSON.parse(init.body))), { status: 200 });
     }) as never;
     const signed = deps(WIKIMEDIA, (request) =>
       callBridge({
@@ -334,10 +377,31 @@ describe('mode backfill', () => {
         body: sent?.body ?? '',
       }),
     ).toBe(true);
-    expect(JSON.parse(sent?.body ?? '{}')).toMatchObject({ host: 'github', kind: 'backfill' });
-    expect(parseBridgeRequest(sent?.body ?? '')).toMatchObject({
-      kind: 'backfill',
-      repository: 'wikimedia/operations-puppet',
+    expect(JSON.parse(sent?.body ?? '{}')).toMatchObject({
+      host: 'github',
+      kind: 'backfill_keys',
     });
+    expect(seen.map((each) => parseBridgeRequest(each.body))).toMatchObject([
+      { kind: 'backfill_keys', repository: 'wikimedia/operations-puppet' },
+      { kind: 'backfill', repository: 'wikimedia/operations-puppet' },
+    ]);
+  });
+});
+
+describe('preflight batches', () => {
+  it('asks about at most 2,000 keys and ids a request, each read by the bridge', () => {
+    const items = Array.from({ length: 4500 }, (_, index) =>
+      index % 3 === 0
+        ? { ref: `T${index + 1}`, commits: 1, paths: ['a.ts'] }
+        : { key: `AB-${index + 1}`, commits: 1, paths: ['a.ts'] },
+    );
+    const requests = preflightBatches('acme/api', items);
+    expect(requests.map((request) => request.keys.length + request.refs.length)).toEqual([
+      IDS_PER_PREFLIGHT,
+      IDS_PER_PREFLIGHT,
+      500,
+    ]);
+    for (const request of requests)
+      expect(parseBridgeRequest(JSON.stringify(request))).toEqual(request);
   });
 });
