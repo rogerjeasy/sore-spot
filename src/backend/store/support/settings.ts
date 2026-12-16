@@ -1,6 +1,6 @@
 /** The settings store: the team's rules and the detected state of the site. */
 import type { EffectiveSettings, SiteState, TeamSettings } from '../../../shared/settings';
-import { DEFAULT_SETTINGS } from '../../../shared/settings';
+import { DEFAULT_SETTINGS, isTestPipelineOn } from '../../../shared/settings';
 import { createMapper, execute, nowIso, selectOne } from '../db';
 
 interface SettingRow {
@@ -61,11 +61,6 @@ export const unknownSite = (): SiteState => ({
   detectedAt: '',
 });
 
-function isTestPipelineOn(team: TeamSettings, site: SiteState): boolean {
-  if (team.testPipeline === 'auto') return !site.hasDeploymentInfo;
-  return team.testPipeline === 'on';
-}
-
 async function loadSettings(): Promise<EffectiveSettings> {
   const [team, storedSite] = await Promise.all([readTeamSettings(), readSiteState()]);
   const site = storedSite ?? unknownSite();
@@ -73,7 +68,7 @@ async function loadSettings(): Promise<EffectiveSettings> {
     ...team,
     priorityOrder: team.priorityOrder.length ? team.priorityOrder : site.priorityOrder,
     site,
-    testPipelineOn: isTestPipelineOn(team, site),
+    testPipelineOn: isTestPipelineOn(team),
   };
 }
 

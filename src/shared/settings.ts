@@ -30,7 +30,11 @@ export interface TeamSettings {
   handsOffLevels: number;
   /** "auto": shared, unless the incident carries a security level. */
   defaultAudience: Audience | 'auto';
-  /** "auto": on when the site shows no deployment information. */
+  /**
+   * Recording a production deployment by hand. "auto" (and "off"): only on sample data and
+   * the records Sore Spot made itself, so a customer's real deployment records stay the
+   * pipeline's. "on": on this site's own follow-ups too, where a Jira admin chose it.
+   */
   testPipeline: Switch;
   scanMonths: number;
   scanCap: number;
@@ -141,3 +145,10 @@ export interface EffectiveSettings extends TeamSettings {
   site: SiteState;
   testPipelineOn: boolean;
 }
+
+/**
+ * Whether a person may record a deployment by hand on this site's own follow-ups. Never by
+ * default: it writes into Jira's real deployment records, beside a real pipeline's.
+ */
+export const isTestPipelineOn = (team: Pick<TeamSettings, 'testPipeline'>): boolean =>
+  team.testPipeline === 'on';

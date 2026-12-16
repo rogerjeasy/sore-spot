@@ -29,8 +29,8 @@ const deployments: Rule = ({ site, testPipelineOn }) => {
       }
     : {
         key: 'pipeline-off',
-        title: 'No deployment can be recorded here',
-        line: 'No pipeline reports to Jira and the test pipeline is off, so the owner of an incident confirms by hand when a follow-up is live. Turn the test pipeline on under Rules, or connect a pipeline.',
+        title: 'No pipeline reports deployments to Jira here',
+        line: 'So the owner of an incident confirms by hand when a follow-up is live. Connect a pipeline to Jira, and Sore Spot reads its deployments instead. Sample data can still record a deployment by hand.',
       };
 };
 

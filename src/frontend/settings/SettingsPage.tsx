@@ -19,10 +19,12 @@ import { PullRequestCheck } from './PullRequestCheck';
 import { Targets } from './Targets';
 
 const PIPELINE: ReadonlyArray<Option<Switch>> = [
-  { label: 'Offer it only when no pipeline reports to Jira', value: 'auto' },
-  { label: 'Always offer it', value: 'on' },
-  { label: 'Never offer it', value: 'off' },
+  { label: 'Only on sample data and incidents made on Start here', value: 'auto' },
+  { label: 'Also on this site’s own follow-ups', value: 'on' },
 ];
+
+const PIPELINE_WHY =
+  'A deployment recorded by hand is written into Jira’s own deployment records, beside your real pipeline’s. So on this site’s own follow-ups it is off unless you turn it on. Turn it on only if no pipeline reports to Jira and you want people to record production deployments by hand.';
 
 const Records = ({ team, isDisabled, change }: PartProps) => (
   <Group title="How this site keeps its records">
@@ -97,17 +99,18 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
         value={site.hasDeploymentInfo ? 'yes' : 'no'}
       />
       <Fact
-        label="The test pipeline (“Record a production deployment”)"
-        value={view.testPipelineOn ? 'offered' : 'not offered'}
+        label="Recording a production deployment by hand"
+        value={view.testPipelineOn ? 'offered on every follow-up' : 'offered on sample data only'}
       />
       <Choice
         id="test-pipeline"
-        label="When to offer the test pipeline"
+        label="Where to offer “Record a production deployment”"
         options={PIPELINE}
-        value={team.testPipeline}
+        value={team.testPipeline === 'on' ? 'on' : 'auto'}
         isDisabled={isDisabled}
         onChange={(testPipeline) => change({ testPipeline })}
       />
+      <Quiet>{PIPELINE_WHY}</Quiet>
       <Fact
         label={`The fields “${PRESSURE_FIELD_NAME.runInto}” and “${PRESSURE_FIELD_NAME.workWaiting}”`}
         value={fields}

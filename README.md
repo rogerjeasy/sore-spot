@@ -152,7 +152,7 @@ One button removes the sample world. It goes to Jira's trash.
 | A work item | `jira:issueContext` | The card, the answer, what the work waits for. Only on marked work items |
 | Jira's backlog and JQL | `jira:customField` × 2 | "Times hit (30 days)" and "Work waiting", to sort any list by pressure |
 | A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers |
-| Jira's deployment records | `devops:deploymentInfoProvider` | A test pipeline for sites where no pipeline reports to Jira yet |
+| Jira's deployment records | `devops:deploymentInfoProvider` | Deployments recorded by hand on sample data, and those a paired GitHub pipeline reports |
 | Rovo, and outside coding agents | `rovo:agent`, `action` × 7, `rovo:mcp`, `rovo:skill` | Check before editing, answer a card, list pressure, report a fix's files |
 | The Teamwork Graph | `requestTeamworkGraph`, as the viewer | The chain at review: the fix's pull requests and deployments |
 | Background | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL |
@@ -208,9 +208,12 @@ Features that need a paid plan or paid usage, and what Sore Spot does without th
   `acme/billing` by that name. Change records are read in the background when a sore spot is
   evaluated, on the review as the person looking, and every five minutes for work a change
   left short of production.
-- The deployment evidence comes from Jira's deployment records. Where no pipeline reports
-  to Jira, the test pipeline records a deployment by hand, and the history says who did. A
-  GitHub deploy workflow can report through the bridge instead; the history names its run.
+- The deployment evidence comes from Jira's deployment records. Recording a deployment by
+  hand is offered on sample data and on incidents made on Start here; on a site's own
+  follow-ups only if a Jira admin turns it on under Rules, so a customer's real deployment
+  records stay their pipeline's. Without a pipeline, the incident's owner confirms by hand
+  that a follow-up is live. A GitHub deploy workflow can report through the bridge; the
+  history names its run.
 - The GitHub Action is tested against the bridge's own parser and signature rule, not yet
   on a real GitHub repository paired with a deployed site.
 - The Rovo agent and its actions ran on a freshly provisioned demo site with Rovo

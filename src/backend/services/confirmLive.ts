@@ -15,18 +15,23 @@ import { hasFailedEffect } from '../store/ledger/effects';
 import { recordEvidence } from '../store/ledger/evidence';
 import type { WorkItemRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
+import { isOwnDemoRecord } from './demoRecords';
 import { loadFollowUps } from './followUps';
 import type { Settled } from './lifecycle';
 import { settleForWorkItem } from './lifecycle';
 import { UserError } from './workItems';
 
-/** No deployment record can be read or written for this follow-up. */
+/**
+ * No deployment record can be read or written for this follow-up. Sample data and the
+ * records Sore Spot made itself can always record one by hand, whatever the site's setting.
+ */
 export async function recordsUnavailable(
   item: WorkItemRow,
   settings: EffectiveSettings,
 ): Promise<boolean> {
-  if (!settings.testPipelineOn && !settings.site.hasDeploymentInfo) return true;
-  return settings.testPipelineOn && (await hasFailedEffect('deployment', item.id));
+  const byHand = settings.testPipelineOn || (await isOwnDemoRecord(item));
+  if (!byHand && !settings.site.hasDeploymentInfo) return true;
+  return byHand && (await hasFailedEffect('deployment', item.id));
 }
 
 interface Offer {

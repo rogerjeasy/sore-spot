@@ -12,7 +12,7 @@ the pull request check, how it is built and how to run it.
 | A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
-| Jira's own deployment records | `devops:deploymentInfoProvider`                  | The test pipeline, for sites where no pipeline reports to Jira yet                                    |
+| Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments recorded by hand on sample data (on real work only if a Jira admin allows it)            |
 | Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
 | Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools, and a skill that tells an agent to check before it edits                        |
 | Automation                    | `automation:actionProvider`, `action`            | "Tell Sore Spot a deployment succeeded": a hint that makes the pulse look at one work item now        |
