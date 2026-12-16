@@ -84,4 +84,4 @@ export const foldHeader = xcss({
 /** Room for a step's mark, so the titles beside it start on one line. */
 export const stepMark = xcss({ width: '72px', minWidth: '72px' });
 /** A role's choice beside its work item on the review, so each linked item takes one line. */
-export const roleChoice = xcss({ width: '260px', minWidth: '220px' });
+export const roleChoice = xcss({ width: '240px', minWidth: '240px', maxWidth: '240px' });
