@@ -1,6 +1,6 @@
 # Sore Spot for GitHub
 
-A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does three jobs:
+A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does four jobs:
 
 1. **Checks each pull request.** It reads which files the pull request changes, asks Sore Spot
    whether they touch a sore spot, and writes one comment with what it found. While an answer
@@ -8,26 +8,41 @@ A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does 
 2. **Proposes a merged fix's files.** When a pull request that names an incident, or the work
    item that fixed it, is merged, its files go to the incident's owner as proposed places.
    Nobody types file paths by hand. They warn nobody until the owner approves them.
-3. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
+3. **Finds past incidents' files on day one.** Run by hand once, it reads the repository's
+   commit history, groups the files changed by the commits that name each Jira key, and
+   proposes them to the sore spots Sore Spot knows. A team gets places for incidents that
+   happened before Sore Spot was installed, with nothing to type.
+4. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
    reached production. Sore Spot writes the deployment into Jira's own deployment records,
    under this workflow's name and with a link to the run. Then the ordinary healing rule
    decides: a sore spot heals when every follow-up is done and deployed.
 
-It runs on Node alone. There is no install step and no package: only `node:crypto`, `node:fs`
-and `fetch`.
+It runs on Node alone. There is no install step and no package: only `node:crypto`, `node:fs`,
+`node:child_process` (to run `git`, in backfill mode) and `fetch`.
 
 ## Set it up
 
 ### 1. Pair a code host in Jira
 
 A Jira admin opens **Apps → Sore Spot → Rules**. Under "The pull request check", choose
-**Pair a code host**. Jira shows two things, once:
+**GitHub repository**, name the repository as `owner/name` (the name the Action sends: this
+repository, or the `repository` input for a fork or a mirror), and choose **Pair a code
+host**. Jira shows two things, once:
 
-- **the address**: Sore Spot's bridge, a long `https://` web address;
+- **the address**: Sore Spot's bridge, a long `https://` web address that ends in
+  `?pairing=` and this pairing's id;
 - **the secret**: 64 letters and digits. It is not shown again.
 
-Bitbucket and GitHub share one pairing. Pairing again makes a new secret and retires the old
-one: update it everywhere it is kept.
+The secret is good for that one repository. Sore Spot refuses a request it signs that names
+another repository, that says it comes from Bitbucket, or that is an answer (a GitHub account
+is not a Jira account, so answers are given in Jira). Whoever can push to one paired repository
+cannot speak for another. **New secret** renews one pairing alone, at the same address;
+**Remove** retires it alone.
+
+A site paired before pairings were per repository shows **Shared secret (all code hosts)**.
+It keeps working, unchanged, for every repository and Bitbucket workspace that holds it. To
+limit it, pair each repository on its own, update its two secrets, then remove the shared
+one.
 
 ### 2. Make two repository secrets in GitHub
 
@@ -40,6 +55,12 @@ secret**, and make:
 | `SORE_SPOT_BRIDGE_SECRET` | the secret from Jira  |
 
 ### 3. Add the workflow
+
+> **Pin the action.** The examples use `@v1`, the release tag. Until that tag is published,
+> pin a full commit SHA from `main` instead, such as
+> `rogerjeasy/sore-spot/github@<40-character commit SHA>`: a SHA cannot move under you, and
+> it is what GitHub's security guidance recommends for third-party actions. Avoid `@main`
+> outside a trial: it follows every change.
 
 Save this as `.github/workflows/sore-spot.yml`. It checks pull requests and sends a merged
 pull request's files:
@@ -60,7 +81,7 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: rogerjeasy/sore-spot/github@main
+      - uses: rogerjeasy/sore-spot/github@v1
         with:
           bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
           bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
@@ -70,7 +91,7 @@ jobs:
     if: github.event.action == 'closed' && github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
-      - uses: rogerjeasy/sore-spot/github@main
+      - uses: rogerjeasy/sore-spot/github@v1
         with:
           bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
           bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
@@ -92,7 +113,7 @@ jobs:
       - run: ./deploy.sh production
 
       # Only after the deploy succeeded.
-      - uses: rogerjeasy/sore-spot/github@main
+      - uses: rogerjeasy/sore-spot/github@v1
         if: success()
         with:
           bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
@@ -105,7 +126,51 @@ To use the action from your own copy instead, copy this `github/` folder into yo
 for example as `.github/actions/sore-spot/`, and write `uses: ./.github/actions/sore-spot`
 after `actions/checkout`.
 
-### 4. Make the check required (optional)
+### 4. Propose past incidents' files (once, by hand)
+
+Save this as `.github/workflows/sore-spot-backfill.yml`, then open **Actions → Sore Spot
+backfill → Run workflow**. Run it first with **dry run** ticked to see what would be sent:
+
+```yaml
+name: Sore Spot backfill
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Print what would be sent, and send nothing
+        type: boolean
+        default: true
+      since:
+        description: How far back to read
+        default: 3 years ago
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history: backfill reads every commit since the date.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: rogerjeasy/sore-spot/github@v1
+        with:
+          bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
+          bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+          mode: backfill
+          since: ${{ inputs.since }}
+          dry-run: ${{ inputs.dry-run }}
+          # For commits that name another tracker, such as Wikimedia's "Bug: T216140":
+          # extra-key-pattern: 'Bug: (T\d+)'
+```
+
+The job summary shows a table of keys, their commits and their most changed files, and what
+Sore Spot did with them. Running it again proposes nothing twice.
+
+### 5. Make the check required (optional)
 
 To hold the merge while an answer is needed, open **Settings → Branches** (or **Rules →
 Rulesets**), protect the main branch, and require the status check named **check**. GitHub
@@ -145,6 +210,33 @@ needs a paid plan. Without it, the check still shows its result and comments.
   item fixed. The incident's owner approves them at review, and is told in a Jira comment.
 - It never fails the workflow.
 
+### `backfill`
+
+- Run it by hand (`workflow_dispatch`) after `actions/checkout` with **`fetch-depth: 0`**. A
+  shallow checkout is refused, and says so.
+- Reads `git log` since `since` (default `3 years ago`), newest first, at most `max-commits`
+  (default 5,000). A merge commit counts with what it brought in, so "Merge pull request #12
+  from acme/FERN-15-fix" names the pull request's files.
+- Takes the Jira keys each commit message names. A key is two or more capitals and digits, a
+  dash and a number: `FERN-15`, never `UTF-8`, `SHA-256`, `ISO-8601` or `CVE-2021-44228`. With
+  `extra-key-pattern` (a regular expression with one capture group) it also takes another
+  tracker's ids.
+- Keeps only files still in the repository, and leaves out lock files, vendored, built and
+  minified code, images, and anything matching `ignore`. A commit naming more than five keys,
+  or changing more than 200 files, says nothing about one incident and is left out.
+- Sends each key with its 50 most often changed files, 25 keys a request, signed. When Sore
+  Spot cannot be reached it tries three times, waiting longer each time; when Sore Spot
+  refuses, it stops, and the step fails.
+- **What Sore Spot does with it.** A key that is an incident Sore Spot knows, the incident's
+  fix, or its follow-up proposes the files to that sore spot. Another tracker's id counts only
+  when it stands in the summary of one of those work items: Sore Spot never looks it up
+  elsewhere. The files arrive as proposed places, exactly like a merged pull request's: they
+  warn nobody until the incident's owner approves them in the review, and the owner is told in
+  one Jira comment per incident. A healed or retired sore spot takes nothing, and keys Sore
+  Spot does not know are ignored. The reply is counts only: keys seen, matched, files
+  proposed, ignored.
+- `dry-run: true` prints the table and sends nothing; it needs no secret.
+
 ### `deployment`
 
 - Reports that this run deployed to an environment. Use it after the deploy, with
@@ -171,19 +263,24 @@ needs a paid plan. Without it, the check still shows its result and comments.
 
 ## Inputs
 
-| Input              | Default               | What it is                                                    |
-| ------------------ | --------------------- | ------------------------------------------------------------- |
-| `bridge-url`       |                       | The address from Jira's pairing. Keep it as a secret.         |
-| `bridge-secret`    |                       | The secret from Jira's pairing. Keep it as a secret.          |
-| `mode`             | `check`               | `check`, `fix-files` or `deployment`                          |
-| `environment`      | `production`          | For `deployment`: the environment's name                      |
-| `environment-type` | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
-| `state`            | `successful`          | For `deployment`: `successful` or `rolled_back`               |
-| `rollback-of-run`  |                       | For a rollback: the id of the run whose deployment it undoes  |
-| `keys`             |                       | Jira keys to use instead of the ones read from GitHub         |
-| `fail-open`        | `false`               | For `check`: pass when Sore Spot cannot be reached            |
-| `repository`       | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
-| `github-token`     | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
+| Input               | Default               | What it is                                                    |
+| ------------------- | --------------------- | ------------------------------------------------------------- |
+| `bridge-url`        |                       | The address from Jira's pairing. Keep it as a secret.         |
+| `bridge-secret`     |                       | The secret from Jira's pairing. Keep it as a secret.          |
+| `mode`              | `check`               | `check`, `fix-files`, `deployment` or `backfill`              |
+| `environment`       | `production`          | For `deployment`: the environment's name                      |
+| `environment-type`  | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
+| `state`             | `successful`          | For `deployment`: `successful` or `rolled_back`               |
+| `rollback-of-run`   |                       | For a rollback: the id of the run whose deployment it undoes  |
+| `keys`              |                       | Jira keys to use instead of the ones read from GitHub         |
+| `fail-open`         | `false`               | For `check`: pass when Sore Spot cannot be reached            |
+| `repository`        | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
+| `since`             | `3 years ago`         | For `backfill`: how far back to read, as git reads it         |
+| `max-commits`       | `5000`                | For `backfill`: at most this many commits                     |
+| `ignore`            |                       | For `backfill`: more globs to leave out, beyond the defaults  |
+| `extra-key-pattern` |                       | For `backfill`: another tracker's ids, such as `Bug: (T\d+)`  |
+| `dry-run`           | `false`               | For `backfill`: print what would be sent, and send nothing    |
+| `github-token`      | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
 
 Outputs, for `check`: `passes` (`true` or `false`) and `outcome` (`nothing`, `note`,
 `answer_needed`, `waiting`, `cure`, `hands_off`, or `not_checked`).
@@ -196,7 +293,7 @@ fork (`ada/operations-puppet`) or a mirror runs under another name, so its pull 
 match nothing. Set `repository` to the name Sore Spot knows:
 
 ```yaml
-- uses: rogerjeasy/sore-spot/github@main
+- uses: rogerjeasy/sore-spot/github@v1
   with:
     bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
     bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
@@ -212,9 +309,10 @@ repository, so set the same name in the deploy workflow too.
 ## What crosses, and what does not
 
 - Every request is signed with the pairing secret: an HMAC-SHA256 of the timestamp, a dot and
-  the body, in the headers `x-sore-spot-timestamp` and `x-sore-spot-signature`. Sore Spot
-  refuses a request with a wrong signature, one older than five minutes, and one it has seen
-  before.
+  the body, in the headers `x-sore-spot-timestamp` and `x-sore-spot-signature`. The header
+  `x-sore-spot-pairing` names the repository's own pairing, read from the address. Sore Spot
+  refuses a request with a wrong signature, one older than five minutes, one it has seen
+  before, and one a repository's secret signs for another repository.
 - No person crosses: a GitHub user is not an Atlassian account, so no account is sent. Sore
   Spot reads as the app, and each limited sore spot takes its restricted form.
 - A deployment's reply is counts only, because a public repository's logs are public.
