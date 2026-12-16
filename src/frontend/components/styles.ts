@@ -50,3 +50,5 @@ export const compactTile = xcss({
 });
 export const numberColumn = xcss({ width: '20px', minWidth: '20px' });
 export const receiptLabel = xcss({ width: '208px', minWidth: '208px' });
+/** A column of text, three to a row on a wide page, without a border of its own. */
+export const textColumn = xcss({ width: '30%', minWidth: '180px', flexGrow: '1' });

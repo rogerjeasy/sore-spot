@@ -188,8 +188,6 @@ export const zeroColumnsLine = (names: readonly string[]): string =>
 
 /** What to do next on Start here, when the site's own counts are still zero. */
 export const NEXT_STEP = {
-  nothingUnfinished:
-    'Every incident’s linked work here is done, so nothing is sore. Load the sample world below to watch the whole loop.',
   noCountsYet:
     'Next: open the board and review one sore spot. Its counts start once a change is checked against one of its files.',
 } as const;
