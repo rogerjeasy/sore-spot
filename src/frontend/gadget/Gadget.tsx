@@ -10,6 +10,7 @@ import type { GadgetView } from '../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { Loading, Problem, Quiet, SampleTag } from '../components/basics';
+import { Disclosure } from '../components/Disclosure';
 import { useLoad } from '../hooks/useLoad';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import { useViewerClock } from '../hooks/useViewerClock';
@@ -48,7 +49,9 @@ export const Gadget = () => {
     <Stack space="space.200">
       <Totals view={data} />
       <Rows view={data} />
-      <Quiet>{SENTENCE.rankingRule}</Quiet>
+      <Disclosure what="how this is ranked">
+        <Quiet>{SENTENCE.rankingRule}</Quiet>
+      </Disclosure>
       <Inline>
         <Button spacing="compact" onClick={() => open(ROUTE.board)}>
           Open the board
