@@ -3,7 +3,7 @@ import { Stack, Text } from '@forge/react';
 import { useNavigate } from '@forge/react/router';
 import type { ApiName } from '../../../shared/api';
 import { FIRST_LOOK } from '../../../shared/startWords';
-import type { OwnIncidentInput, StartView } from '../../../shared/views/start';
+import type { OwnIncidentInput, SampleWorldId, StartView } from '../../../shared/views/start';
 import { call } from '../../api';
 import { Loading, Problem } from '../../components/basics';
 import { useLoad } from '../../hooks/useLoad';
@@ -17,7 +17,7 @@ import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
 import { SwitchedOff } from './SwitchedOff';
 
-type StartCall = Extract<ApiName, 'scanSite' | 'loadSample' | 'removeSample' | 'removeOwnIncident'>;
+type StartCall = Extract<ApiName, 'scanSite' | 'removeSample' | 'removeOwnIncident'>;
 
 const isWorking = (view: StartView): boolean =>
   isBusy(view.sample) ||
@@ -40,6 +40,8 @@ export const StartPage = () => {
   const { busy, error: failed, run } = useRun();
   usePolling(reload, data !== undefined && isWorking(data));
   const act = (name: StartCall) => () => void run(async () => setData(await call(name)));
+  const load = (world: SampleWorldId) =>
+    void run(async () => setData(await call('loadSample', { world })));
   const make = (input: OwnIncidentInput) =>
     void run(async () => setData(await call('makeOwnIncident', input)));
   if (loading && !data) return <FirstLook />;
@@ -60,7 +62,7 @@ export const StartPage = () => {
         progress={data.sampleProgress}
         busy={busy}
         canManage={data.canManageSample}
-        onLoad={act('loadSample')}
+        onLoad={load}
         onRemove={act('removeSample')}
         onCheck={(prefill) => navigate(checkRoute(prefill))}
         onOpenBoard={() => navigate(`${ROUTE.board}?world=sample`)}

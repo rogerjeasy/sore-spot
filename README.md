@@ -85,9 +85,12 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
 1. **Your own site.** Sore Spot reads the site's resolved incidents and the work linked to
    them, and lists the unfinished follow-ups and the incidents that keep coming back. Nothing
    there is sample data, and each viewer sees only what Jira lets them open.
-2. **The whole loop in three steps.** One button creates _Fernhill Tickets_, an invented
-   company, as a real Jira project: seven incidents, their follow-ups, and five weeks of work
-   that ran into them, every screen labelled "Sample data".
+2. **The whole loop in three steps.** One button creates a sample world as a real Jira
+   project, every screen labelled "Sample data". Choose **Wikimedia's public record,
+   replayed**: five real incidents, their real follow-ups and the 86 real changes that ran
+   into their code, as of 12 February 2020, each work item linked to its public source. Or
+   choose _Fernhill Tickets_, an invented company: seven incidents and five weeks of work
+   that ran into them. The steps below are Fernhill's; Start here gives each world's own.
    - Open the board. The first row is labelled Low, five months past its four-week target,
      with work waiting for it. **Open the same ranking in Jira's own search**: the two Sore
      Spot fields sort it.
@@ -146,7 +149,7 @@ Every feature, the pull request check, the extras and how it is built:
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 630 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 665 tests (`npm test`).
 - **Two ways of reading.** For a person on a screen or an agent working for them, Sore Spot
   reads Jira as that person, so Jira's permissions apply. In the background it reads as the
   app and shows nobody anything.

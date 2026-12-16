@@ -6,6 +6,7 @@ import type {
   CheckOptions,
   DemoKind,
   OwnIncidentInput,
+  SampleWorldId,
   ScanView,
   StartView,
 } from '../../shared/views/start';
@@ -14,6 +15,7 @@ import { canCreateIn, canEdit, isJiraAdmin } from '../jira/viewerReader';
 import { enqueue } from '../jobs/queue';
 import type { Requester } from '../requester';
 import { readDemoStatus, writeDemoStatus } from '../sample/status';
+import { isSampleWorldId, SAMPLE_WORLDS } from '../sample/worlds';
 import { ownProgress, sampleProgress } from './progress';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
@@ -100,11 +102,27 @@ export async function requireJiraAdmin(what: string): Promise<void> {
  * A load that failed kept what it made, so loading again resumes it. The status starts with
  * no project key either way: the job sets one when it starts, which stops a second delivery.
  */
-export async function requestSampleLoad(by: Requester): Promise<void> {
+export async function requestSampleLoad(
+  by: Requester,
+  world: SampleWorldId = 'fernhill',
+): Promise<void> {
   await requireJiraAdmin('Loading the sample world');
+  if (!isSampleWorldId(world)) throw new UserError('There is no such sample world.');
   await requireIdle('sample', 'absent');
-  await writeDemoStatus('sample', { state: 'loading' });
-  await enqueue({ type: 'sample_load', by });
+  await requireSameWorld(world);
+  await writeDemoStatus('sample', { state: 'loading', world });
+  await enqueue({ type: 'sample_load', by, world });
+}
+
+/** One world at a time: a load that stopped halfway is finished, or removed, before another. */
+async function requireSameWorld(world: SampleWorldId): Promise<void> {
+  const status = await readDemoStatus('sample');
+  if (status.state !== 'failed') return;
+  const stopped = status.world ?? 'fernhill';
+  if (stopped !== world)
+    throw new UserError(
+      `${SAMPLE_WORLDS[stopped].project.name} stopped loading partway. Load it again to finish it, or remove it first.`,
+    );
 }
 
 export async function requestSampleRemove(): Promise<void> {

@@ -75,8 +75,8 @@ const handlers: Handlers = {
     await requestScanByViewer(caller.actor.accountId);
     return readStart();
   },
-  loadSample: async (_payload, caller) => {
-    await requestSampleLoad(await caller.named());
+  loadSample: async (payload, caller) => {
+    await requestSampleLoad(await caller.named(), payload?.world);
     return readStart();
   },
   removeSample: async () => {
