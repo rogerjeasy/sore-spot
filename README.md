@@ -146,7 +146,7 @@ Every feature, the pull request check, the extras and how it is built:
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 605 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 630 tests (`npm test`).
 - **Two ways of reading.** For a person on a screen or an agent working for them, Sore Spot
   reads Jira as that person, so Jira's permissions apply. In the background it reads as the
   app and shows nobody anything.
