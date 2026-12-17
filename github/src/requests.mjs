@@ -35,6 +35,8 @@ export function environmentType(name, type) {
  *   (agent.mjs): "hands off" holds either way.
  * @param {number} [what.batches] How many requests the check is sent in: one batch that passes
  *   never stands for the rest.
+ * @param {number} [what.batch] Which of them this is, from 1: only the final batch of a head
+ *   commit, with every batch of it passed, takes the pull request off the waiting list.
  */
 export const checkRequest = ({
   repository,
@@ -43,6 +45,7 @@ export const checkRequest = ({
   workItemKey,
   byAgent,
   batches = 1,
+  batch,
 }) => ({
   kind: 'check',
   repository,
@@ -56,6 +59,7 @@ export const checkRequest = ({
   ...(pullRequest.head?.sha ? { headSha: pullRequest.head.sha } : {}),
   ...(byAgent ? { byAgent } : {}),
   batches,
+  ...(batches > 1 && batch ? { batch } : {}),
 });
 
 /**
@@ -65,8 +69,13 @@ export const checkRequest = ({
  */
 export const checkRequests = (what) => {
   const all = pathBatches(what.change.paths, what.change.renames);
-  return all.map((batch) =>
-    checkRequest({ ...what, change: { ...what.change, ...batch }, batches: all.length }),
+  return all.map((batch, index) =>
+    checkRequest({
+      ...what,
+      change: { ...what.change, ...batch },
+      batches: all.length,
+      batch: index + 1,
+    }),
   );
 };
 

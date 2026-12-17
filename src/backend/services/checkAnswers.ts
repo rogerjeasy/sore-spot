@@ -17,9 +17,10 @@ import {
   currentAnswersOfChange,
 } from '../store/ledger/answers';
 import type { AnswerRow } from '../store/rows';
-import { notePullRequest } from '../store/support/pullRequests';
+import { notePassingBatch, notePullRequest } from '../store/support/pullRequests';
 import { toAnswerViews } from './answerViews';
 import type { CardRequest } from './cards';
+import type { CheckInput } from './check';
 import { changeKeyOf } from './changes';
 import type { NamedWorkItem } from './workItems';
 import { UserError } from './workItems';
@@ -162,21 +163,25 @@ const PASSING: ReadonlySet<CheckOutcome> = new Set(['nothing', 'note', 'cure']);
 
 /**
  * A pull request's check that waits for an answer is noted for its work item, so an answer
- * given in Jira meanwhile is bound to it. Only a check sent whole takes it out: one passing
- * batch of several says nothing of the others. A note that cannot be kept fails the check, as
- * a refusal, so the Action fails it even with fail-open: an answer would otherwise bind to
- * nothing and stand for every pull request of the work item.
+ * given in Jira meanwhile is bound to it. A check sent whole that passes takes it out. Of one
+ * sent in batches, the final batch of a head commit takes it out once every batch of that head
+ * passed; a batch that names neither its place nor the head commit leaves the note to its time
+ * to live. A note that cannot be kept fails the check, as a refusal, so the Action fails it
+ * even with fail-open: an answer would otherwise bind to nothing and stand for every pull
+ * request of the work item.
  */
 export async function noteCheck(
   change: NamedWorkItem | undefined,
-  input: { pullRequest?: string; wholeChange?: boolean; headSha?: string },
+  input: Pick<CheckInput, 'pullRequest' | 'wholeChange' | 'headSha' | 'batch'>,
   outcome: CheckOutcome,
 ): Promise<void> {
   if (!change || !input.pullRequest) return;
   const waiting = !PASSING.has(outcome);
-  if (!waiting && !input.wholeChange) return;
   try {
-    await notePullRequest(change.item.id, input.pullRequest, waiting, input.headSha);
+    if (waiting || input.wholeChange)
+      await notePullRequest(change.item.id, input.pullRequest, waiting, input.headSha);
+    else if (input.batch && input.headSha)
+      await notePassingBatch(change.item.id, input.pullRequest, input.headSha, input.batch);
   } catch (error) {
     console.error('pull request note not kept', error instanceof Error ? error.message : error);
     throw new UserError(PULL_REQUEST_CHOICE.notKept);

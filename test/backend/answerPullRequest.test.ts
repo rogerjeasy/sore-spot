@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   found: [] as unknown[],
   noted: [] as Array<[string, string, boolean]>,
   noteFails: false,
+  batches: [] as Array<[string, string, number, number]>,
 }));
 
 vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
@@ -42,6 +43,12 @@ vi.mock('../../src/backend/store/support/pullRequests', () => ({
     if (state.noteFails) throw new Error('storage is down');
     state.noted.push([workItemId, pullRequest, waiting]);
   },
+  notePassingBatch: async (
+    _workItemId: string,
+    pullRequest: string,
+    headSha: string,
+    batch: { index: number; count: number },
+  ) => void state.batches.push([pullRequest, headSha, batch.index, batch.count]),
 }));
 vi.mock('../../src/backend/services/answerViews', () => ({
   toAnswerViews: async (rows: Array<{ id: string }>) =>
@@ -124,6 +131,7 @@ beforeEach(() => {
   state.rows = [];
   state.noted = [];
   state.noteFails = false;
+  state.batches = [];
   state.found = [{ soreSpot, entries: [], isCure: false, planningOnly: false }];
 });
 
@@ -165,6 +173,23 @@ describe('an answer and the pull request it was given for', () => {
   it('one passing batch of a pull request sent in several does not clear its note', async () => {
     state.rows = [{ id: 'r1', pullRequest: 'acme/app#13', at: '2026-10-04T00:00:00.000Z' }];
     await fromPullRequest('acme/app#13', false);
+    expect(state.noted).toEqual([]);
+  });
+  it('a passing batch of a head commit is told to the waiting list, which keeps count', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#13', at: '2026-10-04T00:00:00.000Z' }];
+    await check({
+      actor: { kind: 'person' },
+      surface: 'pull_request',
+      workItemKey: 'WMR-109',
+      repository: 'acme/app',
+      paths: ['a.py'],
+      readers: ['app'],
+      publicOnly: true,
+      pullRequest: 'acme/app#13',
+      headSha: 'aaaaaaa1',
+      batch: { index: 2, count: 2 },
+    });
+    expect(state.batches).toEqual([['acme/app#13', 'aaaaaaa1', 2, 2]]);
     expect(state.noted).toEqual([]);
   });
   it('an answer given with no pull request waiting binds to the first pull request checked', async () => {

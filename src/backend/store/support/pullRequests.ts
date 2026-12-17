@@ -32,6 +32,8 @@ export interface WaitingPullRequest {
 interface Note extends WaitingPullRequest {
   /** When the note lapses, should the store still list it. */
   until: string;
+  /** Of a check sent in batches: which batches of one head commit have passed since one failed. */
+  passed?: { headSha: string; batches: number[] };
 }
 
 /**
@@ -52,9 +54,41 @@ export async function notePullRequest(
     await kvs.set(key, note, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
     return;
   }
-  await kvs.delete(key);
+  await clear(workItemId, pullRequest);
+}
+
+/** Takes the pull request off the list, and the one note kept before the set if it is this one. */
+async function clear(workItemId: string, pullRequest: string): Promise<void> {
+  await kvs.delete(keyOf(workItemId, pullRequest));
   if ((await kvs.get<string>(oldKeyOf(workItemId))) === pullRequest)
     await kvs.delete(oldKeyOf(workItemId));
+}
+
+/**
+ * One batch of a check sent in several passed. The pull request leaves the waiting list only
+ * when the final batch of a head commit passes and every batch of that head passed since one
+ * last failed (a failing batch writes the note afresh). Otherwise the note keeps its own time to
+ * live. Nothing waiting: nothing is written.
+ */
+export async function notePassingBatch(
+  workItemId: string,
+  pullRequest: string,
+  headSha: string,
+  batch: { index: number; count: number },
+): Promise<void> {
+  const key = keyOf(workItemId, pullRequest);
+  const note = await kvs.get<unknown>(key);
+  if (!isNote(note)) return;
+  const before = note.passed?.headSha === headSha ? note.passed.batches : [];
+  const batches = [...new Set([...before, batch.index])].sort((a, b) => a - b);
+  const all = Array.from({ length: batch.count }, (_, index) => index + 1);
+  if (batch.index === batch.count && all.every((each) => batches.includes(each)))
+    return clear(workItemId, pullRequest);
+  const left = Math.floor((Date.parse(note.until) - Date.now()) / 1000);
+  if (left <= 0) return;
+  await kvs.set(key, { ...note, passed: { headSha, batches } } satisfies Note, {
+    ttl: { value: left, unit: 'SECONDS' },
+  });
 }
 
 const isNote = (value: unknown): value is Note =>

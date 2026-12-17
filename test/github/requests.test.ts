@@ -80,6 +80,20 @@ describe('changeOf', () => {
         kind: 'check',
         workItemKey: 'FERN-22',
       });
+    // Each says which batch it is, so the last one of a head commit may clear the waiting note.
+    expect(
+      requests.map((request) => {
+        const read = parseBridgeRequest(JSON.stringify(request)) as unknown as Record<
+          string,
+          unknown
+        >;
+        return [read.batch, read.batches];
+      }),
+    ).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
   });
   it('names the pull request’s author by login, so Sore Spot can count distinct people', () => {
     const [request] = checkRequests({

@@ -57,7 +57,7 @@ vi.mock('@forge/kvs', () => {
   };
 });
 
-const { notePullRequest, pullRequestsWaiting, waitingNotes } =
+const { notePassingBatch, notePullRequest, pullRequestsWaiting, waitingNotes } =
   await import('../../src/backend/store/support/pullRequests');
 
 beforeEach(() => {
@@ -126,5 +126,55 @@ describe('the pull requests waiting on a work item', () => {
     store.writesFail = true;
     await expect(notePullRequest('10', 'acme/app#12', true)).rejects.toThrow('storage is down');
     await expect(notePullRequest('10', 'acme/app#12', false)).rejects.toThrow('storage is down');
+  });
+});
+
+describe('a pull request checked in several batches', () => {
+  const HEAD = 'aaaaaaa1';
+  const pass = (index: number, headSha = HEAD) =>
+    notePassingBatch('10', 'acme/app#12', headSha, { index, count: 3 });
+
+  it('leaves the waiting list when the final batch of a head passes and every batch of it passed', async () => {
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    await pass(1);
+    await pass(2);
+    expect(await pullRequestsWaiting('10')).toEqual(['acme/app#12']);
+    await pass(3);
+    expect(await pullRequestsWaiting('10')).toEqual([]);
+  });
+
+  it('stays while any batch of that head failed', async () => {
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    await pass(1);
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    await pass(3);
+    expect(await pullRequestsWaiting('10')).toEqual(['acme/app#12']);
+  });
+
+  it('counts batches of one head only: a pass at another head starts again', async () => {
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    await pass(1);
+    await pass(2);
+    await pass(3, 'bbbbbbb2');
+    expect(await pullRequestsWaiting('10')).toEqual(['acme/app#12']);
+  });
+
+  it('passes before the final batch do not clear it', async () => {
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    await pass(3);
+    await pass(1);
+    await pass(2);
+    expect(await pullRequestsWaiting('10')).toEqual(['acme/app#12']);
+  });
+
+  it('keeps the note’s own time to live, and writes nothing when none waits', async () => {
+    vi.setSystemTime(store.now);
+    await notePullRequest('10', 'acme/app#12', true, HEAD);
+    vi.setSystemTime(store.now + 10 * 24 * 60 * 60 * 1000);
+    await pass(1);
+    expect([...store.ttls.values()]).toEqual([{ value: 20 * 24 * 60 * 60, unit: 'SECONDS' }]);
+    store.values.clear();
+    await pass(1);
+    expect(store.values.size).toBe(0);
   });
 });
