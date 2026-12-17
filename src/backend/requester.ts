@@ -2,6 +2,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { kvs } from '@forge/kvs';
 import type { Actor } from '../shared/domain';
+import { perInstallation } from './installation';
 
 export interface Requester {
   accountId?: string;
@@ -10,15 +11,31 @@ export interface Requester {
 }
 
 const SECRET_KEY = 'site-secret';
-let siteSecret: string | undefined;
+const remembered = perInstallation<string>();
+
+/**
+ * The first use makes the secret. Two first uses at once may both try: it is written only if
+ * absent, and whichever lost reads the one that won, so every hash uses the same secret.
+ */
+async function makeSiteSecret(): Promise<string> {
+  const made = randomBytes(32).toString('hex');
+  try {
+    await kvs.setSecret(SECRET_KEY, made, { keyPolicy: 'FAIL_IF_EXISTS' });
+    return made;
+  } catch (error) {
+    const won = await kvs.getSecret<string>(SECRET_KEY);
+    if (won) return won;
+    throw error;
+  }
+}
 
 /** A secret kept per site, so that a hash of a person cannot be compared across sites. */
 async function readSiteSecret(): Promise<string> {
-  if (siteSecret) return siteSecret;
-  const stored = await kvs.getSecret<string>(SECRET_KEY);
-  siteSecret = stored ?? randomBytes(32).toString('hex');
-  if (!stored) await kvs.setSecret(SECRET_KEY, siteSecret);
-  return siteSecret;
+  const known = remembered.get();
+  if (known) return known;
+  const secret = (await kvs.getSecret<string>(SECRET_KEY)) ?? (await makeSiteSecret());
+  remembered.set(secret);
+  return secret;
 }
 
 /**

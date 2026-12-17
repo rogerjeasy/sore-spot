@@ -7,6 +7,7 @@
  */
 import { kvs } from '@forge/kvs';
 import { migrationRunner } from '@forge/sql';
+import { perInstallation } from '../../installation';
 import { TABLES } from './tables';
 
 const VERSION = 'v001';
@@ -38,7 +39,8 @@ const migrations = CHANGES.reduce(
   ),
 );
 
-let ready: Promise<void> | undefined;
+/** Each installation has its own database: one site's schema says nothing of another's. */
+const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
 const SCHEMA_FLAG = 'schema:v009';
@@ -57,12 +59,16 @@ async function run(): Promise<void> {
 
 /**
  * Makes sure the schema exists before the first read of an invocation. A warm runtime
- * remembers the answer; a cold one reads a single flag, so the cost is paid once.
+ * remembers the answer for its installation; a cold one reads a single flag, so the cost is
+ * paid once.
  */
 export function ensureSchema(): Promise<void> {
-  ready ??= run().catch((error: unknown) => {
-    ready = undefined;
+  const known = ready.get();
+  if (known) return known;
+  const running = run().catch((error: unknown) => {
+    ready.clear();
     throw error;
   });
-  return ready;
+  ready.set(running);
+  return running;
 }
