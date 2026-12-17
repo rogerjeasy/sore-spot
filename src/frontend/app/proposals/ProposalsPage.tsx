@@ -11,7 +11,14 @@ import { formatDate, incidentDate } from '../../../shared/format';
 import { PROPOSALS, sourceLine } from '../../../shared/proposalWords';
 import type { ProposalItem } from '../../../shared/views/proposals';
 import { call } from '../../api';
-import { EmptyLine, Loading, Problem, Quiet, WorkItemLink } from '../../components/basics';
+import {
+  EmptyLine,
+  Loading,
+  Problem,
+  Quiet,
+  SunkenNote,
+  WorkItemLink,
+} from '../../components/basics';
 import { Section } from '../../components/Section';
 import { sunken } from '../../components/styles';
 import { useLoad } from '../../hooks/useLoad';
@@ -24,14 +31,14 @@ const approvalOf = (item: ProposalItem) => ({
 });
 
 const Words = ({ item }: { item: ProposalItem }) => {
-  if (!item.words) return <Quiet>{PROPOSALS.wordsNone}</Quiet>;
+  if (!item.words) return <SunkenNote>{PROPOSALS.wordsNone}</SunkenNote>;
   return (
     <Stack space="space.025">
       <Text weight="semibold">
         {item.words.approved ? PROPOSALS.wordsApproved : PROPOSALS.wordsDrafted}
       </Text>
       <Text>{item.words.whatHappened}</Text>
-      {item.words.watchFor ? <Quiet>{`Watch for: ${item.words.watchFor}`}</Quiet> : null}
+      {item.words.watchFor ? <SunkenNote>{`Watch for: ${item.words.watchFor}`}</SunkenNote> : null}
     </Stack>
   );
 };
@@ -48,7 +55,7 @@ const Proposal = ({ item, busy, onApprove, onReview }: ItemProps) => (
     <Stack space="space.100">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <WorkItemLink item={item.incident} withTitle />
-        <Quiet>{incidentDate(item.incident)}</Quiet>
+        <SunkenNote>{incidentDate(item.incident)}</SunkenNote>
         {item.yours ? <Lozenge appearance="new">{PROPOSALS.yours}</Lozenge> : null}
       </Inline>
       {item.followUps.length ? (
@@ -57,13 +64,13 @@ const Proposal = ({ item, busy, onApprove, onReview }: ItemProps) => (
         <Text>{PROPOSALS.noFollowUp}</Text>
       )}
       {item.hiddenFollowUps ? (
-        <Quiet>{PROPOSALS.hiddenFollowUps(item.hiddenFollowUps)}</Quiet>
+        <SunkenNote>{PROPOSALS.hiddenFollowUps(item.hiddenFollowUps)}</SunkenNote>
       ) : null}
       <Stack space="space.025">
         {item.files.map((file) => (
           <Inline key={file.id} space="space.100" alignBlock="baseline" shouldWrap>
             <Text weight="semibold">{file.path}</Text>
-            <Quiet>{`${sourceLine(file)}, ${formatDate(file.addedAt)}`}</Quiet>
+            <SunkenNote>{`${sourceLine(file)}, ${formatDate(file.addedAt)}`}</SunkenNote>
           </Inline>
         ))}
       </Stack>

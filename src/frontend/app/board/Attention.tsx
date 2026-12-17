@@ -13,7 +13,7 @@ import type {
   StaleFilesItem,
 } from '../../../shared/views/board';
 import { SENTENCE } from '../../../shared/words';
-import { Quiet } from '../../components/basics';
+import { Quiet, SunkenNote } from '../../components/basics';
 import { sunken } from '../../components/styles';
 import { Table } from '../../components/Table';
 import { IncidentCell, OpenCell, row } from './cells';
@@ -31,7 +31,7 @@ function Part<T>({ title, rule, items, children }: PartProps<T>) {
     <Box xcss={sunken}>
       <Stack space="space.100">
         <Heading size="xsmall" as="h3">{`${title} (${items.length})`}</Heading>
-        <Quiet>{rule}</Quiet>
+        <SunkenNote>{rule}</SunkenNote>
         {children}
       </Stack>
     </Box>

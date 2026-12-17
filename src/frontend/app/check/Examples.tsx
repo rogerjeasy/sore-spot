@@ -3,7 +3,7 @@ import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
 import { exampleButtons, exampleNote } from '../../../shared/sampleWorldWords';
 import type { CheckExample, DemoStatus } from '../../../shared/views/start';
-import { Quiet, SampleTag } from '../../components/basics';
+import { SampleTag, SunkenNote } from '../../components/basics';
 import { actionColumn, grow, sunken } from '../../components/styles';
 
 /** The examples the sample world left, or, on an older load, the one change it named. */
@@ -51,13 +51,11 @@ const ExampleRow = ({
       <Stack space="space.025">
         <Inline space="space.075" alignBlock="baseline" shouldWrap>
           <Text weight="semibold">{fileOf(example.path)}</Text>
-          <Quiet>
+          <SunkenNote>
             {example.workItem ? example.workItem.title : 'no work item: nothing is counted'}
-          </Quiet>
+          </SunkenNote>
         </Inline>
-        <Text size="small" color="color.text.subtle">
-          {exampleNote(example, shipped)}
-        </Text>
+        <SunkenNote>{exampleNote(example, shipped)}</SunkenNote>
       </Stack>
     </Box>
   </Inline>

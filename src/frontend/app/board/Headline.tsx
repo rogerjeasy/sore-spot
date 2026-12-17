@@ -21,13 +21,13 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
     <Box xcss={sunken}>
       <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
         <Stack space="space.075">
-          <Text size="small" color="color.text.subtle">
+          <Text size="small" color="color.text">
             Ship this next
           </Text>
           <Heading size="medium" as="h3">{`${first.followUp.key} ${first.followUp.title}`}</Heading>
           <Text weight="medium">{why.line}</Text>
           {first.fromHistory ? (
-            <Text size="small" color="color.text.subtle">
+            <Text size="small" color="color.text">
               {historyNote(first.fromHistory)}
             </Text>
           ) : null}
@@ -36,7 +36,7 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
             {facts ? <Text>{facts}</Text> : null}
           </Inline>
           {asksLine(first) ? (
-            <Text size="small" color="color.text.subtle">
+            <Text size="small" color="color.text">
               {asksLine(first)}
             </Text>
           ) : null}

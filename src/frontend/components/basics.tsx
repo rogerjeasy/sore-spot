@@ -86,6 +86,16 @@ export const Quiet = ({ children }: { children: ReactNode }) => (
   </Text>
 );
 
+/**
+ * Small text inside a sunken (grey) box: the normal text colour, since grey on grey is too
+ * faint to read.
+ */
+export const SunkenNote = ({ children }: { children: ReactNode }) => (
+  <Text color="color.text" size="small">
+    {children}
+  </Text>
+);
+
 export const Loading = ({ label = 'Reading' }: { label?: string }) => (
   <Inline space="space.100" alignBlock="center">
     <Spinner size="small" label={label} />
