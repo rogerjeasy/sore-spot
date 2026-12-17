@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
+import { Button, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { age } from '../../../shared/format';
 import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
 import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
@@ -44,6 +44,12 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
  * opened, with every alert of the same title beside it and a doubt when it may be one alert
  * repeating. The incidents behind the count open from it.
  */
+const textAction = xcss({
+  backgroundColor: 'color.background.neutral.subtle',
+  padding: 'space.0',
+  textAlign: 'left',
+});
+
 const IncidentsCell = ({
   pressure,
   onCameBack,
@@ -62,15 +68,10 @@ const IncidentsCell = ({
           </Inline>
           <Quiet>{said.note}</Quiet>
           {onCameBack ? (
-            <Inline>
-              <Button
-                appearance="subtle"
-                spacing="compact"
-                onClick={() => onCameBack(pressure.followUp.id)}
-              >
-                {CAME_BACK_ROWS.button(pressure.followUp.key)}
-              </Button>
-            </Inline>
+            // A pressable line wraps in its narrow column, where a button would widen the table.
+            <Pressable xcss={textAction} onClick={() => onCameBack(pressure.followUp.id)}>
+              <Text color="color.link">{CAME_BACK_ROWS.button(pressure.followUp.key)}</Text>
+            </Pressable>
           ) : null}
         </>
       ) : null}
