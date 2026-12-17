@@ -1,6 +1,6 @@
 import React from 'react';
 import ForgeReconciler, { Box, Stack } from '@forge/react';
-import { Route, Router } from '@forge/react/router';
+import { Route, Router, useLocation } from '@forge/react/router';
 import { pagePadding } from '../components/styles';
 import { useViewerClock } from '../hooks/useViewerClock';
 import { SettingsPage } from '../settings/SettingsPage';
@@ -10,6 +10,11 @@ import { CheckPage } from './check/CheckPage';
 import { FollowUpPage } from './followUp/FollowUpPage';
 import { ReviewPage } from './review/ReviewPage';
 import { StartPage } from './start/StartPage';
+
+/** Settings, opened at pairing when a page sent the reader there for it. */
+const SettingsRoute = () => (
+  <SettingsPage openPairing={useLocation().search.includes('open=pairing')} />
+);
 
 const Pages = () => (
   <Box xcss={pagePadding}>
@@ -32,7 +37,7 @@ const Pages = () => (
           <FollowUpPage />
         </Route>
         <Route path="/rules">
-          <SettingsPage />
+          <SettingsRoute />
         </Route>
       </Stack>
     </Router>

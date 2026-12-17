@@ -178,6 +178,9 @@ export const SENTENCE = {
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
   nobodyRanIntoYet:
     'Nothing has hit these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
+  /** The same, on a site's own records: where hits come from, and the one step that starts them. */
+  nobodyHitYetOnSite:
+    'Nothing has hit these yet. Hits are counted when a pull request or a coding agent checks a change to their files. Pair GitHub or Bitbucket in Settings; on GitHub, run backfill once to name each fix’s files.',
   noneReviewedYet:
     'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
   linkedNotFollowUp:
@@ -190,11 +193,8 @@ export const SENTENCE = {
 export const zeroColumnsLine = (names: readonly string[]): string =>
   `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
 
-/** What to do next on Start here, when the site's own counts are still zero. */
-export const NEXT_STEP = {
-  noCountsYet:
-    'Next: open the board and review one sore spot. Its counts start once a change is checked against one of its files.',
-} as const;
+/** The button that goes to pairing a code host, wherever a page points there. */
+export const PAIR_BUTTON = 'Pair GitHub or Bitbucket';
 
 export const EMPTY = {
   board:

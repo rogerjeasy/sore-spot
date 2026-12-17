@@ -8,7 +8,7 @@ import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
 import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
-import { EMPTY, LABEL, SENTENCE, zeroColumnsLine } from '../../../shared/words';
+import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE, zeroColumnsLine } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
@@ -91,11 +91,36 @@ const COUNTS: Column[] = [
 const isAllZero = (column: Column, rows: readonly FollowUpPressure[]): boolean =>
   column.count !== undefined && rows.every((pressure) => column.count?.(pressure) === 0);
 
+/** On a site's own records, nothing hit yet: hits come from a paired code host. */
+const NothingHitOnSite = ({ onPair }: { onPair?: () => void }) => (
+  <Stack space="space.075">
+    <Text>{SENTENCE.nobodyHitYetOnSite}</Text>
+    {onPair ? (
+      <Inline>
+        <Button appearance="primary" onClick={onPair}>
+          {PAIR_BUTTON}
+        </Button>
+      </Inline>
+    ) : null}
+  </Stack>
+);
+
+interface ZeroLineProps {
+  rows: FollowUpPressure[];
+  same?: string;
+  onPair?: () => void;
+}
+
 /** Times hit is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
-const ZeroLine = ({ rows, same }: { rows: FollowUpPressure[]; same?: string }) => {
+const ZeroLine = ({ rows, same, onPair }: ZeroLineProps) => {
   const zero = COUNTS.filter((column) => isAllZero(column, rows));
   const runInto = COUNTS[1] as Column;
-  if (rows.length && zero.includes(runInto)) return <Text>{SENTENCE.nobodyRanIntoYet}</Text>;
+  if (rows.length && zero.includes(runInto))
+    return rows[0]?.world === 'real' ? (
+      <NothingHitOnSite onPair={onPair} />
+    ) : (
+      <Text>{SENTENCE.nobodyRanIntoYet}</Text>
+    );
   const said = [
     rows.length && zero.length ? zeroColumnsLine(zero.map((column) => column.title)) : '',
     same ?? '',
@@ -108,6 +133,8 @@ interface Props {
   onOpen: (id: string) => void;
   /** Jira's own search, sorted by the two pressure fields. */
   backlogSearch?: string;
+  /** Goes to pairing a code host, offered when nothing on the site's own records was hit. */
+  onPair?: () => void;
 }
 
 /** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
@@ -135,7 +162,7 @@ const sameOnEveryRow = (rows: readonly FollowUpPressure[]): string | undefined =
   return said.length ? `Of these follow-ups, ${said.join(', and ')}.` : undefined;
 };
 
-export const HurtsMost = ({ rows, onOpen, backlogSearch }: Props) => {
+export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const counts = COUNTS.filter((column) => !isAllZero(column, rows));
   const columns: Column[] = [
@@ -166,7 +193,7 @@ export const HurtsMost = ({ rows, onOpen, backlogSearch }: Props) => {
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
-      <ZeroLine rows={rows} same={same} />
+      <ZeroLine rows={rows} same={same} onPair={onPair} />
       <Table
         columns={columns.map((column) => column.title)}
         widths={columns.map((column) => column.width)}

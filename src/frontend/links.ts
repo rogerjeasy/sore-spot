@@ -13,6 +13,8 @@ export const ROUTE = {
   board: '/board',
   check: '/check',
   rules: '/rules',
+  /** Settings, opened at pairing a code host. */
+  pairing: '/rules?open=pairing',
   review: (soreSpotId: string) => `/review/${soreSpotId}`,
   followUp: (followUpId: string) => `/follow-up/${followUpId}`,
 } as const;
