@@ -43,7 +43,9 @@ The Wikimedia sample is called **Wikimedia's public record** everywhere.
 The gadget's one setting, **Which records**: this site's own (the default, which shows the
 public sample until the site has records of its own), this site's only, or the public sample.
 Jira asks for it to be saved once, when the gadget is added. The ranking rule is the same
-either way.
+either way. A gadget set to the sample on a site with records of its own says so on its face,
+and how to change it. Each row carries one short reason from the same rule: "Above WMR-11 by
+age only", "Above WMR-16 on hits: 10 against 2".
 
 States have one set of colours on every screen: open red, waiting yellow, healed green,
 proposed grey. A proposed sore spot is called **To review** everywhere a person reads it.
@@ -66,7 +68,14 @@ saying why it ranks first, computed from the published rule ("Labelled Low, yet 
 its code 9 times in 30 days, more than any other follow-up."), its facts in one line that
 leave out that measure and any count at zero, so each fact is said once ("3 years past its
 4-week target · open 3 years · labelled Highest"), and **Why it ranks first**,
-which opens why it ranks and what it costs, with **Assign** on the same line. The first tab, **Ranked**, lists
+which opens why it ranks and what it costs, with **Assign** on the same line. That page says
+first, in one sentence, how the follow-up compares with the next one on the measure of the rule
+that separates them: "Ranks 1 of 3: above MOBL-28 because its incident came back on 101
+separate days, against none for MOBL-28.", or "…above ITO-9592 by age only, open 5 years
+against 20 months." (`src/shared/rankWords.ts`). Its lozenges use the short form ("3 years
+late", "came back on 101 days"), the target bar says its value ("Week 157 of a 4-week target"),
+and "Open the work that hit it" and "Open the plans that changed" are offered only when there
+is something to open. The first tab, **Ranked**, lists
 every unfinished follow-up; each row has one action, its follow-up's key and title, which opens
 why it ranks, where **Assign** sits beside the buttons at the top. **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
@@ -86,7 +95,11 @@ was installed, from its own records only: follow-ups shipped, the median days fr
 to production for those, sore spots healed by them, and work items told to go ahead. A zero
 is left out, and when nothing shipped it says so in one line. The sample board leaves it out,
 since a sample's past is moved to today.
-The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board names the next step
+The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. While sore
+spots wait for their owner's review, Ranked says how many ("4 sore spots wait for their owner's
+review. Until then they warn nobody.") with one button, **Review 4 new sore spots**, that opens
+them; a review, while it waits or just after it is approved, leads **Back to the sore spots to
+review**. Each is still reviewed one at a time, by its own incident's owner. On a site's own records where nothing has been hit yet, the board names the next step
 from the same records as Start here's first week (`src/shared/nothingHit.ts`): files waiting
 for the viewer first ("Approve files for 7 incidents"); else, with no code host paired, **Pair
 GitHub or Bitbucket**, which opens Settings at pairing; once paired, "Run backfill once on
@@ -128,12 +141,19 @@ review is kept. There is no setting to rank reviews (`src/backend/services/linke
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
 
-Screens keep the six words above. The Sore spots tab says
-what a sore spot is in one line, so the board needs no glossary. Start here has three parts:
+Screens keep the six words above, each defined where it first appears: a state's mark says
+what the state means on hover ("Healed: the follow-up is deployed to production, so this sore
+spot stopped warning."), the "Still open", "Stopgap" and "Times hit" labels say what a
+follow-up, a stopgap and a hit are on hover, and the Ranked, Sore spots and Healed tabs each
+open with one line that defines their word. Start here says what a sore spot is under **Your
+site**, so the board needs no glossary. Start here has three parts:
 **Your site** (what the reading of the site found, and its one action), the sample world, and,
 folded, **Make your own incident** and **More** (how it works, the six words, asking an
 agent, the Fernhill sample and what is off on this site). Where the reading of the site found
-unfinished follow-ups, its one primary button is **Review 12 new sore spots**, which
+unfinished follow-ups, its counts say what they count ("4 incidents with an unfinished
+follow-up"; the board's "3 unfinished follow-ups, from 4 incidents", since incidents may share a
+follow-up; the tab "Sore spots (4 to review)"), and its one primary button is **Review 12 new
+sore spots**, which
 opens the board's list to review, and the sample world is folded under it ("Or try it on
 Wikimedia's public record") with no primary button of its own.
 
@@ -157,9 +177,10 @@ On a work item's panel, one button checks the files its work changes: **Check th
 work changes** opens a field in place (or, on a follow-up or an incident, the Check page).
 Each state of the panel has one primary button: open the sore spot on an incident, record a
 production deployment on a follow-up, record an answer, confirm the answers, or, when nothing
-else asks, check the files. Each card on the panel opens with one line saying what its facts
-are about, before any of them: the incident's key, its title shortened at a word, and its open
-follow-ups ("WMR-1 Varnish redirected every upload and maps request · follow-up WMR-6").
+else asks, check the files. Each card on the panel opens by saying what its facts are about,
+before any of them: the incident's title in full, then the key and the follow-ups on a small line that wraps
+between them ("Varnish redirected every upload and maps request" / "WMR-1 · follow-up WMR-6").
+The panel is titled Sore Spot, so a card does not say the name again.
 On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
 spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
@@ -288,7 +309,8 @@ The panel's collapsed header carries one lozenge, so a sore spot is noticed befo
 it (the issue context's `dynamicProperties`; Forge's `jira:issueGlance` is deprecated in favour
 of this module). It says, in order, "Waiting on WMR-6" (or "Waiting on a follow-up" where the
 sore spot is limited: the lozenge is read as the app), "Answer needed", "Done, not deployed",
-"2 open sore spots", "To review" or "Healed", and nothing when none applies. The status is
+"Open: 2 sore spots" ("Open sore spot" for one), "To review" or "Healed", and nothing when
+none applies: the state first, in two to four words, beside the short label "Code status". The status is
 chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
 for it on the first render and each time the panel is collapsed. Done alone
 counts only when the incident's owner said at review that the follow-up has no code to
@@ -397,7 +419,17 @@ either way.
 - **Repeats.** A new incident on an earlier sore spot's footprint is listed with the earlier
   answers, on the board's Repeats tab.
 - **Needs a look.** Files and services every recent change answered "not affected" (noisy), files no
-  check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
+  check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing, each
+  with Jira's refusal in plain words ("The work item is gone, or Sore Spot cannot see it."),
+  never its JSON, and the real number of tries ("Tried 3 times, then stopped"). When Jira
+  refuses the weekly digest because the site has outgoing email off, the email is given up at
+  once, digest emails stop for six days, and the list says so once ("Weekly digest not sent")
+  instead of a row for each (`src/shared/jiraErrorWords.ts`).
+- **Healed tab.** Done in Jira is not healed, so a sore spot whose follow-ups were done before
+  Sore Spot was installed is listed apart, under "Closed before Sore Spot was installed", and
+  one that ended on Done with no code to deploy says "Done, no code to deploy". Neither
+  is held to the target or asked whether it held. The tab counts only the others
+  (`endedHow`, `src/shared/historyWords.ts`).
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
   as a comment (the same brief the `get-cure-brief` tool returns). An agent assigned sore work is told once what it must not undo.
 - **The proof** _(Extras)_. The test that shows a fix works keeps a quiet note after healing.
@@ -536,10 +568,12 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   secret cover many repositories, so they always send the short form. A public repository's
   comment names the work item by its key, without a link to the Jira site. A card that would be
   shown in full elsewhere also says the files that matched (already public in that repository)
-  and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production."
-  A follow-up with a security level is never named there, only counted ("1 more follow-up is
-  not named here"); if Jira cannot be read, none is named. No title, story or name crosses;
-  a limited incident's card says only whom to ask. Answers use the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
+  and each unfinished follow-up's key and status, in one line: "Follow-ups not yet in production:
+  WMR-14, WMR-11, WMR-15 (done in Jira)." A follow-up with a security level is never named
+  there, only counted ("1 more follow-up is not named here"); if Jira cannot be read, none is
+  named. No title, story or name crosses; a limited incident's card says only whom to ask, and
+  why: "a restricted incident (only some people may open it in Jira)". Answers use the panel's
+  labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
 - **It fails open only when it could not connect to Sore Spot at all, and says so.** The
   Bitbucket merge check passes unchecked, and says so, only when no connection was made: an
   unknown host, a refused connection, an unreachable host or network, or a connect timeout.
@@ -576,8 +610,9 @@ workflow.
   comment gives the result first, then how to answer, then one collapsed block a sore spot
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
-  public. Its title carries the state and the work item, such as "Sore Spot: waiting for a
-  person in Jira (WMR-109)". When a card narrows (an incident restricted later, a pairing
+  public. Its one leading line carries the verdict, the reason and the work item, linked to
+  Jira where the repository is private: "Sore Spot: an answer is needed in Jira — this change
+  touches 2 sore spots · WMR-109". When a card narrows (an incident restricted later, a pairing
   made public), the old comment is deleted, with its edit history, and a new one written, so
   the story does not stay in GitHub's history of edits; otherwise the comment is edited. The
   answer is given in Jira, on the work item's Sore Spot panel,
@@ -685,7 +720,8 @@ A few choices worth knowing:
   its effect's id as a comment property and is not posted again, a deployment record is
   replaced by its own sequence number, and a notification may, rarely, go twice. An effect
   that fails is tried again from the queue after one minute, then four, then fifteen, and one
-  that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
+  that fails five times is given up and listed for a Jira admin, in plain words; a digest
+  email refused because the site has outgoing email off is given up at once and said once. The two number fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
@@ -727,7 +763,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,834 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,881 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

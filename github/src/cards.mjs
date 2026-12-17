@@ -52,6 +52,8 @@ const HEAD = /^Sore spot: ([^,]+), ([^.]+)\. (.+)$/;
 const STILL_OPEN =
   /^Still open: (\S+) (.+), (open \d+ (?:days?|weeks?|months?|years?)|done in Jira but not yet deployed to production), (owner .+|no owner|has an owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
 const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
+/** Why a card says so little, without a word of the incident: Jira limits who may read it. */
+const RESTRICTED_WHY = 'A restricted incident is one only some people may open in Jira';
 /** On a public repository every card is withheld for that reason, and says so. */
 const KEPT_IN_JIRA = 'Details are kept in Jira because this repository is public.';
 /** "Open FERN-22 in Jira to read them." */
@@ -74,7 +76,7 @@ export function withheldWhy(cards) {
   if (lines.includes(KEPT_IN_JIRA))
     return ' This repository is public, so each sore spot names only the files that matched, its follow-ups’ keys and status, the work item to open in Jira and whom to ask.';
   if (lines.includes(RESTRICTED))
-    return ' A sore spot of a restricted incident says only whom to ask.';
+    return ` ${RESTRICTED_WHY}, so its sore spot says only whom to ask.`;
   return '';
 }
 
@@ -136,7 +138,7 @@ function titleOf(lines) {
     return `${lead}details in Jira${key ? ` on ${key}` : ''}${askWords}`;
   }
   if (lines.includes(RESTRICTED))
-    return `a restricted incident${ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : ''}`;
+    return `a restricted incident (only some people may open it in Jira)${ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : ''}`;
   return withoutStop(lines[0] ?? 'a sore spot');
 }
 

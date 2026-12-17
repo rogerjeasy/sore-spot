@@ -29,8 +29,13 @@ export const FollowUpPage = () => {
         <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
           Back to Follow-ups
         </Button>
-        <Button onClick={ask('run_into')}>Open the work that hit it</Button>
-        <Button onClick={ask('plans_changed')}>Open the plans that changed</Button>
+        {/* Offered only when there is something to open. */}
+        {data.runInto > 0 ? (
+          <Button onClick={ask('run_into')}>Open the work that hit it</Button>
+        ) : null}
+        {data.plansChanged > 0 ? (
+          <Button onClick={ask('plans_changed')}>Open the plans that changed</Button>
+        ) : null}
         {data.done || data.declined ? null : <Assign followUpId={followUpId} />}
       </Inline>
       <Problem message={error} />

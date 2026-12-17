@@ -1,8 +1,8 @@
 import React from 'react';
-import { Lozenge } from '@forge/react';
+import { Lozenge, Tooltip } from '@forge/react';
 import type { LozengeProps } from '@forge/react';
 import type { SoreSpotState } from '../../shared/domain';
-import { STATE_MARK, STATE_WORD } from '../../shared/words';
+import { STATE_MARK, STATE_TIP, STATE_WORD } from '../../shared/words';
 
 /**
  * The same colours on every screen: open is red, waiting is yellow, healed is green, and a
@@ -21,10 +21,13 @@ export const STATE_APPEARANCE: Record<SoreSpotState, LozengeProps['appearance']>
  * mark is grey: it is said beside news that matters more, such as a follow-up that shipped.
  */
 export const Mark = ({ state, calm = false }: { state: SoreSpotState; calm?: boolean }) => (
-  <Lozenge
-    appearance={calm ? 'default' : STATE_APPEARANCE[state]}
-    isBold={!calm && state === 'open'}
-  >
-    {`${STATE_MARK[state]} ${STATE_WORD[state]}`}
-  </Lozenge>
+  // The tooltip says what the state means: the product's words, defined where they appear.
+  <Tooltip content={STATE_TIP[state]}>
+    <Lozenge
+      appearance={calm ? 'default' : STATE_APPEARANCE[state]}
+      isBold={!calm && state === 'open'}
+    >
+      {`${STATE_MARK[state]} ${STATE_WORD[state]}`}
+    </Lozenge>
+  </Tooltip>
 );

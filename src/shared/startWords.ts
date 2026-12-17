@@ -1,13 +1,17 @@
 /** The words of "Start here" that say what is happening, what goes, and what to do next. */
-import { age, plural, wordFor } from './format';
+import { age, plural } from './format';
 import type { ScanView } from './views/start';
 
 /** The first visit: the page waits while Sore Spot gets ready on this site. */
 export const FIRST_LOOK = {
   spinner: 'Getting Sore Spot ready on this site',
   detail:
-    'The first visit sets up Sore Spot’s storage and looks at this site’s priorities, fields and incidents. It takes under a minute the first time. After that, this page opens at once.',
+    'The first visit sets up Sore Spot’s storage and reads this site’s priorities, fields and incidents: under a minute. After that, this page opens at once.',
 } as const;
+
+/** Under "Your site": the product's first word, defined where it first appears. */
+export const SORE_SPOT_IN_A_LINE =
+  'A sore spot is code an incident touched whose follow-up has not shipped. It warns anyone who changes that code until the follow-up is in production.';
 
 /** While the site's own incidents are read. */
 export const READING_SITE = {
@@ -46,7 +50,8 @@ export function scanLine(scan: ScanView): string {
   if (scan.withUnfinished === 0)
     return `${found} All of that work is finished, so nothing is sore.`;
   const oldest = scan.oldestDays === undefined ? '' : `, the oldest open ${age(scan.oldestDays)}`;
-  return `${found} ${scan.withUnfinished} still ${wordFor(scan.withUnfinished, 'has', 'have')} unfinished work${oldest}.`;
+  const them = scan.withUnfinished === 1 ? '1 of them has' : `${scan.withUnfinished} of them have`;
+  return `${found} ${them} an unfinished follow-up${oldest}.`;
 }
 
 /** Asking Rovo, for a site that has it, and the same tools for a site that does not. */

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Button, ButtonGroup, Inline, Stack, Text } from '@forge/react';
 import type { World } from '../../../shared/domain';
-import { age } from '../../../shared/format';
+import { age, plural } from '../../../shared/format';
 import type { BoardNumberName } from '../../../shared/pressureWords';
 import {
   BOARD_NUMBER,
@@ -66,9 +66,17 @@ interface Tile {
 }
 
 /** One number alone, as a sentence; a number whose rows are elsewhere keeps its way there. */
-const OneNumber = ({ tile, oldestDays }: { tile: Tile; oldestDays?: number }) => (
+const OneNumber = ({
+  tile,
+  oldestDays,
+  incidents,
+}: {
+  tile: Tile;
+  oldestDays?: number;
+  incidents?: number;
+}) => (
   <Inline space="space.100" alignBlock="baseline" shouldWrap>
-    <Text weight="medium">{oneNumberLine(tile.name, tile.value, oldestDays)}</Text>
+    <Text weight="medium">{oneNumberLine(tile.name, tile.value, oldestDays, incidents)}</Text>
     {tile.name === 'unfinished' ? null : (
       <Button appearance="subtle" spacing="compact" onClick={tile.onOpen}>
         {SHOW_ROWS}
@@ -83,8 +91,14 @@ const OneNumber = ({ tile, oldestDays }: { tile: Tile; oldestDays?: number }) =>
  */
 export const Numbers = ({ board, onAsk, onTab }: Props) => {
   const { numbers, world } = board;
+  const from =
+    numbers.incidents !== undefined && numbers.incidents !== numbers.unfinishedFollowUps
+      ? `From ${plural(numbers.incidents, 'incident')}.`
+      : '';
   const oldest =
-    numbers.oldestDays === undefined ? undefined : `The oldest: ${age(numbers.oldestDays)}.`;
+    [from, numbers.oldestDays === undefined ? '' : `The oldest: ${age(numbers.oldestDays)}.`]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const tiles: Tile[] = [
     {
       name: 'unfinished',
@@ -104,7 +118,7 @@ export const Numbers = ({ board, onAsk, onTab }: Props) => {
   return (
     <Stack space="space.100">
       {shown.length === 1 && shown[0] ? (
-        <OneNumber tile={shown[0]} oldestDays={numbers.oldestDays} />
+        <OneNumber tile={shown[0]} oldestDays={numbers.oldestDays} incidents={numbers.incidents} />
       ) : null}
       {shown.length > 1 ? (
         <StatRow>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, lateBy, lateness, span } from '../../src/shared/format';
+import { age, lateBy, lateness, span, targetBarLabel } from '../../src/shared/format';
 import { targetStatus } from '../../src/core/target';
 
 describe('lateness: weeks within the target, how far past it once late', () => {
@@ -54,5 +54,13 @@ describe('span and age: long stretches in the unit a person would use', () => {
     expect(age(363)).toBe('12 months');
     expect(age(786)).toBe('2 years');
     expect(age(1956)).toBe('5 years');
+  });
+});
+
+describe('the target bar says its value', () => {
+  it('in weeks, against the target', () => {
+    expect(targetBarLabel({ weeks: 4, week: 157, past: true, overDays: 1070 })).toBe(
+      'Week 157 of a 4-week target',
+    );
   });
 });

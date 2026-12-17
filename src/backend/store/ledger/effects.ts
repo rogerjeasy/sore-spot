@@ -68,6 +68,16 @@ export const markEffectFailed = (id: string, error: string): Promise<number> =>
     [MAX_EFFECT_ATTEMPTS, error.slice(0, MAX_ERROR_LENGTH), id],
   );
 
+/**
+ * Failed for good at once: Jira's answer will not change by asking again, such as a site with
+ * outgoing email off. `tried` is false when Jira was not asked at all.
+ */
+export const giveUpEffect = (id: string, error: string, tried = true): Promise<number> =>
+  execute(
+    `UPDATE effect SET status = 'failed', attempts = attempts + ${tried ? 1 : 0}, last_error = ? WHERE id = ?`,
+    [error.slice(0, MAX_ERROR_LENGTH), id],
+  );
+
 /** What the sweep retries: pending effects, and running ones whose run died. Never failed. */
 export const listPendingEffects = (limit = 100, now = new Date()): Promise<EffectRow[]> =>
   select(toRow, `SELECT * FROM effect WHERE ${CLAIMABLE} ORDER BY created_at${limitTo(limit)}`, [

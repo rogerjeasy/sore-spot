@@ -44,10 +44,22 @@ describe('a public repository’s card', () => {
   it('says the file that matched and each follow-up’s status, in plain words', () => {
     expect(publicCardLines(WITHHELD.inPublic)).toEqual([
       'Matched: modules/varnish/manifests/instance.pp.',
-      'Follow-up WMR-6: not yet in production.',
-      'Follow-up WMR-14: done in Jira, not yet in production.',
+      'Follow-ups not yet in production: WMR-6, WMR-14 (done in Jira).',
     ]);
     expect(publicCardLines(undefined)).toEqual([]);
+  });
+
+  it('folds the follow-ups into one line, however many there are', () => {
+    const many = ['WMR-14', 'WMR-11', 'WMR-10', 'WMR-15'].map((key) => ({
+      key,
+      doneInJira: false,
+    }));
+    expect(publicCardLines({ files: [], followUps: many })).toEqual([
+      'Follow-ups not yet in production: WMR-14, WMR-11, WMR-10, WMR-15.',
+    ]);
+    expect(publicCardLines({ files: [], followUps: [many[0]!] })).toEqual([
+      'Follow-up not yet in production: WMR-14.',
+    ]);
   });
 
   it('carries them to the comment, with the file in the block’s one line', () => {
@@ -56,8 +68,14 @@ describe('a public repository’s card', () => {
       { ...toBridgeReply(RESULT, { publicRepository: true }), workItemLink: undefined },
       CONTEXT,
     );
-    expect(card?.lines).toContain('Follow-up WMR-6: not yet in production.');
-    expect(comment).toContain('Follow-up WMR-6: not yet in production.');
+    expect(card?.lines).toContain(
+      'Follow-ups not yet in production: WMR-6, WMR-14 (done in Jira).',
+    );
+    // Shown as text: the brackets are escaped, and render as brackets.
+    expect(comment).toContain(
+      'Follow-ups not yet in production: WMR-6, WMR-14 \\(done in Jira\\).',
+    );
+    expect(comment.match(/not yet in production/g)).toHaveLength(1);
     expect(comment).toContain('Matched: modules/varnish/manifests/instance.pp.');
     expect(comment).toContain(
       '<summary>Sore spot: modules/varnish/manifests/instance.pp, details in Jira on WMR-110, ask SRE (answer needed)</summary>',

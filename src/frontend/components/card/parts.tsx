@@ -15,16 +15,19 @@ import {
   hiddenFollowUpsLine,
   moreOpenLine,
 } from '../../../shared/cardWords';
-import { cardHeadLine } from '../../../shared/verdictWords';
+import { openFollowUpsLine } from '../../../shared/verdictWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
-import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
+import { LABEL, SENTENCE, WORD_TIP } from '../../../shared/words';
 import { Mark } from '../Mark';
 import { Person, Quiet, Row, SampleTag, WorkItemLink } from '../basics';
 
+/**
+ * The card's state, and whether it is sample data. The panel and the page around it are already
+ * titled Sore Spot, so the card does not say the name again.
+ */
 export const CardHeader = ({ card, calm = false }: { card: CardView; calm?: boolean }) => (
   <Inline spread="space-between" alignBlock="center" shouldWrap>
     <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Text weight="bold">{PRODUCT_NAME.toUpperCase()}</Text>
       <Mark state={card.state} calm={calm} />
       {card.sameCause ? <Lozenge appearance="default">{LABEL.sameCause}</Lozenge> : null}
     </Inline>
@@ -51,15 +54,22 @@ export const IncidentLine = ({ story, short = false }: { story: CardStory; short
 };
 
 /**
- * At the panel's width, one line before any fact: the incident's key, its short title, and its
- * open follow-ups. "WMR-1 Varnish redirected every upload… · follow-up WMR-6".
+ * At the panel's width, before any fact: the incident's title in full, then its key and its open
+ * follow-ups on a small line that may wrap between them, never inside a key.
+ * "Varnish redirected every upload and maps request" / "WMR-1 · follow-up WMR-6".
  */
-export const CardHead = ({ story, openKeys }: { story: CardStory; openKeys: string[] }) => (
-  <Inline space="space.075" alignBlock="baseline">
-    <WorkItemLink item={story.incident} />
-    <Text weight="semibold">{cardHeadLine(story.incident, openKeys)}</Text>
-  </Inline>
-);
+export const CardHead = ({ story, openKeys }: { story: CardStory; openKeys: string[] }) => {
+  const followUps = openFollowUpsLine(openKeys);
+  return (
+    <Stack space="space.025">
+      <Text weight="semibold">{incidentTitle(story.incident)}</Text>
+      <Inline space="space.075" alignBlock="baseline" shouldWrap>
+        <WorkItemLink item={story.incident} />
+        {followUps ? <Text size="small">{`· ${followUps}`}</Text> : null}
+      </Inline>
+    </Stack>
+  );
+};
 
 /** An owner that can be said in words. A real account is drawn by Jira's own component. */
 const ownerInWords = ({ owner }: FollowUpLine): string | undefined =>
@@ -102,7 +112,7 @@ export const TopStillOpen = ({ story }: { story: CardStory }) => {
   const hidden = story.hiddenFollowUps ?? 0;
   if (!top && !hidden) return null;
   return (
-    <Row label={LABEL.stillOpen} narrow>
+    <Row label={LABEL.stillOpen} narrow tip={WORD_TIP.followUp}>
       {top ? <OpenFollowUp line={top} compact /> : null}
       {more > 0 ? <Quiet>{moreOpenLine(more)}</Quiet> : null}
       {hidden > 0 ? <Quiet>{hiddenFollowUpsLine(hidden)}</Quiet> : null}

@@ -1,6 +1,6 @@
 /** After the owner approves, the page says what "open" now means. */
 import { describe, expect, it } from 'vitest';
-import { APPROVE, nothingLinkedLine, savedLine } from '../../src/shared/reviewWords';
+import { APPROVE, nothingLinkedLine, savedLine, TO_REVIEW } from '../../src/shared/reviewWords';
 
 describe('after approving', () => {
   it('says an approved sore spot is now open, and what that means', () => {
@@ -33,5 +33,17 @@ describe('the chain, where the graph links nothing', () => {
       '1 follow-up has nothing linked in the graph yet: A-9.',
     );
     expect(nothingLinkedLine([])).toBe('');
+  });
+});
+
+describe('what waits for review, counted, with one way to it', () => {
+  it('says how many wait and that they warn nobody until then', () => {
+    expect(TO_REVIEW.line(4)).toBe(
+      '4 sore spots wait for their owner’s review. Until then they warn nobody.',
+    );
+    expect(TO_REVIEW.line(1)).toBe(
+      '1 sore spot waits for its owner’s review. Until then it warns nobody.',
+    );
+    expect(TO_REVIEW.back).toBe('Back to the sore spots to review');
   });
 });

@@ -32,3 +32,45 @@ export const TRANSITION_TITLE = {
   openAgain: 'The review date of the accepted risk was reached',
   healedOnScan: 'Found with nothing left unfinished',
 } as const;
+
+/**
+ * How a sore spot ended, for the Healed tab. Done in Jira is not healed: follow-ups closed
+ * before Sore Spot was installed, or done with no deployment on record, are said as such, and
+ * never held to the target or asked whether the cure held.
+ */
+export type EndedHow = 'deployed' | 'beforeInstall' | 'doneNoDeployment';
+
+interface EndedFollowUp {
+  counts?: boolean;
+  verdict?: string;
+  doneAt?: string;
+}
+
+export function endedHow(
+  transition: { state: string; cause?: string; evidence?: unknown },
+  installedAt: string,
+): EndedHow | undefined {
+  if (transition.state !== 'healed') return undefined;
+  const followUps = ((transition.evidence as { followUps?: EndedFollowUp[] } | undefined)
+    ?.followUps ?? []) as EndedFollowUp[];
+  const counted = followUps.filter((followUp) => followUp.counts);
+  if (counted.some((followUp) => followUp.verdict === 'deployed')) return 'deployed';
+  const installed = new Date(installedAt).getTime();
+  const before = (followUp: EndedFollowUp): boolean =>
+    followUp.verdict === 'history' ||
+    (followUp.doneAt !== undefined && new Date(followUp.doneAt).getTime() < installed);
+  if (counted.length === 0) return transition.cause === 'scan' ? 'beforeInstall' : 'deployed';
+  return counted.every(before) ? 'beforeInstall' : 'doneNoDeployment';
+}
+
+/** What the Healed tab says instead of a deployment, for a sore spot that ended without one. */
+export const ENDED = {
+  beforeInstall: 'Closed before Sore Spot was installed',
+  beforeInstallLine:
+    'Its follow-ups were done before Sore Spot was installed. No deployment was checked.',
+  doneNoDeployment: 'Done, no code to deploy',
+  doneNoDeploymentLine:
+    'Its owner said the follow-ups have no code to deploy, so Done in Jira ended it.',
+  /** The heading above sore spots that ended before Sore Spot was installed. */
+  beforeInstallTitle: (count: number): string => `Closed before Sore Spot was installed (${count})`,
+} as const;

@@ -72,7 +72,7 @@ describe('the collapsed panel’s lozenge', () => {
     state.touches.push({ soreSpotId: 's1' }, { soreSpotId: 's2' });
     expect(await label()).toBe('Answer needed');
     state.answers.push({ soreSpotId: 's1' }, { soreSpotId: 's2' });
-    expect(await label()).toBe('2 open sore spots');
+    expect(await label()).toBe('Open: 2 sore spots');
   });
 
   it('names the follow-up waited on, unless its sore spot is limited', async () => {

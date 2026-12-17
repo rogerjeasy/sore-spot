@@ -10,6 +10,7 @@ import {
   Spinner,
   Stack,
   Text,
+  Tooltip,
   User,
 } from '@forge/react';
 import type { World } from '../../shared/domain';
@@ -53,26 +54,35 @@ interface RowProps {
   label: string;
   children: ReactNode;
   narrow?: boolean;
+  /** What the label's word means, on hover: a product word defined where it appears. */
+  tip?: string;
 }
+
+const Tipped = ({ tip, children }: { tip?: string; children: ReactNode }) =>
+  tip ? <Tooltip content={tip}>{children}</Tooltip> : <>{children}</>;
 
 /**
  * One labelled row of a card or a panel: the label on the left, the facts on the right. At
  * the panel's width the label sits above the facts, so the facts keep the whole width.
  */
-export const Row = ({ label, children, narrow = false }: RowProps) =>
+export const Row = ({ label, children, narrow = false, tip }: RowProps) =>
   narrow ? (
     <Stack space="space.025">
-      <Text size="small" weight="semibold" color="color.text.subtle">
-        {label}
-      </Text>
+      <Tipped tip={tip}>
+        <Text size="small" weight="semibold" color="color.text.subtle">
+          {label}
+        </Text>
+      </Tipped>
       <Stack space="space.050">{children}</Stack>
     </Stack>
   ) : (
     <Inline space="space.150" alignBlock="start">
       <Box xcss={labelColumn}>
-        <Text weight="semibold" color="color.text.subtle">
-          {label}
-        </Text>
+        <Tipped tip={tip}>
+          <Text weight="semibold" color="color.text.subtle">
+            {label}
+          </Text>
+        </Tipped>
       </Box>
       <Box xcss={grow}>
         <Stack space="space.050">{children}</Stack>

@@ -2,6 +2,7 @@
 import { ageInDays } from '../../core/pressure';
 import { targetStatus } from '../../core/target';
 import { deployedBeforeDoneLine, evidenceLine } from '../../shared/evidenceWords';
+import { rankComparison } from '../../shared/rankWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { RelatedIncident } from '../../shared/views/card';
 import type {
@@ -231,8 +232,10 @@ export async function readPressurePanel(
   const asLinked = linked.find(isItem);
   const ranked = rows.find(isItem) ?? (asLinked && { ...asLinked, rank: 0, of: 0 });
   const done = subject.followUp.evaluation.counts;
+  const at = rows.findIndex(isItem);
   return {
     ...(ranked ?? restingPressure(subject, settings)),
+    ...(at >= 0 ? { comparison: rankComparison(rows, at) } : {}),
     waitingItems: await toWaitingItems(waiting),
     sharedIncidents: incidents,
     plannedInPath: planned,

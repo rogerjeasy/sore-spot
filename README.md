@@ -145,14 +145,15 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,834 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,881 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go
   through a queue of effects, each with a unique key and run under one claim at a time. Effects
   run at least once: a comment carries its effect's id and is not posted again, a deployment
   record is replaced by its own sequence number, and a notification may, rarely, go twice. An
-  effect that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
+  effect that fails five times is given up and listed for a Jira admin, in plain words; a digest
+  email refused because the site has outgoing email off is given up at once and said once. The two number fields are written directly: writing the same number again
   changes nothing.
 - **One secret per pairing.** A GitHub pairing covers one repository and a Bitbucket pairing
   one workspace; the legacy site-wide shared secret still works until an admin removes it. A

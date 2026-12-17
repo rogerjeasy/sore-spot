@@ -15,7 +15,7 @@ import { useLoad } from '../hooks/useLoad';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import { useViewerClock } from '../hooks/useViewerClock';
 import { ROUTE } from '../links';
-import { gadgetWorld } from '../../shared/gadgetConfig';
+import { gadgetSettingNote, gadgetWorld } from '../../shared/gadgetConfig';
 import { PressureRow } from './PressureRow';
 
 const ROWS = 5;
@@ -32,8 +32,12 @@ const Rows = ({ view }: { view: GadgetView }) =>
     <Text>{EMPTY.hurtsMost}</Text>
   ) : (
     <Stack space="space.150">
-      {view.top.map((pressure) => (
-        <PressureRow key={pressure.followUp.id} pressure={pressure} />
+      {view.top.map((pressure, index) => (
+        <PressureRow
+          key={pressure.followUp.id}
+          pressure={pressure}
+          reason={view.reasons?.[index]}
+        />
       ))}
     </Stack>
   );
@@ -52,6 +56,7 @@ export const Gadget = () => {
   return (
     <Stack space="space.200">
       <Totals view={data} />
+      {gadgetSettingNote(data) ? <Quiet>{gadgetSettingNote(data)}</Quiet> : null}
       <Rows view={data} />
       <Disclosure what="how this is ranked">
         <Quiet>{SENTENCE.rankingRule}</Quiet>

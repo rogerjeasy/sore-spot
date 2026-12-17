@@ -1,4 +1,5 @@
 /** The board: three numbers and four lists (description, section 8.7). */
+import type { EndedHow } from '../historyWords';
 import type { SinceInstall } from '../../core/sinceInstall';
 import type { SampleWorldId } from './start';
 import type { AnswerKind, World } from '../domain';
@@ -10,6 +11,11 @@ import type { ReviewListItem } from './review';
 
 export interface BoardNumbers {
   unfinishedFollowUps: number;
+  /**
+   * The incidents those follow-ups come from: one sore spot each, to review or open. Absent on
+   * the gadget, which does not list sore spots.
+   */
+  incidents?: number;
   /** The age in days of the oldest unfinished follow-up. Absent when there is none. */
   oldestDays?: number;
   workWaiting: number;
@@ -25,6 +31,8 @@ export interface HistoryItem extends ReviewListItem {
   tookDays: number;
   /** For a healed sore spot the viewer may read: what it cost, and whether its cure held. */
   receipt?: HealingReceipt;
+  /** Ended without a deployment: closed before install, or Done with no code to deploy. */
+  ended?: Exclude<EndedHow, 'deployed'>;
 }
 
 /**
@@ -56,7 +64,7 @@ export interface StaleFilesItem {
   count: number;
 }
 
-/** A change in Jira that Sore Spot asked for and could not yet make. It is retried daily, five tries in all. */
+/** A change in Jira that Sore Spot asked for and could not yet make. It is retried a few times, then given up. */
 export interface PendingEffectItem {
   id: string;
   what: string;
@@ -64,6 +72,7 @@ export interface PendingEffectItem {
   attempts: number;
   /** Tried as often as Sore Spot tries: it is no longer retried. */
   givenUp: boolean;
+  /** Jira's refusal in plain words: never its JSON. */
   lastError?: string;
   since: string;
 }
@@ -76,6 +85,8 @@ export interface AttentionView {
   pending: PendingEffectItem[];
   /** For anyone else: how many there are, so the board does not pretend all is written. */
   pendingHidden: number;
+  /** Jira refused the weekly digest because the site has outgoing email off: said once. */
+  emailOff?: boolean;
 }
 
 export interface WorldSummary {
@@ -139,4 +150,10 @@ export interface GadgetView {
   world: World;
   numbers: BoardNumbers;
   top: FollowUpPressure[];
+  /** One short reason a row, beside it: how it compares with its neighbour (rankWords). */
+  reasons: string[];
+  /** The gadget was set to one world, rather than left on the default. */
+  pinned: boolean;
+  /** This site has sore spots of its own. */
+  siteHasRecords: boolean;
 }

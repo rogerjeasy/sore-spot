@@ -84,6 +84,8 @@ export interface FollowUpPressure extends PressureCounts {
 
 /** The pressure panel on a follow-up's own work item. */
 export interface PressurePanel extends FollowUpPressure {
+  /** One sentence: how it compares with the next follow-up, on the measure that separates them. */
+  comparison?: string;
   waitingItems: WaitingItem[];
   sharedIncidents: RelatedIncident[];
   /** Searched in Jira as the viewer, so it may differ between viewers. Null when unknown. */

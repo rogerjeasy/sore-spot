@@ -1,4 +1,5 @@
 /** The incident owner's review: the only work Sore Spot asks of anyone. */
+import type { EndedHow } from '../historyWords';
 import type { HealingReceipt } from './receipt';
 import type {
   AgentLine,
@@ -51,6 +52,8 @@ export interface HistoryEntry {
   title: string;
   lines: string[];
   by?: PersonRef;
+  /** For a healing: whether a deployment ended it, or Done before install, or Done alone. */
+  ended?: EndedHow;
 }
 
 export interface ReviewWords {

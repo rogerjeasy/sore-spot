@@ -1,7 +1,8 @@
 /** The board's lists. Each is a table, and each empty table says what would fill it. */
 import React from 'react';
-import { Inline, Lozenge, Stack, Text } from '@forge/react';
+import { Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { age, formatDate, incidentDate } from '../../../shared/format';
+import { ENDED } from '../../../shared/historyWords';
 import type { HistoryItem } from '../../../shared/views/board';
 import type { WaitingItem } from '../../../shared/views/pressure';
 import type { ReviewListItem } from '../../../shared/views/review';
@@ -62,13 +63,21 @@ export const SoreSpotList = ({ items, empty, action, onOpen }: SoreSpotListProps
   />
 );
 
-/** How long the promise took, against the target, and whether the cure held. */
+/**
+ * How long the promise took, against the target, and whether the cure held. One that ended on
+ * Done with no deployment is held to neither: it says how it ended instead.
+ */
 const TookCell = ({ item }: { item: HistoryItem }) =>
   item.restricted ? (
     <Text>{NOT_SHOWN}</Text>
   ) : (
     <Stack space="space.050">
       <Text>{age(item.tookDays)}</Text>
+      {item.ended ? (
+        <Inline>
+          <Lozenge>{ENDED[item.ended]}</Lozenge>
+        </Inline>
+      ) : null}
       {item.receipt ? (
         <Inline space="space.050" shouldWrap>
           <TargetVerdict receipt={item.receipt} />
@@ -78,13 +87,52 @@ const TookCell = ({ item }: { item: HistoryItem }) =>
     </Stack>
   );
 
-export const HistoryList = ({
-  items,
-  onOpen,
-}: {
+interface HistoryProps {
   items: HistoryItem[];
   onOpen: (soreSpotId: string) => void;
-}) => (
+}
+
+/** Healed and retired sore spots; those closed before Sore Spot was installed are apart. */
+export const healedCount = (items: readonly HistoryItem[]): number =>
+  items.filter((item) => item.ended !== 'beforeInstall').length;
+
+/** Found already closed when Sore Spot first read the site: no date, target or verdict of ours. */
+const BeforeInstallList = ({ items, onOpen }: HistoryProps) => (
+  <Stack space="space.100">
+    <Heading size="xsmall" as="h3">
+      {ENDED.beforeInstallTitle(items.length)}
+    </Heading>
+    <Quiet>{ENDED.beforeInstallLine}</Quiet>
+    <Table
+      columns={['Incident', 'Its follow-ups', '']}
+      rows={items.map((item) =>
+        row(
+          item.soreSpotId,
+          <IncidentCell item={item} />,
+          <Stack space="space.025">
+            {item.healedBy.map((line) => (
+              <Text key={line}>{line}</Text>
+            ))}
+          </Stack>,
+          <OpenCell item={item} action="Open" onOpen={onOpen} />,
+        ),
+      )}
+      empty=""
+    />
+  </Stack>
+);
+
+export const HistoryList = ({ items, onOpen }: HistoryProps) => {
+  const before = items.filter((item) => item.ended === 'beforeInstall');
+  return (
+    <Stack space="space.300">
+      <HealedTable items={items.filter((item) => item.ended !== 'beforeInstall')} onOpen={onOpen} />
+      {before.length ? <BeforeInstallList items={before} onOpen={onOpen} /> : null}
+    </Stack>
+  );
+};
+
+const HealedTable = ({ items, onOpen }: HistoryProps) => (
   <Table
     columns={[
       'State',

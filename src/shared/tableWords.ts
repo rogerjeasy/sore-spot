@@ -75,3 +75,14 @@ export const aheadByAgeLine = (belowKey: string): string => `Above ${belowKey} b
 
 /** A follow-up whose incident has the same title as a higher one's: its repeats count there. */
 export const sameTitleLine = (key: string): string => `Same incident title as ${key}`;
+
+/**
+ * The board's sore spots tab: one sore spot per incident, counted by state, so "Sore spots (4)"
+ * never sits over "Open (0)".
+ */
+export function soreSpotsTab(open: number, toReview: number): string {
+  const parts = [open ? `${open} open` : '', toReview ? `${toReview} to review` : ''].filter(
+    Boolean,
+  );
+  return `Sore spots (${parts.length ? parts.join(', ') : '0'})`;
+}

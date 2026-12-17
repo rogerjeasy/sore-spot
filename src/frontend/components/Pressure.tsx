@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
 import { byWhom, followUpAge, incidentDate, plural, times } from '../../shared/format';
 import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
-import { LABEL, SENTENCE } from '../../shared/words';
+import { LABEL, SENTENCE, WORD_TIP } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
 import { asksUntilLine, compactLine, NO_COUNTS_YET, rankLine } from '../../shared/pressureWords';
@@ -32,10 +32,10 @@ const Summary = ({ panel }: { panel: PressurePanel }) => (
     {panel.declined ? <Lozenge>Closed without being done</Lozenge> : null}
     {panel.cameBack ? (
       <>
-        <Lozenge
-          appearance="removed"
-          isBold
-        >{`Its incident ${cameBackShort(panel).lozenge}`}</Lozenge>
+        {/* The short form, as on the board: a lozenge never cuts its words. */}
+        <Lozenge appearance="removed" isBold>
+          {cameBackShort(panel).lozenge}
+        </Lozenge>
         <Quiet>{`(${cameBackShort(panel).note})`}</Quiet>
       </>
     ) : null}
@@ -50,7 +50,7 @@ const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) =>
       <Quiet>{NO_COUNTS_YET}</Quiet>
     )}
     {panel.runInto ? (
-      <Row label={LABEL.runInto} narrow={narrow}>
+      <Row label={LABEL.runInto} narrow={narrow} tip={WORD_TIP.hit}>
         <Stack space="space.025">
           <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
           {panel.fromHistory ? <Quiet>{historyNote(panel.fromHistory)}</Quiet> : null}
@@ -94,8 +94,9 @@ const Ahead = ({ panel }: { panel: PressurePanel }) => (
   </Stack>
 );
 
+/** Where it ranks, and why: how it compares with its neighbour on the measure between them. */
 const Rank = ({ panel }: { panel: PressurePanel }) =>
-  panel.rank > 0 ? <Text weight="medium">{rankLine(panel)}</Text> : null;
+  panel.rank > 0 ? <Text weight="medium">{panel.comparison ?? rankLine(panel)}</Text> : null;
 
 /** What the button does: above it on a page, folded under it at the panel's width. */
 const Explain = ({
@@ -207,11 +208,12 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) =>
         <WorkItemLink item={panel.followUp} withTitle />
         {panel.done ? null : (
           <>
+            {/* Why it ranks where it does comes first: the reason the page was opened. */}
+            <Rank panel={panel} />
             <Summary panel={panel} />
             {panel.declined ? null : <TargetBar target={panel.target} />}
             <Counts panel={panel} narrow={false} />
             <Ahead panel={panel} />
-            <Rank panel={panel} />
             {panel.declined || panel.proposedOnly ? null : (
               <HandToAgent panel={panel} onChanged={onChanged} />
             )}

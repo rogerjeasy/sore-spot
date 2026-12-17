@@ -12,6 +12,7 @@ import type {
   PendingEffectItem,
   StaleFilesItem,
 } from '../../../shared/views/board';
+import { EMAIL_OFF, triesLine } from '../../../shared/jiraErrorWords';
 import { SENTENCE } from '../../../shared/words';
 import { Quiet, SunkenNote } from '../../components/basics';
 import { sunken } from '../../components/styles';
@@ -82,7 +83,7 @@ const PendingTable = ({ items }: { items: PendingEffectItem[] }) => (
         item.id,
         <Text>{item.what}</Text>,
         <Text>{item.workItemKey ?? '–'}</Text>,
-        <Text>{item.givenUp ? `${item.attempts}, given up` : String(item.attempts)}</Text>,
+        <Text>{triesLine(item.attempts, item.givenUp)}</Text>,
         <Text>{formatDate(item.since)}</Text>,
         <Quiet>{item.lastError ?? '–'}</Quiet>,
       ),
@@ -92,7 +93,11 @@ const PendingTable = ({ items }: { items: PendingEffectItem[] }) => (
 );
 
 export const attentionCount = (view: AttentionView): number =>
-  view.noisy.length + view.staleFiles.length + view.pending.length + view.pendingHidden;
+  view.noisy.length +
+  view.staleFiles.length +
+  view.pending.length +
+  view.pendingHidden +
+  (view.emailOff ? 1 : 0);
 
 export const Attention = ({ view, onOpen }: { view: AttentionView } & OnOpen) =>
   attentionCount(view) === 0 ? (
@@ -108,6 +113,16 @@ export const Attention = ({ view, onOpen }: { view: AttentionView } & OnOpen) =>
       <Part title="Changes in Jira still pending" rule={SENTENCE.pendingRule} items={view.pending}>
         <PendingTable items={view.pending} />
       </Part>
+      {view.emailOff ? (
+        <Box xcss={sunken}>
+          <Stack space="space.100">
+            <Heading size="xsmall" as="h3">
+              {EMAIL_OFF.title}
+            </Heading>
+            <SunkenNote>{EMAIL_OFF.line}</SunkenNote>
+          </Stack>
+        </Box>
+      ) : null}
       {view.pendingHidden > 0 ? (
         <Quiet>{`${plural(view.pendingHidden, 'change')} in Jira ${wordFor(view.pendingHidden, 'is', 'are')} not yet written. A Jira admin can see which.`}</Quiet>
       ) : null}

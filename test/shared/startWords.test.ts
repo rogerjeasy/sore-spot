@@ -86,10 +86,10 @@ describe('the scan in words, never a row of zeros', () => {
 
   it('counts the unfinished and the oldest, singular and plural right', () => {
     expect(scanLine(scan({ incidentsFound: 1, withUnfinished: 1, oldestDays: 40 }))).toBe(
-      'Found 1 resolved incident with linked work. 1 still has unfinished work, the oldest open 40 days.',
+      'Found 1 resolved incident with linked work. 1 of them has an unfinished follow-up, the oldest open 40 days.',
     );
     expect(scanLine(scan({ incidentsFound: 7, withUnfinished: 3 }))).toBe(
-      'Found 7 resolved incidents with linked work. 3 still have unfinished work.',
+      'Found 7 resolved incidents with linked work. 3 of them have an unfinished follow-up.',
     );
   });
 

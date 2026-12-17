@@ -41,10 +41,9 @@ describe('checkComment', () => {
   it('starts with the hidden marker, so the next run finds and updates it', () => {
     expect(comment.startsWith(MARKER)).toBe(true);
   });
-  it('says it does not pass, and where to answer, not a Bitbucket card', () => {
-    expect(comment).toContain('### Sore Spot: an answer is needed in Jira (FERN-22)');
-    expect(comment).toContain(
-      '\n\nThis change touches 1 sore spot and an answer is needed. Answer in Jira, on the Sore Spot panel of FERN-22.',
+  it('leads with one line: the verdict, the reason and the work item in Jira', () => {
+    expect(comment.split('\n\n')[1]).toBe(
+      '### Sore Spot: an answer is needed in Jira — this change touches 1 sore spot · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
     );
     expect(comment).not.toContain('card of this pull request');
   });
@@ -62,9 +61,8 @@ describe('checkComment', () => {
   it('a change waiting only for a person to confirm says that, not that an answer is needed', () => {
     const summary = 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.';
     const waiting = checkComment({ ...HELD, summary }, CONTEXT);
-    expect(waiting).toContain('### Sore Spot: waiting for a person in Jira (FERN-22)');
-    expect(waiting).toContain(
-      '\n\nWaiting for a person to confirm the answer in Jira, on FERN-22.',
+    expect(waiting.split('\n\n')[1]).toBe(
+      '### Sore Spot: waiting for a person in Jira — every sore spot is answered, and a person confirms the answer · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
     );
     expect(waiting).not.toContain('an answer is needed');
     // The app's name is in the title once, not again in the line under it.
@@ -72,7 +70,9 @@ describe('checkComment', () => {
   });
   it('a check with no work item asks for one in the title or branch', () => {
     const named = checkComment({ ...HELD, workItemKey: undefined }, CONTEXT);
-    expect(named).toContain('### Sore Spot: does not pass yet');
+    expect(named.split('\n\n')[1]).toBe(
+      '### Sore Spot: does not pass yet — no Jira work item is named',
+    );
     expect(named).toContain('Name the Jira work item in the pull request title or branch');
     expect(named).not.toContain('How to answer');
   });
@@ -82,6 +82,7 @@ describe('checkComment', () => {
         ...HELD,
         outcome: 'note',
         passes: true,
+        summary: 'Sore Spot: go ahead. Nothing more is asked of this change.',
         cards: [
           {
             ...HELD.cards[0]!,
@@ -91,7 +92,9 @@ describe('checkComment', () => {
       },
       CONTEXT,
     );
-    expect(passing).toContain('### Sore Spot: passes (FERN-22)');
+    expect(passing.split('\n\n')[1]).toBe(
+      '### Sore Spot: passes — go ahead; nothing more is asked of this change · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+    );
     expect(passing).toContain(
       '**Answer given:** Waiting: “Waits for FERN-12” (not yet confirmed by a person)',
     );
@@ -119,7 +122,7 @@ describe('checkComment: the result, how to answer, then one collapsed block a so
       '<details><summary>Sore spot 1: WMR-4, 8 January 2020, Server errors in every data centre after a MediaWiki config change (answer needed)</summary>',
     );
     expect(comment).toContain(
-      '<details><summary>Sore spot 2: a restricted incident, ask Traffic</summary>',
+      '<details><summary>Sore spot 2: a restricted incident (only some people may open it in Jira), ask Traffic</summary>',
     );
     expect(comment.match(/<\/details>/g)).toHaveLength(2);
   });
@@ -355,7 +358,9 @@ describe('checkComment on a public repository: the details stay in Jira, and it 
   });
   it('a truly restricted incident in a private repository keeps its own words', () => {
     const shown = checkComment({ ...HELD, cards: [RESTRICTED_CARD] }, CONTEXT);
-    expect(shown).toContain('A sore spot of a restricted incident says only whom to ask.');
+    expect(shown).toContain(
+      'A restricted incident is one only some people may open in Jira, so its sore spot says only whom to ask.',
+    );
     expect(shown).not.toContain('repository is public');
     expect(RESTRICTED_CARD.lines).toContain(
       'A restricted incident left an open sore spot on this code.',

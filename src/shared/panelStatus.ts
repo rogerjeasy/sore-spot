@@ -2,7 +2,6 @@
  * The lozenge Jira shows on the panel's collapsed header: one short status, so a sore spot is
  * noticed before anyone opens the panel. Nothing when nothing applies.
  */
-import { plural } from './format';
 
 /** Jira's lozenge colours for a dynamic status, the same as on every Sore Spot screen. */
 export type StatusTone = 'default' | 'inprogress' | 'moved' | 'new' | 'removed' | 'success';
@@ -28,15 +27,19 @@ export interface PanelStatus {
   tone: StatusTone;
 }
 
+/** Beside a short label in a narrow header: the state first, in two to four words. */
 const waitingLabel = (keys: readonly string[]): string =>
-  keys.length > 1 ? `Waiting on ${keys[0]} and ${keys.length - 1} more` : `Waiting on ${keys[0]}`;
+  keys.length > 1 ? `Waiting on ${keys.length} follow-ups` : `Waiting on ${keys[0]}`;
+
+const openLabel = (count: number): string =>
+  count === 1 ? 'Open sore spot' : `Open: ${count} sore spots`;
 
 /** In order: what this work waits on, what it is asked, what it still owes, then the rest. */
 export function panelStatus(facts: PanelStatusFacts): PanelStatus | undefined {
   if (facts.waitingOn.length) return { label: waitingLabel(facts.waitingOn), tone: 'moved' };
   if (facts.answerNeeded) return { label: 'Answer needed', tone: 'removed' };
   if (facts.doneNotDeployed) return { label: 'Done, not deployed', tone: 'moved' };
-  if (facts.open > 0) return { label: plural(facts.open, 'open sore spot'), tone: 'removed' };
+  if (facts.open > 0) return { label: openLabel(facts.open), tone: 'removed' };
   if (facts.toReview > 0) return { label: 'To review', tone: 'default' };
   if (facts.healed) return { label: 'Healed', tone: 'success' };
   return undefined;

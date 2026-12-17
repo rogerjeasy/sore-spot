@@ -3,7 +3,8 @@ import { Box, Heading, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text } from 
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
 import type { BoardView } from '../../../shared/views/board';
-import { EMPTY, SENTENCE } from '../../../shared/words';
+import { soreSpotsTab } from '../../../shared/tableWords';
+import { EMPTY, SENTENCE, TAB_LEAD } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
 import { Disclosure } from '../../components/Disclosure';
@@ -13,7 +14,7 @@ import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
 import { CameBackDialog } from './CameBackDialog';
-import { HistoryList, SoreSpotList, WaitingList } from './lists';
+import { healedCount, HistoryList, SoreSpotList, WaitingList } from './lists';
 import { Headline } from './Headline';
 import { HurtsMost } from './HurtsMost';
 import { More } from './More';
@@ -43,10 +44,15 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
         />
       </Stack>
     ) : null}
-    <Stack space="space.100">
-      <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
-      <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
-    </Stack>
+    {board.open.length === 0 && board.toReview.length ? (
+      // Nothing open yet: one quiet line, not an empty "Open (0)" table under the list to review.
+      <Quiet>{EMPTY.open}</Quiet>
+    ) : (
+      <Stack space="space.100">
+        <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
+        <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
+      </Stack>
+    )}
   </Stack>
 );
 
@@ -68,13 +74,14 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
       <TabList>
         <Tab>{`Ranked (${board.hurtsMost.length})`}</Tab>
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
-        <Tab>{`Sore spots (${board.toReview.length + board.open.length})`}</Tab>
-        <Tab>{`Healed (${board.history.length})`}</Tab>
+        <Tab>{soreSpotsTab(board.open.length, board.toReview.length)}</Tab>
+        <Tab>{`Healed (${healedCount(board.history)})`}</Tab>
         <Tab>More</Tab>
       </TabList>
       <TabPanel>
         <Stack space="space.100">
           <Box paddingBlockStart="space.100" />
+          <Quiet>{TAB_LEAD.ranked}</Quiet>
           <HurtsMost
             rows={board.hurtsMost}
             onOpen={followUp}
@@ -84,6 +91,8 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
             proposals={board.proposalsWaiting}
             codeHost={board.codeHost}
             onProposals={() => navigate(ROUTE.proposals)}
+            toReview={board.toReview.length}
+            onReview={() => onTab(SORE_SPOTS_TAB)}
           />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>
@@ -97,7 +106,10 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
         <SoreSpotsPanel board={board} onOpen={review} />
       </TabPanel>
       <TabPanel>
-        <HistoryList items={board.history} onOpen={review} />
+        <Stack space="space.100">
+          <Quiet>{TAB_LEAD.healed}</Quiet>
+          <HistoryList items={board.history} onOpen={review} />
+        </Stack>
       </TabPanel>
       <TabPanel>
         <More board={board} onOpenReview={review} onOpenFollowUp={followUp} onChanged={onChanged} />
@@ -122,7 +134,7 @@ export const BoardPage = () => {
   if (!data) return <Problem message={error} />;
   return (
     <Section
-      lead="Which unfinished follow-up to ship next, counted at the code. It ranks work, never people."
+      lead="The follow-up to ship next, and why. It ranks work, never people."
       aside={<WorldSwitch board={data} onChoose={setWorld} />}
     >
       <Problem message={error} />

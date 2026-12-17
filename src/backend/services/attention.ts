@@ -5,6 +5,7 @@
 import { isNoisy, staleFiles } from '../../core/attention';
 import type { FileSeen } from '../../core/attention';
 import type { World } from '../../shared/domain';
+import { isEmailOff, plainJiraError } from '../../shared/jiraErrorWords';
 import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
@@ -72,13 +73,18 @@ async function staleOf(soreSpots: readonly SoreSpotWithState[]): Promise<Map<str
  * A failed effect names a work item and carries Jira's own error, which may say more than
  * the viewer may see. Only a Jira admin, who can act on it, reads the list; others the count.
  */
-async function pendingEffects(): Promise<Pick<AttentionView, 'pending' | 'pendingHidden'>> {
+export async function pendingEffects(): Promise<
+  Pick<AttentionView, 'pending' | 'pendingHidden' | 'emailOff'>
+> {
   // An effect not yet tried is simply in the queue. One that failed is worth showing,
   // whether it will be tried again or was given up.
-  const failed = await listUnwrittenEffects();
-  if (failed.length === 0) return { pending: [], pendingHidden: 0 };
-  if (!(await isJiraAdmin())) return { pending: [], pendingHidden: failed.length };
-  return { pending: await toPendingItems(failed), pendingHidden: 0 };
+  const unwritten = await listUnwrittenEffects();
+  // Digest emails a site with outgoing email off refused are said once, not a row each.
+  const emailOff = unwritten.some((e) => e.kind === 'notify' && isEmailOff(e.lastError));
+  const failed = unwritten.filter((e) => !(e.kind === 'notify' && isEmailOff(e.lastError)));
+  if (failed.length === 0) return { pending: [], pendingHidden: 0, emailOff };
+  if (!(await isJiraAdmin())) return { pending: [], pendingHidden: failed.length, emailOff };
+  return { pending: await toPendingItems(failed), pendingHidden: 0, emailOff };
 }
 
 async function toPendingItems(failed: readonly EffectRow[]): Promise<PendingEffectItem[]> {
@@ -90,7 +96,7 @@ async function toPendingItems(failed: readonly EffectRow[]): Promise<PendingEffe
     workItemKey: effect.issueId ? keyOf.get(effect.issueId) : undefined,
     attempts: effect.attempts,
     givenUp: effect.status === 'failed',
-    lastError: effect.lastError,
+    lastError: plainJiraError(effect.lastError) || undefined,
     since: effect.createdAt,
   }));
 }
