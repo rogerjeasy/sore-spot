@@ -107,7 +107,7 @@ export const DEFAULT_SETTINGS: TeamSettings = {
   extras: false,
 };
 
-/** Where the default target comes from, cited on the Rules page. */
+/** Where the default target comes from, cited on the Settings page. */
 export const TARGET_SOURCE =
   'Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks.';
 

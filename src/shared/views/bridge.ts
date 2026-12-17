@@ -1,4 +1,4 @@
-/** The pull request check's pairings, as the Rules page shows them. */
+/** The pull request check's pairings, as the Settings page shows them. */
 import type { CodeHost } from '../bridge/scope';
 
 /** One code host scope, paired with a secret of its own. */

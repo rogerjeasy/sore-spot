@@ -1,4 +1,4 @@
-/** What one pairing may speak for, and how the Rules page names it. */
+/** What one pairing may speak for, and how the Settings page names it. */
 import { describe, expect, it } from 'vitest';
 import { bridgeStatusLine, pastingSteps, SHARED_LINE } from '../../src/shared/bridge/pairingWords';
 import {
