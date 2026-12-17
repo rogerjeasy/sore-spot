@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Heading, Inline, LoadingButton, Text } from '@forge/react';
 import { useNavigate, useParams } from '@forge/react/router';
 import { incidentDate, incidentTitle } from '../../../shared/format';
-import { APPROVE, savedLine } from '../../../shared/reviewWords';
+import { APPROVE, savedLine, TO_REVIEW } from '../../../shared/reviewWords';
 import type { ReviewInput, ReviewView } from '../../../shared/views/review';
 import { call } from '../../api';
 import { Loading, Notice, Problem, Quiet, SampleTag, WorkItemLink } from '../../components/basics';
@@ -93,9 +93,11 @@ interface ActionsProps {
   busy: boolean;
   readOnly: boolean;
   onApprove: () => void;
+  /** Just approved: the way back is to the others that wait. */
+  saved: boolean;
 }
 
-const Actions = ({ view, busy, readOnly, onApprove }: ActionsProps) => {
+const Actions = ({ view, busy, readOnly, onApprove, saved }: ActionsProps) => {
   const navigate = useNavigate();
   return (
     <Inline space="space.100" shouldWrap>
@@ -104,9 +106,19 @@ const Actions = ({ view, busy, readOnly, onApprove }: ActionsProps) => {
           {approveLabel(view)}
         </LoadingButton>
       )}
-      <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
-        Back to Follow-ups
-      </Button>
+      {/* While it waits for review, or just after, the way back is to the others that wait. */}
+      {view.state === 'proposed' || saved ? (
+        <Button
+          appearance="subtle"
+          onClick={() => navigate(`${ROUTE.board}?world=${view.world}&tab=review`)}
+        >
+          {TO_REVIEW.back}
+        </Button>
+      ) : (
+        <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
+          Back to Follow-ups
+        </Button>
+      )}
     </Inline>
   );
 };
@@ -166,7 +178,13 @@ export const ReviewPage = () => {
       <Problem message={review.problem} />
       <Said line={review.saved} />
       <RepositoryPlaces view={view} onChanged={review.reload} />
-      <Actions view={view} busy={busy} readOnly={readOnly} onApprove={review.approve} />
+      <Actions
+        view={view}
+        busy={busy}
+        readOnly={readOnly}
+        onApprove={review.approve}
+        saved={Boolean(review.saved)}
+      />
       <Chain soreSpotId={view.soreSpotId} onEvidence={review.reload} />
       <ExtraParts view={view} onChanged={review.reload} />
       <Decisions view={view} onChanged={review.reload} />

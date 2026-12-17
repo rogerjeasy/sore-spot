@@ -5,10 +5,12 @@
  */
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Button, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { age } from '../../../shared/format';
 import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
 import { runIntoLine } from '../../../shared/pressureWords';
+import { TO_REVIEW } from '../../../shared/reviewWords';
+import { reviewNewSoreSpots } from '../../../shared/startWords';
 import {
   aheadByAgeLine,
   aheadByAgeOnly,
@@ -151,7 +153,33 @@ interface Props {
   proposals?: number;
   onProposals?: () => void;
   codeHost?: WaitingProps['codeHost'];
+  /** Sore spots waiting for their owner's review, and the tab that lists them. */
+  toReview?: number;
+  onReview?: () => void;
 }
+
+/** What waits for review, counted, with one button to the list; nothing when none waits. */
+const ToReview = ({
+  count = 0,
+  allProposed,
+  onReview,
+}: {
+  count?: number;
+  allProposed: boolean;
+  onReview?: () => void;
+}) => {
+  if (count === 0) return allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null;
+  return (
+    <Inline space="space.100" alignBlock="center" shouldWrap>
+      <Text>{allProposed ? SENTENCE.noneReviewedYet : TO_REVIEW.line(count)}</Text>
+      {onReview ? (
+        <Button spacing="compact" onClick={onReview}>
+          {reviewNewSoreSpots(count)}
+        </Button>
+      ) : null}
+    </Inline>
+  );
+};
 
 /** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
 const InJira = ({ href }: { href?: string }) =>
@@ -172,6 +200,8 @@ export const HurtsMost = ({
   proposals,
   onProposals,
   codeHost,
+  toReview,
+  onReview,
 }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const byAge = aheadByAgeOnly(rows);
@@ -199,7 +229,7 @@ export const HurtsMost = ({
   };
   return (
     <Stack space="space.100">
-      {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
+      <ToReview count={toReview} allProposed={allProposed} onReview={onReview} />
       {allProposed && !nothingHit(rows) ? (
         <ProposalsWaiting count={proposals} onOpen={onProposals} />
       ) : null}

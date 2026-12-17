@@ -14,6 +14,19 @@ const SAVED: Partial<Record<SoreSpotState, string>> = {
   healed: 'Approved. Nothing is left unfinished, so this sore spot has healed.',
 };
 
+/**
+ * What waits for an owner's review, counted where the ranking is read, with one button to the
+ * list. The review itself is unchanged: each sore spot is still reviewed by its owner.
+ */
+export const TO_REVIEW = {
+  line: (count: number): string =>
+    count === 1
+      ? '1 sore spot waits for its owner’s review. Until then it warns nobody.'
+      : `${plural(count, 'sore spot')} wait for their owner’s review. Until then they warn nobody.`,
+  /** From a review back to the list, while sore spots wait: the next one is one click away. */
+  back: 'Back to the sore spots to review',
+} as const;
+
 export const savedLine = (state: SoreSpotState): string => SAVED[state] ?? 'Saved.';
 
 /**

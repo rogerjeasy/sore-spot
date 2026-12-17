@@ -91,6 +91,8 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
             proposals={board.proposalsWaiting}
             codeHost={board.codeHost}
             onProposals={() => navigate(ROUTE.proposals)}
+            toReview={board.toReview.length}
+            onReview={() => onTab(SORE_SPOTS_TAB)}
           />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>
