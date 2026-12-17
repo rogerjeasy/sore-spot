@@ -12,6 +12,7 @@ const jira = vi.hoisted(() => ({
   deployed: false,
   /** Incidents the viewer may not edit. */
   noRight: new Set<string>(),
+  decided: [] as string[],
   searched: 0,
   fails: false,
   evidence: [] as Array<Record<string, unknown>>,
@@ -42,15 +43,22 @@ vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOfWorkItems: async () => [
     { role: 'follow_up', soreSpotId: 's1' },
     { role: 'follow_up', soreSpotId: 's2' },
+    // A possible follow-up of a sore spot not yet reviewed: it counts there, so it heals there.
+    { role: 'possible', soreSpotId: 's3' },
+    // The fix of another: evidence of deployment says nothing there.
+    { role: 'fix', soreSpotId: 's4' },
   ],
 }));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
-  findSoreSpots: async () => [
-    { id: 's1', incidentId: '1', world: 'real' },
-    { id: 's2', incidentId: '2', world: 'real' },
-  ],
+  findSoreSpots: async (ids: string[]) =>
+    ids.map((id) => ({ id, incidentId: id.slice(1), world: 'real' })),
 }));
-vi.mock('../../src/backend/store/ledger/decisions', () => ({ recordDecision: async () => ({}) }));
+vi.mock('../../src/backend/store/ledger/decisions', () => ({
+  recordDecision: async (decision: { soreSpotId: string }) => {
+    jira.decided.push(decision.soreSpotId);
+    return {};
+  },
+}));
 vi.mock('../../src/backend/store/ledger/evidence', () => ({
   recordEvidence: async (row: Record<string, unknown>) => void jira.evidence.push(row),
 }));
@@ -92,6 +100,7 @@ beforeEach(() => {
     facts: undefined,
     deployed: false,
     noRight: new Set(),
+    decided: [],
     searched: 0,
     fails: false,
     evidence: [],
@@ -223,5 +232,15 @@ describe('who may confirm a follow-up of several incidents', () => {
     jira.noRight = new Set();
     await confirmLive('10', 'I checked production', { name: 'Pat' });
     expect(jira.evidence).toHaveLength(1);
+  });
+  it('a possible follow-up of an incident not yet reviewed is one it heals too', async () => {
+    jira.facts = MIXED;
+    jira.noRight = new Set(['3']);
+    await expect(confirmLive('10', 'I checked production', { name: 'Pat' })).rejects.toThrow(
+      'last resort',
+    );
+    jira.noRight = new Set(['4']);
+    await confirmLive('10', 'I checked production', { name: 'Pat' });
+    expect(jira.decided).toEqual(['s1', 's2', 's3']);
   });
 });

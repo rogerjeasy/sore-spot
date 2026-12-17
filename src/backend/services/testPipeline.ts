@@ -10,7 +10,7 @@ import type { DeploymentState } from '../../shared/domain';
 import { formatDate } from '../../shared/format';
 import type { EffectiveSettings } from '../../shared/settings';
 import { SENTENCE } from '../../shared/words';
-import { canEdit } from '../jira/viewerReader';
+import { healsThrough, mayEditEvery } from './followUpReach';
 import { moveToCategory } from '../jira/writes';
 import type { Requester } from '../requester';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
@@ -43,7 +43,7 @@ async function loadSubject(followUpId: string): Promise<Subject> {
     listRolesOfWorkItems([followUpId]),
     latestEvidence([followUpId]),
   ]);
-  const followUpOf = roles.filter((role) => role.role === 'follow_up' || role.role === 'possible');
+  const followUpOf = roles.filter(healsThrough);
   if (!item || followUpOf.length === 0)
     throw new UserError('This work item is not a follow-up of any sore spot.');
   const soreSpots = await findSoreSpots(followUpOf.map((role) => role.soreSpotId));
@@ -58,11 +58,8 @@ async function requireRight(subject: Subject, settings: EffectiveSettings): Prom
       'The test pipeline is off on this site. A pipeline reports deployments to Jira here.',
     );
   }
-  const rights = await Promise.all(
-    subject.soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)),
-  );
   // A deployment counts for every incident the follow-up follows up: each one needs the right.
-  if (rights.length === 0 || !rights.every(Boolean)) {
+  if (!(await mayEditEvery(subject.soreSpots))) {
     throw new UserError(
       'Recording a deployment needs the right to edit the incident, and every other incident it follows up.',
     );

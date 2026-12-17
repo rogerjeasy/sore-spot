@@ -9,7 +9,6 @@ import type { EvidenceKind, EvidenceState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { SearchFacts } from '../../core/deploymentSearch';
 import { findDeployed, searchWithheldFacts } from '../jira/deployments';
-import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItem, listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -20,6 +19,7 @@ import type { WorkItemRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { isOwnDemoRecord } from './demoRecords';
 import { loadFollowUps } from './followUps';
+import { healsThrough, mayEditEvery } from './followUpReach';
 import type { Settled } from './lifecycle';
 import { settleForWorkItem } from './lifecycle';
 import { UserError } from './workItems';
@@ -170,20 +170,20 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   return recordsUnavailable(item, settings);
 }
 
-/** A confirmation heals the follow-up for every incident it follows up: each needs the right. */
-async function mayEditEvery(soreSpots: ReadonlyArray<{ incidentId: string }>): Promise<boolean> {
-  const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
-  return rights.length > 0 && rights.every(Boolean);
-}
-
 async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
   const item = await findWorkItem(followUpId);
-  const roles = (await listRolesOfWorkItems([followUpId])).filter(
-    (role) => role.role === 'follow_up',
-  );
-  if (!item || roles.length === 0) throw new UserError('This work item is not a follow-up.');
-  const soreSpots = await findSoreSpots(roles.map((role) => role.soreSpotId));
-  const followUp = (await loadFollowUps(soreSpots, settings)).find((f) => f.item.id === item.id);
+  const roles = (await listRolesOfWorkItems([followUpId])).filter(healsThrough);
+  const followUpOf = roles.filter((role) => role.role === 'follow_up');
+  if (!item || followUpOf.length === 0) throw new UserError('This work item is not a follow-up.');
+  // It heals wherever it counts, a possible follow-up of a sore spot not yet reviewed included.
+  const soreSpots = await findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))]);
+  const mine = new Set(followUpOf.map((role) => role.soreSpotId));
+  const followUp = (
+    await loadFollowUps(
+      soreSpots.filter((soreSpot) => mine.has(soreSpot.id)),
+      settings,
+    )
+  ).find((f) => f.item.id === item.id);
   return {
     item,
     soreSpots,

@@ -10,7 +10,6 @@ import type {
   PressurePanel,
 } from '../../shared/views/pressure';
 import { countIssues, jqlList } from '../jira/issues';
-import { canEdit } from '../jira/viewerReader';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -18,6 +17,7 @@ import { listWaitingFor } from '../store/ledger/waiting';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { toWaitingItems } from './board';
 import type { Withheld } from './confirmLive';
+import { healsThrough, mayEditEvery } from './followUpReach';
 import {
   confirmOffered,
   searchUndatedFor,
@@ -37,6 +37,8 @@ import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
 interface Subject {
   item: WorkItemRow;
   soreSpots: SoreSpotWithState[];
+  /** The sore spots its deployment heals (followUpReach.ts): each one's right is needed. */
+  healsAt: SoreSpotWithState[];
   followUp: FollowUp;
 }
 
@@ -51,7 +53,13 @@ async function loadSubject(
   );
   if (!followUp) return undefined;
   const mine = new Set(roles.map((role) => role.soreSpotId));
-  return { item, followUp, soreSpots: soreSpots.filter((soreSpot) => mine.has(soreSpot.id)) };
+  const heals = new Set(roles.filter(healsThrough).map((role) => role.soreSpotId));
+  return {
+    item,
+    followUp,
+    soreSpots: soreSpots.filter((soreSpot) => mine.has(soreSpot.id)),
+    healsAt: soreSpots.filter((soreSpot) => heals.has(soreSpot.id)),
+  };
 }
 
 /** A follow-up that already counts has no pressure, and no rank. */
@@ -101,12 +109,6 @@ async function sharedIncidents(
 ): Promise<RelatedIncident[]> {
   const readable = await readableIds(soreSpots);
   return soreSpots.filter((soreSpot) => readable.has(soreSpot.id)).map(toRelatedIncident);
-}
-
-async function mayDecide(soreSpots: readonly SoreSpotWithState[]): Promise<boolean> {
-  const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
-  // What is recorded or confirmed here counts for every incident: each one needs the right.
-  return rights.length > 0 && rights.every(Boolean);
 }
 
 function refusal(
@@ -181,7 +183,7 @@ async function deploymentStatus(
   settings: EffectiveSettings,
 ): Promise<DeploymentStatus> {
   const [may, demo] = await Promise.all([
-    mayDecide(subject.soreSpots),
+    mayEditEvery(subject.healsAt),
     isOwnDemoRecord(subject.item),
   ]);
   const { evaluation } = subject.followUp;
