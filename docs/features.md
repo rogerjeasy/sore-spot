@@ -92,7 +92,10 @@ On a work item's panel, one button checks the files its work changes: **Check th
 work changes** opens a field in place (or, on a follow-up or an incident, the Check page).
 Each state of the panel has one primary button: open the sore spot on an incident, record a
 production deployment on a follow-up, record an answer, confirm the answers, or, when nothing
-else asks, check the files. On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
+else asks, check the files. Each card on the panel opens with one line saying what its facts
+are about, before any of them: the incident's key, its title shortened at a word, and its open
+follow-ups ("WMR-1 Varnish redirected every upload and maps request · follow-up WMR-6").
+On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
 spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
 beside a state's lozenge says what the change meant ("✓ Healed  Every follow-up is in

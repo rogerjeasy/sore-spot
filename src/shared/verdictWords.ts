@@ -2,7 +2,7 @@
  * Where a check stands and where each answer stands, said outright. An agent reads the first
  * line and knows what to do; it never has to infer from a kind word whether an answer counts.
  */
-import { formatDate, personName, plural } from './format';
+import { formatDate, incidentTitle, personName, plural } from './format';
 import type { AnswerView, CardView, CheckResult } from './views/card';
 import type { HealingOutcome } from './views/healing';
 
@@ -182,3 +182,30 @@ export const CONFIRM_ALL = {
     'The answers on this work item changed since the panel opened. Reload it and confirm again.',
   noRight: 'Confirming an answer needs the right to edit its work item.',
 } as const;
+
+/** A title on the panel's one head line stops at a word, before this many characters. */
+const HEAD_TITLE = 50;
+
+const shortTitle = (title: string): string => {
+  if (title.length <= HEAD_TITLE) return title;
+  const cut = title.slice(0, title.lastIndexOf(' ', HEAD_TITLE)).replace(/[\s,;:.·-]+$/, '');
+  return `${cut}…`;
+};
+
+/** "WMR-6", "A-1, A-2", "A-1, A-2 and 1 more". */
+const followUpKeys = (keys: readonly string[]): string =>
+  keys.length > 2 ? `${keys.slice(0, 2).join(', ')} and ${keys.length - 2} more` : keys.join(', ');
+
+/**
+ * What a card at the panel's width is about, said after the incident's key, on one line: its
+ * short title and its open follow-ups. "Varnish redirected every upload… · follow-up WMR-6".
+ */
+export function cardHeadLine(
+  incident: { key: string; title: string },
+  openFollowUps: readonly string[],
+): string {
+  const title = shortTitle(incidentTitle(incident));
+  if (openFollowUps.length === 0) return title;
+  const word = openFollowUps.length === 1 ? 'follow-up' : 'follow-ups';
+  return `${title} · ${word} ${followUpKeys(openFollowUps)}`;
+}

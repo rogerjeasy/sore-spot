@@ -11,6 +11,7 @@ import {
 } from '../../../shared/format';
 import { matchedLine } from '../../../shared/placeWords';
 import { hitsLine } from '../../../shared/pressureWords';
+import { cardHeadLine } from '../../../shared/verdictWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
 import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
 import { Mark } from '../Mark';
@@ -44,6 +45,17 @@ export const IncidentLine = ({ story, short = false }: { story: CardStory; short
     </Stack>
   );
 };
+
+/**
+ * At the panel's width, one line before any fact: the incident's key, its short title, and its
+ * open follow-ups. "WMR-1 Varnish redirected every upload… · follow-up WMR-6".
+ */
+export const CardHead = ({ story, openKeys }: { story: CardStory; openKeys: string[] }) => (
+  <Inline space="space.075" alignBlock="baseline">
+    <WorkItemLink item={story.incident} />
+    <Text weight="semibold">{cardHeadLine(story.incident, openKeys)}</Text>
+  </Inline>
+);
 
 const countsOf = (line: FollowUpLine): string =>
   `${hitsLine(line.runInto)} · ${plural(line.waiting, 'task')} waiting`;
