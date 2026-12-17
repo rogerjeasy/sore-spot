@@ -34,12 +34,25 @@ interface Note extends WaitingPullRequest {
   until: string;
   /** Of a check sent in batches: which batches of one head commit have passed since one failed. */
   passed?: { headSha: string; batches: number[] };
+  /** Head commits a later one replaced, oldest first: a run still at one of them is behind. */
+  superseded?: string[];
+}
+
+/** How many replaced heads a note remembers. */
+const MAX_SUPERSEDED = 20;
+
+/** The replaced heads once `headSha` is recorded: the head it replaces joins them. */
+function supersededAfter(note: Note | undefined, headSha: string | undefined): string[] {
+  const superseded = note?.superseded ?? [];
+  const before = note?.headSha;
+  if (!before || !headSha || before === headSha) return superseded;
+  return [...superseded.filter((each) => each !== before), before].slice(-MAX_SUPERSEDED);
 }
 
 /**
  * Notes a pull request's check: waiting for an answer, it joins the work item's waiting pull
- * requests; passing, it leaves them. A failure is thrown, so the check fails rather than leave
- * an answer unbound.
+ * requests; passing, it leaves them. A check at a head commit a later one replaced changes
+ * nothing. A failure is thrown, so the check fails rather than leave an answer unbound.
  */
 export async function notePullRequest(
   workItemId: string,
@@ -48,13 +61,22 @@ export async function notePullRequest(
   headSha?: string,
 ): Promise<void> {
   const key = keyOf(workItemId, pullRequest);
-  if (waiting) {
-    const until = new Date(Date.now() + KEEP_SECONDS * 1000).toISOString();
-    const note: Note = { pullRequest, until, ...(headSha ? { headSha } : {}) };
-    await kvs.set(key, note, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
-    return;
-  }
-  await clear(workItemId, pullRequest);
+  const held = await kvs.get<unknown>(key);
+  const note = isNote(held) ? held : undefined;
+  const superseded = note?.superseded ?? [];
+  // Two runs on one pull request: the one still at a replaced head is behind. Its wait loop
+  // asking again neither takes the newer head's place nor takes the pull request off the list.
+  if (headSha && superseded.includes(headSha)) return;
+  if (!waiting) return clear(workItemId, pullRequest);
+  const replaced = supersededAfter(note, headSha);
+  const until = new Date(Date.now() + KEEP_SECONDS * 1000).toISOString();
+  const next: Note = {
+    pullRequest,
+    until,
+    ...(headSha ? { headSha } : {}),
+    ...(replaced.length ? { superseded: replaced } : {}),
+  };
+  await kvs.set(key, next, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
 }
 
 /** Takes the pull request off the list, and the one note kept before the set if it is this one. */
