@@ -6,21 +6,21 @@ the pull request check, how it is built and how to run it.
 
 ## Where it shows up in Jira
 
-| Place                         | Forge module                                     | What it is for                                                                                        |
-| ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, a follow-up's pressure, Settings |
-| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
-| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
-| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below) |
-| Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it) |
-| Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
-| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first    |
-| Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now    |
-| Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                          |
+| Place                         | Forge module                                     | What it is for                                                                                                                                                     |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, a follow-up's pressure, Settings                          |
+| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why                                     |
+| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts                                                                |
+| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below)                                                             |
+| Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it)                                            |
+| Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"                                                                |
+| Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first                                                                 |
+| Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now                                                                 |
+| Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                                                                                       |
 | Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy. Sample work items too: their deployments are real Jira records |
-| Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone  |
-| The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge        |
-| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL        |
+| Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone                                                               |
+| The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge                                                                     |
+| Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL                                                                     |
 
 The gadget's one setting, **Which records**: this site's own (the default, which shows the
 public sample until the site has records of its own), this site's only, or the public sample.
@@ -225,9 +225,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
   "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
   card, as themselves, and the check reads the new result.
-- **One trust rule:** the address accepts seven kinds of request only: a ping, a check, an
-  answer, the files of a merged pull request, past commits' keys and then their files, and a
-  pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
+- **One trust rule:** the address accepts eight kinds of request only: a ping, a check, an
+  answer, the files of a merged pull request, past commits' keys and then their files, past
+  commits that changed known fixes' files, and a pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
   older than five minutes, or seen before.
 - **One secret per repository.** A Jira admin pairs a named scope under Settings: one GitHub
   repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
