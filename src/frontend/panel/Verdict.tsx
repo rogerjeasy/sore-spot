@@ -37,6 +37,12 @@ export function verdictOf(view: PanelView): Said | undefined {
       appearance: 'success',
       line: 'This follow-up is deployed: it counts toward healing.',
     };
+  if (pressure?.doneInJira)
+    return {
+      word: 'Done, not deployed',
+      appearance: 'moved',
+      line: 'Done in Jira, not yet deployed to production. The warnings stay until it is.',
+    };
   if (pressure)
     return {
       word: 'Follow-up',
