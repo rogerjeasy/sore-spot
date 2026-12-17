@@ -16,11 +16,11 @@ import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
 import { Mark } from '../Mark';
 import { Person, Quiet, Row, SampleTag, WorkItemLink } from '../basics';
 
-export const CardHeader = ({ card }: { card: CardView }) => (
+export const CardHeader = ({ card, calm = false }: { card: CardView; calm?: boolean }) => (
   <Inline spread="space-between" alignBlock="center" shouldWrap>
     <Inline space="space.100" alignBlock="center" shouldWrap>
       <Text weight="bold">{PRODUCT_NAME.toUpperCase()}</Text>
-      <Mark state={card.state} />
+      <Mark state={card.state} calm={calm} />
       {card.sameCause ? <Lozenge appearance="default">{LABEL.sameCause}</Lozenge> : null}
     </Inline>
     <SampleTag world={card.world} />

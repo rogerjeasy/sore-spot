@@ -48,6 +48,8 @@ export interface CardProps extends AnswerProps {
   isCure?: boolean;
   /** Opens the review of this sore spot, where the screen can. */
   onOpenReview?: (soreSpotId: string) => void;
+  /** Said beside news that matters more, such as this work's follow-up shipping: a grey mark. */
+  calm?: boolean;
 }
 
 const StillOpen = ({ story }: { story: CardStory }) =>
@@ -154,7 +156,7 @@ export const FullCard = (props: CardProps) => {
   return (
     <Box xcss={surface}>
       <Stack space="space.150">
-        <CardHeader card={card} />
+        <CardHeader card={card} calm={props.calm} />
         {story ? (
           <>
             <IncidentLine story={story} />
@@ -210,7 +212,7 @@ export const CompactCard = (props: CardProps) => {
   return (
     <Box xcss={surface}>
       <Stack space="space.100">
-        <CardHeader card={card} />
+        <CardHeader card={card} calm={props.calm} />
         {story ? (
           <>
             <CardHead story={story} openKeys={story.stillOpen.map((line) => line.key)} />

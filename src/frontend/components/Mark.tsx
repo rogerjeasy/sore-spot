@@ -16,9 +16,15 @@ export const STATE_APPEARANCE: Record<SoreSpotState, LozengeProps['appearance']>
   retired: 'default',
 };
 
-/** One mark for every state. The shape and the word carry the state; colour only helps. */
-export const Mark = ({ state }: { state: SoreSpotState }) => (
-  <Lozenge appearance={STATE_APPEARANCE[state]} isBold={state === 'open'}>
+/**
+ * One mark for every state. The shape and the word carry the state; colour only helps. A calm
+ * mark is grey: it is said beside news that matters more, such as a follow-up that shipped.
+ */
+export const Mark = ({ state, calm = false }: { state: SoreSpotState; calm?: boolean }) => (
+  <Lozenge
+    appearance={calm ? 'default' : STATE_APPEARANCE[state]}
+    isBold={!calm && state === 'open'}
+  >
     {`${STATE_MARK[state]} ${STATE_WORD[state]}`}
   </Lozenge>
 );

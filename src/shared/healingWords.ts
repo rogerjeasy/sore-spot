@@ -92,3 +92,19 @@ export const deploymentButtonLine = (status: DeploymentStatus): string =>
 /** A work item's panel after the follow-up it waited for shipped and let it go. */
 export const wasWaitingLine = (followUpKey: string, shippedAt: string): string =>
   `Was waiting on ${followUpKey}, which shipped on ${formatDate(shippedAt)}. Nothing holds this work now.`;
+
+/**
+ * On a follow-up that shipped, the sore spots still on its files belong to other incidents. They
+ * are listed under a neutral heading, calmly, so "healed" is not read beside a red "Open".
+ */
+export const OTHER_INCIDENTS = {
+  heading: 'Still open on these files, from other incidents',
+} as const;
+
+export function afterShipping(view: {
+  pressure?: { done: boolean };
+  check: { cards: readonly unknown[] };
+}): { heading?: string; calm: boolean } {
+  const shipped = view.pressure?.done === true && view.check.cards.length > 0;
+  return shipped ? { heading: OTHER_INCIDENTS.heading, calm: true } : { calm: false };
+}

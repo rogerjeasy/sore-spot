@@ -3,9 +3,9 @@
  * an incident with a sore spot, a follow-up, waiting work, or work that touches a sore spot.
  */
 import React, { useState } from 'react';
-import { Button, Inline, Stack, Text, TextArea } from '@forge/react';
+import { Button, Heading, Inline, Stack, Text, TextArea } from '@forge/react';
 import { age, plural } from '../../shared/format';
-import { wasWaitingLine } from '../../shared/healingWords';
+import { afterShipping, wasWaitingLine } from '../../shared/healingWords';
 import type { CardView } from '../../shared/views/card';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
@@ -114,6 +114,45 @@ const CheckFiles = ({ onCheck, onPage, primary }: CheckFilesProps) => {
 const checkIsPrimary = (view: PanelView): boolean =>
   !view.incident && !view.pressure && !needsAnAnswer(view) && !confirmsTogether(view.check.cards);
 
+/**
+ * The sore spots this work's change touches. Once its follow-up has shipped they belong to other
+ * incidents, so they sit under a neutral heading, with a grey mark, after the news that it healed.
+ */
+const OtherCards = ({
+  view,
+  reload,
+  open,
+}: {
+  view: PanelView;
+  reload: () => void;
+  open: Open;
+}) => {
+  const { heading, calm } = afterShipping(view);
+  if (view.check.cards.length === 0) return null;
+  return (
+    <Stack space="space.100">
+      {heading ? (
+        <Heading size="xxsmall" as="h3">
+          {heading}
+        </Heading>
+      ) : null}
+      {view.check.cards.map((card) => (
+        <CompactCard
+          key={card.soreSpotId}
+          card={card}
+          workItemKey={view.workItem.key}
+          isCure={isFollowUpOf(card, view.workItem.key)}
+          onChanged={reload}
+          onOpenReview={(id) => open(ROUTE.review(id))}
+          confirmedTogether
+          pullRequests={view.check.pullRequestsWaiting}
+          calm={calm}
+        />
+      ))}
+    </Stack>
+  );
+};
+
 const Body = ({
   view,
   reload,
@@ -136,18 +175,7 @@ const Body = ({
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
     {view.pressure ? <Pressure panel={view.pressure} onChanged={reload} narrow /> : null}
     {view.waiting.length ? <Waiting items={view.waiting} /> : null}
-    {view.check.cards.map((card) => (
-      <CompactCard
-        key={card.soreSpotId}
-        card={card}
-        workItemKey={view.workItem.key}
-        isCure={isFollowUpOf(card, view.workItem.key)}
-        onChanged={reload}
-        onOpenReview={(id) => open(ROUTE.review(id))}
-        confirmedTogether
-        pullRequests={view.check.pullRequestsWaiting}
-      />
-    ))}
+    <OtherCards view={view} reload={reload} open={open} />
     {view.check.moreCount > 0 ? (
       <Quiet>{`${plural(view.check.moreCount, 'more sore spot')} matched.`}</Quiet>
     ) : null}
