@@ -25,6 +25,8 @@ export interface PullRequestChange {
   workItemKeys: string[];
   /** What the change left in place: the new path of a rename, never a deleted file. */
   keptPaths: string[];
+  /** Bitbucket had more pages of files than are read: the change is not seen whole. */
+  cut: boolean;
 }
 
 interface PullRequest {
@@ -46,7 +48,8 @@ interface DiffPage {
   next?: string;
 }
 
-const MAX_PAGES = 10;
+/** At most this many pages of the diffstat are read (Bitbucket's pages hold up to 500 files). */
+export const MAX_PAGES = 10;
 const WORK_ITEM_KEY = /\b([A-Z][A-Z0-9_]{0,9}-[1-9]\d*)\b/;
 const WORK_ITEM_KEYS = new RegExp(WORK_ITEM_KEY.source, 'g');
 
@@ -56,16 +59,35 @@ async function getJson<T>(path: Route): Promise<T> {
   return (await response.json()) as T;
 }
 
-async function readDiff(ref: PullRequestRef): Promise<DiffEntry[]> {
+interface Diff {
+  entries: DiffEntry[];
+  /** Pages were left unread: some files of the change are not in entries. */
+  cut: boolean;
+}
+
+/**
+ * Reads the diffstat's pages, at most MAX_PAGES. Pages left unread are said, never dropped
+ * silently: a check of part of a change must not pass for the whole.
+ */
+export async function readPages(
+  first: DiffPage,
+  next: (url: string) => Promise<DiffPage>,
+): Promise<Diff> {
   const entries: DiffEntry[] = [];
-  let page = await getJson<DiffPage>(
-    route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}/diffstat`,
-  );
+  let page = first;
   for (let read = 1; ; read++) {
     entries.push(...(page.values ?? []));
-    if (!page.next || read >= MAX_PAGES) return entries;
-    page = await getJson<DiffPage>(routeFromAbsolute(page.next));
+    if (!page.next) return { entries, cut: false };
+    if (read >= MAX_PAGES) return { entries, cut: true };
+    page = await next(page.next);
   }
+}
+
+async function readDiff(ref: PullRequestRef): Promise<Diff> {
+  const first = await getJson<DiffPage>(
+    route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}/diffstat`,
+  );
+  return readPages(first, (url) => getJson<DiffPage>(routeFromAbsolute(url)));
 }
 
 /** Every path the change touches: a renamed file touches both its old and new place. */
@@ -106,7 +128,7 @@ const workItemKeysOf = (pullRequest: PullRequest): string[] => [
 ];
 
 export async function readChange(ref: PullRequestRef): Promise<PullRequestChange> {
-  const [pullRequest, entries] = await Promise.all([
+  const [pullRequest, { entries, cut }] = await Promise.all([
     getJson<PullRequest>(
       route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}`,
     ),
@@ -122,5 +144,6 @@ export async function readChange(ref: PullRequestRef): Promise<PullRequestChange
     link: pullRequest.links?.html?.href,
     workItemKeys: workItemKeysOf(pullRequest),
     keptPaths: keptPathsOf(entries),
+    cut,
   };
 }
