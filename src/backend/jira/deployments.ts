@@ -129,10 +129,6 @@ export const findDeployed = (issueIds: readonly string[]): Promise<Set<string>> 
 export const findRolledBack = (issueIds: readonly string[]): Promise<Set<string>> =>
   idsMatching(issueIds, `${PRODUCTION} AND deploymentState ~ "rolled_back"`);
 
-/** "Does this follow-up have code?", as Jira's search can say it: commits or not. */
-export const findWithCommits = (issueIds: readonly string[]): Promise<Set<string>> =>
-  idsMatching(issueIds, 'development[commits].all > 0');
-
 /** Work items with any production deployment on record, up to a small limit. */
 export async function findAnyDeployed(limit = 50): Promise<string[]> {
   const found = await searchIssues(`${PRODUCTION} ORDER BY updated DESC`, { as: 'app', limit });

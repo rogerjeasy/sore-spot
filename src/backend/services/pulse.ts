@@ -6,9 +6,9 @@
  */
 import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import { findDeployed, findRolledBack, findWithCommits } from '../jira/deployments';
+import { findDeployed, findRolledBack } from '../jira/deployments';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
-import { listRolesOfWorkItems, setHasCommits } from '../store/catalogue/workItems';
+import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { recordEvidence } from '../store/ledger/evidence';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
@@ -24,16 +24,6 @@ const E1_ROLLBACK = 'Jira’s search found that the production deployment was ro
 const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
   ...new Map(followUps.map((followUp) => [followUp.item.id, followUp])).values(),
 ];
-
-/** Where a code host reports to Jira, its search can say whether a follow-up has commits. */
-async function refreshCommits(followUps: readonly FollowUp[]): Promise<void> {
-  const done = followUps.filter((followUp) => followUp.item.statusCategory === 'done');
-  const withCommits = await findWithCommits(done.map((followUp) => followUp.item.id));
-  for (const { item } of done) {
-    const hasCommits = withCommits.has(item.id);
-    if (item.hasCommits !== hasCommits) await setHasCommits(item.id, hasCommits);
-  }
-}
 
 async function findDeployments(followUps: readonly FollowUp[]): Promise<string[]> {
   const awaiting = followUps.filter(
@@ -104,7 +94,6 @@ export async function lookNow(workItemId: string): Promise<void> {
   const followUps = unique(await loadFollowUps(soreSpots, settings)).filter(
     (followUp) => followUp.item.id === workItemId,
   );
-  if (settings.site.hasCodeHost) await refreshCommits(followUps);
   const deployed = await findDeployments(followUps);
   for (const id of deployed) await settleForWorkItem(id, 'lifecycle');
 }
@@ -136,7 +125,6 @@ export async function pulse(): Promise<void> {
   await watchShortOfProduction(followUps);
   // Without a pipeline that reports to Jira, there is nothing for the search to find.
   if (!settings.site.hasDeploymentInfo) return;
-  if (settings.site.hasCodeHost) await refreshCommits(followUps);
   const deployed = await findDeployments(followUps);
   for (const workItemId of deployed) await settleForWorkItem(workItemId, 'lifecycle');
   const rolledBack = await findRollbacks(settings);

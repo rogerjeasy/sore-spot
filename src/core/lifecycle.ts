@@ -32,7 +32,10 @@ export interface FollowUpFact {
   doneAt?: string;
   /** What the owner said at review. */
   codeStatement: CodeStatement;
-  /** What Jira's search says: true, false, or null when it cannot be read. */
+  /**
+   * What Jira's search says of commits naming this key: true, false, or null when it cannot be
+   * read. Kept for the record only: the rule never reads it (see hasCode).
+   */
   hasCommits: boolean | null;
   /** The latest evidence of deployment for this follow-up, if any. */
   evidence?: DeploymentEvidence;
@@ -68,12 +71,13 @@ export interface FollowUpEvaluation {
 
 const COUNTING: ReadonlySet<FollowUpVerdict> = new Set(['done_no_code', 'deployed', 'history']);
 
-/** Where "has code" cannot be read, a follow-up is taken to have code (decision D22). */
-export function hasCode(fact: FollowUpFact, site: SiteFacts): boolean {
-  if (fact.codeStatement === 'no_code') return false;
-  if (fact.codeStatement === 'has_code') return true;
-  if (!site.hasCodeHost || fact.hasCommits === null) return true;
-  return fact.hasCommits;
+/**
+ * A follow-up is taken to have code unless its incident's owner said at review that it has
+ * none (decision D22). No commit naming its key is not "no code": commits often name another
+ * key, or none at all. So Done in Jira alone never heals work that may still have to ship.
+ */
+export function hasCode(fact: Pick<FollowUpFact, 'codeStatement'>): boolean {
+  return fact.codeStatement !== 'no_code';
 }
 
 /**
@@ -91,7 +95,7 @@ function verdictFor(fact: FollowUpFact, site: SiteFacts): FollowUpVerdict {
   if (fact.declined) return 'declined';
   if (fact.statusCategory !== 'done') return 'not_done';
   if (fact.evidence?.state === 'rolled_back') return 'rolled_back';
-  if (!hasCode(fact, site)) return 'done_no_code';
+  if (!hasCode(fact)) return 'done_no_code';
   if (fact.evidence?.state === 'successful') return 'deployed';
   return isHistory(fact, site) ? 'history' : 'awaiting_deployment';
 }
@@ -104,7 +108,7 @@ export function evaluateFollowUp(fact: FollowUpFact, site: SiteFacts): FollowUpE
     counts: COUNTING.has(verdict),
     verdict,
     doneAt: fact.doneAt,
-    hasCode: hasCode(fact, site),
+    hasCode: hasCode(fact),
     evidence: fact.evidence,
   };
 }

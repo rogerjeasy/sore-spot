@@ -80,7 +80,10 @@ UTC)": it never names the person, because a pull request may be public.
 Until it ships, a follow-up done in Jira opens its panel with "Done, not deployed": "Done in
 Jira, not yet deployed to production. The warnings stay until it is." Before that its lozenge
 says "Not deployed". Once it counts, "Shipped": "Deployed to production. Its sore spot
-healed.", or "Another follow-up of this incident is still open." when one is.
+healed.", or "Another follow-up of this incident is still open." when one is. Done alone
+counts only when the incident's owner said at review that the follow-up has no code to
+deploy, such as a runbook; the panel says so. Commits that do not name its key never make it
+"no code".
 
 The follow-up's panel says what its shipping changed: which sore spots healed, which work
 was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,

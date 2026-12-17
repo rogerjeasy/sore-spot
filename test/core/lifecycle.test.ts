@@ -52,7 +52,13 @@ describe('evaluateFollowUp: a follow-up counts when done, and deployed if it has
     ['done with code and deployed', { evidence: deployed }, {}, 'deployed', true],
     ['done, deployment rolled back', { evidence: rolledBack }, {}, 'rolled_back', false],
     ['done, owner said no code', { codeStatement: 'no_code' }, {}, 'done_no_code', true],
-    ['done, search says no commits', { hasCommits: false }, {}, 'done_no_code', true],
+    [
+      'done, no commits name it: still waits for production (Done is not deployed)',
+      { hasCommits: false },
+      {},
+      'awaiting_deployment',
+      false,
+    ],
     [
       'done, commits unknown: taken to have code',
       { hasCommits: null },
@@ -122,24 +128,17 @@ describe('evaluateFollowUp: a follow-up counts when done, and deployed if it has
   });
 });
 
-describe('hasCode (decision D22)', () => {
+describe('hasCode (decision D22): only the owner can say a follow-up has no code', () => {
   it.each([
-    ['no_code', true, true, false],
-    ['has_code', false, true, true],
-    ['unknown', false, true, false],
-    ['unknown', true, true, true],
-    ['unknown', null, true, true],
-    ['unknown', false, false, true],
-  ] as const)(
-    'statement %s, commits %s, code host %s: %s',
-    (statement, commits, host, expected) => {
-      const answer = hasCode(
-        fact({ codeStatement: statement, hasCommits: commits }),
-        site({ hasCodeHost: host }),
-      );
-      expect(answer).toBe(expected);
-    },
-  );
+    ['no_code', true, false],
+    ['no_code', false, false],
+    ['has_code', false, true],
+    ['unknown', false, true],
+    ['unknown', true, true],
+    ['unknown', null, true],
+  ] as const)('statement %s, commits %s: %s', (statement, commits, expected) => {
+    expect(hasCode(fact({ codeStatement: statement, hasCommits: commits }))).toBe(expected);
+  });
 });
 
 const evaluated = (

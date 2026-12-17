@@ -40,7 +40,7 @@ const codeHost: Rule = ({ site }) =>
     : {
         key: 'code-host',
         title: 'No code host reports to Jira here',
-        line: 'Sore Spot cannot see whether a follow-up has code, so it takes it to have code; the owner can say otherwise at review. Jira never lists the files a fix changed: the owner names them at review, or a coding agent with the repository reports them.',
+        line: 'Jira never lists the files a fix changed: the owner names them at review, or a coding agent with the repository reports them.',
       };
 
 const services: Rule = ({ site }) =>

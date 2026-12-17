@@ -118,6 +118,16 @@ function refusal(
   return undefined;
 }
 
+/**
+ * Done and waiting for production: the owner's "no code to deploy" at review is the only other
+ * way it counts, so the panel says where that choice is.
+ */
+const NO_CODE_HINT =
+  'If it changes no code, such as a runbook, the incident’s owner can say so at review: then done is enough.';
+
+const reasonFor = (reason: string | undefined, verdict: string): string | undefined =>
+  reason && verdict === 'awaiting_deployment' ? `${reason} ${NO_CODE_HINT}` : reason;
+
 async function deploymentStatus(
   subject: Subject,
   settings: EffectiveSettings,
@@ -143,7 +153,7 @@ async function deploymentStatus(
     canConfirm,
     canRecord: reason === undefined && !evaluation.counts,
     canRollBack: (settings.testPipelineOn || demo) && may && deployedByHand,
-    reason: evaluation.counts ? undefined : reason,
+    reason: evaluation.counts ? undefined : reasonFor(reason, evaluation.verdict),
     latest: evidence
       ? { state: evidence.state, line: evidenceLine(evaluation), at: evidence.at }
       : undefined,
