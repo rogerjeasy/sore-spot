@@ -212,8 +212,9 @@ export async function issueDeploySecret(id: string, by: Requester): Promise<Brid
 }
 
 /**
- * Removes one pairing, or the site-wide one. A removed pairing's requests are refused at once,
- * and the companion passes and says so.
+ * Removes one pairing, or the site-wide one. A removed pairing's requests are refused at once
+ * (a 4xx): the companions hold the merge and say so. The GitHub Action's fail-open passes only
+ * when Sore Spot cannot be reached at all, never on a refusal.
  */
 export async function unpairBridge(id: string): Promise<BridgeView> {
   await requireAdmin();
