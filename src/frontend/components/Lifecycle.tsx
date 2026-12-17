@@ -13,7 +13,7 @@ type Stage = (typeof STAGES)[number];
 
 const LABEL: Record<Stage, string> = {
   proposed: 'Proposed from the records',
-  open: 'Open: the card speaks',
+  open: 'Open: changes are warned',
   healed: 'Healed: the follow-up shipped',
   held: 'Held: not hurt again',
 };

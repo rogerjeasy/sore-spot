@@ -141,7 +141,7 @@ function validate(input: OwnIncidentInput): OwnIncidentInput {
     service: clean(input.service),
   };
   if (!form.whatBroke) throw new UserError('Say what broke, in a few words.');
-  if (!form.promised) throw new UserError('Say what was promised, in a few words.');
+  if (!form.promised) throw new UserError('Say what the follow-up must do, in a few words.');
   if (!form.projectId) throw new UserError('Choose the project the records are made in.');
   return form;
 }

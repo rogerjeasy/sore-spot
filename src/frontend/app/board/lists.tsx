@@ -91,7 +91,7 @@ export const HistoryList = ({
       'Incident',
       'Ended',
       'What ended it, and the record that showed it',
-      'The promise took',
+      'Open for',
       '',
     ]}
     rows={items.map((item) =>

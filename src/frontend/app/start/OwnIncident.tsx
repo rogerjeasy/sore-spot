@@ -107,7 +107,7 @@ const Form = ({
       />
       <Field
         id="promised"
-        label="What was promised"
+        label="What the follow-up must do"
         placeholder="Rotate the login certificate automatically"
         value={form.promised}
         onChange={set('promised')}
