@@ -439,6 +439,8 @@ modules:
       handler: index.deploymentHint
     - key: run-bridge
       handler: index.bridge
+      # A deployment of ten follow-ups records and settles each in the request itself.
+      timeoutSeconds: 120
     - key: run-cure-brief
       handler: index.getCureBrief
     - key: panel-status

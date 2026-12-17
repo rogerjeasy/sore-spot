@@ -19,6 +19,7 @@ import {
   repositoryVerdict,
   rollbackRefusal,
 } from '../../core/pipelineReport';
+import { enqueue } from '../jobs/queue';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -106,6 +107,20 @@ async function recordFor(subject: Subject, request: BridgeDeploymentRequest): Pr
   return settled.filter((each) => each.changed).length;
 }
 
+/**
+ * A run already on record: the first try may have died after writing it down, before Jira's
+ * record or the settle. Both are safe to repeat, so they are asked for again rather than left
+ * to the daily sweep: the record under the same key, the settle as a queued job.
+ */
+async function finishEarlier(subject: Subject, request: BridgeDeploymentRequest): Promise<void> {
+  await submitToJira(subject, request);
+  await enqueue({
+    type: 'settle',
+    cause: request.state === 'successful' ? 'lifecycle' : 'rollback',
+    workItemIds: [subject.item.id],
+  });
+}
+
 const notProduction = (request: BridgeDeploymentRequest): string =>
   `Only a deployment to production can heal a sore spot. ${request.environment.name} is a ${request.environment.type} environment, so nothing was recorded.`;
 
@@ -138,6 +153,7 @@ export async function receivePipelineDeployment(
     reply.followUps += 1;
     if (isSameReport(subject.latest, request)) {
       reply.already += 1;
+      await finishEarlier(subject, request);
       continue;
     }
     const refusal = await refusalFor(subject, request, reach);

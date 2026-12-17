@@ -17,7 +17,11 @@ const state = vi.hoisted(() => ({
   evidence: [] as Array<Record<string, unknown>>,
   changes: [] as Array<{ effect: { record: Record<string, unknown> }; cause: string }>,
   settled: [] as Array<{ id: string; cause: string }>,
+  queued: [] as unknown[],
   allowUnnamed: false,
+}));
+vi.mock('../../src/backend/jobs/queue', () => ({
+  enqueue: async (job: unknown) => void state.queued.push(job),
 }));
 
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
@@ -118,6 +122,7 @@ beforeEach(() => {
   state.evidence = [];
   state.changes = [];
   state.settled = [];
+  state.queued = [];
   state.allowUnnamed = false;
 });
 
@@ -272,7 +277,16 @@ describe('receivePipelineDeployment', () => {
     const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, already: 1 });
     expect(state.evidence).toHaveLength(0);
+    expect(state.decisions).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
+  });
+  it('a retry after a run that died part way still settles, and asks for Jira’s record again', async () => {
+    reportedBefore();
+    await receivePipelineDeployment(REQUEST, SCOPED);
+    // Settling and the Jira record are both safe to repeat: the settle is queued, not skipped
+    // until the daily sweep, and the record goes under the same key as the first time.
+    expect(state.queued).toEqual([{ type: 'settle', cause: 'lifecycle', workItemIds: ['10015'] }]);
+    expect(state.changes.map((change) => change.cause)).toEqual(['pipeline:9876543210:successful']);
   });
   it('a later run is a new deployment', async () => {
     state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 1 });
