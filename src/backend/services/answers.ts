@@ -8,6 +8,7 @@ import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import type { Actor, AnswerKind, Surface } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
+import { CONFIRM_WHO } from '../../shared/verdictWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { As } from '../jira/client';
 import { canEdit } from '../jira/viewerReader';
@@ -227,9 +228,22 @@ async function refreshCopies(
  * A person stands behind an agent's answer. A confirmation exists only on a screen, where
  * the actor is a person by construction, and needs the right to edit the change's work item.
  */
+/**
+ * True when this person may not confirm this answer: on a site's own records, the person an
+ * agent works for cannot stand behind its answer alone. On sample data they may, so one
+ * person can try the whole loop.
+ */
+export const isOwnAnswerOnRealRecords = (
+  answer: Pick<AnswerRow, 'world' | 'byAccountId'>,
+  by: Requester,
+): boolean =>
+  answer.world !== 'sample' && Boolean(answer.byAccountId) && answer.byAccountId === by.accountId;
+
 export async function confirmAnswer(answerId: string, by: Requester): Promise<void> {
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
+  if (isOwnAnswerOnRealRecords(answer, by))
+    throw new UserError(CONFIRM_WHO.someoneElse(answer.byName));
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }

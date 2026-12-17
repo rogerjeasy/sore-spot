@@ -130,3 +130,16 @@ export const FOLLOW_UP_VERDICT = {
   notDeployedLine:
     'An incident is waiting on this. Deploy it to production and its sore spot heals.',
 } as const;
+
+/**
+ * Who may confirm an agent's answer. On a site's own records, never the person the agent works
+ * for: a second person stands behind it. On sample data that person may, to try the loop alone.
+ */
+export const CONFIRM_WHO = {
+  someoneElse: (name: string | undefined): string =>
+    name
+      ? `Someone other than ${name} must confirm this: the agent works for them.`
+      : 'Someone other than the person this agent works for must confirm this.',
+  sampleAlone:
+    'Sample data: you can confirm your own agent’s answer to try it alone. On your site’s records someone else must.',
+} as const;

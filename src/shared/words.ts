@@ -121,7 +121,8 @@ export const AGENT_LINE_WORD: Record<AgentLine, string> = {
 
 export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
   tell: 'The agent reads the card, answers, and carries on.',
-  confirm: 'A named person must confirm the agent’s answer before the change is merged.',
+  confirm:
+    'Someone other than the person the agent works for must confirm its answer before the change is merged.',
   hands_off:
     'The agent may not change the code at all. It gives the work to a person, whose own answer is the only one that counts.',
 };
