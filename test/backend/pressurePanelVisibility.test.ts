@@ -55,6 +55,8 @@ vi.mock('../../src/backend/services/confirmLive', () => ({
   confirmOffered: async () => false,
   searchWithheldFor: async () => undefined,
   withheldLine: () => '',
+  searchUndatedFor: async () => false,
+  undatedLine: () => '',
 }));
 vi.mock('../../src/backend/services/demoRecords', () => ({ isOwnDemoRecord: async () => false }));
 vi.mock('../../src/backend/services/pressure', () => ({
