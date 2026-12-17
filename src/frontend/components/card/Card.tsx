@@ -221,7 +221,7 @@ export const CompactCard = (props: CardProps) => {
             />
             {props.isCure ? null : <AnswerSection {...props} />}
             <Inline>
-              <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
+              <Button spacing="compact" onClick={() => setOpen(true)}>
                 Open the full card
               </Button>
             </Inline>

@@ -19,9 +19,9 @@ import { useViewerClock } from '../hooks/useViewerClock';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import type { OpenAppPage } from '../hooks/useOpenAppPage';
 import { checkRoute, ROUTE } from '../links';
-import { ConfirmAll } from './ConfirmAll';
+import { ConfirmAll, confirmsTogether } from './ConfirmAll';
 import { Proofs } from './Proofs';
-import { Verdict } from './Verdict';
+import { needsAnAnswer, Verdict } from './Verdict';
 
 type Open = OpenAppPage;
 
@@ -29,6 +29,7 @@ type Open = OpenAppPage;
 const isFollowUpOf = (card: CardView, key: string): boolean =>
   card.story?.stillOpen.some((line) => line.key === key) ?? false;
 
+/** On an incident's own work item, opening its sore spot is the panel's one primary action. */
 const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Open }) => (
   <Stack space="space.075">
     <Inline space="space.075" alignBlock="center" shouldWrap>
@@ -36,7 +37,7 @@ const IncidentSection = ({ incident, open }: { incident: IncidentPanel; open: Op
     </Inline>
     {incident.healedLine ? <Text>{incident.healedLine}</Text> : null}
     <Inline>
-      <Button spacing="compact" onClick={() => open(ROUTE.review(incident.soreSpotId))}>
+      <Button appearance="primary" onClick={() => open(ROUTE.review(incident.soreSpotId))}>
         {incident.state === 'proposed' && incident.canReview
           ? 'Review this sore spot'
           : 'Open the sore spot'}
@@ -61,6 +62,8 @@ interface CheckFilesProps {
   /** Names files in place; absent where the panel already says what this work item is. */
   onCheck?: (paths: string[]) => void;
   onPage: () => void;
+  /** The panel's one primary action, when nothing else on it asks for one. */
+  primary: boolean;
 }
 
 /**
@@ -68,15 +71,14 @@ interface CheckFilesProps {
  * it opens a field here, or, on a follow-up or an incident whose panel is already full, the
  * Check page.
  */
-const CheckFiles = ({ onCheck, onPage }: CheckFilesProps) => {
+const CheckFiles = ({ onCheck, onPage, primary }: CheckFilesProps) => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   if (!open || !onCheck) {
     return (
       <Inline>
         <Button
-          appearance="subtle"
-          spacing="compact"
+          appearance={primary ? 'primary' : 'default'}
           onClick={() => (onCheck ? setOpen(true) : onPage())}
         >
           {PANEL_CHECK.button}
@@ -103,6 +105,13 @@ const CheckFiles = ({ onCheck, onPage }: CheckFilesProps) => {
     </Stack>
   );
 };
+
+/**
+ * One primary action per state: open the incident's sore spot, record the deployment of a
+ * follow-up, record an answer, confirm the answers, or, when nothing else asks, check files.
+ */
+const checkIsPrimary = (view: PanelView): boolean =>
+  !view.incident && !view.pressure && !needsAnAnswer(view) && !confirmsTogether(view.check.cards);
 
 const Body = ({
   view,
@@ -139,6 +148,7 @@ const Body = ({
     <CheckFiles
       onCheck={view.pressure || view.incident ? undefined : onCheck}
       onPage={() => open(checkRoute({ workItem: view.workItem.key }))}
+      primary={checkIsPrimary(view)}
     />
   </Stack>
 );

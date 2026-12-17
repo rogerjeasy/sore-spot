@@ -215,7 +215,7 @@ export const AnswerSection = (props: AnswerProps) => {
         />
         {workItemKey ? (
           <Inline>
-            <Button appearance="subtle" spacing="compact" onClick={() => setChanging(true)}>
+            <Button spacing="compact" onClick={() => setChanging(true)}>
               Change the answer
             </Button>
           </Inline>
