@@ -27,6 +27,7 @@ import type { GivenAnswer } from './checkAnswers';
 import { answersOf, noteCheck, standing } from './checkAnswers';
 import type { Found } from './checkMatch';
 import { findTouched } from './checkMatch';
+import { choicesOn } from './pullRequestBinding';
 import { readHealedNotes } from './healedNotes';
 import { toWorkItemRef } from './refs';
 import { recordTouches } from './touches';
@@ -230,6 +231,16 @@ async function recordCheck(
   await noteCheck(change, input, outcome);
 }
 
+/** A screen showing cards names the pull requests to choose among, when several wait. */
+const choicesFor = (
+  change: NamedWorkItem | undefined,
+  input: CheckInput,
+  cards: number,
+): Promise<string[] | undefined> =>
+  change && cards > 0 && (input.surface === 'panel' || input.surface === 'check_screen')
+    ? choicesOn(change.item.id)
+    : Promise.resolve(undefined);
+
 export async function check(input: CheckInput): Promise<CheckResult> {
   const settings = await readSettings();
   const change = input.workItemKey
@@ -260,6 +271,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     settings,
     formOf: (soreSpot) => formOf(soreSpot, context),
   });
+  const choices = await choicesFor(change, input, shown.length);
   return {
     outcome,
     cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
@@ -272,5 +284,6 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
     healed: notes.length > 0 ? notes : undefined,
     sample: await sampleOf([...live, ...healed]),
+    ...(choices ? { pullRequestsWaiting: choices } : {}),
   };
 }

@@ -12,12 +12,17 @@ const db = vi.hoisted(() => ({
   world: 'real' as 'real' | 'sample',
   answers: [] as AnswerRow[],
   confirmations: [] as ConfirmationRow[],
-  /** The pull request whose check waits on the work item. */
-  waiting: undefined as string | undefined,
+  /** The pull requests whose checks wait on the work item. */
+  waiting: [] as string[],
+  /** The note of which pull requests wait cannot be read. */
+  unreadable: false,
   bound: [] as Array<[string[], string]>,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
-  pullRequestWaiting: async () => db.waiting,
+  pullRequestsWaiting: async () => {
+    if (db.unreadable) throw new Error('storage is down');
+    return db.waiting;
+  },
   notePullRequest: async () => undefined,
 }));
 
@@ -127,8 +132,9 @@ const { check } = await import('../../src/backend/services/check');
 const INES = { accountId: 'ines', name: 'Inès Duarte' };
 const TOM = { accountId: 'tom', name: 'Tom Okafor' };
 
-const answer = (kind: 'agent' | 'person') =>
+const answer = (kind: 'agent' | 'person', forPullRequest?: string) =>
   giveAnswer({
+    ...(forPullRequest ? { forPullRequest } : {}),
     soreSpotId: 's1',
     workItemKey: 'PAY-9',
     kind: 'not_affected',
@@ -156,13 +162,14 @@ beforeEach(() => {
   db.world = 'real';
   db.answers = [];
   db.confirmations = [];
-  db.waiting = undefined;
+  db.waiting = [];
+  db.unreadable = false;
   db.bound = [];
 });
 
 describe('an answer given while a pull request’s check waits', () => {
   it('is bound to that pull request', async () => {
-    db.waiting = 'acme/app#12';
+    db.waiting = ['acme/app#12'];
     await answer('person');
     expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
   });
@@ -172,9 +179,77 @@ describe('an answer given while a pull request’s check waits', () => {
   });
   it('an agent’s answer confirmed while one waits is bound to it then', async () => {
     await answer('agent');
-    db.waiting = 'acme/app#12';
+    db.waiting = ['acme/app#12'];
     await confirmAnswer('a1', { accountId: 'tom', name: 'Tom Okafor' });
     expect(db.bound).toEqual([[['a1'], 'acme/app#12']]);
+  });
+});
+
+describe('an answer while several pull requests of the work item wait', () => {
+  beforeEach(() => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+  });
+  it('is bound to the one the person chose, not the last one noted', async () => {
+    await answer('person', 'acme/app#12');
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
+  });
+  it('is refused, in plain words naming them, when none was chosen', async () => {
+    await expect(answer('person')).rejects.toThrow(
+      'Several pull requests wait on this work item: acme/app#12, acme/app#13. Choose the one this is for.',
+    );
+    expect(db.answers).toEqual([]);
+  });
+  it('is refused when the one chosen does not wait: a screen cannot name any pull request', async () => {
+    await expect(answer('person', 'acme/app#99')).rejects.toThrow(
+      'The pull request you chose no longer waits for an answer. Reload the work item and try again.',
+    );
+    expect(db.answers).toEqual([]);
+  });
+  it('a confirmation is bound to the one chosen, and refused without one', async () => {
+    db.waiting = [];
+    await answer('agent');
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    await expect(confirmAnswer('a1', TOM)).rejects.toThrow(/Choose the one this is for/);
+    expect(db.confirmations).toEqual([]);
+    await confirmAnswer('a1', TOM, 'acme/app#13');
+    expect(db.bound).toEqual([[['a1'], 'acme/app#13']]);
+  });
+});
+
+describe('the work item’s panel names the pull requests that wait', () => {
+  const onPanel = () =>
+    check({
+      actor: { kind: 'person', accountId: TOM.accountId },
+      surface: 'panel',
+      workItemKey: 'PAY-9',
+      paths: [],
+      readers: ['user'],
+    });
+  it('when several wait, so the person can choose', async () => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    expect((await onPanel()).pullRequestsWaiting).toEqual(['acme/app#12', 'acme/app#13']);
+  });
+  it('not when one waits: the answer binds to it', async () => {
+    db.waiting = ['acme/app#12'];
+    expect((await onPanel()).pullRequestsWaiting).toBeUndefined();
+  });
+});
+
+describe('when which pull request waits cannot be read', () => {
+  it('an answer is refused, and nothing is recorded', async () => {
+    db.unreadable = true;
+    await expect(answer('person')).rejects.toThrow(
+      'Could not read which pull request waits; try again.',
+    );
+    expect(db.answers).toEqual([]);
+  });
+  it('a confirmation is refused before it is recorded, so none is left unbound', async () => {
+    await answer('agent');
+    db.unreadable = true;
+    await expect(confirmAnswer('a1', TOM)).rejects.toThrow(
+      'Could not read which pull request waits; try again.',
+    );
+    expect(db.confirmations).toEqual([]);
   });
 });
 

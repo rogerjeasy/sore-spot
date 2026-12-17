@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
   rows: [] as Array<{ id: string; pullRequest?: string; at: string }>,
   found: [] as unknown[],
   noted: [] as Array<[string, string, boolean]>,
+  noteFails: false,
 }));
 
 vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
@@ -32,8 +33,10 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
     ).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
-  notePullRequest: async (workItemId: string, pullRequest: string, waiting: boolean) =>
-    void state.noted.push([workItemId, pullRequest, waiting]),
+  notePullRequest: async (workItemId: string, pullRequest: string, waiting: boolean) => {
+    if (state.noteFails) throw new Error('storage is down');
+    state.noted.push([workItemId, pullRequest, waiting]);
+  },
 }));
 vi.mock('../../src/backend/services/answerViews', () => ({
   toAnswerViews: async (rows: Array<{ id: string }>) =>
@@ -63,6 +66,7 @@ vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: asyn
 vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'wikimedia' }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/workItems', () => ({
+  UserError: class UserError extends Error {},
   nameWorkItem: async () => ({ item: { id: 'w1', itemKey: 'WMR-109', title: 't' }, services: [] }),
 }));
 vi.mock('../../src/backend/services/cards', () => ({
@@ -114,6 +118,7 @@ const fromPullRequest = (pullRequest?: string, whole = true) =>
 beforeEach(() => {
   state.rows = [];
   state.noted = [];
+  state.noteFails = false;
   state.found = [{ soreSpot, entries: [], isCure: false, planningOnly: false }];
 });
 
@@ -174,5 +179,11 @@ describe('an answer and the pull request it was given for', () => {
       ['w1', 'acme/app#13', true],
       ['w1', 'acme/app#13', false],
     ]);
+  });
+  it('a waiting pull request that cannot be noted fails the check, in plain words, not quietly', async () => {
+    state.noteFails = true;
+    await expect(fromPullRequest('acme/app#13')).rejects.toThrow(
+      'Sore Spot could not keep that this pull request waits for an answer. Run the check again.',
+    );
   });
 });

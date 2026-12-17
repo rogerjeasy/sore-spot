@@ -15,8 +15,8 @@ import {
   recordConfirmation,
 } from '../store/ledger/answers';
 import type { AnswerRow } from '../store/rows';
-import { pullRequestWaiting } from '../store/support/pullRequests';
 import { changeKeyOf } from './changes';
+import { bindingOf } from './pullRequestBinding';
 import { UserError } from './workItems';
 
 /** At most this many answers in one confirmation: a panel shows three cards. */
@@ -57,6 +57,7 @@ export async function confirmAnswersOnWorkItem(
   workItemId: string,
   answerIds: readonly string[],
   by: Requester,
+  forPullRequest?: string,
 ): Promise<ConfirmedAll> {
   const ids = [...new Set(answerIds)].slice(0, MAX_AT_ONCE);
   if (ids.length === 0) throw new UserError(CONFIRM_ALL.none);
@@ -70,10 +71,11 @@ export async function confirmAnswersOnWorkItem(
   if (allowed.length === 0 && first)
     throw new UserError(CONFIRM_WHO.notTheirs(first.actorKind, first.byName));
   if (!(await canEdit(workItemId))) throw new UserError(CONFIRM_ALL.noRight);
+  // Confirmed while a pull request's check waits: they stand for that pull request from now on.
+  // Read first, so a confirmation is never left unbound.
+  const pullRequest = await bindingOf(workItemId, forPullRequest);
   for (const answer of allowed)
     await recordConfirmation({ answerId: answer.id, byAccountId: by.accountId, byName: by.name });
-  // Confirmed while a pull request's check waits: they stand for that pull request from now on.
-  const pullRequest = await pullRequestWaiting(workItemId);
   if (pullRequest && allowed.length)
     await bindToPullRequest(
       allowed.map((answer) => answer.id),
@@ -97,7 +99,11 @@ export const isOwnAnswerOnRealRecords = (
 ): boolean =>
   answer.world !== 'sample' && Boolean(answer.byAccountId) && answer.byAccountId === by.accountId;
 
-export async function confirmAnswer(answerId: string, by: Requester): Promise<void> {
+export async function confirmAnswer(
+  answerId: string,
+  by: Requester,
+  forPullRequest?: string,
+): Promise<void> {
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
   if (isOwnAnswerOnRealRecords(answer, by))
@@ -105,8 +111,9 @@ export async function confirmAnswer(answerId: string, by: Requester): Promise<vo
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }
-  await recordConfirmation({ answerId, byAccountId: by.accountId, byName: by.name });
   // Confirmed while a pull request's check waits: it stands for that pull request from now on.
-  const waiting = await pullRequestWaiting(answer.workItemId);
-  if (waiting) await bindToPullRequest([answerId], waiting);
+  // Read first, so a confirmation is never left unbound.
+  const pullRequest = await bindingOf(answer.workItemId, forPullRequest);
+  await recordConfirmation({ answerId, byAccountId: by.accountId, byName: by.name });
+  if (pullRequest) await bindToPullRequest([answerId], pullRequest);
 }

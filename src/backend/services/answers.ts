@@ -18,12 +18,12 @@ import { findSoreSpot } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { agentAnsweredFor, recordAnswer } from '../store/ledger/answers';
 import { placesTouched, recordTouch } from '../store/ledger/touches';
-import { pullRequestWaiting } from '../store/support/pullRequests';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { followCurrentAnswer } from './answerWaiting';
 import { findTouched } from './checkMatch';
 import { changeKeyOf } from './changes';
+import { bindingOf } from './pullRequestBinding';
 import { isUnfinished, loadFollowUps } from './followUps';
 import type { NamedWorkItem } from './workItems';
 import { nameWorkItem, UserError } from './workItems';
@@ -52,6 +52,11 @@ export interface AnswerInput {
   changePlaces?: { repository?: string; paths: readonly string[] };
   /** The pull request it is given on, "owner/name#12"; else the one whose check waits, if any. */
   pullRequest?: string;
+  /**
+   * A screen's choice, when several pull requests wait: only taken if it is one of them.
+   * Never the same as `pullRequest`, which only the bridge sets.
+   */
+  forPullRequest?: string;
 }
 
 function validate(input: AnswerInput): string {
@@ -205,13 +210,13 @@ export interface GivenAnswer extends AnswerRow {
 
 /**
  * The pull request an answer stands for: the one it is given on, else the one whose check is
- * waiting on the work item. None waiting: it stands for any, as before.
+ * waiting on the work item, or of several the one chosen. None waiting: it stands for any.
  */
 async function boundTo(
   input: AnswerInput,
   change: NamedWorkItem,
 ): Promise<{ pullRequest?: string }> {
-  const pullRequest = input.pullRequest ?? (await pullRequestWaiting(change.item.id));
+  const pullRequest = input.pullRequest ?? (await bindingOf(change.item.id, input.forPullRequest));
   return pullRequest ? { pullRequest } : {};
 }
 
@@ -229,6 +234,8 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const changeKey = changeKeyOf(change.item.id);
   const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
   const places = await answeredFor(input, soreSpot, change, settings);
+  // Read before anything is written: an unreadable or unchosen pull request records nothing.
+  const bound = await boundTo(input, change);
   await ensureTouch(input, change, soreSpot);
   const answer = await recordAnswer({
     soreSpotId: soreSpot.id,
@@ -245,7 +252,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     surface: input.surface,
     world: soreSpot.world,
     places,
-    ...(await boundTo(input, change)),
+    ...bound,
   });
   await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);

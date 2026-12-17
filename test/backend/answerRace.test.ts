@@ -99,6 +99,10 @@ vi.mock('../../src/backend/store/ledger/touches', () => ({
 vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
 vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
 vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
+// No pull request's check waits on the work item: answers stand for any.
+vi.mock('../../src/backend/store/support/pullRequests', () => ({
+  pullRequestsWaiting: async () => [],
+}));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
 
 const { giveAnswer } = await import('../../src/backend/services/answers');

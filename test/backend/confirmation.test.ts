@@ -21,6 +21,9 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () => [],
   recordAnswer: async () => ({}),
 }));
+vi.mock('../../src/backend/store/support/pullRequests', () => ({
+  pullRequestsWaiting: async () => [],
+}));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => state.canEdit }));
 
 const { confirmAnswer } = await import('../../src/backend/services/confirmations');

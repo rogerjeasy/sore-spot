@@ -39,6 +39,11 @@ export interface AnswerInput {
   followUpId?: string;
   /** What the card being answered showed it matched (CardView.covers.entryIds). */
   covers?: string[];
+  /**
+   * When several pull requests wait (CheckResult.pullRequestsWaiting), the one the answer is
+   * for. The server takes it only if it is one of them.
+   */
+  forPullRequest?: string;
 }
 
 export interface DeploymentInput {
@@ -75,9 +80,9 @@ export interface Api {
   getCheckOptions: { payload: undefined; result: CheckOptions };
   checkChange: { payload: ChangeInput; result: CheckScreenResult };
   giveAnswer: { payload: AnswerInput; result: Done };
-  confirmAnswer: { payload: { answerId: string }; result: Done };
+  confirmAnswer: { payload: { answerId: string; forPullRequest?: string }; result: Done };
   /** Every agent answer the panel shows on its work item, confirmed at once. */
-  confirmAnswers: { payload: { answerIds: string[] }; result: Done };
+  confirmAnswers: { payload: { answerIds: string[]; forPullRequest?: string }; result: Done };
   getReview: { payload: { soreSpotId: string }; result: ReviewView };
   approveReview: { payload: ReviewInput; result: ReviewView };
   getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };

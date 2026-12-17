@@ -5,6 +5,7 @@
  * also belongs to that pull request: another pull request of the same work item is asked again.
  * A new commit of the same pull request is not.
  */
+import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
 import type { CheckOutcome } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
 import { currentAnswersApplyingTo, currentAnswersOfChange } from '../store/ledger/answers';
@@ -13,6 +14,7 @@ import { toAnswerViews } from './answerViews';
 import type { CardRequest } from './cards';
 import { changeKeyOf } from './changes';
 import type { NamedWorkItem } from './workItems';
+import { UserError } from './workItems';
 
 /** The change's current answer for a sore spot, with the places it was given for. */
 export interface GivenAnswer {
@@ -85,8 +87,10 @@ const PASSING: ReadonlySet<CheckOutcome> = new Set(['nothing', 'note', 'cure']);
 
 /**
  * A pull request's check that waits for an answer is noted for its work item, so an answer
- * given in Jira meanwhile is bound to it. Only a check sent whole stops it being the one: one
- * passing batch of several says nothing of the others.
+ * given in Jira meanwhile is bound to it. Only a check sent whole takes it out: one passing
+ * batch of several says nothing of the others. A note that cannot be kept fails the check, as
+ * a refusal, so the Action fails it even with fail-open: an answer would otherwise bind to
+ * nothing and stand for every pull request of the work item.
  */
 export async function noteCheck(
   change: NamedWorkItem | undefined,
@@ -95,6 +99,11 @@ export async function noteCheck(
 ): Promise<void> {
   if (!change || !input.pullRequest) return;
   const waiting = !PASSING.has(outcome);
-  if (waiting || input.wholeChange)
+  if (!waiting && !input.wholeChange) return;
+  try {
     await notePullRequest(change.item.id, input.pullRequest, waiting);
+  } catch (error) {
+    console.error('pull request note not kept', error instanceof Error ? error.message : error);
+    throw new UserError(PULL_REQUEST_CHOICE.notKept);
+  }
 }

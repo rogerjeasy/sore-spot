@@ -11,11 +11,15 @@ const state = vi.hoisted(() => ({
   canEdit: true,
   recorded: [] as unknown[],
   askedFor: '' as string,
-  waiting: undefined as string | undefined,
+  waiting: [] as string[],
+  unreadable: false,
   bound: [] as Array<[string[], string]>,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
-  pullRequestWaiting: async () => state.waiting,
+  pullRequestsWaiting: async () => {
+    if (state.unreadable) throw new Error('storage is down');
+    return state.waiting;
+  },
 }));
 
 vi.mock('../../src/backend/store/ledger/answers', () => ({
@@ -59,14 +63,41 @@ describe('confirming every answer on a work item at once', () => {
     state.confirmations = [];
     state.canEdit = true;
     state.recorded = [];
-    state.waiting = undefined;
+    state.waiting = [];
+    state.unreadable = false;
     state.bound = [];
   });
 
   it('binds the answers it confirms to the pull request whose check waits', async () => {
-    state.waiting = 'acme/app#12';
+    state.waiting = ['acme/app#12'];
     await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM);
     expect(state.bound).toEqual([[['a1', 'a2'], 'acme/app#12']]);
+  });
+
+  it('with several waiting, binds to the one chosen, and refuses without one', async () => {
+    state.waiting = ['acme/app#12', 'acme/app#13'];
+    await expect(confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM)).rejects.toThrow(
+      'Several pull requests wait on this work item: acme/app#12, acme/app#13. Choose the one this is for.',
+    );
+    expect(state.recorded).toEqual([]);
+    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, 'acme/app#13');
+    expect(state.bound).toEqual([[['a1', 'a2'], 'acme/app#13']]);
+  });
+
+  it('refuses a pull request that does not wait, and records nothing', async () => {
+    state.waiting = ['acme/app#12'];
+    await expect(confirmAnswersOnWorkItem('10', ['a1'], TOM, 'acme/app#99')).rejects.toThrow(
+      'The pull request you chose no longer waits for an answer.',
+    );
+    expect(state.recorded).toEqual([]);
+  });
+
+  it('refuses when which pull request waits cannot be read, and records nothing', async () => {
+    state.unreadable = true;
+    await expect(confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM)).rejects.toThrow(
+      'Could not read which pull request waits; try again.',
+    );
+    expect(state.recorded).toEqual([]);
   });
 
   it('records one confirmation per answer, by the one person, for a comment-only change on two sore spots', async () => {

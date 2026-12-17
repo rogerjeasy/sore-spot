@@ -1,42 +1,90 @@
 /**
- * The pull request whose check is waiting for an answer on a work item, "owner/name#12". An
- * answer given in Jira, or an agent's answer confirmed there, while it waits is bound to it:
- * another pull request named after the same work item is asked again.
+ * The pull requests whose checks wait for an answer on a work item, each "owner/name#12". An
+ * answer given in Jira, or an agent's answer confirmed there, while one waits is bound to it:
+ * another pull request named after the same work item is asked again. Several may wait at once,
+ * so each has its own note, with its own time to live; the person then says which one an
+ * answer is for (services/pullRequestBinding.ts).
+ *
+ * A note that cannot be read or kept is an error, never "none waiting": an answer bound to
+ * nothing stands for every pull request of the work item.
  */
-import { kvs } from '@forge/kvs';
+import { kvs, WhereConditions } from '@forge/kvs';
 
-const keyOf = (workItemId: string): string => `pull-request-waiting:${workItemId}`;
+const prefixOf = (workItemId: string): string => `pr-waiting:${workItemId}:`;
+/** A key holds no "/" or "#": the pull request is written in base64url, which it may. */
+const keyOf = (workItemId: string, pullRequest: string): string =>
+  `${prefixOf(workItemId)}${Buffer.from(pullRequest).toString('base64url')}`;
+/** Before the set, one note per work item, which the last waiting check overwrote. */
+const oldKeyOf = (workItemId: string): string => `pull-request-waiting:${workItemId}`;
 
 /** A pull request is not left waiting for ever: a month, as long as anything Sore Spot counts. */
 const KEEP_SECONDS = 30 * 24 * 60 * 60;
+const PAGE = 100;
+/** More pull requests than this waiting on one work item is not read as fewer. */
+const MAX_PAGES = 5;
+
+interface Note {
+  pullRequest: string;
+  /** When the note lapses, should the store still list it. */
+  until: string;
+}
 
 /**
- * Notes a pull request's check: waiting for an answer, it becomes the one; passing, it stops
- * being the one, if it still is.
+ * Notes a pull request's check: waiting for an answer, it joins the work item's waiting pull
+ * requests; passing, it leaves them. A failure is thrown, so the check fails rather than leave
+ * an answer unbound.
  */
 export async function notePullRequest(
   workItemId: string,
   pullRequest: string,
   waiting: boolean,
 ): Promise<void> {
-  const key = keyOf(workItemId);
-  try {
-    if (waiting) await kvs.set(key, pullRequest, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
-    else if ((await kvs.get<string>(key)) === pullRequest) await kvs.delete(key);
-  } catch (error) {
-    // The check's result stands; only the next answer's binding is lost.
-    console.error('pull request note not kept', error instanceof Error ? error.message : error);
+  const key = keyOf(workItemId, pullRequest);
+  if (waiting) {
+    const until = new Date(Date.now() + KEEP_SECONDS * 1000).toISOString();
+    const note: Note = { pullRequest, until };
+    await kvs.set(key, note, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
+    return;
   }
+  await kvs.delete(key);
+  if ((await kvs.get<string>(oldKeyOf(workItemId))) === pullRequest)
+    await kvs.delete(oldKeyOf(workItemId));
+}
+
+const isNote = (value: unknown): value is Note =>
+  typeof value === 'object' &&
+  value !== null &&
+  typeof (value as Note).pullRequest === 'string' &&
+  typeof (value as Note).until === 'string';
+
+async function notesOf(workItemId: string): Promise<Note[]> {
+  const notes: Note[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    let query = kvs
+      .query()
+      .where('key', WhereConditions.beginsWith(prefixOf(workItemId)))
+      .limit(PAGE);
+    if (cursor) query = query.cursor(cursor);
+    const { results, nextCursor } = await query.getMany<unknown>();
+    notes.push(...results.map((result) => result.value).filter(isNote));
+    if (!nextCursor) return notes;
+    cursor = nextCursor;
+  }
+  throw new Error('More pull requests wait on this work item than can be read.');
 }
 
 /**
- * The pull request whose check waits on this work item, if one does. A note that cannot be read
- * binds nothing: the answer stands for any pull request, as it did before notes were kept.
+ * Every pull request whose check waits on this work item, none twice. Throws when they cannot
+ * be read.
  */
-export async function pullRequestWaiting(workItemId: string): Promise<string | undefined> {
-  try {
-    return (await kvs.get<string>(keyOf(workItemId))) ?? undefined;
-  } catch {
-    return undefined;
-  }
+export async function pullRequestsWaiting(workItemId: string): Promise<string[]> {
+  const [notes, old] = await Promise.all([
+    notesOf(workItemId),
+    kvs.get<unknown>(oldKeyOf(workItemId)),
+  ]);
+  const now = new Date().toISOString();
+  const waiting = notes.filter((note) => note.until > now).map((note) => note.pullRequest);
+  if (typeof old === 'string' && old) waiting.push(old);
+  return [...new Set(waiting)];
 }

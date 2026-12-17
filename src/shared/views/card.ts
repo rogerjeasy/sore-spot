@@ -189,4 +189,9 @@ export interface CheckResult {
   healed?: HealedNote[];
   /** Set when the matched records are sample data: which sample world they belong to. */
   sample?: { world?: SampleWorldId };
+  /**
+   * On a screen, when several pull requests of the work item wait for an answer: an answer or
+   * a confirmation names the one it is for. The server takes only one of these.
+   */
+  pullRequestsWaiting?: string[];
 }

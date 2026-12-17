@@ -29,6 +29,15 @@ describe('an answer from a screen', () => {
       covers: ['e1'],
     });
   });
+  it('keeps the pull request a person chose, only as text, for the server to look up', () => {
+    const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
+    expect(answerFromScreen({ ...payload, forPullRequest: 'acme/app#12' } as never)).toEqual({
+      ...payload,
+      forPullRequest: 'acme/app#12',
+    });
+    expect(answerFromScreen({ ...payload, forPullRequest: 12 } as never)).toEqual(payload);
+    expect(answerFromScreen({ ...payload, forPullRequest: '' } as never)).toEqual(payload);
+  });
   it('leaves out what is not given', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
     expect(answerFromScreen(payload as never)).toEqual(payload);

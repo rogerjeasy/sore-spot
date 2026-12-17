@@ -16,3 +16,18 @@ export const coversLine = (names: readonly string[]): string => `Covers: ${names
 
 /** The line a quick "the follow-up's fix" answer records when none is typed. */
 export const FOLLOW_UP_FIX_LINE = 'This is the follow-up’s fix.';
+
+/**
+ * Several pull requests of one work item may wait for an answer at once: the answer, or the
+ * confirmation, says which one it is for (services/pullRequestBinding.ts).
+ */
+export const PULL_REQUEST_CHOICE = {
+  question: 'Which pull request is this for?',
+  choose: (waiting: readonly string[]): string =>
+    `Several pull requests wait on this work item: ${waiting.join(', ')}. Choose the one this is for.`,
+  gone: 'The pull request you chose no longer waits for an answer. Reload the work item and try again.',
+  unread: 'Could not read which pull request waits; try again.',
+  /** A pull request check whose wait could not be kept fails (checkAnswers.ts). */
+  notKept:
+    'Sore Spot could not keep that this pull request waits for an answer. Run the check again.',
+};
