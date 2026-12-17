@@ -164,7 +164,10 @@ either way.
 - **The proof** _(Extras)_. The test that shows a fix works keeps a quiet note after healing.
 - **Renamed files** _(Extras)_. A merged pull request reports a rename; the owner confirms; the new
   path matches as well as the old one, never instead. Outside agents have no rename tool.
-- **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, a paired
+- **Evidence.** Jira's deployment search (its clauses may each be met by a different
+  deployment, so a hit is only a candidate: it heals when the work item's records cannot
+  mean anything but a production success, such as staging successful beside production
+  failed), the Teamwork Graph read as a person, a paired
   pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
   incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
   record, and, as the last resort where no record can be written or read, an owner's

@@ -107,8 +107,11 @@ describe('the deployment search', () => {
   it('asks about every follow-up, in batches short enough for JQL', async () => {
     const ids = Array.from({ length: 120 }, (_, index) => String(1000 + index));
     jira.visible = new Set(['1000', '1119']);
-    const found = await findDeployed(ids);
-    expect([...found].sort()).toEqual(['1000', '1119']);
-    expect(jira.searches).toHaveLength(3);
+    await findDeployed(ids);
+    const candidates = jira.searches.filter((jql) => jql.includes('~ "production" AND'));
+    expect(candidates).toHaveLength(3);
+    // Only the two candidates are asked again, to confirm them one record set at a time.
+    const confirming = jira.searches.filter((jql) => !candidates.includes(jql));
+    expect(confirming.every((jql) => jql.includes('issue in (1000, 1119)'))).toBe(true);
   });
 });

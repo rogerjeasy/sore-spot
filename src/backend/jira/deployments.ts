@@ -7,6 +7,8 @@
  * reports through the bridge is written there too, under its own name and with its run's link.
  */
 import { route } from '@forge/api';
+import type { SearchVerdict } from '../../core/deploymentSearch';
+import { searchVerdict } from '../../core/deploymentSearch';
 import type { DeploymentState } from '../../shared/domain';
 import { jiraPost } from './client';
 import { searchIssues } from './issues';
@@ -101,7 +103,14 @@ export async function submitDeployment(record: DeploymentRecord): Promise<void> 
   if (rejection) throw new Error(`Jira rejected the deployment record: ${rejection}`);
 }
 
-const PRODUCTION = 'deploymentEnvironmentType ~ "production"';
+const environment = (type: string): string => `deploymentEnvironmentType ~ "${type}"`;
+const state = (name: string): string => `deploymentState ~ "${name}"`;
+const noneOf = (clauses: readonly string[]): string => `NOT (${clauses.join(' OR ')})`;
+
+const PRODUCTION = environment('production');
+/** Jira's other environment types and deployment states. */
+const OTHER_ENVIRONMENTS = ['staging', 'testing', 'development', 'unmapped'].map(environment);
+const OTHER_STATES = ['failed', 'rolled_back', 'in_progress', 'pending', 'cancelled', 'unknown'];
 const LIMIT = 200;
 
 /** Ids per search: well inside JQL's length limit, so no follow-up is left unasked. */
@@ -122,12 +131,41 @@ async function idsMatching(issueIds: readonly string[], condition: string): Prom
   return found;
 }
 
-/** Evidence E1: which of these follow-ups have a successful deployment to production? */
-export const findDeployed = (issueIds: readonly string[]): Promise<Set<string>> =>
-  idsMatching(issueIds, `${PRODUCTION} AND deploymentState ~ "successful"`);
+/**
+ * Each clause of Jira's search may be met by a different deployment, so a hit is a candidate.
+ * Each candidate's records are then asked clause by clause, and src/core/deploymentSearch.ts
+ * keeps only the work items whose records give that verdict in any order.
+ */
+async function confirmed(candidates: Set<string>, wanted: SearchVerdict): Promise<Set<string>> {
+  if (candidates.size === 0) return candidates;
+  const ids = [...candidates];
+  const [successful, rolledBack, onlyProduction, onlySuccessful] = await Promise.all([
+    idsMatching(ids, state('successful')),
+    idsMatching(ids, state('rolled_back')),
+    idsMatching(ids, noneOf(OTHER_ENVIRONMENTS)),
+    idsMatching(ids, noneOf(OTHER_STATES.map(state))),
+  ]);
+  const verdictOf = (id: string) =>
+    searchVerdict({
+      production: true,
+      successful: successful.has(id),
+      rolledBack: rolledBack.has(id),
+      onlyProduction: onlyProduction.has(id),
+      onlySuccessful: onlySuccessful.has(id),
+    });
+  return new Set(ids.filter((id) => verdictOf(id) === wanted));
+}
 
-export const findRolledBack = (issueIds: readonly string[]): Promise<Set<string>> =>
-  idsMatching(issueIds, `${PRODUCTION} AND deploymentState ~ "rolled_back"`);
+/** Evidence E1: which of these follow-ups have a successful deployment to production? */
+export const findDeployed = async (issueIds: readonly string[]): Promise<Set<string>> =>
+  confirmed(await idsMatching(issueIds, `${PRODUCTION} AND ${state('successful')}`), 'successful');
+
+/** Which of these follow-ups had their production deployment rolled back? */
+export const findRolledBack = async (issueIds: readonly string[]): Promise<Set<string>> =>
+  confirmed(
+    await idsMatching(issueIds, `${PRODUCTION} AND ${state('rolled_back')}`),
+    'rolled_back',
+  );
 
 /** Work items with any production deployment on record, up to a small limit. */
 export async function findAnyDeployed(limit = 50): Promise<string[]> {
