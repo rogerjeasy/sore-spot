@@ -35,8 +35,12 @@ export interface Where {
   publicRepository: boolean;
 }
 
-/** Where the answer is given in Jira: the work item, whose Sore Spot panel takes it. */
-async function workItemLink(key: string | undefined): Promise<string | undefined> {
+/**
+ * Where the answer is given in Jira: the work item, whose Sore Spot panel takes it. Never on a
+ * public repository's pull request: the site's address is not for anyone who reads it.
+ */
+async function workItemLink(key: string | undefined, where: Where): Promise<string | undefined> {
+  if (where.publicRepository) return undefined;
   const { baseUrl } = (await readSettings()).site;
   return key && baseUrl.startsWith('https://') ? `${baseUrl}/browse/${key}` : undefined;
 }
@@ -53,7 +57,7 @@ async function checkChange(change: Change, where: Where): Promise<BridgeCheckRep
     publicRepository: where.publicRepository,
   });
   const reply = toBridgeReply(result);
-  return { ...reply, workItemLink: await workItemLink(reply.workItemKey) };
+  return { ...reply, workItemLink: await workItemLink(reply.workItemKey, where) };
 }
 
 /** A rename in a pull request is only ever a proposal: the owner confirms it at review. */
