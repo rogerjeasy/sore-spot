@@ -34,27 +34,21 @@ import type {
 import { isJiraAdmin } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { changePairings } from './bridgePairingLock';
+import {
+  deploySecretKeyOf,
+  readScoped,
+  readShared,
+  secretKeyOf,
+  SHARED_SECRET_KEY,
+  SHARED_STATE_KEY,
+  writeScoped,
+} from './bridgePairingStore';
 import { UserError } from './workItems';
 
 export const BRIDGE_TRIGGER = 'sore-spot-bridge';
-/** The site-wide pairing, as it was kept before scopes: never renamed, so it keeps working. */
-const SHARED_SECRET_KEY = 'bridge-secret';
-const SHARED_STATE_KEY = 'bridge-pairing';
-const PAIRINGS_KEY = 'bridge-pairings';
-const secretKeyOf = (id: string): string => `bridge-secret:${id}`;
-const deploySecretKeyOf = (id: string): string => `bridge-deploy-secret:${id}`;
 /** Enough for a team's repositories; past it, a workspace pairing covers many at once. */
 export const MAX_PAIRINGS = 100;
 export const SHARED_PAIRING = 'shared';
-
-interface PairingState {
-  pairedAt: string;
-  pairedBy?: string;
-}
-
-interface Pairings {
-  pairings: ScopedPairingView[];
-}
 
 /**
  * Which pairing signed a request: the site-wide one, or a scoped one with what it may name.
@@ -69,14 +63,6 @@ export interface Candidate {
   secret: string;
 }
 
-const readShared = (): Promise<PairingState | undefined> => kvs.get<PairingState>(SHARED_STATE_KEY);
-
-const readScoped = async (): Promise<ScopedPairingView[]> =>
-  (await kvs.get<Pairings>(PAIRINGS_KEY))?.pairings ?? [];
-
-const writeScoped = (pairings: ScopedPairingView[]): Promise<void> =>
-  kvs.set(PAIRINGS_KEY, { pairings } satisfies Pairings);
-
 export const isBridgePaired = async (): Promise<boolean> =>
   Boolean(await readShared()) || (await readScoped()).length > 0;
 
@@ -86,7 +72,9 @@ async function scopedCandidates(pairing: ScopedPairingView): Promise<Candidate[]
     kvs.getSecret<string>(secretKeyOf(id)),
     pairing.deploySecretAt ? kvs.getSecret<string>(deploySecretKeyOf(id)) : undefined,
   ]);
-  const held = deploySecret ? { deploySecret: 'kept' as const } : {};
+  // The recorded policy decides, not whether the secret could be read: a deployment secret
+  // that is missing refuses deployments, and never lets the check's secret report one.
+  const held = pairing.deploySecretAt ? { deploySecret: 'kept' as const } : {};
   return [
     ...(secret ? [{ signer: { kind: 'scoped' as const, id, host, scope, ...held }, secret }] : []),
     ...(deploySecret
@@ -121,6 +109,17 @@ export async function candidateSigners(named: {
   const found = (await Promise.all(picked.map(scopedCandidates))).flat();
   const shared = await kvs.getSecret<string>(SHARED_SECRET_KEY);
   return [...found, ...(shared ? [{ signer: { kind: 'shared' } as const, secret: shared }] : [])];
+}
+
+/**
+ * True when a GitHub pairing for this repository has a deployment secret: then only that secret
+ * reports its deployments, whichever secret signed the request, the old shared one included.
+ */
+export async function hasDeploySecretFor(repository: string): Promise<boolean> {
+  const pairings = await readScoped();
+  return pairings.some(
+    (pairing) => pairing.deploySecretAt !== undefined && isInScope(pairing, repository, 'github'),
+  );
 }
 
 /** A pairing made before the setting existed is taken as public: the safe default. */
@@ -269,9 +268,10 @@ export async function unpairBridge(id: string): Promise<BridgeView> {
     const pairings = await readScoped();
     if (!pairings.some((each) => each.id === id))
       throw new UserError('This pairing was already removed.');
+    // The pairing goes first: a removal that fails half way leaves only secrets nothing reaches.
+    await writeScoped(pairings.filter((each) => each.id !== id));
     await kvs.deleteSecret(secretKeyOf(id));
     await kvs.deleteSecret(deploySecretKeyOf(id));
-    await writeScoped(pairings.filter((each) => each.id !== id));
   });
   return readBridge();
 }

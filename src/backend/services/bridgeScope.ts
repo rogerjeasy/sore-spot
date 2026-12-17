@@ -13,6 +13,7 @@ import { repositoryVerdict } from '../../core/pipelineReport';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import type { Signer } from './bridgePairing';
+import { hasDeploySecretFor } from './bridgePairing';
 
 /**
  * The repository a request is bound to: the one it names. Undefined only for a ping.
@@ -70,6 +71,19 @@ export function requireInScope(
   requireRightSecret(signer, request.kind);
   // A GitHub pairing is one repository; a Bitbucket workspace holds many.
   return { repository: request.repository, singleRepository: signer.host === 'github' };
+}
+
+/**
+ * The old shared secret speaks for every repository, so it could report a deployment past a
+ * pairing's deployment secret: refused for a repository whose pairing has one, whatever pairing
+ * or code host the request names.
+ */
+export async function requireDeploySigner(signer: Signer, request: BridgeRequest): Promise<void> {
+  if (signer.kind !== 'shared' || request.kind !== 'deployment') return;
+  if (!(await hasDeploySecretFor(request.repository))) return;
+  throw new BridgeRequestError(
+    `The pairing of the GitHub repository ${request.repository.trim().toLowerCase()} has a deployment secret of its own: a deployment signed with the shared secret is refused. In the deploy job, set bridge-secret to the deployment secret.`,
+  );
 }
 
 /**

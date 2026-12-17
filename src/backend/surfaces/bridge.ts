@@ -28,7 +28,12 @@ import { setClock } from '../clock';
 import type { Signer } from '../services/bridgePairing';
 import { candidateSigners, isPublicSigner } from '../services/bridgePairing';
 import type { ScopeBinding } from '../services/bridgeScope';
-import { requireInScope, requireSoreSpotInScope, takesAccountId } from '../services/bridgeScope';
+import {
+  requireDeploySigner,
+  requireInScope,
+  requireSoreSpotInScope,
+  takesAccountId,
+} from '../services/bridgeScope';
 import { receiveBackfill, receiveBackfillKeys } from '../services/backfill';
 import { receiveBackfillHits } from '../services/historyHits';
 import { answerPullRequest, checkPullRequest } from '../services/pullRequestCheck';
@@ -171,6 +176,7 @@ export async function bridge(request: WebTriggerRequest): Promise<WebTriggerResp
     const parsed = parseBridgeRequest(request.body ?? '');
     const named = namedIn(request.body ?? '');
     const binding = requireInScope(signer, parsed, named.host);
+    await requireDeploySigner(signer, parsed);
     return respond(200, await handle(parsed, signer, binding, named));
   } catch (error) {
     if (error instanceof BridgeRequestError || error instanceof UserError)

@@ -32,6 +32,7 @@ const world = vi.hoisted(() => ({
   /** Run when a secret is kept: a change that takes this long. */
   onSecret: undefined as (() => void) | undefined,
   kvsDown: false,
+  deleteFails: false,
 }));
 
 vi.mock('@forge/kvs', () => ({
@@ -51,7 +52,10 @@ vi.mock('@forge/kvs', () => ({
       world.onSecret?.();
       world.secrets.set(key, value);
     },
-    deleteSecret: async (key: string) => void world.secrets.delete(key),
+    deleteSecret: async (key: string) => {
+      if (world.deleteFails) throw new Error('storage is down');
+      world.secrets.delete(key);
+    },
   },
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ isJiraAdmin: async () => world.admin }));
@@ -199,6 +203,7 @@ beforeEach(() => {
   world.places = [];
   world.bindings = [];
   world.kvsDown = false;
+  world.deleteFails = false;
   world.browsers = new Set([`FERN-22:${ADA}`]);
   world.people = new Map([
     [ADA, { accountId: ADA, accountType: 'atlassian', active: true, displayName: 'Ada' }],
@@ -747,6 +752,34 @@ describe('a deployment secret of its own', () => {
     await unpairBridge(made.id);
     expect(world.secrets.has(`bridge-deploy-secret:${made.id}`)).toBe(false);
     expect((await bridge(post(DEPLOYMENT, deploySecret, naming(made.id)))).statusCode).toBe(401);
+  });
+  it('the old shared secret cannot report a deployment past it', async () => {
+    const { made } = await pairAcme();
+    await issueDeploySecret(made.id, {});
+    const shared = await bridge(post(DEPLOYMENT));
+    expect(shared.statusCode).toBe(400);
+    expect(bodyOf(shared).error).toMatch(/has a deployment secret of its own/);
+    const named = await bridge(post({ ...DEPLOYMENT, host: 'bitbucket' }, SECRET, naming(made.id)));
+    expect(named.statusCode).toBe(400);
+    const elsewhere = { ...DEPLOYMENT, repository: 'acme/web' };
+    expect((await bridge(post(elsewhere))).statusCode).toBe(200);
+  });
+  it('a deployment secret that cannot be read refuses deployments, never falls back', async () => {
+    const { made, secret } = await pairAcme();
+    await issueDeploySecret(made.id, {});
+    world.secrets.delete(`bridge-deploy-secret:${made.id}`);
+    const response = await bridge(post(DEPLOYMENT, secret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/has a deployment secret of its own/);
+  });
+  it('a removal that fails half way leaves no pairing to reach its secrets', async () => {
+    const { made, secret } = await pairAcme();
+    await issueDeploySecret(made.id, {});
+    world.deleteFails = true;
+    await expect(unpairBridge(made.id)).rejects.toThrow();
+    expect((await readBridge()).pairings).toHaveLength(0);
+    world.deleteFails = false;
+    expect((await bridge(post(CHECK, secret, naming(made.id)))).statusCode).toBe(401);
   });
   it('is made by a Jira admin, for a GitHub repository only', async () => {
     const { made } = await pairAcme();

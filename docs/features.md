@@ -331,7 +331,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   protected `production` environment: the check's secret is on every pull request's run, so
   any branch could sign a deployment with it. Once a pairing has a deployment secret, a
   deployment signed with the check's secret is refused, and the deployment secret signs
-  deployments only; the bridge tries both and keeps the one that signed. A pairing without
+  deployments only; the bridge tries both and keeps the one that signed. The old shared
+  secret cannot report a deployment for that repository either, and a deployment secret that
+  cannot be read refuses deployments rather than falling back to the check's. A pairing without
   one reports deployments as before, and Settings recommends making one. Two admins changing
   pairings at once each keep their change (a short lock,
   freed by its holder only well inside its 30 seconds, so it never frees another change's). The site-wide secret paired before scopes existed keeps working for

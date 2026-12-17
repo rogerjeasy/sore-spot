@@ -69,7 +69,8 @@ GitHub, open **Settings → Environments → production** (make it if it is miss
 `SORE_SPOT_DEPLOY_SECRET` with it. A job that does not run in the `production` environment,
 which a branch cannot do, never sees it.
 
-From then on Sore Spot refuses a deployment signed with `SORE_SPOT_BRIDGE_SECRET`, and refuses
+From then on Sore Spot refuses a deployment signed with `SORE_SPOT_BRIDGE_SECRET` (or with
+the old shared secret), and refuses
 anything but a deployment signed with the deployment secret. The address is the same; the
 deploy job only sets `bridge-secret` to the deployment secret (below). A pairing with no
 deployment secret reports deployments with its one secret, as before. **New deployment
