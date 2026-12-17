@@ -17,6 +17,13 @@ const AUDIENCES: ReadonlyArray<Option<Audience>> = [
   { label: 'Only people who may see the incident', value: 'limited' },
 ];
 
+/**
+ * A healed or retired sore spot is read, not edited: an optional field nobody filled in says
+ * nothing, so it is left out.
+ */
+const isSettled = (view: ReviewView): boolean =>
+  view.state === 'healed' || view.state === 'retired';
+
 interface Props {
   view: ReviewView;
   draft: ReviewInput;
@@ -42,7 +49,7 @@ const Part = ({
   </Stack>
 );
 
-const Words = ({ draft, isDisabled, change }: Omit<Props, 'view'>) => (
+const Words = ({ view, draft, isDisabled, change }: Props) => (
   <Part
     title="The words on the card"
     lead="These are shown to everyone who touches this code. They are yours: nothing is shown until you approve it."
@@ -65,14 +72,16 @@ const Words = ({ draft, isDisabled, change }: Omit<Props, 'view'>) => (
       isDisabled={isDisabled}
       onChange={(watchFor) => change({ watchFor })}
     />
-    <TextInput
-      id="stopgap"
-      label="The stopgap the fix left, if any"
-      placeholder="The guard that refuses a second charge within ten minutes"
-      value={draft.stopgap ?? ''}
-      isDisabled={isDisabled}
-      onChange={(stopgap) => change({ stopgap })}
-    />
+    {isSettled(view) && !draft.stopgap ? null : (
+      <TextInput
+        id="stopgap"
+        label="The stopgap the fix left, if any"
+        placeholder="What keeps this safe until the follow-up ships"
+        value={draft.stopgap ?? ''}
+        isDisabled={isDisabled}
+        onChange={(stopgap) => change({ stopgap })}
+      />
+    )}
   </Part>
 );
 
@@ -94,6 +103,22 @@ const askLine = (view: ReviewView): string =>
     ? `At this incident’s severity an answer is asked for. For agents: ${AGENT_LINE_MEANING[view.agentLine]}`
     : 'At this incident’s severity the card is a note: no answer is asked for.';
 
+const Rhymes = ({ draft, isDisabled, change }: Omit<Props, 'view'>) => (
+  <>
+    <Text weight="semibold">Other files where the same cause lives</Text>
+    <Quiet>
+      No incident has happened in these files, and their card says so. The next incident often comes
+      from one of them.
+    </Quiet>
+    <PlacesEditor
+      kind="rhyme"
+      places={draft.rhymes}
+      isDisabled={isDisabled}
+      onChange={(rhymes) => change({ rhymes })}
+    />
+  </>
+);
+
 const Footprint = ({ view, draft, isDisabled, change }: Props) => (
   <Part
     title="Where it sits"
@@ -109,17 +134,9 @@ const Footprint = ({ view, draft, isDisabled, change }: Props) => (
       isDisabled={isDisabled}
       onChange={(files) => change({ files })}
     />
-    <Text weight="semibold">Other files where the same cause lives</Text>
-    <Quiet>
-      No incident has happened in these files, and their card says so. The next incident often comes
-      from one of them.
-    </Quiet>
-    <PlacesEditor
-      kind="rhyme"
-      places={draft.rhymes}
-      isDisabled={isDisabled}
-      onChange={(rhymes) => change({ rhymes })}
-    />
+    {isSettled(view) && draft.rhymes.length === 0 ? null : (
+      <Rhymes draft={draft} isDisabled={isDisabled} change={change} />
+    )}
   </Part>
 );
 
@@ -152,7 +169,7 @@ export const ReviewForm = (props: Props) => {
   const { view, draft, isDisabled, change } = props;
   return (
     <Stack space="space.300">
-      <Words draft={draft} isDisabled={isDisabled} change={change} />
+      <Words {...props} />
       <Part
         title="The fix and the follow-ups"
         lead="The sore spot stays open until every follow-up is done, and deployed to production if it has code."
@@ -167,7 +184,7 @@ export const ReviewForm = (props: Props) => {
       </Part>
       <Footprint {...props} />
       <Readers {...props} />
-      {view.state === 'proposed' ? null : (
+      {view.state === 'proposed' || isSettled(view) ? null : (
         <TextInput
           id="change-reason"
           label="Why these changes (needed to change which work counts as a follow-up, or to remove a file)"
