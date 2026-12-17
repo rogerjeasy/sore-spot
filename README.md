@@ -6,6 +6,10 @@ After an incident, the real fix is promised as follow-up work, and the code keep
 while it waits. Sore Spot, a Forge app for Jira and Jira Service Management, keeps the code
 the incident's fix touched _sore_ until that follow-up is **deployed to production**.
 
+| ![The Follow-ups board in Jira, with WMR-6 under "Ship this next"](docs/images/01-board.png) | ![A pull request comment from the GitHub Action: Sore Spot passes, with the answer a person confirmed in Jira](docs/images/05-pr-check.png) | ![The work item panel of WMR-6 after its deployment: Shipped, one sore spot healed, one waiting work item told to go ahead](docs/images/09-healed.png) |
+| --- | --- | --- |
+| **Rank.** "Ship this next": WMR-6, labelled Low, ranks first, and the board says why. | **Check.** A pull request passes once a person in Jira has confirmed the answer. | **Heal.** Its production deployment heals the sore spot and tells waiting work to go ahead. |
+
 - **Warn.** Anyone about to change sore code, a person or a coding agent, gets one short
   card: what happened, the stopgap that must keep working, and the follow-up that would end
   the warning.
