@@ -23,9 +23,8 @@ import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
-import { searchIssues } from '../jira/issues';
-import { chunks } from '../jobs/budget';
-import { IDS_PER_SEARCH, readableIds, visibleToViewer } from './readers';
+import { nameableWithNoViewer, withoutSecurityLevel } from './cardPrivacy';
+import { readableIds, visibleToViewer } from './readers';
 import { groupBy, toWorkItemRef } from './refs';
 
 export interface CardRequest {
@@ -119,10 +118,23 @@ async function relatedIncidents(
   return related;
 }
 
-async function fixesOf(roles: readonly WorkRoleRow[]): Promise<Sources['fixes']> {
+/**
+ * The fix of each sore spot, named only where the reader could open it: as the person looking,
+ * asked as them; with none looking, only a fix with no security level.
+ */
+async function fixesOf(
+  roles: readonly WorkRoleRow[],
+  options: SourceOptions,
+): Promise<Sources['fixes']> {
   const fixRoles = roles.filter((role) => role.role === 'fix');
   const items = await findWorkItems(fixRoles.map((role) => role.workItemId));
-  const itemById = new Map(items.map((item) => [item.id, item]));
+  const named = await nameableOf(
+    items.map((item) => ({ item })),
+    options,
+  );
+  const itemById = new Map(
+    items.filter((item) => named.has(item.id)).map((item) => [item.id, item]),
+  );
   const fixes: Sources['fixes'] = new Map();
   for (const role of fixRoles) {
     const item = itemById.get(role.workItemId);
@@ -146,16 +158,25 @@ async function acceptancesOf(
 }
 
 /**
- * The follow-ups a card may name to the person looking: those Jira lets them open, asked as
- * them, as the pressure board does. A failed search names none. The rest are counted.
+ * The work items a card may name: to the person looking, those Jira lets them open, asked as
+ * them, as the pressure board does. With none looking, only those with no security level, read
+ * as the app (cardPrivacy.ts). A failed search names none.
  */
+async function nameableOf(
+  items: ReadonlyArray<{ item: { id: string } }>,
+  options: SourceOptions,
+): Promise<Set<string>> {
+  if (items.length === 0) return new Set();
+  if (!options.viewer) return nameableWithNoViewer(items.map((each) => each.item.id));
+  return new Set((await visibleToViewer(items, [])).followUps.map((each) => each.item.id));
+}
+
+/** The follow-ups a card may name; the rest are counted, never named. */
 async function forViewer(
   followUps: readonly FollowUp[],
   options: SourceOptions,
 ): Promise<{ shown: FollowUp[]; hidden: Map<string, number> }> {
-  if (!options.viewer || followUps.length === 0)
-    return { shown: [...followUps], hidden: new Map() };
-  const may = new Set((await visibleToViewer(followUps, [])).followUps.map((f) => f.item.id));
+  const may = await nameableOf(followUps, options);
   const hidden = new Map<string, number>();
   for (const followUp of followUps.filter((each) => !may.has(each.item.id)))
     hidden.set(followUp.soreSpotId, (hidden.get(followUp.soreSpotId) ?? 0) + 1);
@@ -172,22 +193,8 @@ async function publicNameableOf(
   followUps: readonly FollowUp[],
 ): Promise<Set<string>> {
   const inPublic = new Set(requests.filter((r) => r.publicShareable).map((r) => r.soreSpot.id));
-  const ids = [
-    ...new Set(followUps.filter((f) => inPublic.has(f.soreSpotId)).map((f) => f.item.id)),
-  ].filter((id) => /^\d+$/.test(id));
-  try {
-    const found = [];
-    for (const batch of chunks(ids, IDS_PER_SEARCH))
-      found.push(
-        ...(await searchIssues(`id in (${batch.join(', ')})`, {
-          as: 'app',
-          limit: batch.length,
-        })),
-      );
-    return new Set(found.filter((issue) => !issue.hasSecurityLevel).map((issue) => issue.id));
-  } catch {
-    return new Set();
-  }
+  const ids = followUps.filter((f) => inPublic.has(f.soreSpotId)).map((f) => f.item.id);
+  return ids.length ? withoutSecurityLevel(ids) : new Set();
 }
 
 export async function loadSources(
@@ -213,7 +220,7 @@ export async function loadSources(
     hiddenFollowUps: hidden,
     publicNameable: await publicNameableOf(requests, shown),
     roles,
-    fixes: await fixesOf(roles),
+    fixes: await fixesOf(roles, options),
     books: new Map(books.map((book) => [book.world, book])),
     related: await relatedIncidents(followUps, options),
     withFiles: new Set(
