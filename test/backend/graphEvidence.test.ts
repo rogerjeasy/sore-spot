@@ -1,0 +1,81 @@
+/**
+ * The Teamwork Graph also shows the deployment records Sore Spot wrote itself. Read back, such
+ * a record is the same deployment, not new evidence: recording it as E2 would put a later row
+ * over the pipeline's own report (E6), and its rollback would then be refused.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BridgeDeploymentRequest } from '../../src/shared/bridge/deployment';
+import type { ChainItem } from '../../src/shared/views/chain';
+
+const store = vi.hoisted(() => ({
+  latest: [] as Array<Record<string, unknown>>,
+  recorded: [] as Array<Record<string, unknown>>,
+}));
+
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  latestEvidence: async () => store.latest,
+  recordEvidence: async (row: Record<string, unknown>) => {
+    store.recorded.push(row);
+  },
+}));
+vi.mock('../../src/backend/services/lifecycle', () => ({ settleForWorkItem: async () => [] }));
+
+const { recordGraphEvidence } = await import('../../src/backend/services/chainEvidence');
+const { rollbackRefusal } = await import('../../src/core/pipelineReport');
+
+const REPORTED_AT = '2026-12-17T10:00:00.000Z';
+const OWN_RUN = 49943265173;
+
+const followUp = (sequence: number): ChainItem => ({
+  workItem: { id: '10006', key: 'WMR-6', title: 'T216140' } as ChainItem['workItem'],
+  role: 'follow_up',
+  pullRequests: [],
+  deployments: [
+    {
+      name: 'Deployment of WMR-6, reported by GitHub Actions',
+      state: 'successful',
+      environment: 'production',
+      environmentType: 'production',
+      // Jira's record is written just after the evidence, so the graph's date is later.
+      at: '2026-12-17T10:00:02.000Z',
+      sequence,
+    },
+  ],
+});
+
+const soreSpot = { id: 's1', world: 'real' } as never;
+const viewer = { accountId: 'a1', name: 'Ada' };
+
+beforeEach(() => {
+  store.latest = [
+    {
+      workItemId: '10006',
+      kind: 'E6',
+      state: 'successful',
+      deploymentSeq: OWN_RUN,
+      at: REPORTED_AT,
+    },
+  ];
+  store.recorded = [];
+});
+
+describe('recordGraphEvidence', () => {
+  it('does not record a pipeline’s own report again as E2, so its rollback still goes', async () => {
+    await recordGraphEvidence(soreSpot, [followUp(OWN_RUN)], viewer);
+    expect(store.recorded).toEqual([]);
+    const rollback = {
+      kind: 'deployment',
+      state: 'rolled_back',
+      rollbackOf: OWN_RUN,
+      repository: 'acme/app',
+    } as BridgeDeploymentRequest;
+    const held = store.latest[0] as { kind: string; state: string; deploymentSeq: number };
+    const earlier = { repository: 'acme/app', runId: OWN_RUN };
+    expect(rollbackRefusal(held, earlier, rollback)).toBeUndefined();
+  });
+
+  it('still records another pipeline’s deployment the graph shows', async () => {
+    await recordGraphEvidence(soreSpot, [followUp(7)], viewer);
+    expect(store.recorded).toEqual([expect.objectContaining({ kind: 'E2', deploymentSeq: 7 })]);
+  });
+});
