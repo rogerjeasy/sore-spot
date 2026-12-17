@@ -53,6 +53,13 @@ const STILL_OPEN =
 const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
 
 /**
+ * The card tells the incident's story: its key, date and title, and what happened. A restricted
+ * card says only whom to ask.
+ * @param {import('./types').BridgeCard} card
+ */
+export const isShownInFull = (card) => card.lines.some((line) => HEAD.test(line));
+
+/**
  * No person's name. Sore Spot already sends none to a pull request; this is a second layer, for
  * a Sore Spot from before that: an owner becomes "has an owner", and whoever accepted a risk
  * "A person".

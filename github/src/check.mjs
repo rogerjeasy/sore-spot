@@ -12,7 +12,14 @@
  * confirm them in Jira keeps asking for a while, and passes by itself once one does (wait.mjs).
  */
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
-import { checkComment, leadOf, notCheckedComment, MARKER, worthAComment } from './comment.mjs';
+import {
+  checkComment,
+  leadOf,
+  narrows,
+  notCheckedComment,
+  MARKER,
+  worthAComment,
+} from './comment.mjs';
 import { knownRepository } from './context.mjs';
 import { changeOf } from './files.mjs';
 import { combineCheckReplies } from './batches.mjs';
@@ -83,7 +90,10 @@ function notChecked(deps, error, context) {
 }
 
 /**
- * One comment per pull request: written when there is something to say, updated after.
+ * One comment per pull request: written when there is something to say, updated after. When a
+ * card narrows, an edit would leave its story in the comment's edit history, which anyone who
+ * reads the pull request can open: the old comment is deleted, history and all, and a new one
+ * written.
  * @param {Deps} deps
  * @param {number} number
  * @param {{ body: string; worth: boolean }} said
@@ -93,6 +103,11 @@ async function comment(deps, number, said) {
   try {
     const existing = await gh.findComment(run.repository, number, MARKER);
     if (!said.worth && !existing) return;
+    if (existing && narrows(existing.body ?? '', said.body)) {
+      await gh.deleteComment(run.repository, existing.id);
+      await gh.writeComment(run.repository, number, said.body, undefined);
+      return;
+    }
     await gh.writeComment(run.repository, number, said.body, existing);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);

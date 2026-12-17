@@ -5,12 +5,57 @@
  * markup, a link or a mention. In order: the result, how to answer when an answer is needed,
  * then one collapsed block a sore spot.
  */
-import { cardBlock } from './cards.mjs';
+import { createHash } from 'node:crypto';
+import { cardBlock, isShownInFull } from './cards.mjs';
 import { plain } from './plain.mjs';
 
 export { plain } from './plain.mjs';
 
 export const MARKER = '<!-- sore-spot-check -->';
+
+/**
+ * Which sore spots the comment shows in full, kept in the comment itself as short hashes of
+ * their ids, so the next check can tell when a card narrows. GitHub keeps every edit of a
+ * comment in its history, so a card that narrows (an incident restricted later, a repository
+ * made public) is written as a new comment, and the old one, with its history, is deleted.
+ */
+const FULL = /<!-- sore-spot-full: ([0-9a-f,]*) -->/;
+
+/** @param {string} id */
+const shortHash = (id) => createHash('sha256').update(id).digest('hex').slice(0, 12);
+
+/** @param {readonly import('./types').BridgeCard[]} cards */
+const fullMarker = (cards) =>
+  `<!-- sore-spot-full: ${cards
+    .filter(isShownInFull)
+    .map((card) => shortHash(card.soreSpotId))
+    .join(',')} -->`;
+
+/**
+ * The hashes a comment says it shows in full; undefined for a comment from before they were
+ * kept.
+ * @param {string} body
+ * @returns {string[] | undefined}
+ */
+function shownInFull(body) {
+  const found = FULL.exec(body);
+  if (!found) return undefined;
+  return (found[1] ?? '').split(',').filter(Boolean);
+}
+
+/**
+ * Whether writing this body over that one would take a story back that GitHub's edit history
+ * keeps: a sore spot the old comment showed in full is not shown in full any more. A comment
+ * from before the hashes were kept, holding any card, is taken to have shown them.
+ * @param {string} before
+ * @param {string} after
+ */
+export function narrows(before, after) {
+  const was = shownInFull(before);
+  if (was === undefined) return before.includes('<details>');
+  const now = new Set(shownInFull(after) ?? []);
+  return was.some((hash) => !now.has(hash));
+}
 
 /**
  * @typedef {object} CommentContext
@@ -152,6 +197,7 @@ export function checkComment(reply, context) {
     ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
     footer(context),
+    fullMarker(reply.cards),
   ].join('\n\n');
 }
 
@@ -168,6 +214,7 @@ export const notCheckedComment = (why, passes, context) =>
     '### Sore Spot: not checked',
     `${plain(why)} Nothing was checked in this pull request, ${passes ? 'and the check passes because this workflow sets fail-open' : 'so the check does not pass'}. Re-running this job tries again.`,
     footer(context, false),
+    fullMarker([]),
   ].join('\n\n');
 
 /**

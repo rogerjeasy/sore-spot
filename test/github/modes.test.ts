@@ -28,6 +28,7 @@ const world = {
   reply: undefined as unknown,
   comments: [] as Array<{ id: number; body: string }>,
   written: [] as Array<{ body: string; existing?: { id: number } }>,
+  deleted: [] as number[],
   log: [] as string[],
   outputs: {} as Record<string, string>,
   pulls: [] as Array<{ title?: string; head?: { ref?: string } }>,
@@ -71,6 +72,10 @@ function deps(env: Record<string, string>, event: object) {
       ) => {
         world.written.push({ body, existing });
       },
+      deleteComment: async (_repository: string, id: number) => {
+        world.deleted.push(id);
+        world.comments = world.comments.filter((comment) => comment.id !== id);
+      },
       pullsOfCommit: async () => world.pulls,
     },
     bridge: async (request: Record<string, unknown>) => {
@@ -111,6 +116,7 @@ beforeEach(() => {
   world.reply = undefined;
   world.comments = [];
   world.written = [];
+  world.deleted = [];
   world.log = [];
   world.outputs = {};
   world.pulls = [];
@@ -208,6 +214,70 @@ describe('mode check', () => {
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
+  });
+});
+
+describe('mode check: a card that narrows takes its details out of the edit history', () => {
+  const FULL = {
+    soreSpotId: 's1',
+    lines: [
+      'Sore spot: FERN-12, 3 March 2026. Payouts ran twice',
+      'What happened: the payout job ran twice after a retry.',
+    ],
+    answerable: true,
+  };
+  const RESTRICTED = {
+    soreSpotId: 's1',
+    lines: ['A restricted incident left an open sore spot on this code.', 'Ask: Payments team.'],
+    answerable: true,
+  };
+  const run = async (card: object) => {
+    world.reply = { ...HELD, cards: [card] };
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    const last = world.written.at(-1);
+    // GitHub keeps what was written: the next run finds it.
+    if (last && !last.existing)
+      world.comments = [{ id: world.written.length + 10, body: last.body }];
+    else if (last?.existing) world.comments = [{ id: last.existing.id, body: last.body }];
+  };
+  it('full, then restricted: the old comment is deleted and a new one written', async () => {
+    await run(FULL);
+    const first = world.comments[0]!.id;
+    await run(RESTRICTED);
+    expect(world.deleted).toEqual([first]);
+    expect(world.written.at(-1)?.existing).toBeUndefined();
+    expect(world.written.at(-1)?.body).not.toContain('Payouts ran twice');
+  });
+  it('full, then full again: the comment is edited, as before', async () => {
+    await run(FULL);
+    await run({ ...FULL, answerable: false });
+    expect(world.deleted).toEqual([]);
+    expect(world.written.at(-1)?.existing).toBeDefined();
+  });
+  it('restricted, then full: edited, nothing is taken back', async () => {
+    await run(RESTRICTED);
+    await run(FULL);
+    expect(world.deleted).toEqual([]);
+    expect(world.written.at(-1)?.existing).toBeDefined();
+  });
+  it('full, then not checked at all: the details go too', async () => {
+    await run(FULL);
+    world.reply = new BridgeUnreachable(NOT_REACHED);
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.deleted).toHaveLength(1);
+  });
+  it('a comment from before this rule, with cards, is replaced once', async () => {
+    world.comments = [
+      { id: 3, body: `${MARKER}\n\n<details><summary>Sore spot: FERN-12</summary>` },
+    ];
+    world.reply = { ...HELD, cards: [RESTRICTED] };
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.deleted).toEqual([3]);
+  });
+  it('the comment names no sore spot id: only a short hash of the ones shown in full', async () => {
+    await run(FULL);
+    expect(world.written[0]?.body).not.toContain('s1');
+    expect(world.written[0]?.body).toMatch(/<!-- sore-spot-full: [0-9a-f]{12} -->/);
   });
 });
 

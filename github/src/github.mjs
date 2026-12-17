@@ -85,7 +85,7 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
      * @param {string} repository
      * @param {number} number
      * @param {string} marker
-     * @returns {Promise<{ id: number } | undefined>}
+     * @returns {Promise<{ id: number; body?: string } | undefined>}
      */
     async findComment(repository, number, marker) {
       const comments = await pages(
@@ -108,6 +108,13 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
       existing
         ? call('PATCH', `/repos/${repository}/issues/comments/${existing.id}`, { body })
         : call('POST', `/repos/${repository}/issues/${number}/comments`, { body }),
+
+    /**
+     * Deletes the action's own comment, and with it the comment's edit history.
+     * @param {string} repository
+     * @param {number} id
+     */
+    deleteComment: (repository, id) => call('DELETE', `/repos/${repository}/issues/comments/${id}`),
 
     /**
      * @param {string} repository
