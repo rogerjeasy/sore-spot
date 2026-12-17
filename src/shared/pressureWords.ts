@@ -29,5 +29,9 @@ export const compactLine = (pressure: FollowUpPressure): string =>
     .join(' · ');
 
 /** An accepted risk, in one line: until when, by whom, and what that means for the card. */
+/** The same, for a pull request: no person's name. */
+export const acceptedUnnamed = (accepted: NonNullable<CardStory['accepted']>): string =>
+  `A person accepted the risk until ${formatDate(accepted.until)}. Nothing is asked until then; on that date the sore spot opens again.`;
+
 export const acceptedLine = (accepted: NonNullable<CardStory['accepted']>): string =>
   `${personName(accepted.by)} accepted the risk until ${formatDate(accepted.until)}. Nothing is asked until then; on that date the sore spot opens again.`;

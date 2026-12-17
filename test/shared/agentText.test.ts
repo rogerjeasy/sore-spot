@@ -138,6 +138,28 @@ describe('renderForAgent: the facts, and what is asked', () => {
     });
     expect(JSON.stringify(answer)).not.toContain('Dana');
   });
+  it('no person is named on the pull request: an owner and an accepted risk lose their names', () => {
+    const base = card();
+    const named = card({
+      story: {
+        ...base.story!,
+        accepted: { until: '2026-05-01', by: { accountId: 'acc-2', name: 'Lee Park' } },
+        stillOpen: base.story!.stillOpen.map((line) => ({
+          ...line,
+          owner: { accountId: 'acc-3', name: 'Sam Ortiz' },
+        })),
+      },
+    });
+    const lines = toBridgeReply(result({ cards: [named] })).cards[0]?.lines ?? [];
+    expect(lines.join('\n')).not.toMatch(/Lee|Park|Sam|Ortiz/);
+    expect(lines).toContain(
+      'Risk accepted: A person accepted the risk until 1 May 2026. Nothing is asked until then; on that date the sore spot opens again.',
+    );
+    expect(lines.find((line) => line.startsWith('Still open: OPS-1'))).toContain(
+      ', has an owner. ',
+    );
+    expect(cardStoryLines(named).join('\n')).toContain('Sam Ortiz');
+  });
   it('the pull request card shows the same story lines', () => {
     const reply = toBridgeReply(result());
     expect(reply.cards[0]?.lines).toEqual(cardStoryLines(card()));

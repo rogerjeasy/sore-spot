@@ -8,7 +8,7 @@ import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, verdictLine } from './verdictWords';
 import { matchedLine } from './placeWords';
-import { acceptedLine } from './pressureWords';
+import { acceptedLine, acceptedUnnamed } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
 import { sampleNoteOf } from './sampleWorldWords';
 
@@ -19,22 +19,30 @@ const AGENT_GO_AHEAD = 'Do the work you were asked for, keeping what "Watch for"
 const AGENT_KEEP_AND_DO =
   'Most changes can keep the protection: do the work, keep the stopgap working, and answer not affected or plan changed. Answer waiting only if the work cannot be done without removing or weakening the protection.';
 
-const ownerOf = (line: FollowUpLine): string =>
-  line.owner ? `owner ${personName(line.owner)}` : LABEL.noOwner;
+/** Lines for a pull request say no person's name: a repository may be public. */
+export interface StoryOptions {
+  named: boolean;
+}
+const NAMED: StoryOptions = { named: true };
 
-function stillOpenLine(line: FollowUpLine): string {
+const ownerOf = (line: FollowUpLine, { named }: StoryOptions): string => {
+  if (!line.owner) return LABEL.noOwner;
+  return named ? `owner ${personName(line.owner)}` : 'has an owner';
+};
+
+function stillOpenLine(line: FollowUpLine, options: StoryOptions = NAMED): string {
   const pressure = `Hit ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
   const state = line.doneInJira
     ? 'done in Jira but not yet deployed to production'
     : `open ${days(line.ageDays)}`;
-  return `Still open: ${line.key} ${line.title}, ${state}, ${ownerOf(line)}. ${pressure}.`;
+  return `Still open: ${line.key} ${line.title}, ${state}, ${ownerOf(line, options)}. ${pressure}.`;
 }
 
 function restrictedLines(card: CardView): string[] {
   return [asSentence(LABEL.restrictedTitle), `Ask: ${card.team}.`];
 }
 
-function storyLines(card: CardView): string[] {
+function storyLines(card: CardView, options: StoryOptions = NAMED): string[] {
   const story = card.story;
   if (!story) return restrictedLines(card);
   const { incident } = story;
@@ -49,14 +57,17 @@ function storyLines(card: CardView): string[] {
   if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
   if (story.watchFor) lines.push(`Watch for: ${asSentence(story.watchFor)}`);
   if (story.healedBefore) lines.push(healedBeforeLine(story.healedBefore));
-  if (story.accepted) lines.push(`${LABEL.accepted}: ${acceptedLine(story.accepted)}`);
+  if (story.accepted)
+    lines.push(
+      `${LABEL.accepted}: ${options.named ? acceptedLine(story.accepted) : acceptedUnnamed(story.accepted)}`,
+    );
   if (story.servicesOnly)
     lines.push('No file was named: this sore spot sits on the affected services only.');
   if (story.stopgap)
     lines.push(
       `Stopgap, the only protection until the follow-up ships: ${asSentence(story.stopgap)}`,
     );
-  lines.push(...story.stillOpen.map(stillOpenLine));
+  lines.push(...story.stillOpen.map((line) => stillOpenLine(line, options)));
   lines.push(`Ask: ${card.team}.`);
   return lines;
 }
@@ -79,10 +90,10 @@ function askedLines(card: CardView, workItemKey?: string): string[] {
 }
 
 /** What a card says, without what is asked: shared with the pull request check. */
-export function cardStoryLines(card: CardView): string[] {
+export function cardStoryLines(card: CardView, options: StoryOptions = NAMED): string[] {
   const state = card.state === 'proposed' ? 'Proposed, not yet reviewed by its owner.' : '';
   const places = card.places.length ? `Matched: ${matchedLine(card.places)}.` : '';
-  return [...[state, places].filter(Boolean), ...storyLines(card)];
+  return [...[state, places].filter(Boolean), ...storyLines(card, options)];
 }
 
 function cardLines(card: CardView, workItemKey?: string): string[] {

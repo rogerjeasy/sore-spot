@@ -40,7 +40,8 @@ function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
     card.asked === 'answer' || card.asked === 'answer_with_confirmation' || Boolean(answer);
   return {
     soreSpotId: card.soreSpotId,
-    lines: cardStoryLines(card),
+    // No person's name crosses the bridge: a pull request may be public.
+    lines: cardStoryLines(card, { named: false }),
     answerable: canAnswer && asked,
     answer: answer
       ? {
