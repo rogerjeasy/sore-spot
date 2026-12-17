@@ -192,6 +192,10 @@ const RULES: Rule[] = [
 ];
 
 const RATIO_FACTS = [
+  'after_close_rr_open',
+  'after_close_rr_after',
+  'after_close_r',
+  'after_close_r_busy_out',
   'baseline_rr',
   'baseline_rr_wikimedia',
   'baseline_rr_gitlab',
@@ -225,7 +229,7 @@ function evidenceProblems(text: string): string[] {
   for (const match of text.matchAll(/\b(\d+(?:\.\d+)?)\s?×/g))
     if (!ratios.includes(Number(match[1]))) problems.push(`ratio: "${match[0]}"`);
   for (const match of text.matchAll(/95% CI (\d+\.\d+)\s*[–-]\s*(\d+\.\d+)/g)) {
-    const known = [fact('baseline_ci'), '2.0–7.1', '1.7–3.2'];
+    const known = [fact('baseline_ci'), '2.0–7.1', '1.7–3.2', fact('after_close_ci')];
     if (!known.includes(`${match[1]}–${match[2]}`)) problems.push(`CI: "${match[0]}"`);
   }
   for (const id of OLD_SHARES) {

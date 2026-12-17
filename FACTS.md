@@ -64,6 +64,24 @@ same top-level directory, over exactly the same open window.
 What it does not show: association, not cause. It does not show that shipping the follow-up
 sooner would have prevented the later incident.
 
+## Evidence: after the follow-up closed
+
+From `evidence/replay-after-close/RESULTS.md` (numbers from `out/summary.json`; design
+pre-registered in `DESIGN.md`, commit `3e25542`). Incidents whose follow-ups all closed:
+re-injury per file-year, fix files against the baseline's matched controls, while open and in
+the 365 days after the close. Pre-stated verdict: **not supported**.
+
+| Fact                     | Value     | Source                                                                                       |
+| ------------------------ | --------- | -------------------------------------------------------------------------------------------- |
+| `after_close_rr_open`    | 3.2       | Both organisations (Mantel-Haenszel), while open: 3.18 (95% CI 2.35–4.07)                    |
+| `after_close_rr_after`   | 2.8       | The same, in the year after the close: 2.81 (95% CI 2.20–3.53)                               |
+| `after_close_r`          | 0.88      | Ratio after / open (difference in differences on the log scale)                              |
+| `after_close_ci`         | 0.65–1.22 | 95% CI of `after_close_r`, cluster bootstrap over incidents; includes 1                      |
+| `after_close_r_busy_out` | 0.40      | Variant V4, files busier than 52 changes a year left out (95% CI 0.19–0.77); not the verdict |
+
+What it does not show: that the extra risk ends when the follow-up closes. Closure dates
+measure "marked done", not deployment.
+
 ## Evidence: the replay and re-injury studies (context only)
 
 The exposure shares below are real but, against the baseline, mostly say "recently changed
