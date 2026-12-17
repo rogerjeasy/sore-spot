@@ -4,6 +4,7 @@ import { asWorld } from '../../shared/domain';
 import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
 import { parsePathList } from '../../core/paths';
 import { formatDate, plural } from '../../shared/format';
+import { CONFIRM_WHO } from '../../shared/verdictWords';
 import { confirmAnswer, giveAnswer } from '../services/answers';
 import { confirmAnswersOnWorkItem } from '../services/confirmations';
 import { readBoard } from '../services/board';
@@ -100,13 +101,15 @@ const handlers: Handlers = {
   checkChange: checkOnScreen,
   giveAnswer: async (payload, caller) => {
     const by = await caller.named();
-    await giveAnswer({
+    const given = await giveAnswer({
       ...payload,
       actor: caller.actor,
       by,
       surface: caller.issue ? 'panel' : 'check_screen',
       readers: ['user'],
     });
+    // Where the person's own agent answered too, their answer waits for someone else.
+    if (given.neededConfirmation) return { message: CONFIRM_WHO.afterOwnAgent };
     return {
       message:
         'Your answer is recorded. It shows on the work item and counts toward the follow-up.',

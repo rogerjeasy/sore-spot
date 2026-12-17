@@ -9,7 +9,7 @@ import type { BridgeDeploymentRequest } from '../../src/shared/bridge/protocol';
 
 const state = vi.hoisted(() => ({
   items: new Map<string, { id: string; itemKey: string; world: string }>(),
-  roles: new Map<string, Array<{ role: string; soreSpotId: string }>>(),
+  roles: new Map<string, Array<{ role: string; soreSpotId: string; status?: string }>>(),
   places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   latest: new Map<string, unknown>(),
   ledger: [] as Array<{ kind: string; detail?: unknown }>,
@@ -108,7 +108,7 @@ beforeEach(() => {
     ['FERN-15', { id: '10015', itemKey: 'FERN-15', world: 'real' }],
     ['FERN-99', { id: '10099', itemKey: 'FERN-99', world: 'real' }],
   ]);
-  state.roles = new Map([['10015', [{ role: 'follow_up', soreSpotId: 's1' }]]]);
+  state.roles = new Map([['10015', [{ role: 'follow_up', soreSpotId: 's1', status: 'approved' }]]]);
   state.places = [{ soreSpotId: 's1', repository: 'acme/app', status: 'approved' }];
   state.latest = new Map();
   state.ledger = [];
@@ -195,8 +195,14 @@ describe('receivePipelineDeployment', () => {
     expect(state.evidence).toHaveLength(0);
   });
   it('a possible follow-up, not yet confirmed by the owner, is not a pipeline’s to heal', async () => {
-    state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1' }]);
+    state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1', status: 'proposed' }]);
     expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(state.settled).toHaveLength(0);
+  });
+  it('a follow-up the marking rule proposed, and no owner approved, is not a pipeline’s to heal', async () => {
+    state.roles.set('10015', [{ role: 'follow_up', soreSpotId: 's1', status: 'proposed' }]);
+    expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(state.evidence).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
   it('refuses a report from another repository than the sore spot names, and settles nothing', async () => {
@@ -210,14 +216,21 @@ describe('receivePipelineDeployment', () => {
     expect(state.changes).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
-  it('takes a report for a sore spot that names no repository, and keeps the repository', async () => {
+  it('takes a report for a sore spot that names no repository where an admin allowed it, and keeps the repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    state.allowUnnamed = true;
     expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
     expect(state.decisions[0]?.reason).toMatch(/acme\/app workflow Deploy/);
   });
+  it('the site-wide secret may not heal a sore spot that names no repository either', async () => {
+    state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    const reply = await receivePipelineDeployment(REQUEST);
+    expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
+    expect(state.settled).toHaveLength(0);
+  });
   it('a scoped pairing may not heal a sore spot that names no repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
     expect(reply.notes[0]).toMatch(/names no repository, so acme\/app's pipeline cannot say/);
     expect(state.evidence).toHaveLength(0);
@@ -226,11 +239,11 @@ describe('receivePipelineDeployment', () => {
   it('unless a Jira admin allowed it', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
     state.allowUnnamed = true;
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply.recorded).toBe(1);
   });
   it('a scoped pairing still heals a sore spot that names its repository', async () => {
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply.recorded).toBe(1);
   });
   it('records the same run once: a retry writes nothing', async () => {

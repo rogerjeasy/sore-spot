@@ -166,6 +166,11 @@ export interface CheckResult {
   workItem?: WorkItemRef;
   /** Set when the change is itself a follow-up. */
   cureFor?: WorkItemRef[];
+  /**
+   * The sore spots this change is a follow-up of. Only their cards ask nothing because of the
+   * cure; every other card is judged as on any change and stays answerable.
+   */
+  curedSoreSpots?: string[];
   waitingFor?: WorkItemRef;
   /** Healed sore spots on the same places. They change nothing in the outcome. */
   healed?: HealedNote[];

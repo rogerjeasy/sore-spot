@@ -44,9 +44,11 @@ cannot speak for another. **New secret** renews one pairing alone, at the same a
 **Remove** retires it alone.
 
 A site paired before pairings were per repository shows **Shared secret (all code hosts)**.
-It keeps working, unchanged, for every repository and Bitbucket workspace that holds it. To
-limit it, pair each repository on its own, update its two secrets, then remove the shared
-one.
+It keeps working for every repository and Bitbucket workspace that holds it, but any of them
+could write anything, so it names no person (an answer sent with it is refused, and given in
+Jira instead), each request is bound to the repository it names, and its deployment reports
+heal a sore spot that names no repository only where a Jira admin allowed it. Pair each
+repository on its own instead: pair it, update its two secrets, then remove the shared one.
 
 ### 2. Make two repository secrets in GitHub
 
@@ -186,6 +188,26 @@ To hold the merge while an answer is needed, open **Settings → Branches** (or 
 Rulesets**), protect the main branch, and require the status check named **check**. GitHub
 offers required checks on public repositories on every plan; on a private repository it
 needs a paid plan. Without it, the check still shows its result and comments.
+
+### 6. Keep the workflow itself out of reach
+
+A `pull_request` workflow runs from the pull request's branch. Whoever can push a branch to
+the repository can edit `.github/workflows/sore-spot.yml` in that branch: skip the check, set
+`fail-open`, or send a report of their own with the repository's secret. GitHub holds the
+secrets back from pull requests from forks, not from branches of the repository itself. Where
+the plan allows:
+
+- add a `CODEOWNERS` rule for `.github/workflows/`, and require a code owner's review, so a
+  change to the workflow needs someone who owns it;
+- require the check through a **ruleset with required workflows** (Rules → Rulesets), so the
+  workflow that runs is the one on the main branch, not the one in the pull request;
+- keep the deploy job's secrets in an **environment** that only the protected branch may use
+  (Settings → Environments, deployment branches), so a branch cannot report a deployment;
+- give each repository its own pairing, never the shared secret, so a leaked secret speaks
+  for one repository only.
+
+Sore Spot cannot see the workflow: it trusts what the repository's secret signs, within that
+repository's reach.
 
 ## What each mode does
 

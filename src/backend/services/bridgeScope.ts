@@ -2,7 +2,8 @@
  * What a scoped pairing may do, beyond signing: speak only as its own code host, send only the
  * requests that code host sends, name only its own repository, and act only on sore spots
  * whose approved places name that repository, or none. The site-wide secret, paired before
- * scopes existed, keeps its old reach: it is bound by none of this.
+ * scopes existed, still speaks for any repository and sends any request, but each request is
+ * bound to the repository it names, as a scoped pairing's is, and it never names a person.
  */
 import type { BridgeRequest } from '../../shared/bridge/protocol';
 import { BridgeRequestError } from '../../shared/bridge/protocol';
@@ -13,7 +14,7 @@ import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import type { Signer } from './bridgePairing';
 
-/** The repository a scoped pairing's request is bound to; undefined for the site-wide secret. */
+/** The repository a request is bound to: the one it names. Undefined only for a ping. */
 export type ScopeBinding = { repository: string } | undefined;
 
 const KIND_WORDS: Record<string, string> = {
@@ -38,7 +39,9 @@ export function requireInScope(
   request: BridgeRequest,
   declaredHost?: CodeHost,
 ): ScopeBinding {
-  if (signer.kind === 'shared' || request.kind === 'ping') return undefined;
+  if (request.kind === 'ping') return undefined;
+  // The site-wide secret may name any repository; what it says is held to the one it names.
+  if (signer.kind === 'shared') return { repository: request.repository };
   if (declaredHost && declaredHost !== signer.host)
     refuse(signer, `the request says it comes from ${declaredHost}`);
   if (!isKindOf(signer.host, request.kind))
@@ -49,11 +52,13 @@ export function requireInScope(
 }
 
 /**
- * Only GitHub's pairings are refused a person: a workflow can write any account id, and a
- * GitHub account is not an Atlassian one. An answer from GitHub is given in Jira.
+ * Only a Bitbucket workspace's pairing may name a person. A GitHub workflow can write any
+ * account id, and a GitHub account is not an Atlassian one. The site-wide secret is shared by
+ * every repository that holds it, so any of them could write any account id: it names nobody,
+ * and an answer sent with it is refused and given in Jira instead.
  */
 export const takesAccountId = (signer: Signer): boolean =>
-  signer.kind === 'shared' || signer.host === 'bitbucket';
+  signer.kind === 'scoped' && signer.host === 'bitbucket';
 
 /** The sore spots a bound request may act on: none whose places name another repository. */
 export async function soreSpotsInScope<T extends { id: string }>(

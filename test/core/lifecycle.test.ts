@@ -376,3 +376,19 @@ describe('countedAtHealing: what the healing transition kept', () => {
     expect(countedAtHealing(evidence)).toEqual(expected);
   });
 });
+
+describe('a follow-up no owner approved', () => {
+  const approvedContext: LifecycleContext = { current: 'open', approved: true };
+  it('deployed, it does not count, and keeps the sore spot open', () => {
+    const evaluation = evaluateFollowUp(fact({ evidence: deployed, approved: false }), site());
+    expect(evaluation).toMatchObject({ verdict: 'deployed', counts: false, unapproved: true });
+    expect(decideLifecycle(approvedContext, [evaluation]).state).toBe('open');
+  });
+  it('finished, it does not reopen a healing; unfinished, it does', () => {
+    const healed: LifecycleContext = { current: 'healed', approved: true };
+    const done = evaluateFollowUp(fact({ evidence: deployed, approved: false }), site());
+    const notDone = evaluateFollowUp(fact({ statusCategory: 'todo', approved: false }), site());
+    expect(decideLifecycle(healed, [done]).state).toBe('healed');
+    expect(decideLifecycle(healed, [notDone]).state).toBe('open');
+  });
+});

@@ -51,11 +51,13 @@ export interface AnswerFact {
 }
 
 /**
- * A person's answer always stands. An agent's stands once the line for agents is met. At
- * "hands off" an agent's answer is never taken, so it never reaches this question.
+ * An answer stands unless it needed a confirmation and has none yet, whoever gave it. An
+ * agent's needs one at "confirm"; a person's own answer is recorded as needing none, except
+ * on a work item where their own agent answered at that severity (services/answers.ts), so it
+ * cannot step around the confirmation. At "hands off" an agent's answer is never taken, so it
+ * never reaches this question.
  */
 export function isAnswerAcceptable(answer: AnswerFact | undefined): boolean {
   if (!answer) return false;
-  if (answer.actorKind === 'person') return true;
   return !answer.neededConfirmation || answer.confirmed;
 }

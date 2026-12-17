@@ -47,6 +47,16 @@ export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> 
 export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.work_item_id = ?'), [workItemId]);
 
+/** Has an agent working for this person answered on this change, for any sore spot? */
+export async function agentAnsweredFor(changeKey: string, accountId: string): Promise<boolean> {
+  const rows = await select(
+    toAnswer,
+    "SELECT * FROM answer WHERE change_key = ? AND actor_kind = 'agent' AND by_account_id = ? LIMIT 1",
+    [changeKey, accountId],
+  );
+  return rows.length > 0;
+}
+
 /** A person stands behind an agent's answer. An answer is confirmed at most once. */
 export async function recordConfirmation(
   confirmation: Omit<ConfirmationRow, 'id' | 'at'>,

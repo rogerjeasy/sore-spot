@@ -60,6 +60,47 @@ const readScoped = async (): Promise<ScopedPairingView[]> =>
 const writeScoped = (pairings: ScopedPairingView[]): Promise<void> =>
   kvs.set(PAIRINGS_KEY, { pairings } satisfies Pairings);
 
+const LOCK_KEY = 'bridge-pairings-lock';
+/** Long enough for one change; a holder that dies frees the lock when it runs out. */
+const LOCK_SECONDS = 30;
+const LOCK_TRIES = 20;
+const LOCK_WAIT_MS = 100;
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** True when the lock was taken; false when another change holds it. */
+async function takeLock(token: string): Promise<boolean> {
+  try {
+    await kvs.set(LOCK_KEY, token, {
+      keyPolicy: 'FAIL_IF_EXISTS',
+      ttl: { value: LOCK_SECONDS, unit: 'SECONDS' },
+    });
+    return true;
+  } catch (error) {
+    if ((await kvs.get(LOCK_KEY)) !== undefined) return false;
+    throw error;
+  }
+}
+
+/**
+ * The list of pairings is one stored value: each change reads it, changes it and writes it
+ * back. Two admins at once would each write back their own copy and one change would be lost,
+ * so a change holds a lock, written only if absent, for as long as it reads and writes.
+ */
+async function changePairings<T>(change: () => Promise<T>): Promise<T> {
+  const token = randomBytes(8).toString('hex');
+  for (let tries = 0; !(await takeLock(token)); tries += 1) {
+    if (tries >= LOCK_TRIES)
+      throw new UserError('Another change to the pairings is being saved. Try again in a moment.');
+    await pause(LOCK_WAIT_MS);
+  }
+  try {
+    return await change();
+  } finally {
+    if ((await kvs.get(LOCK_KEY)) === token) await kvs.delete(LOCK_KEY);
+  }
+}
+
 export const isBridgePaired = async (): Promise<boolean> =>
   Boolean(await readShared()) || (await readScoped()).length > 0;
 
@@ -169,6 +210,12 @@ export async function pairBridge(
 ): Promise<BridgePairing> {
   await requireAdmin();
   const { host, scope } = readScope(wanted.host, wanted.scope);
+  const { made, secret } = await changePairings(() => savePairing(host, scope, by));
+  const url = addressFor(await webTrigger.getUrl(BRIDGE_TRIGGER), made.id);
+  return { ...(await readBridge()), made, url, secret };
+}
+
+async function savePairing(host: CodeHost, scope: string, by: Requester) {
   const pairings = await readScoped();
   const earlier = pairings.find((each) => each.host === host && each.scope === scope);
   if (!earlier && pairings.length >= MAX_PAIRINGS)
@@ -187,8 +234,7 @@ export async function pairBridge(
   const secret = newBridgeSecret();
   await kvs.setSecret(secretKeyOf(made.id), secret);
   await writeScoped([...pairings.filter((each) => each.id !== made.id), made]);
-  const url = addressFor(await webTrigger.getUrl(BRIDGE_TRIGGER), made.id);
-  return { ...(await readBridge()), made, url, secret };
+  return { made, secret };
 }
 
 /**
@@ -201,11 +247,13 @@ export async function unpairBridge(id: string): Promise<BridgeView> {
     await Promise.all([kvs.deleteSecret(SHARED_SECRET_KEY), kvs.delete(SHARED_STATE_KEY)]);
     return readBridge();
   }
-  const pairings = await readScoped();
-  if (!pairings.some((each) => each.id === id))
-    throw new UserError('This pairing was already removed.');
-  await kvs.deleteSecret(secretKeyOf(id));
-  await writeScoped(pairings.filter((each) => each.id !== id));
+  await changePairings(async () => {
+    const pairings = await readScoped();
+    if (!pairings.some((each) => each.id === id))
+      throw new UserError('This pairing was already removed.');
+    await kvs.deleteSecret(secretKeyOf(id));
+    await writeScoped(pairings.filter((each) => each.id !== id));
+  });
   return readBridge();
 }
 
@@ -215,17 +263,19 @@ export async function unpairBridge(id: string): Promise<BridgeView> {
  */
 export async function setBridgePublic(id: string, publicRepository: boolean): Promise<BridgeView> {
   await requireAdmin();
-  const pairings = await readScoped();
-  const pairing = pairings.find((each) => each.id === id);
-  if (!pairing && id !== SHARED_PAIRING) throw new UserError('This pairing was already removed.');
-  if (!pairing || !mayBePrivate(pairing)) {
-    if (publicRepository) return readBridge();
-    throw new UserError(
-      'This pairing covers many repositories, and some may be public, so its pull requests show only the incident and whom to ask. Pair one GitHub repository to show its cards in full.',
+  await changePairings(async () => {
+    const pairings = await readScoped();
+    const pairing = pairings.find((each) => each.id === id);
+    if (!pairing && id !== SHARED_PAIRING) throw new UserError('This pairing was already removed.');
+    if (!pairing || !mayBePrivate(pairing)) {
+      if (publicRepository) return;
+      throw new UserError(
+        'This pairing covers many repositories, and some may be public, so its pull requests show only the incident and whom to ask. Pair one GitHub repository to show its cards in full.',
+      );
+    }
+    await writeScoped(
+      pairings.map((each) => (each.id === id ? { ...each, publicRepository } : each)),
     );
-  }
-  await writeScoped(
-    pairings.map((each) => (each.id === id ? { ...each, publicRepository } : each)),
-  );
+  });
   return readBridge();
 }

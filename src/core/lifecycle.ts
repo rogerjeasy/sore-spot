@@ -46,6 +46,11 @@ export interface FollowUpFact {
   evidence?: DeploymentEvidence;
   /** When the work item last left Done. A deployment before it does not count. */
   reopenedAt?: string;
+  /**
+   * False for a follow-up the marking rule linked to a reviewed sore spot and no owner has
+   * approved yet. It may keep the sore spot open, and never counts towards a healing.
+   */
+  approved?: boolean;
 }
 
 export interface SiteFacts {
@@ -74,6 +79,11 @@ export interface FollowUpEvaluation {
   doneAt?: string;
   hasCode: boolean;
   evidence?: DeploymentEvidence;
+  /**
+   * The follow-up is not approved by the owner: whatever its verdict, it does not count. Its
+   * verdict is still the records' own, so that a finished one does not reopen a healing.
+   */
+  unapproved?: boolean;
 }
 
 const time = (iso: string | undefined): number => (iso ? new Date(iso).getTime() : NaN);
@@ -122,10 +132,12 @@ function withCurrentEvidence(fact: FollowUpFact): FollowUpFact {
 export function evaluateFollowUp(given: FollowUpFact, site: SiteFacts): FollowUpEvaluation {
   const fact = withCurrentEvidence(given);
   const verdict = verdictFor(fact, site);
+  const unapproved = given.approved === false;
   return {
     workItemId: fact.workItemId,
     key: fact.key,
-    counts: COUNTING.has(verdict),
+    counts: COUNTING.has(verdict) && !unapproved,
+    ...(unapproved ? { unapproved } : {}),
     verdict,
     doneAt: fact.doneAt,
     hasCode: hasCode(fact),
@@ -163,6 +175,8 @@ export interface LifecycleResult {
  */
 function reopensHealing(evaluation: FollowUpEvaluation, context: LifecycleContext): boolean {
   if (evaluation.counts) return false;
+  // Linked later and not approved, it is finished all the same: no reason to reopen.
+  if (evaluation.unapproved && COUNTING.has(evaluation.verdict)) return false;
   if (evaluation.verdict !== 'awaiting_deployment') return true;
   if (context.healedWith?.includes(evaluation.workItemId)) return false;
   const doneBeforeInstall = time(evaluation.doneAt) < time(context.installedAt);

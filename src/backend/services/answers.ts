@@ -17,18 +17,16 @@ import { actorHash } from '../requester';
 import type { Requester } from '../requester';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import {
-  currentAnswersOfChange,
+  agentAnsweredFor,
   findAnswer,
   recordAnswer,
   recordConfirmation,
 } from '../store/ledger/answers';
 import { recordTouch } from '../store/ledger/touches';
-import { recordWaitingEntry } from '../store/ledger/waiting';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
-import { requestChange } from '../writer/effects';
+import { followCurrentAnswer } from './answerWaiting';
 import { changeKeyOf } from './changes';
-import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
 import type { NamedWorkItem } from './workItems';
 import { nameWorkItem, UserError } from './workItems';
@@ -78,15 +76,23 @@ function refuseHandsOff(soreSpot: SoreSpotWithState, actor: Actor, settings: Eff
     );
 }
 
-/** At "confirm", an agent's answer waits for a named person. A person's never does. */
-function needsConfirmation(
+/**
+ * At "confirm", an agent's answer waits for a named person. So does the answer of the person
+ * it works for, on a work item where their agent answered: otherwise they could give the same
+ * answer themselves and step around the confirmation. On sample data a person's answer stands,
+ * so one person can try the loop alone. Anywhere else a person's own answer stands at once.
+ */
+async function needsConfirmation(
   soreSpot: SoreSpotWithState,
   actor: Actor,
+  changeKey: string,
   settings: EffectiveSettings,
-): boolean {
-  if (actor.kind !== 'agent') return false;
+): Promise<boolean> {
   const level = severityLevel(soreSpot, settings.priorityOrder);
-  return isAnswerAsked(level, settings) && agentLineAt(level, settings) === 'confirm';
+  if (!isAnswerAsked(level, settings) || agentLineAt(level, settings) !== 'confirm') return false;
+  if (actor.kind === 'agent') return true;
+  if (soreSpot.world === 'sample' || !actor.accountId) return false;
+  return agentAnsweredFor(changeKey, actor.accountId);
 }
 
 async function chooseFollowUp(
@@ -100,52 +106,6 @@ async function chooseFollowUp(
     : [...unfinished].sort((a, b) => a.item.createdAt.localeCompare(b.item.createdAt))[0];
   if (!chosen) throw new UserError('This sore spot has no unfinished follow-up to wait for.');
   return chosen;
-}
-
-interface WaitingChange {
-  answer: AnswerRow;
-  change: NamedWorkItem;
-  soreSpot: SoreSpotWithState;
-}
-
-/** The work item joins the follow-up's waiting list, and Jira's own link shows the wait. */
-async function joinWaitingList(
-  { answer, change, soreSpot }: WaitingChange,
-  followUp: FollowUp,
-): Promise<void> {
-  const pair = { blockedId: change.item.id, blockerId: followUp.item.id };
-  await recordWaitingEntry({
-    workItemId: change.item.id,
-    workItemKey: change.item.itemKey,
-    workItemTitle: change.item.title,
-    followUpId: followUp.item.id,
-    soreSpotId: soreSpot.id,
-    kind: 'added',
-    ref: answer.id,
-    line: answer.line,
-    world: soreSpot.world,
-  });
-  await requestChange({ kind: 'link_waiting', ...pair }, answer.id);
-}
-
-/** A changed answer takes the work item off the list it was on. */
-async function leaveWaitingList(
-  { answer, change, soreSpot }: WaitingChange,
-  previous: AnswerRow,
-): Promise<void> {
-  if (!previous.followUpId) return;
-  const pair = { blockedId: change.item.id, blockerId: previous.followUpId };
-  await recordWaitingEntry({
-    workItemId: change.item.id,
-    workItemKey: change.item.itemKey,
-    workItemTitle: change.item.title,
-    followUpId: previous.followUpId,
-    soreSpotId: soreSpot.id,
-    kind: 'released',
-    ref: answer.id,
-    world: soreSpot.world,
-  });
-  await requestChange({ kind: 'unlink_waiting', ...pair }, answer.id);
 }
 
 async function ensureTouch(
@@ -184,9 +144,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const followUp =
     input.kind === 'waiting' ? await chooseFollowUp(input, soreSpot, settings) : undefined;
   const changeKey = changeKeyOf(change.item.id);
-  const previous = (await currentAnswersOfChange(changeKey)).find(
-    (row) => row.soreSpotId === soreSpot.id,
-  );
+  const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
   await ensureTouch(input, change, soreSpot);
   const answer = await recordAnswer({
     soreSpotId: soreSpot.id,
@@ -198,16 +156,12 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     byAccountId: input.by.accountId,
     byName: input.by.name,
     actorKind: input.actor.kind,
-    neededConfirmation: needsConfirmation(soreSpot, input.actor, settings),
+    neededConfirmation,
     followUpId: followUp?.item.id,
     surface: input.surface,
     world: soreSpot.world,
   });
-  const waitingChange = { answer, change, soreSpot };
-  if (previous?.kind === 'waiting' && previous.followUpId !== followUp?.item.id) {
-    await leaveWaitingList(waitingChange, previous);
-  }
-  if (followUp) await joinWaitingList(waitingChange, followUp);
+  await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);
   return { ...answer, team: soreSpot.team, waitingForKey: followUp?.item.itemKey };
 }
@@ -243,7 +197,7 @@ export async function confirmAnswer(answerId: string, by: Requester): Promise<vo
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
   if (isOwnAnswerOnRealRecords(answer, by))
-    throw new UserError(CONFIRM_WHO.someoneElse(answer.byName));
+    throw new UserError(CONFIRM_WHO.notTheirs(answer.actorKind, answer.byName));
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }
