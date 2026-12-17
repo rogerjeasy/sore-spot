@@ -141,3 +141,4 @@ The docs must not contain these (case does not matter). The test fails if one co
 | "808 tests" | Old count; see `tests` |
 | "WIKIR-" | The Wikimedia sample project's key is WMR |
 | "not yet run on a live repository" | `backfill` ran live on 17 December 2026 |
+| "work keeps hitting rises to the top" | Hits are the fourth sort key, after incidents, repeats and waiting work; say the rule |
