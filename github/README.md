@@ -274,7 +274,9 @@ repository's reach.
   pull request's check waits is kept for this pull request: another pull request named after
   the same work item is asked again, and its card says "This is a different pull request from
   the one answered". A new commit on the same pull request is not asked again for that
-  reason.
+  reason. When two pull requests of one work item wait at once, the Jira panel names both
+  and asks which one the answer is for. If Sore Spot cannot note that this pull request
+  waits, it refuses the check, which fails even with `fail-open`: run it again.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
 - **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.

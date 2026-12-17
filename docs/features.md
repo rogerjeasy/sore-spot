@@ -159,9 +159,14 @@ pull request's check waits is kept for that pull request: another pull request n
 the same work item is asked again ("This is a different pull request from the one
 answered"), while a new commit on the same pull request is not. An answer given with no pull
 request waiting, and a check from an older Action that names no pull request, stand as
-before. A pull request sent in several batches stays the one an answer binds to, even once
-it passes, until another pull request of the work item waits or a month goes by: one passing
-batch says nothing of the others. The pull request check judges this by its own file list;
+before. Every pull request of the work item whose check waits is kept, each for up to a
+month; one leaves when its check passes whole (a pull request sent in several batches stays,
+since one passing batch says nothing of the others). When several wait, the panel names them
+and asks which one the answer, or the confirmation, is for; Sore Spot takes only one of them,
+and refuses an answer that names none ("Several pull requests wait on this work item"). When
+it cannot read which pull requests wait, it records nothing and says "Could not read which
+pull request waits; try again"; when it cannot note that one waits, the check fails rather
+than leave an answer unbound. The pull request check judges this by its own file list;
 the work item's panel, which names no file, shows what every check of the work item matched.
 Whoever confirms an answer sees one line, such as
 "Covers: modules/varnish/manifests/instance.pp".
