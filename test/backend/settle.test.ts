@@ -236,7 +236,8 @@ describe('waiting work follows the follow-up it waits for', () => {
     state.waitingFor.set('x', [waitingEntry('100', 'x')]);
     const settled = await settle(subject('open'), { cause: 'lifecycle' });
     expect(settled).toMatchObject({ state: 'healed', changed: true });
-    expect(state.recorded).toEqual([expect.objectContaining({ kind: 'released', ref: 't1' })]);
+    // Named by the wait it ends, so a later wait for the same follow-up is released in turn.
+    expect(state.recorded).toEqual([expect.objectContaining({ kind: 'released', ref: 'w-100' })]);
   });
 
   it('writes the same release under the same cause, so a re-run changes nothing in Jira', async () => {
@@ -276,7 +277,8 @@ describe('waiting work follows the follow-up it waits for', () => {
     const settled = await settle(subject('healed'), { cause: 'rollback' });
     expect(settled).toMatchObject({ state: 'open', changed: true });
     expect(state.recorded).toEqual([
-      expect.objectContaining({ workItemId: '100', kind: 'added', ref: 't1' }),
+      // Named by the go-ahead it takes back.
+      expect.objectContaining({ workItemId: '100', kind: 'added', ref: 'w-100' }),
     ]);
   });
 });

@@ -5,6 +5,7 @@
 import React, { useState } from 'react';
 import { Button, Inline, Stack, Text, TextArea } from '@forge/react';
 import { age, plural } from '../../shared/format';
+import { wasWaitingLine } from '../../shared/healingWords';
 import type { CardView } from '../../shared/views/card';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
@@ -153,6 +154,35 @@ const Body = ({
   </Stack>
 );
 
+const isEmpty = (view: PanelView): boolean =>
+  !view.incident &&
+  !view.pressure &&
+  !view.proofs.length &&
+  !view.waiting.length &&
+  !view.check.cards.length;
+
+/**
+ * What the panel says when nothing asks anything: that a follow-up it waited for shipped and
+ * let it go, rather than "no sore spot", which would lose that it was held. Otherwise that no
+ * recorded incident left a sore spot here, which never means the code is safe.
+ */
+const Quietly = ({ view }: { view: PanelView }) => {
+  const wasWaiting = view.wasWaiting ?? [];
+  if (wasWaiting.length)
+    return (
+      <>
+        {wasWaiting.map((item) => (
+          <Quiet key={item.followUp.id}>{wasWaitingLine(item.followUp.key, item.shippedAt)}</Quiet>
+        ))}
+      </>
+    );
+  return isEmpty(view) ? (
+    <Quiet>
+      No recorded incident has left a sore spot on this work. This does not mean the code is safe.
+    </Quiet>
+  ) : null;
+};
+
 export const Panel = () => {
   const open = useOpenAppPage();
   useViewerClock();
@@ -164,21 +194,10 @@ export const Panel = () => {
   if (loading && !data) return <Loading label="Checking this work item" />;
   if (error && !data) return <Problem message={error} />;
   if (!data) return null;
-  const nothing =
-    !data.incident &&
-    !data.pressure &&
-    !data.proofs.length &&
-    !data.waiting.length &&
-    !data.check.cards.length;
   return (
     <Stack space="space.150">
       <Problem message={error} />
-      {nothing ? (
-        <Quiet>
-          No recorded incident has left a sore spot on this work. This does not mean the code is
-          safe.
-        </Quiet>
-      ) : null}
+      <Quietly view={data} />
       <Body view={data} reload={() => void reload()} open={open} onCheck={setPaths} />
     </Stack>
   );

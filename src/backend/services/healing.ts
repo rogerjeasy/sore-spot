@@ -14,6 +14,10 @@ import type { FollowUp } from './followUps';
 
 export const SIGNATURE = '— Sore Spot';
 
+/**
+ * One wording for every deployment, whichever record showed it: the record's own words follow
+ * on a line of their own.
+ */
 function goAheadLines(followUp: FollowUp): string[] {
   const { evidence, verdict } = followUp.evaluation;
   const key = followUp.item.itemKey;
@@ -22,22 +26,19 @@ function goAheadLines(followUp: FollowUp): string[] {
   // A change record is read, not watched: its own words say which deployment reached production.
   if (evidence.kind === 'E5')
     return [`${key} is in production. This work can go ahead.`, `${evidence.readHow}.`, SIGNATURE];
-  // A pipeline's report names the pipeline and its run, never a person.
-  if (evidence.kind === 'E6')
-    return [
-      `${key} was deployed to production on ${formatDayMonth(evidence.at)}. This work can go ahead.`,
-      `${evidence.readHow}.`,
-      SIGNATURE,
-    ];
   const byHand = evidence.kind === 'E3' && evidence.by;
-  const how = byHand
-    ? `${SENTENCE.byHand} by ${personName(evidence.by)}, ${SENTENCE.testPipeline}.`
-    : '';
+  // A pipeline's report names the pipeline and its run, never a person.
+  const how =
+    evidence.kind === 'E6'
+      ? `${evidence.readHow}.`
+      : byHand
+        ? `${SENTENCE.byHand} by ${personName(evidence.by)}, ${SENTENCE.testPipeline}.`
+        : '';
   return [
-    `${key} was deployed on ${formatDayMonth(evidence.at)}. This work can go ahead.`,
+    `${key} was deployed to production on ${formatDayMonth(evidence.at)}. This work can go ahead.`,
     how,
     SIGNATURE,
-  ];
+  ].filter(Boolean);
 }
 
 const stopLines = (followUp: FollowUp): string[] => [
@@ -59,6 +60,14 @@ export interface Release {
   ref: string;
 }
 
+/**
+ * Each time a work item joins a follow-up's list is one wait, named by its row. It is told to
+ * go ahead once for that wait: a second reading of the deployment, or the same deployment read
+ * back from Jira with Jira's own date, writes nothing more. Its release row is named by the wait
+ * too, so a later wait for the same follow-up is taken off the list in its turn.
+ */
+export const goAheadCause = (entry: Pick<WaitingEntryRow, 'id'>): string => `go:${entry.id}`;
+
 /** Tells one waiting work item that it can go ahead, and takes it off the waiting list. */
 export async function releaseEntry(entry: WaitingEntryRow, release: Release): Promise<void> {
   const { id: _id, at: _at, ...kept } = entry;
@@ -73,33 +82,19 @@ export async function releaseEntry(entry: WaitingEntryRow, release: Release): Pr
   await requestChange({ kind: 'unlink_waiting', ...pair(entry) }, release.cause);
 }
 
-/**
- * What a release or a hold follows from: the transition when the sore spot changed state,
- * otherwise the follow-up's own shipping (or rollback), named by the follow-up.
- */
-const refOf = (followUp: FollowUp, transition?: TransitionRow): string =>
-  transition?.id ?? `follow-up:${followUp.item.id}`;
-
-/** Names the shipping or the rollback, so each is written once however often it is read. */
-const momentOf = (followUp: FollowUp, transition?: TransitionRow): string =>
-  `${followUp.item.id}:${followUp.evaluation.evidence?.at ?? followUp.evaluation.doneAt ?? refOf(followUp, transition)}`;
-
-const release = (entry: WaitingEntryRow, followUp: FollowUp, transition?: TransitionRow) =>
+const release = (entry: WaitingEntryRow, followUp: FollowUp) =>
   releaseEntry(entry, {
     lines: goAheadLines(followUp),
-    cause: `go:${momentOf(followUp, transition)}`,
-    ref: refOf(followUp, transition),
+    cause: goAheadCause(entry),
+    ref: entry.id,
   });
 
 /** A rollback reverses the release: the work that was told to go ahead is told to stop. */
-async function holdAgain(
-  entry: WaitingEntryRow,
-  followUp: FollowUp,
-  transition?: TransitionRow,
-): Promise<void> {
+async function holdAgain(entry: WaitingEntryRow, followUp: FollowUp): Promise<void> {
   const { id: _id, at: _at, ...kept } = entry;
-  await recordWaitingEntry({ ...kept, kind: 'added', ref: refOf(followUp, transition) });
-  const cause = `stop:${momentOf(followUp, transition)}`;
+  // Named by the go-ahead it takes back, so each is taken back once, and a later one in turn.
+  await recordWaitingEntry({ ...kept, kind: 'added', ref: entry.id });
+  const cause = `stop:${entry.id}`;
   await requestChange(
     { kind: 'comment', issueId: entry.workItemId, lines: stopLines(followUp) },
     cause,
@@ -126,14 +121,11 @@ export async function refreshJiraCopies(
  * as the follow-up it waits for counts as shipped (done, and deployed if it has code), even
  * while another follow-up keeps the sore spot open.
  */
-async function releaseShipped(
-  followUps: readonly FollowUp[],
-  transition?: TransitionRow,
-): Promise<WaitingEntryRow[]> {
+async function releaseShipped(followUps: readonly FollowUp[]): Promise<WaitingEntryRow[]> {
   const released: WaitingEntryRow[] = [];
   for (const followUp of followUps.filter((each) => each.evaluation.counts)) {
     const waiting = await listWaitingFor(followUp.item.id);
-    for (const entry of waiting) await release(entry, followUp, transition);
+    for (const entry of waiting) await release(entry, followUp);
     released.push(...waiting);
   }
   return released;
@@ -143,14 +135,11 @@ async function releaseShipped(
 const releasedByShipping = (entry: WaitingEntryRow): boolean => !entry.ref.startsWith('ended:');
 
 /** A rolled-back follow-up takes back the go-ahead it gave, whatever the sore spot's state. */
-async function holdRolledBack(
-  followUps: readonly FollowUp[],
-  transition?: TransitionRow,
-): Promise<WaitingEntryRow[]> {
+async function holdRolledBack(followUps: readonly FollowUp[]): Promise<WaitingEntryRow[]> {
   const held: WaitingEntryRow[] = [];
   for (const followUp of followUps.filter((each) => each.evaluation.verdict === 'rolled_back')) {
     const released = (await listReleasedBy(followUp.item.id)).filter(releasedByShipping);
-    for (const entry of released) await holdAgain(entry, followUp, transition);
+    for (const entry of released) await holdAgain(entry, followUp);
     held.push(...released);
   }
   return held;
@@ -167,10 +156,7 @@ export async function settleWaiting(
   transition?: TransitionRow,
 ): Promise<void> {
   const unique = uniqueByItem(followUps);
-  const moved = [
-    ...(await releaseShipped(unique, transition)),
-    ...(await holdRolledBack(unique, transition)),
-  ];
+  const moved = [...(await releaseShipped(unique)), ...(await holdRolledBack(unique))];
   // A change of state always refreshes the follow-ups' copies; otherwise only what moved.
   if (!transition && moved.length === 0) return;
   const touched = transition

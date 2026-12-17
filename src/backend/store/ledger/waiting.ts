@@ -42,3 +42,7 @@ export const listReleasedBy = (followUpId: string): Promise<WaitingEntryRow[]> =
 
 export const listWaitingOf = (workItemId: string): Promise<WaitingEntryRow[]> =>
   select(toRow, latest('w.work_item_id = ?', 'added'), [workItemId]);
+
+/** Pairs this work item was let off, by a shipping, an answer changed or its own ending. */
+export const listReleasedOf = (workItemId: string): Promise<WaitingEntryRow[]> =>
+  select(toRow, latest('w.work_item_id = ?', 'released'), [workItemId]);

@@ -39,4 +39,11 @@ export interface PanelView {
   check: CheckResult;
   /** What this work item is waiting for. */
   waiting: WaitingItem[];
+  /** Follow-ups it waited for that shipped and let it go: said quietly, so the wait is not lost. */
+  wasWaiting?: WasWaitingItem[];
+}
+
+export interface WasWaitingItem {
+  followUp: WorkItemRef;
+  shippedAt: string;
 }

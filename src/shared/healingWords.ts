@@ -88,3 +88,7 @@ export const deploymentButtonLine = (status: DeploymentStatus): string =>
       ? 'It also moves this follow-up to done, as merging its change would. '
       : ''
   }The history will say the deployment was recorded by hand, by you.`;
+
+/** A work item's panel after the follow-up it waited for shipped and let it go. */
+export const wasWaitingLine = (followUpKey: string, shippedAt: string): string =>
+  `Was waiting on ${followUpKey}, which shipped on ${formatDate(shippedAt)}. Nothing holds this work now.`;

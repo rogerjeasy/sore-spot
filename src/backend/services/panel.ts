@@ -1,14 +1,16 @@
 /** Everything the panel on one work item shows, in one read. */
+import { wasWaitingOf } from '../../core/wasWaiting';
 import type { Actor } from '../../shared/domain';
 import { formatDate } from '../../shared/format';
 import { realDate } from '../../shared/replay';
 import type { EffectiveSettings } from '../../shared/settings';
-import type { IncidentPanel, PanelView } from '../../shared/views/panel';
+import type { IncidentPanel, PanelView, WasWaitingItem } from '../../shared/views/panel';
 import { canEdit } from '../jira/viewerReader';
 import { replayDatesFor } from '../sample/status';
 import { findSoreSpot, findSoreSpotByIncident } from '../store/catalogue/soreSpots';
-import { findWorkItem } from '../store/catalogue/workItems';
-import { listWaitingOf } from '../store/ledger/waiting';
+import { findWorkItem, findWorkItems } from '../store/catalogue/workItems';
+import { latestEvidence } from '../store/ledger/evidence';
+import { listReleasedOf, listWaitingOf } from '../store/ledger/waiting';
 import { readSettings } from '../store/support/settings';
 import { toWaitingItems } from './board';
 import { check } from './check';
@@ -16,6 +18,7 @@ import { isUnfinished, loadFollowUps } from './followUps';
 import { historyOf } from './history';
 import { readPressurePanel } from './pressurePanel';
 import { proofsOf } from './proofs';
+import { toWorkItemRef } from './refs';
 
 /** "Healed 15 December 2026. PAY-311 · deployed 15 December." */
 async function healedLine(soreSpotId: string, healedAt: string): Promise<string> {
@@ -48,6 +51,22 @@ async function incidentPanel(
   };
 }
 
+/** Follow-ups this work item waited for, that shipped and let it go. */
+async function wasWaiting(issueId: string): Promise<WasWaitingItem[]> {
+  const released = await listReleasedOf(issueId);
+  if (released.length === 0) return [];
+  const followUpIds = [...new Set(released.map((entry) => entry.followUpId))];
+  const [evidence, items] = await Promise.all([
+    latestEvidence(followUpIds),
+    findWorkItems(followUpIds),
+  ]);
+  const byId = new Map(items.map((item) => [item.id, toWorkItemRef(item)]));
+  return wasWaitingOf(released, evidence).flatMap(({ followUpId, shippedAt }) => {
+    const followUp = byId.get(followUpId);
+    return followUp ? [{ followUp, shippedAt }] : [];
+  });
+}
+
 export interface PanelRequest {
   issueId: string;
   issueKey: string;
@@ -69,11 +88,12 @@ export async function readPanel(request: PanelRequest): Promise<PanelView> {
     readers: ['user'],
   });
   const item = await findWorkItem(request.issueId);
-  const [incident, pressure, waiting, proofs] = await Promise.all([
+  const [incident, pressure, waiting, proofs, released] = await Promise.all([
     incidentPanel(request.issueId, settings),
     item ? readPressurePanel(item, settings) : undefined,
     listWaitingOf(request.issueId),
     proofsOf(request.issueId),
+    wasWaiting(request.issueId),
   ]);
   return {
     workItem: result.workItem ?? { id: request.issueId, key: request.issueKey, title: '' },
@@ -82,5 +102,6 @@ export async function readPanel(request: PanelRequest): Promise<PanelView> {
     pressure,
     check: result,
     waiting: await toWaitingItems(waiting),
+    wasWaiting: released,
   };
 }
