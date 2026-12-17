@@ -27,6 +27,7 @@ import { loadFollowUps } from './followUps';
 import { dueForReview } from './acceptance';
 import { ROLLBACK_ON_RECORD } from './confirmLive';
 import { watchChangeRecords } from './deploymentChanges';
+import { awaitingRepositories } from './pipelineCoverage';
 import { settleForWorkItem, settleSoreSpots } from './lifecycle';
 
 const E1_SUCCESS = 'Jira’s search found a successful deployment to production for this work item.';
@@ -95,6 +96,8 @@ const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
  */
 function isWatched({ item, evaluation }: FollowUp): boolean {
   if (item.reopenedAt || item.declined) return false;
+  // A pipeline's partial report: only another report or a person's confirmation moves it on.
+  if (evaluation.evidence?.kind === 'E6' && evaluation.evidence.state === 'unclear') return false;
   if (evaluation.verdict === 'awaiting_deployment')
     return evaluation.deployedBeforeDoneDays === undefined;
   // A deployment or a rollback on record: only a new report or a person's word moves it on.
@@ -128,9 +131,15 @@ async function markFirstLooks(notDeployed: readonly FollowUp[]): Promise<void> {
 async function findDeployments(followUps: readonly FollowUp[]): Promise<string[]> {
   const watched = followUps.filter(isWatched);
   const deployed = await findDeployed(watched.map((followUp) => followUp.item.id));
-  const dated = watched.filter(
+  const found = watched.filter(
     ({ item }) => deployed.has(item.id) && item.deploymentLookedAt !== undefined,
   );
+  // The search cannot say which repository deployed: where a sore spot names several and one
+  // has not reported, it heals nothing.
+  const awaiting = found.length
+    ? await awaitingRepositories(found.map(({ item }) => item.id))
+    : new Set<string>();
+  const dated = found.filter(({ item }) => !awaiting.has(item.id));
   for (const { item } of dated) {
     await recordEvidence({
       workItemId: item.id,

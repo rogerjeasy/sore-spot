@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BridgeDeploymentRequest } from '../../src/shared/bridge/protocol';
 
 const state = vi.hoisted(() => ({
-  items: new Map<string, { id: string; itemKey: string; world: string }>(),
+  items: new Map<string, { id: string; itemKey: string; world: string; doneAt?: string }>(),
   roles: new Map<string, Array<{ role: string; soreSpotId: string; status?: string }>>(),
   places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   latest: new Map<string, unknown>(),
@@ -546,5 +546,60 @@ describe('a sore spot whose places span two repositories', () => {
     expect(reply.already).toBe(1);
     expect(state.evidence).toEqual([]);
     expect(state.changes).toEqual([]);
+  });
+
+  const reported = (repository: string, runId: number, at: string) => ({
+    kind: 'pipeline_deployment',
+    at,
+    detail: { followUpId: '10015', repository, singleRepository: true, pipeline: { runId } },
+  });
+
+  it('repository 1 rolls back after repository 2 has reported: the rollback is taken', async () => {
+    state.ledger = [
+      reported('acme/app', 9_876_543_210, '2026-12-17T09:00:00.000Z'),
+      reported('acme/web', 555, '2026-12-17T10:00:00.000Z'),
+    ] as never;
+    state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 555 });
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
+    expect(reply.refused).toBe(0);
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ kind: 'E6', state: 'rolled_back', deploymentSeq: 9_876_543_210 }),
+    ]);
+    expect(state.decisions).toEqual([expect.objectContaining({ kind: 'pipeline_rollback' })]);
+  });
+
+  it('with three repositories, the first one’s rollback is taken after both others reported', async () => {
+    state.places.push({ soreSpotId: 's1', repository: 'acme/api', status: 'approved' });
+    state.ledger = [
+      reported('acme/app', 9_876_543_210, '2026-12-17T09:00:00.000Z'),
+      reported('acme/web', 555, '2026-12-17T10:00:00.000Z'),
+      reported('acme/api', 777, '2026-12-17T11:00:00.000Z'),
+    ] as never;
+    state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 777 });
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
+    expect(reply.refused).toBe(0);
+    expect(state.evidence).toEqual([expect.objectContaining({ state: 'rolled_back' })]);
+  });
+
+  it('a rollback of an older run than the repository’s latest is still refused', async () => {
+    state.ledger = [
+      reported('acme/app', 9_876_543_210, '2026-12-17T09:00:00.000Z'),
+      reported('acme/app', 9_876_543_300, '2026-12-17T09:30:00.000Z'),
+      reported('acme/web', 555, '2026-12-17T10:00:00.000Z'),
+    ] as never;
+    state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 555 });
+    expect((await receivePipelineDeployment(ROLLBACK, SCOPED)).refused).toBe(1);
+  });
+
+  it('a report more than 7 days before Done covers nothing: the other is partial', async () => {
+    state.items.set('FERN-15', {
+      id: '10015',
+      itemKey: 'FERN-15',
+      world: 'real',
+      doneAt: '2026-12-20T00:00:00.000Z',
+    });
+    state.ledger = [reported('acme/app', 1, '2026-12-01T09:00:00.000Z')] as never;
+    await receivePipelineDeployment(WEB, WEB_PAIRING);
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E6', state: 'unclear' })]);
   });
 });

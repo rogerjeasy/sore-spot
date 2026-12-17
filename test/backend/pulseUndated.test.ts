@@ -17,6 +17,12 @@ const world = vi.hoisted(() => ({
   looked: [] as string[][],
   evidence: [] as Array<Record<string, unknown>>,
   settled: [] as string[],
+  /** Follow-ups whose sore spots name repositories that have not all reported. */
+  awaiting: new Set<string>(),
+}));
+vi.mock('../../src/backend/services/pipelineCoverage', () => ({
+  awaitingRepositories: async (ids: string[]) =>
+    new Set(ids.filter((id) => world.awaiting.has(id))),
 }));
 
 vi.mock('../../src/backend/jira/deployments', () => ({
@@ -79,6 +85,35 @@ beforeEach(() => {
     looked: [],
     evidence: [],
     settled: [],
+    awaiting: new Set(),
+  });
+});
+
+describe('a pipeline’s partial report, and sore spots spanning repositories', () => {
+  it('a follow-up whose latest evidence is a partial pipeline report is not watched', async () => {
+    world.waiting = [
+      {
+        item: { id: '8', world: 'real', statusCategory: 'done', deploymentLookedAt: LOOKED },
+        evaluation: {
+          counts: false,
+          verdict: 'awaiting_deployment',
+          evidence: { kind: 'E6', state: 'unclear' },
+        },
+      },
+    ];
+    world.deployed = new Set(['8']);
+    await pulse();
+    expect(world.evidence).toEqual([]);
+    expect(world.searched.flat()).not.toContain('8');
+  });
+
+  it('Jira’s search heals nothing while a repository its sore spot names has not reported', async () => {
+    world.waiting = [done('8', { deploymentLookedAt: LOOKED })];
+    world.deployed = new Set(['8']);
+    world.awaiting = new Set(['8']);
+    await pulse();
+    expect(world.evidence).toEqual([]);
+    expect(world.settled).toEqual([]);
   });
 });
 

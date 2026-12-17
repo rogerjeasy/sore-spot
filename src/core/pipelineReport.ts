@@ -127,24 +127,42 @@ export interface EarlierReport {
 }
 
 /**
+ * Where a sore spot spans repositories: the run this repository's latest standing report is
+ * of, and whether the evidence on record is another of its repositories' standing report.
+ */
+export interface SiblingReports {
+  latestOfRepository?: number;
+  heldBySibling: boolean;
+}
+
+/** A pipeline's own report on record, successful or partial ("unclear"). */
+const isStandingReport = (held: HeldReport | undefined): boolean =>
+  held?.kind === 'E6' && (held.state === 'successful' || held.state === 'unclear');
+
+/** This pipeline reported that very run, from the same repository. */
+const isSameRun = (earlier: EarlierReport | undefined, request: BridgeDeploymentRequest) =>
+  earlier !== undefined &&
+  earlier.runId === request.rollbackOf &&
+  normalizeRepository(earlier.repository) === normalizeRepository(request.repository);
+
+/**
  * A rollback takes back only a deployment this pipeline reported: the latest evidence must be
- * its own report (E6) of that very run, successful or partial, from the same repository. The test
+ * its own report (E6) of that very run, successful or partial, from the same repository. Where
+ * the sore spot spans repositories and another of them reported since, the latest evidence is
+ * that one's report: the run must then be this repository's latest standing report. The test
  * pipeline holds hand-made records to the same rule. Undefined when the rollback may go.
  */
 export function rollbackRefusal(
   held: HeldReport | undefined,
   earlier: EarlierReport | undefined,
   request: BridgeDeploymentRequest,
+  siblings: SiblingReports = { heldBySibling: false },
 ): string | undefined {
   const run = request.rollbackOf;
-  const standing = held?.state === 'successful' || held?.state === 'unclear';
-  const heldOurs = held?.kind === 'E6' && standing && held.deploymentSeq === run;
-  const sameRun =
-    earlier !== undefined &&
-    earlier.runId === run &&
-    normalizeRepository(earlier.repository) === normalizeRepository(request.repository);
-  const ours = heldOurs && sameRun;
-  return ours
+  const standing = isStandingReport(held);
+  const heldOurs = standing && held?.deploymentSeq === run;
+  const latestOurs = standing && siblings.heldBySibling && siblings.latestOfRepository === run;
+  return (heldOurs || latestOurs) && isSameRun(earlier, request)
     ? undefined
     : `the latest deployment on record is not run ${run} of ${request.repository}, so its rollback was refused`;
 }

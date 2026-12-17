@@ -20,15 +20,16 @@ const change = (key: string, environment: string, number: number): ReadChange =>
   readChange({
     id: key.replace(/\D/g, ''),
     key,
-    summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
+    summary: `Deployment ${number} for "acme/billing: branches:master" to ${environment}`,
     statusCategory: 'done',
     resolved: true,
     resolution: 'Done',
     madeBy: 'app',
+    editedByPerson: false,
   }) as ReadChange;
 
 /** The follow-up's one sore spot names the Billing repository. */
-const BILLING = [[{ repository: 'Billing', status: 'approved' }]];
+const BILLING = [[{ repository: 'acme/billing', status: 'approved' }]];
 
 /** What deploymentChanges.ts records for a verdict, as the rule reads it. */
 function e5(changes: ReadChange[]): DeploymentEvidence {
@@ -145,7 +146,7 @@ describe('E5 through the lifecycle rule', () => {
     expect(result.state).toBe('healed');
     expect(result.followUps[0]?.evidence?.kind).toBe('E5');
     expect(evidenceLine(result.followUps[0]!)).toBe(
-      'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
+      'Deployed to Production by change ITO-181 (Deployment 14 of acme/billing:master)',
     );
   });
 

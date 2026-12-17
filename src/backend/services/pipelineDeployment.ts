@@ -11,7 +11,6 @@
  * its own repository, each run once, and a rollback only of its own earlier report.
  */
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from '../../shared/bridge/protocol';
-import type { EarlierReport } from '../../core/pipelineReport';
 import type { Reach } from '../../core/pipelineReport';
 import {
   isSameReport,
@@ -30,7 +29,7 @@ import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows'
 import { readSettings } from '../store/support/settings';
 import type { ScopeBinding } from './bridgeScope';
 import { settleForWorkItem } from './lifecycle';
-import { awaitedAfter } from './pipelineCoverage';
+import { awaitedAfter, earlierReport, latestReportedRun, siblingReports } from './pipelineCoverage';
 import { submitToJira, writeDown } from './pipelineRecord';
 
 export interface Subject {
@@ -66,44 +65,6 @@ interface ReportDetail {
   environment?: BridgeDeploymentRequest['environment'];
   rollbackOf?: number;
   commit?: string;
-}
-
-/** This pipeline's own report of the run a rollback names, as its decision kept it. */
-async function earlierReport(
-  subject: Subject,
-  runId: number | undefined,
-): Promise<EarlierReport | undefined> {
-  for (const soreSpot of subject.soreSpots) {
-    const found = (await listDecisions(soreSpot.id))
-      .filter((decision) => decision.kind === 'pipeline_deployment')
-      .map((decision) => (decision.detail ?? {}) as ReportDetail)
-      .find((detail) => detail.followUpId === subject.item.id && detail.pipeline?.runId === runId);
-    if (found?.repository && runId) return { repository: found.repository, runId };
-  }
-  return undefined;
-}
-
-/**
- * The run a rollback that names none takes back: this repository's latest successful report
- * for this follow-up, as its decisions kept it. Undefined when there is none.
- */
-async function latestReportedRun(
-  subject: Subject,
-  repository: string,
-): Promise<number | undefined> {
-  const wanted = normalizeRepository(repository);
-  const runs = (await Promise.all(subject.soreSpots.map((soreSpot) => listDecisions(soreSpot.id))))
-    .flat()
-    .filter((decision) => decision.kind === 'pipeline_deployment')
-    .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''))
-    .map((decision) => (decision.detail ?? {}) as ReportDetail)
-    .filter(
-      (detail) =>
-        detail.followUpId === subject.item.id &&
-        normalizeRepository(detail.repository) === wanted &&
-        detail.pipeline?.runId,
-    );
-  return runs.at(-1)?.pipeline?.runId;
 }
 
 /**
@@ -235,7 +196,12 @@ async function refusalOf(
   if (request.state !== 'rolled_back') return undefined;
   if (!request.rollbackOf)
     return `no deployment from ${request.repository} is on record for it, so its rollback was refused`;
-  return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
+  return rollbackRefusal(
+    subject.latest,
+    await earlierReport(subject, request.rollbackOf),
+    request,
+    await siblingReports(subject, request.repository, subject.latest?.deploymentSeq),
+  );
 }
 
 const notProduction = (request: BridgeDeploymentRequest): string =>
