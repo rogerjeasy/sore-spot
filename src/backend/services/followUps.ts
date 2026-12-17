@@ -40,7 +40,12 @@ export const toEvidence = (row: EvidenceRow): DeploymentEvidence => ({
   deploymentSeq: row.deploymentSeq,
 });
 
-function toFact(role: WorkRoleRow, item: WorkItemRow, evidence?: EvidenceRow): FollowUpFact {
+function toFact(
+  role: WorkRoleRow,
+  item: WorkItemRow,
+  reviewed: boolean,
+  evidence?: EvidenceRow,
+): FollowUpFact {
   return {
     workItemId: item.id,
     key: item.itemKey,
@@ -51,6 +56,10 @@ function toFact(role: WorkRoleRow, item: WorkItemRow, evidence?: EvidenceRow): F
     hasCommits: item.hasCommits ?? null,
     evidence: evidence ? toEvidence(evidence) : undefined,
     reopenedAt: item.reopenedAt,
+    // On a reviewed sore spot, only a follow-up the owner approved can count towards healing.
+    // One the marking rule linked since keeps it open until the owner approves it. Before the
+    // review every role is proposed, and the rule's own unapproved state applies.
+    ...(reviewed && role.status !== 'approved' ? { approved: false } : {}),
   };
 }
 
@@ -102,7 +111,8 @@ export async function loadFollowUps(
   return followUpRoles.flatMap((role) => {
     const item = itemById.get(role.workItemId);
     if (!item) return [];
-    const fact = toFact(role, item, evidenceById.get(item.id));
+    const reviewedSpot = reviewed.has(role.soreSpotId);
+    const fact = toFact(role, item, reviewedSpot, evidenceById.get(item.id));
     return [{ soreSpotId: role.soreSpotId, role, item, evaluation: evaluateFollowUp(fact, site) }];
   });
 }
