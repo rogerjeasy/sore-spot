@@ -29,6 +29,11 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'v004_add_work_item_reopened_at',
     'ALTER TABLE work_item ADD COLUMN reopened_at VARCHAR(24) NULL',
   ],
+  // A follow-up's latest merged change: a deployment before then did not ship it.
+  [
+    'v005_add_work_item_code_changed_at',
+    'ALTER TABLE work_item ADD COLUMN code_changed_at VARCHAR(24) NULL',
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -43,7 +48,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v009';
+const SCHEMA_FLAG = 'schema:v010';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

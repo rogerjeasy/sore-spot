@@ -12,8 +12,13 @@ import type { BridgeFixFilesReply, BridgeFixFilesRequest } from '../../shared/br
 import { isSilent } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
 import { isPlainPath } from '../../core/paths';
-import { listSoreSpots } from '../store/catalogue/soreSpots';
-import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
+import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
+import {
+  findWorkItemByKey,
+  listRolesOfWorkItems,
+  noteCodeChange,
+} from '../store/catalogue/workItems';
+import { nowIso } from '../store/db';
 import { recordDecision } from '../store/ledger/decisions';
 import type { SoreSpotWithState } from '../store/rows';
 import { requestChange } from '../writer/effects';
@@ -126,6 +131,29 @@ async function proposeTo(
 }
 
 /**
+ * A merged pull request that names a follow-up is the latest code change Sore Spot knows for
+ * it: a deployment before now did not ship it (core/lifecycle.ts). Noted only where the request
+ * may speak of the follow-up's sore spots, so another repository cannot hold a follow-up back.
+ */
+async function noteFollowUpChanges(
+  request: BridgeFixFilesRequest,
+  binding: ScopeBinding,
+): Promise<void> {
+  const at = nowIso();
+  for (const key of new Set(request.keys)) {
+    const item = await findWorkItemByKey(key);
+    if (!item) continue;
+    const roles = (await listRolesOfWorkItems([item.id])).filter(
+      (role) => role.role === 'follow_up',
+    );
+    if (roles.length === 0) continue;
+    const soreSpots = await findSoreSpots(roles.map((role) => role.soreSpotId));
+    if ((await soreSpotsInScope(soreSpots, binding)).length === 0) continue;
+    await noteCodeChange(item.id, at);
+  }
+}
+
+/**
  * A scoped pairing's pull request proposes only to sore spots whose places name its own
  * repository, or none: another repository's sore spots are not its to speak of.
  */
@@ -134,7 +162,9 @@ export async function receivePullRequestFiles(
   binding?: ScopeBinding,
 ): Promise<BridgeFixFilesReply> {
   const reply: BridgeFixFilesReply = { kind: 'fix_files', soreSpots: 0, proposed: 0 };
-  if (request.keys.length === 0 || request.paths.length === 0) return reply;
+  if (request.keys.length === 0) return reply;
+  await noteFollowUpChanges(request, binding);
+  if (request.paths.length === 0) return reply;
   // A healed or retired sore spot is silent: files proposed now would warn nobody.
   const named = (await soreSpotsNamedBy(request.keys)).filter((each) => !isSilent(each.state));
   const open = await soreSpotsInScope(named, binding);

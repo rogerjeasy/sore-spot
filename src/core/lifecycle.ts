@@ -47,6 +47,11 @@ export interface FollowUpFact {
   /** When the work item last left Done. A deployment before it does not count. */
   reopenedAt?: string;
   /**
+   * The latest code change for this follow-up that Sore Spot knows: a merged pull request that
+   * named its key. A deployment before it cannot have shipped that change, so it does not count.
+   */
+  codeChangedAt?: string;
+  /**
    * False for a follow-up the marking rule linked to a reviewed sore spot and no owner has
    * approved yet. It may keep the sore spot open, and never counts towards a healing.
    */
@@ -121,12 +126,17 @@ function verdictFor(fact: FollowUpFact, site: SiteFacts): FollowUpVerdict {
 
 /**
  * A deployment before the follow-up was reopened shipped the work as it was then. Done again,
- * the follow-up waits for a deployment after the reopening, as if it had none.
+ * the follow-up waits for a deployment after the reopening, as if it had none. So too a
+ * deployment before the latest merged change that named the follow-up: it cannot have shipped
+ * that change, such as a scaffolding commit deployed before the real fix. With no code change
+ * known, a deployment counts whenever it was: deploying before moving to Done is common.
  */
 function withCurrentEvidence(fact: FollowUpFact): FollowUpFact {
-  const { evidence, reopenedAt } = fact;
-  if (evidence?.state !== 'successful' || !reopenedAt) return fact;
-  return time(evidence.at) < time(reopenedAt) ? { ...fact, evidence: undefined } : fact;
+  const { evidence } = fact;
+  if (evidence?.state !== 'successful') return fact;
+  const after = [fact.reopenedAt, fact.codeChangedAt].map(time).filter((at) => !isNaN(at));
+  if (after.length === 0) return fact;
+  return time(evidence.at) < Math.max(...after) ? { ...fact, evidence: undefined } : fact;
 }
 
 export function evaluateFollowUp(given: FollowUpFact, site: SiteFacts): FollowUpEvaluation {
