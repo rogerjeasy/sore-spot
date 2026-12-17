@@ -84,7 +84,7 @@ export const YourSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }: Pr
           <Inline space="space.100" shouldWrap>
             {unfinished ? (
               <Button appearance="primary" onClick={onOpenBoard}>
-                {`Open ${plural(scan.withUnfinished, 'proposed sore spot')}`}
+                {`Review the ${plural(scan.withUnfinished, 'proposed sore spot')}`}
               </Button>
             ) : null}
             {view.canScan ? (

@@ -80,7 +80,7 @@ export const StartPage = () => {
         view={data}
         busy={busy}
         onScan={act('scanSite')}
-        onOpenBoard={() => navigate(`${ROUTE.board}?world=real`)}
+        onOpenBoard={() => navigate(`${ROUTE.board}?world=real&tab=review`)}
         onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))}
       />
       <SampleWorld

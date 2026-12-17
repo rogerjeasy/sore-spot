@@ -23,6 +23,10 @@ const worldIn = (search: string): World | undefined => {
   return match ? (match[1] as World) : undefined;
 };
 
+/** The tab a link asks for: "?tab=review" opens the sore spots, with those to review first. */
+const SORE_SPOTS_TAB = 2;
+const tabIn = (search: string): number => (/tab=review/.test(search) ? SORE_SPOTS_TAB : 0);
+
 /** Proposed and open sore spots in one place: what to review first, then what speaks now. */
 const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => (
   <Stack space="space.300">
@@ -104,7 +108,7 @@ export const BoardPage = () => {
   const [world, setWorld] = useState<World | undefined>(worldIn(search));
   const { data, error, loading, reload } = useLoad(() => call('getBoard', { world }), world ?? '');
   const [question, setQuestion] = useState<NumberQuestion>();
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState(tabIn(search));
   const navigate = useNavigate();
   if (loading && !data) return <Loading label="Counting" />;
   if (!data) return <Problem message={error} />;
