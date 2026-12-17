@@ -75,25 +75,41 @@ export async function checkChange(
   if (change.cut) throw new TooManyFiles();
   const replies: BridgeCheckReply[] = [];
   const all = pathBatches(change.paths, change.renames);
-  for (const [index, batch] of all.entries())
-    replies.push(
-      checkReply(
-        index === 0 && first
-          ? await first(batch)
-          : await callBridge<BridgeCheckReply>(pairing, {
-              kind: 'check',
-              repository: change.repository,
-              ...batch,
-              workItemKey: change.workItemKey,
-              accountId: change.authorAccountId,
-              ...pullRequestFields(change),
-              ...(change.byAgent ? { byAgent: change.byAgent } : {}),
-              batch: index + 1,
-              batches: all.length,
-            }),
-      ),
-    );
+  for (const [index, batch] of all.entries()) {
+    try {
+      replies.push(checkReply(await askBatch(pairing, change, { batch, index, all, first })));
+    } catch (error) {
+      // A batch out of reach never passes a merge an earlier batch already held.
+      if (error instanceof BridgeUnreachable && replies.some((reply) => !reply.passes)) break;
+      throw error;
+    }
+  }
   return combineCheckReplies(replies);
+}
+
+/** One batch's request: the first may be an answer (card.ts); the rest are checks. */
+function askBatch(
+  pairing: Pairing,
+  change: PullRequestChange,
+  at: {
+    batch: PathBatch;
+    index: number;
+    all: readonly PathBatch[];
+    first?: (batch: PathBatch) => Promise<BridgeCheckReply>;
+  },
+): Promise<BridgeCheckReply> {
+  if (at.index === 0 && at.first) return at.first(at.batch);
+  return callBridge<BridgeCheckReply>(pairing, {
+    kind: 'check',
+    repository: change.repository,
+    ...at.batch,
+    workItemKey: change.workItemKey,
+    accountId: change.authorAccountId,
+    ...pullRequestFields(change),
+    ...(change.byAgent ? { byAgent: change.byAgent } : {}),
+    batch: at.index + 1,
+    batches: at.all.length,
+  });
 }
 
 /** A reply that is not a check, as Sore Spot sends one, is never read as a pass. */

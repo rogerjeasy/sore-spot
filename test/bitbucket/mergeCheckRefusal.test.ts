@@ -10,6 +10,9 @@ const state = vi.hoisted(() => ({
   sent: [] as Array<Record<string, unknown>>,
   reply: undefined as unknown,
   fail: undefined as unknown,
+  /** Fails only the request at this index, from 0. */
+  failAt: undefined as number | undefined,
+  replies: [] as unknown[],
   readFails: false,
   paths: ['a.pp'] as string[],
   byAgent: undefined as true | 'unknown' | undefined,
@@ -23,8 +26,9 @@ vi.mock('../../bitbucket/src/backend/bridgeClient', async () => {
     BridgeRefused: class BridgeRefused extends PlainError {},
     callBridge: async (_pairing: unknown, request: Record<string, unknown>) => {
       state.sent.push(request);
-      if (state.fail) throw state.fail;
-      return state.reply;
+      if (state.fail && (state.failAt === undefined || state.failAt === state.sent.length - 1))
+        throw state.fail;
+      return state.replies.shift() ?? state.reply;
     },
   };
 });
@@ -73,6 +77,8 @@ beforeEach(() => {
   state.sent = [];
   state.reply = passing;
   state.fail = undefined;
+  state.failAt = undefined;
+  state.replies = [];
   state.readFails = false;
   state.paths = ['a.pp'];
   state.byAgent = undefined;
@@ -132,5 +138,27 @@ describe('when the check cannot be made', () => {
     state.readFails = true;
     const result = await mergeCheck(event());
     expect(result).toEqual({ success: false, message: WORDS.notRead });
+  });
+  it('a later batch out of reach never passes a merge an earlier batch already held', async () => {
+    state.paths = Array.from({ length: 1001 }, (_, index) => `f${index}.pp`);
+    state.replies = [
+      {
+        kind: 'check',
+        outcome: 'answer_needed',
+        passes: false,
+        summary: 'Sore Spot: answer it.',
+        cards: [],
+      },
+    ];
+    state.fail = new client.BridgeUnreachable('Sore Spot answered 503.');
+    state.failAt = 1;
+    expect(await mergeCheck(event())).toEqual({ success: false, message: 'Sore Spot: answer it.' });
+    expect(state.sent).toHaveLength(2);
+  });
+  it('a later batch out of reach after batches that passed: the merge passes, and says so', async () => {
+    state.paths = Array.from({ length: 501 }, (_, index) => `f${index}.pp`);
+    state.fail = new client.BridgeUnreachable('Sore Spot answered 503.');
+    state.failAt = 1;
+    expect(await mergeCheck(event())).toEqual({ success: true, message: WORDS.couldNotCheck });
   });
 });
