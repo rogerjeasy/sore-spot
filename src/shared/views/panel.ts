@@ -43,7 +43,8 @@ export interface PanelView {
   wasWaiting?: WasWaitingItem[];
 }
 
+/** Only what the panel says: the follow-up's key, and the day it shipped. No title. */
 export interface WasWaitingItem {
-  followUp: WorkItemRef;
+  followUp: { id: string; key: string };
   shippedAt: string;
 }

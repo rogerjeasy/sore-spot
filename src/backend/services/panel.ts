@@ -11,6 +11,7 @@ import { findSoreSpot, findSoreSpotByIncident } from '../store/catalogue/soreSpo
 import { findWorkItem, findWorkItems } from '../store/catalogue/workItems';
 import { latestEvidence } from '../store/ledger/evidence';
 import { listReleasedOf, listWaitingOf } from '../store/ledger/waiting';
+import type { WaitingEntryRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { toWaitingItems } from './board';
 import { check } from './check';
@@ -18,7 +19,7 @@ import { isUnfinished, loadFollowUps } from './followUps';
 import { historyOf } from './history';
 import { readPressurePanel } from './pressurePanel';
 import { proofsOf } from './proofs';
-import { toWorkItemRef } from './refs';
+import { visibleToViewer } from './readers';
 
 /** "Healed 15 December 2026. PAY-311 · deployed 15 December." */
 async function healedLine(soreSpotId: string, healedAt: string): Promise<string> {
@@ -51,19 +52,28 @@ async function incidentPanel(
   };
 }
 
-/** Follow-ups this work item waited for, that shipped and let it go. */
+/** Only the waiting rows whose work item and follow-up the viewer may both open in Jira. */
+async function visibleRows(rows: readonly WaitingEntryRow[]): Promise<WaitingEntryRow[]> {
+  if (rows.length === 0) return [];
+  return (await visibleToViewer([], rows)).waiting;
+}
+
+/**
+ * Follow-ups this work item waited for, that shipped and let it go: only those the viewer may
+ * open, and of them only the key and the day, which is all the panel says.
+ */
 async function wasWaiting(issueId: string): Promise<WasWaitingItem[]> {
-  const released = await listReleasedOf(issueId);
+  const released = await visibleRows(await listReleasedOf(issueId));
   if (released.length === 0) return [];
   const followUpIds = [...new Set(released.map((entry) => entry.followUpId))];
   const [evidence, items] = await Promise.all([
     latestEvidence(followUpIds),
     findWorkItems(followUpIds),
   ]);
-  const byId = new Map(items.map((item) => [item.id, toWorkItemRef(item)]));
+  const keyOf = new Map(items.map((item) => [item.id, item.itemKey]));
   return wasWaitingOf(released, evidence).flatMap(({ followUpId, shippedAt }) => {
-    const followUp = byId.get(followUpId);
-    return followUp ? [{ followUp, shippedAt }] : [];
+    const key = keyOf.get(followUpId);
+    return key ? [{ followUp: { id: followUpId, key }, shippedAt }] : [];
   });
 }
 
@@ -91,7 +101,7 @@ export async function readPanel(request: PanelRequest): Promise<PanelView> {
   const [incident, pressure, waiting, proofs, released] = await Promise.all([
     incidentPanel(request.issueId, settings),
     item ? readPressurePanel(item, settings) : undefined,
-    listWaitingOf(request.issueId),
+    listWaitingOf(request.issueId).then(visibleRows),
     proofsOf(request.issueId),
     wasWaiting(request.issueId),
   ]);
