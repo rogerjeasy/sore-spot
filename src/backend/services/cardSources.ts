@@ -43,6 +43,11 @@ export interface CardRequest {
   /** The footprint entries this card matches: what an answer to it is given for. */
   covers?: { entryIds: string[]; names: string[] };
   answer?: AnswerView;
+  /**
+   * Withheld only because the pull request is in a public repository: anyone allowed the full
+   * card elsewhere, so its files and follow-ups' keys and status may still be said.
+   */
+  publicShareable?: boolean;
 }
 
 export interface Sources {

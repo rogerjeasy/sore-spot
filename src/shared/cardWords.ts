@@ -3,7 +3,7 @@
  * one follow-up and how many more, counts without a zero, and one thought per sentence.
  */
 import { plural, times } from './format';
-import type { CardView, FollowUpLine } from './views/card';
+import type { CardView, FollowUpLine, PublicCardFacts } from './views/card';
 import { ANSWER_WORD } from './words';
 
 /** A Jira key, or a public task number such as T242620 that a sample's key replaced. */
@@ -39,6 +39,21 @@ export function tidyWatchFor(text: string): string {
   const ending = stillOpenEnding(trimmed);
   if (!ending) return trimmed;
   return `${ending.head}Still open: ${ending.key}, ${lowerFirst(ending.clause)}.`;
+}
+
+/**
+ * What a public repository's card may say beside "details are kept in Jira": the files that
+ * matched (public in that repository already) and each follow-up's key and status. Never an
+ * incident's words, a title or a name.
+ */
+export function publicCardLines(facts: PublicCardFacts | undefined): string[] {
+  if (!facts) return [];
+  const files = facts.files.length ? [`Matched: ${facts.files.join(', ')}.`] : [];
+  const followUps = facts.followUps.map(
+    ({ key, doneInJira }) =>
+      `Follow-up ${key}: ${doneInJira ? 'done in Jira, not yet in production' : 'not yet in production'}.`,
+  );
+  return [...files, ...followUps];
 }
 
 /** "Hit 10 times in 30 days", and the work waiting for it only when there is some. */

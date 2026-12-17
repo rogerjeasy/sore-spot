@@ -12,6 +12,7 @@ import { matchedLine } from './placeWords';
 import { acceptedLine, acceptedUnnamed } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
 import { sampleNoteOf } from './sampleWorldWords';
+import { publicCardLines } from './cardWords';
 
 /** A note asks nothing: the agent carries on. Trial 1 showed agents stopping on notes. */
 const AGENT_GO_AHEAD = 'Do the work you were asked for, keeping what "Watch for" says.';
@@ -51,7 +52,7 @@ function restrictedLines(card: CardView): string[] {
 
 function keptInJiraLines(card: CardView, workItemKey?: string): string[] {
   const open = workItemKey ? [`Open ${workItemKey} in Jira to read them.`] : [];
-  return [LABEL.keptInJira, ...open, `Ask: ${card.team}.`];
+  return [LABEL.keptInJira, ...publicCardLines(card.inPublic), ...open, `Ask: ${card.team}.`];
 }
 
 function storyLines(card: CardView, options: StoryOptions = NAMED): string[] {

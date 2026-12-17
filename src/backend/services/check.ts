@@ -9,7 +9,7 @@ import type { IncidentAccess } from '../../core/audience';
 import { decideOutcome, selectCards } from '../../core/outcome';
 import { severityLevel, severitySortKey } from '../../core/severity';
 import { whatIsAsked } from '../../core/threshold';
-import type { Actor, CheckOutcome, Surface } from '../../shared/domain';
+import type { Actor, CardForm, CheckOutcome, Surface } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { AnswerView, CheckResult } from '../../shared/views/card';
 import type { As } from '../jira/client';
@@ -111,14 +111,20 @@ function accessFor(
   return incidentAccess(soreSpot.incidentId);
 }
 
-/** With a viewer, the incident's own audience decides, so a shared sore spot is asked too. */
-async function formOf(soreSpot: SoreSpotWithState, context: Context) {
-  // Withheld because anyone may read the pull request, not because the incident is
-  // restricted: the reply says so (toBridgeReply).
-  if (context.input.publicRepository === true) return 'restricted';
+type Shown = { form: CardForm; publicShareable?: boolean };
+
+/**
+ * With a viewer, the incident's own audience decides, so a shared sore spot is asked too. On a
+ * public repository every card is withheld, because anyone may read the pull request, not
+ * because the incident is restricted (toBridgeReply says so). One that would be shown in full
+ * elsewhere may still name its files and its follow-ups' keys and status.
+ */
+async function formOf(soreSpot: SoreSpotWithState, context: Context): Promise<Shown> {
   const access = await accessFor(soreSpot, context);
   const audience = context.browsable ? 'limited' : soreSpot.audience;
-  return cardFormFor({ audience, state: soreSpot.state, access });
+  const form = cardFormFor({ audience, state: soreSpot.state, access });
+  if (context.input.publicRepository !== true) return { form };
+  return { form: 'restricted', ...(form === 'restricted' ? {} : { publicShareable: true }) };
 }
 
 /**
@@ -159,7 +165,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
         rules: settings,
         maybeAgent: input.maybeAgent,
       });
-  const form = await formOf(soreSpot, context);
+  const shown = await formOf(soreSpot, context);
   const given = context.answers.get(soreSpot.id);
   const matched = await coversOf(found, context);
   const { answer, askedAgain } = standing(given, {
@@ -171,12 +177,13 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     soreSpot,
     entries: found.entries,
     counts: !found.planningOnly,
-    form,
+    ...shown,
     asked,
     ...(found.isCure ? { cure: true } : {}),
     ...askedAgain,
     covers: matched,
-    answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
+    answer:
+      input.publicOnly === true && shown.form === 'restricted' ? withoutWords(answer) : answer,
   };
 }
 
@@ -270,7 +277,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     healed,
     live,
     settings,
-    formOf: (soreSpot) => formOf(soreSpot, context),
+    formOf: async (soreSpot) => (await formOf(soreSpot, context)).form,
   });
   const choices = await choicesFor(change, input, shown.length);
   return {

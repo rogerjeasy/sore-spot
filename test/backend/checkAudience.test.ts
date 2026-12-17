@@ -54,12 +54,16 @@ vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () =
 vi.mock('../../src/backend/services/workItems', () => ({ nameWorkItem: async () => undefined }));
 vi.mock('../../src/backend/services/cards', () => ({
   buildCards: async (
-    requests: { soreSpot: { id: string }; form: string }[],
+    requests: { soreSpot: { id: string }; form: string; publicShareable?: boolean }[],
     _s: unknown,
     options: unknown,
   ) => {
     jira.options.push(options);
-    return requests.map((request) => ({ soreSpotId: request.soreSpot.id, form: request.form }));
+    return requests.map((request) => ({
+      soreSpotId: request.soreSpot.id,
+      form: request.form,
+      ...(request.publicShareable ? { publicShareable: true } : {}),
+    }));
   },
 }));
 
@@ -166,6 +170,20 @@ describe('check: the cards a viewer sees', () => {
       publicRepository: true,
     });
     expect(formsOf(result.cards)).toEqual({ a: 'restricted', b: 'restricted' });
+  });
+
+  it('in a public repository, only a card shown in full elsewhere may still name its files', async () => {
+    jira.found = touching(soreSpot('a', '1', 'shared'), soreSpot('b', '2', 'limited'));
+    const result = await check({
+      ...person,
+      readers: ['app'],
+      publicOnly: true,
+      publicRepository: true,
+    });
+    const shareable = (result.cards as { soreSpotId: string; publicShareable?: boolean }[])
+      .filter((card) => card.publicShareable)
+      .map((card) => card.soreSpotId);
+    expect(shareable).toEqual(['a']);
   });
 
   it('has a viewer only when a person reads and the result is not written for everyone', () => {

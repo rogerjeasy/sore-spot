@@ -12,6 +12,7 @@ import type {
   CardView,
   FollowUpLine,
   MatchedPlace,
+  PublicCardFacts,
   WhyHere,
 } from '../../shared/views/card';
 import type { CardVersionRow, FootprintEntryRow, SoreSpotWithState } from '../store/rows';
@@ -115,6 +116,20 @@ function storyOf(request: CardRequest, sources: Sources): CardStory {
   };
 }
 
+/** A public repository's card: the files it matched, and each unfinished follow-up's status. */
+function publicFactsOf(request: CardRequest, sources: Sources): PublicCardFacts {
+  const files = request.entries.flatMap((entry) =>
+    entry.kind !== 'service' && entry.kind !== 'repo' && entry.path ? [entry.path] : [],
+  );
+  const open = followUpLines(request.soreSpot, sources).filter(
+    (line) => !line.done && !line.declined,
+  );
+  return {
+    files: [...new Set(files)],
+    followUps: open.map((line) => ({ key: line.key, doneInJira: Boolean(line.doneInJira) })),
+  };
+}
+
 function toCard(request: CardRequest, sources: Sources): CardView {
   const { soreSpot, entries } = request;
   return {
@@ -140,6 +155,9 @@ function toCard(request: CardRequest, sources: Sources): CardView {
         }
       : {}),
     story: request.form === 'restricted' ? undefined : storyOf(request, sources),
+    ...(request.form === 'restricted' && request.publicShareable
+      ? { inPublic: publicFactsOf(request, sources) }
+      : {}),
     // What the viewer is asked, and their answer, belong on every form; a key does not.
     currentAnswer:
       request.form === 'restricted' && request.answer

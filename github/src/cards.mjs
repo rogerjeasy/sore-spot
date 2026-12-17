@@ -72,7 +72,7 @@ export const isShownInFull = (card) => card.lines.some((line) => HEAD.test(line)
 export function withheldWhy(cards) {
   const lines = cards.flatMap((card) => card.lines);
   if (lines.includes(KEPT_IN_JIRA))
-    return ' This repository is public, so each sore spot names only the work item to open in Jira and whom to ask.';
+    return ' This repository is public, so each sore spot names only the files that matched, its follow-ups’ keys and status, the work item to open in Jira and whom to ask.';
   if (lines.includes(RESTRICTED))
     return ' A sore spot of a restricted incident says only whom to ask.';
   return '';
@@ -130,7 +130,10 @@ function titleOf(lines) {
   const askWords = ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : '';
   if (lines.includes(KEPT_IN_JIRA)) {
     const key = lines.map((line) => OPEN_IN_JIRA.exec(line)?.[1]).find(Boolean);
-    return `details in Jira${key ? ` on ${key}` : ''}${askWords}`;
+    // The files that matched are public in the repository already: they lead the line.
+    const files = lines.find((line) => line.startsWith('Matched: '));
+    const lead = files ? `${withoutStop(files.slice('Matched: '.length))}, ` : '';
+    return `${lead}details in Jira${key ? ` on ${key}` : ''}${askWords}`;
   }
   if (lines.includes(RESTRICTED))
     return `a restricted incident${ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : ''}`;

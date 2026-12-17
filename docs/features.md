@@ -449,7 +449,11 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   existed; a Jira admin turns it off for a private repository, and then shared sore spots'
   cards are sent in full, to that repository only. A Bitbucket workspace and the site-wide
   secret cover many repositories, so they always send the short form. A public repository's
-  comment names the work item by its key, without a link to the Jira site.
+  comment names the work item by its key, without a link to the Jira site. A card that would be
+  shown in full elsewhere also says the files that matched (already public in that repository)
+  and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production." No
+  title, story or name crosses; a limited incident's card says only whom to ask. Answers use
+  the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and

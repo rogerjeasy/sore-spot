@@ -139,6 +139,16 @@ export interface CardView {
   covers?: { entryIds: string[]; names?: string[] };
   story?: CardStory;
   currentAnswer?: AnswerView;
+  /**
+   * On a card withheld only because the pull request is in a public repository: the files that
+   * matched, already public there, and each unfinished follow-up's key and status. No title.
+   */
+  inPublic?: PublicCardFacts;
+}
+
+export interface PublicCardFacts {
+  files: string[];
+  followUps: Array<{ key: string; doneInJira: boolean }>;
 }
 
 /** A follow-up that counted toward a healing: "FERN-15", "deployed to production (sample data)". */
