@@ -170,7 +170,10 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     debt: debtOf(healing),
     held: heldCount(healing),
     recurrence,
-    backlogSearch: pressureSearchUrl(settings.site.pressureFields),
+    backlogSearch: pressureSearchUrl(
+      settings.site.pressureFields,
+      ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),
+    ),
     unchecked: book.unchecked || undefined,
   };
 }

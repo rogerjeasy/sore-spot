@@ -314,9 +314,11 @@ A few choices worth knowing:
 - **Two ways of reading.** For a person on a screen, Sore Spot reads Jira as that person, so
   Jira's own permissions apply. In the background it reads as the app, and shows nothing.
 - **Effects can be run again.** Comments, links, deployment records and notifications go
-  through a queue of effects, each with a unique key and run under one claim at a time, so a
-  retried job never writes twice; an effect that fails five times is given up and listed for
-  a Jira admin. The two pressure fields are written directly: writing the same number again
+  through a queue of effects, each with a unique key and run under one claim at a time. Effects
+  run at least once: a run can write and stop before it is marked done. So a comment carries
+  its effect's id as a comment property and is not posted again, a deployment record is
+  replaced by its own sequence number, and a notification may, rarely, go twice. An effect
+  that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
@@ -364,8 +366,11 @@ The app asks for these scopes: `read:jira-work`, `write:jira-work`, `read:jira-u
 `manage:jira-configuration`, `manage:jira-project`, `storage:app`,
 `read:deployment-info:jira`, `write:deployment-info:jira`, `send:notification:jira`, and the
 Teamwork Graph's `read:graph:issue:jira`, `read:graph:deployment:external` and
-`read:graph:pull-request:external`. `manage:jira-project` exists only so that the sample
-world and "Make your own incident" can create a project and a component. A new scope, or the
+`read:graph:pull-request:external`. `manage:jira-project` and `manage:jira-configuration`
+are asked for the sample worlds and "Make your own incident" only: they create a Jira project
+and a component, as an admin-level change to the site's configuration, and removing a sample
+world moves its project to Jira's trash. No other feature uses them; without them, the sample
+worlds cannot be loaded. A new scope, or the
 `llm` module, is a major version: deploy with `--approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade`. So is the bridge's web trigger.
 
