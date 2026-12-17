@@ -194,8 +194,10 @@ features: [friction.md](friction.md).
   required workflows, and make the pairing's deployment secret, kept only in the protected
   `production` environment: once a pairing has one, a deployment signed with the check's
   secret is refused, so a branch cannot report production
-  ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). A pairing
-  without one reports deployments with its one secret, as before. The old
+  ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). A GitHub
+  pairing made now refuses deployments until it has one, unless an admin ticked "Allow the
+  check's secret to report deployments (not recommended)". A pairing made before that still
+  reports deployments with its one secret, and Settings warns on it. The old
   site-wide secret names no person and is bound to the repository each request names; pair
   each repository on its own instead.
 - **A deployment shortly before Done still counts.** One more than 7 days before the
@@ -217,14 +219,27 @@ features: [friction.md](friction.md).
   request as an agent's when it has the label `agent`, a known coding agent's account opened
   it, or any of its commits was written or pushed by one or has a `Co-authored-by:` trailer
   naming one; when its commits cannot be read, or a bot it does not know opened it, it is held
-  as an agent's at "hands off". An agent that works under a person's own account and leaves
-  no trace in its commits, on an unlabelled pull request, is checked as a person's.
-  Bitbucket's merge check always checks
-  the author as a person. An agent's answer is still refused at "hands off" wherever it
-  answers through Sore Spot.
-- The GitHub Action reports every work item a deployment names, ten a request, but reads
-  keys only from the event, the `keys` input, or the deployed commit's pull requests, never
-  the commits between two deployments. A release built from many merges lists its keys.
+  as an agent's at "hands off". The Bitbucket app uses the same rules (no label there), and
+  holds the change as an agent's when an app or team account it does not know opened or
+  committed to it. An agent that commits without a trailer, a label or an agent account is
+  treated as a person. An agent's answer is still refused at "hands off" wherever it answers
+  through Sore Spot.
+- **An answer on an agent's pull request is bound to its head commit.** A new commit after a
+  person confirmed it asks again, and a person confirms again at the current head. An answer
+  confirmed before its pull request was checked has no head and is asked again there. On a
+  person's pull request only a push reaching another sore file asks again.
+- **A deployment names work items only through merged pull requests** (their titles and
+  branches) or, for a commit with none, the keys its subject starts with. A pull request title
+  is read whole, so a key mentioned in a merged pull request's title still counts.
+- **A revert is recognised only by its words:** a title or subject starting with Revert, Back
+  out, Undo or Roll back, git's "This reverts commit", or GitHub's `revert-N-` branch. A revert
+  worded any other way is not seen. A rollback reopens a sore spot only when the latest
+  deployment on record is that repository's own pipeline report.
+- **The Bitbucket merge check fails open only when it cannot connect to Sore Spot.** A slow
+  reply or a 5xx is checked with a ping, and the merge is held if Sore Spot answers it. Two
+  error kinds that can also mean a connection dropped mid-request (a reset, and Node's
+  `UND_ERR_*`) count as "could not connect".
+- **A Teamwork Graph deployment with no date is not evidence.** It would be stored as now.
 
 [install-jira]: https://developer.atlassian.com/console/install/21bfc380-4a78-40a3-92ab-d1de3e5bd714?signature=AYABeDoydY72MCJmWOEjcGrriUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAALRaM2N0OVQk%2BvmdFjSu7D%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIjyVFOYVcSRlXnYohjAZHYzeA%2FWg1Oe4A2OxX7BLfeaII5nGywOlkifGBodehbMvJIt1%2BJfqhjH%2FS3I2WjSVS7Zbw%3D&product=jira
 [install-bitbucket]: https://developer.atlassian.com/console/install/4c04f0eb-969b-41b8-a488-35d67202bde5?signature=AYABeH3HVE2YdxpaugC4ban6GjYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAANJov%2F3SQSd7duwpcG0n%2BxP%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI0MuIFJj82dl6a9nyKxyJZJxJEKdxUfrN52DhikJrM8Bxw7tYyUf78ttdPbs8gUbj9hZUnsKaEigSwQC5zQiX%2FWtg%3D&product=bitbucket
