@@ -49,10 +49,15 @@ export function tidyWatchFor(text: string): string {
 export function publicCardLines(facts: PublicCardFacts | undefined): string[] {
   if (!facts) return [];
   const files = facts.files.length ? [`Matched: ${facts.files.join(', ')}.`] : [];
-  const followUps = facts.followUps.map(
-    ({ key, doneInJira }) =>
-      `Follow-up ${key}: ${doneInJira ? 'done in Jira, not yet in production' : 'not yet in production'}.`,
+  // One line for every follow-up, so the comment does not repeat itself once a follow-up.
+  const keys = facts.followUps.map(({ key, doneInJira }) =>
+    doneInJira ? `${key} (done in Jira)` : key,
   );
+  const followUps = keys.length
+    ? [
+        `${keys.length === 1 ? 'Follow-up' : 'Follow-ups'} not yet in production: ${keys.join(', ')}.`,
+      ]
+    : [];
   return [...files, ...followUps];
 }
 

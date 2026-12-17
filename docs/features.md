@@ -517,8 +517,10 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   secret cover many repositories, so they always send the short form. A public repository's
   comment names the work item by its key, without a link to the Jira site. A card that would be
   shown in full elsewhere also says the files that matched (already public in that repository)
-  and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production." No
-  title, story or name crosses; a limited incident's card says only whom to ask. Answers use
+  and each unfinished follow-up's key and status, in one line: "Follow-ups not yet in production:
+  WMR-14, WMR-11, WMR-15 (done in Jira)." No title, story or name crosses; a limited incident's
+  card says only whom to ask, and why: "a restricted incident (only some people may open it in
+  Jira)". Answers use
   the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
 - **It fails open only when Sore Spot cannot be reached, and says so.** The Bitbucket merge
   check passes unchecked, and says so, only when it cannot connect to Sore Spot at all. If
@@ -554,8 +556,9 @@ workflow.
   comment gives the result first, then how to answer, then one collapsed block a sore spot
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
-  public. Its title carries the state and the work item, such as "Sore Spot: waiting for a
-  person in Jira (WMR-109)". When a card narrows (an incident restricted later, a pairing
+  public. Its one leading line carries the verdict, the reason and the work item, linked to
+  Jira where the repository is private: "Sore Spot: an answer is needed in Jira — this change
+  touches 2 sore spots · WMR-109". When a card narrows (an incident restricted later, a pairing
   made public), the old comment is deleted, with its edit history, and a new one written, so
   the story does not stay in GitHub's history of edits; otherwise the comment is edited. The
   answer is given in Jira, on the work item's Sore Spot panel,

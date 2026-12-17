@@ -491,7 +491,7 @@ describe('mode check: waiting for a person to confirm', () => {
     world.reply = CONFIRMED;
     expect(await runMode(deps(waits('5'), event))).toBe(1);
     expect(world.sent).toHaveLength(2);
-    expect(world.written.at(-1)?.body).toContain('and an answer is needed');
+    expect(world.written.at(-1)?.body).toContain('an answer is needed in Jira');
   });
   it('reads the input as whole minutes from 0 to 30', () => {
     const read = (text: string) =>

@@ -2,8 +2,8 @@
 /**
  * The pull request comment: one per pull request, found again by a hidden marker, rewritten
  * on every check. Plain markdown. Every word that came from Jira is shown as text, never as
- * markup, a link or a mention. In order: the result, how to answer when an answer is needed,
- * then one collapsed block a sore spot.
+ * markup, a link or a mention. In order: one line with the result, why, and the work item in
+ * Jira; how to answer when an answer is needed; then one collapsed block a sore spot.
  */
 import { createHash } from 'node:crypto';
 import { cardBlock, isShownInFull, withheldWhy } from './cards.mjs';
@@ -166,29 +166,51 @@ export function leadOf(reply) {
 }
 
 /**
- * The comment's title: the state, and the work item it is about. "Sore Spot: waiting for a
- * person in Jira (WMR-109)". The title names the app, so the line under it does not again.
+ * The verdict, in a few words: "Sore Spot: waiting for a person in Jira".
  * @param {import('./types').CheckReply} reply
  */
 export function titleOf(reply) {
-  // The key comes from the pull request: plain text, never a link or markup.
-  const on = reply.workItemKey ? ` (${plain(reply.workItemKey)})` : '';
-  if (reply.passes) return `Sore Spot: passes${on}`;
+  if (reply.passes) return 'Sore Spot: passes';
   if (!reply.workItemKey) return 'Sore Spot: does not pass yet';
-  if (WAITING_FOR_A_PERSON.test(reply.summary))
-    return `Sore Spot: waiting for a person in Jira${on}`;
-  if (reply.outcome === 'answer_needed') return `Sore Spot: an answer is needed in Jira${on}`;
-  return `Sore Spot: does not pass yet${on}`;
+  if (WAITING_FOR_A_PERSON.test(reply.summary)) return 'Sore Spot: waiting for a person in Jira';
+  if (reply.outcome === 'answer_needed') return 'Sore Spot: an answer is needed in Jira';
+  return 'Sore Spot: does not pass yet';
 }
 
 /**
- * The line under the title, without the app's name the title already gives.
- * @param {string} line
+ * Why, in a few words: Sore Spot's own first sentence, without the app's name the verdict
+ * already gives, where it does not repeat the verdict.
+ * @param {import('./types').CheckReply} reply
  */
-const withoutPrefix = (line) => {
-  const rest = line.replace(/^Sore Spot: /, '');
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
-};
+function reasonOf(reply) {
+  if (!reply.passes && !reply.workItemKey) return 'no Jira work item is named';
+  if (!reply.passes && WAITING_FOR_A_PERSON.test(reply.summary))
+    return 'every sore spot is answered, and a person confirms the answer';
+  if (!reply.passes && reply.outcome === 'answer_needed') {
+    const count = reply.cards.length;
+    return `this change touches ${count} ${count === 1 ? 'sore spot' : 'sore spots'}`;
+  }
+  const [first = '', ...rest] = reply.summary.replace(/^Sore Spot: /, '').split('. ');
+  // "go ahead. Nothing more is asked of this change." reads as one clause.
+  const next = rest[0] ?? '';
+  const said =
+    first.length < 20 && next ? `${first}; ${next.charAt(0).toLowerCase()}${next.slice(1)}` : first;
+  return (said.charAt(0).toLowerCase() + said.slice(1)).replace(/\.$/, '');
+}
+
+/**
+ * The comment's one leading line: the verdict, why, and the work item, linked to Jira where
+ * the link is plainly the Jira site's. "Sore Spot: passes — go ahead; nothing more is asked of
+ * this change · [WMR-109](https://…/browse/WMR-109)". The key comes from the pull request: it
+ * is shown as text unless it is plainly a key.
+ * @param {import('./types').CheckReply} reply
+ */
+export function leadLine(reply) {
+  const key = reply.workItemKey;
+  const link = key ? jiraLink(reply.workItemLink, key) : undefined;
+  const where = key ? ` · ${link ? `[${plain(key)}](${link})` : plain(key)}` : '';
+  return `${titleOf(reply)} — ${plain(reasonOf(reply))}${where}`;
+}
 
 /**
  * The comment for a check's reply.
@@ -198,8 +220,7 @@ const withoutPrefix = (line) => {
 export function checkComment(reply, context) {
   return [
     MARKER,
-    `### ${titleOf(reply)}`,
-    plain(withoutPrefix(leadOf(reply))),
+    `### ${leadLine(reply)}`,
     ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
     footer(context, true, reply.cards),
