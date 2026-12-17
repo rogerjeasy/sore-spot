@@ -7,7 +7,7 @@ import React from 'react';
 import type { LozengeProps } from '@forge/react';
 import { Inline, Lozenge, Stack, Text } from '@forge/react';
 import { plural } from '../../shared/format';
-import { FOLLOW_UP_VERDICT, shippedLine } from '../../shared/verdictWords';
+import { CONFIRM_ALL, FOLLOW_UP_VERDICT, shippedLine } from '../../shared/verdictWords';
 import type { PanelView } from '../../shared/views/panel';
 import { SampleTag } from '../components/basics';
 import { STATE_APPEARANCE } from '../components/Mark';
@@ -22,6 +22,12 @@ const answerAsked = (view: PanelView): boolean =>
   view.check.cards.some(
     (card) => card.state === 'open' && card.asked !== 'nothing' && !card.currentAnswer,
   );
+
+/** A card on this work item still asks for an answer: recording it is the primary action. */
+export const needsAnAnswer = answerAsked;
+
+const unconfirmedCount = (view: PanelView): number =>
+  view.check.cards.filter((card) => card.currentAnswer?.unconfirmed).length;
 
 /** On a follow-up's own work item: shipped, done but not deployed, or still to ship. */
 function followUpVerdict(pressure: NonNullable<PanelView['pressure']>): Said {
@@ -68,6 +74,12 @@ export function verdictOf(view: PanelView): Said | undefined {
       word: 'Hands off',
       appearance: 'removed',
       line: 'This work changes sore code an agent may not touch. Give it to a person.',
+    };
+  if (!answerAsked(view) && unconfirmedCount(view))
+    return {
+      word: CONFIRM_ALL.word,
+      appearance: 'moved',
+      line: CONFIRM_ALL.line(unconfirmedCount(view)),
     };
   if (answerAsked(view))
     return {

@@ -6,7 +6,7 @@
 import { age, asSentence, incidentDate, incidentTitle, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
-import { answerLines, verdictLine } from './verdictWords';
+import { answerLines, awaitingConfirmation, CONFIRM_ALL, verdictLine } from './verdictWords';
 import { matchedLine } from './placeWords';
 import { acceptedLine, acceptedUnnamed } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
@@ -104,8 +104,18 @@ function cardLines(card: CardView, workItemKey?: string): string[] {
   ];
 }
 
+/**
+ * Where a person confirms, said once for the whole check, not on every card. A check that only
+ * waits for a confirmation says it in its first line instead.
+ */
+function confirmLines(result: CheckResult): string[] {
+  const unconfirmed = result.cards.some((card) => card.currentAnswer?.unconfirmed);
+  if (!unconfirmed || awaitingConfirmation(result)) return [];
+  return [CONFIRM_ALL.agent(result.workItem?.key ?? 'the work item')];
+}
+
 function closingLines(result: CheckResult): string[] {
-  const lines: string[] = [];
+  const lines: string[] = [...confirmLines(result)];
   if (result.moreCount > 0)
     lines.push(`${plural(result.moreCount, 'more sore spot')} matched and are not shown.`);
   if (result.matchedByPathOnly) lines.push(SENTENCE.pathOnly);

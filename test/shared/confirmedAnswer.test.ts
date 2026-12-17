@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderForAgent } from '../../src/shared/agentText';
+import { CONFIRM_ALL } from '../../src/shared/verdictWords';
 import type { AnswerView, CardView, CheckResult } from '../../src/shared/views/card';
 
 const answer = (change: Partial<AnswerView> = {}): AnswerView => ({
@@ -70,12 +71,27 @@ describe('an answer a person confirmed', () => {
       outcome: 'answer_needed',
     });
     expect(text.split('\n')[0]).toMatch(/^Result: waiting for a person to confirm\./);
-    expect(text).toContain('Not confirmed yet: a person (ask: Payments team) must confirm it');
+    expect(text).toContain('Not confirmed yet.');
+    expect(text).toContain('A person confirms the answers on');
+    expect(text).toContain('Ask: Payments team.');
     expect(text).not.toContain('Confirmed by');
   });
   it('says plainly when no confirmation is needed', () => {
     expect(renderForAgent(result(answer()))).toContain(
       'No confirmation is needed. Nothing more is needed for this sore spot.',
+    );
+  });
+});
+
+describe('one confirmation for every answer on a work item', () => {
+  it('names the count on the button, and says what was confirmed and what was left', () => {
+    expect(CONFIRM_ALL.button(1)).toBe('Confirm this answer');
+    expect(CONFIRM_ALL.button(2)).toBe('Confirm 2 answers');
+    expect(CONFIRM_ALL.done(2, 'WMR-109', 0)).toBe(
+      'Confirmed 2 answers on WMR-109. They now stand with your name behind them.',
+    );
+    expect(CONFIRM_ALL.done(1, 'WMR-109', 1)).toBe(
+      'Confirmed 1 answer on WMR-109. It now stands with your name behind it. 1 answer is left for someone else: the agent works for you.',
     );
   });
 });

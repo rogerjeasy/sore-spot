@@ -70,6 +70,8 @@ export interface Api {
   checkChange: { payload: ChangeInput; result: CheckScreenResult };
   giveAnswer: { payload: AnswerInput; result: Done };
   confirmAnswer: { payload: { answerId: string }; result: Done };
+  /** Every agent answer the panel shows on its work item, confirmed at once. */
+  confirmAnswers: { payload: { answerIds: string[] }; result: Done };
   getReview: { payload: { soreSpotId: string }; result: ReviewView };
   approveReview: { payload: ReviewInput; result: ReviewView };
   getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };

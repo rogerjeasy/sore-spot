@@ -119,14 +119,37 @@ describe('renderForAgent: the facts, and what is asked', () => {
       result({ outcome: 'answer_needed', cards: [answered], workItem: ref }),
     );
     expect(text.split('\n')[0]).toBe(
-      'Result: waiting for a person to confirm. The answer is given; a person must confirm it in Jira before this change merges.',
+      'Result: waiting for a person to confirm. The answer is given. A person confirms the answers on PAY-9 in Jira, all at once, before this change merges.',
     );
-    expect(text).toContain(
-      'Not confirmed yet: a person (ask: Payments team) must confirm it in Jira on PAY-9 before this change merges.',
-    );
+    expect(text).toContain('Not confirmed yet.');
+    expect(text.match(/confirms the answers on PAY-9/g)).toHaveLength(1);
     expect(toBridgeReply(result({ cards: [answered], workItem: ref })).summary).toBe(
-      'Sore Spot: waiting for a person to confirm the answer in Jira, on PAY-9.',
+      'Sore Spot: waiting for a person to confirm the answers on PAY-9 in Jira.',
     );
+  });
+  it('says once, not per card, where a person confirms two answers on one work item', () => {
+    const unconfirmedAnswer = (id: string) => ({
+      id,
+      kind: 'not_affected' as const,
+      line: 'comments only',
+      by: {},
+      actorKind: 'agent' as const,
+      at: '2026-01-01',
+      unconfirmed: true,
+    });
+    const two = [
+      card({ soreSpotId: 's1', currentAnswer: unconfirmedAnswer('a1') }),
+      card({ soreSpotId: 's2', currentAnswer: unconfirmedAnswer('a2') }),
+    ];
+    const waiting = renderForAgent(result({ cards: two, workItem: ref }));
+    expect(waiting.split('\n')[0]).toBe(
+      'Result: waiting for a person to confirm. Every answer is given. A person confirms the answers on PAY-9 in Jira, all at once, before this change merges.',
+    );
+    expect(waiting.match(/confirms the answers on PAY-9/g)).toHaveLength(1);
+    expect(waiting.match(/Not confirmed yet\./g)).toHaveLength(2);
+    const oneLeft = renderForAgent(result({ cards: [two[0] as CardView, card()], workItem: ref }));
+    expect(oneLeft.split('\n')[0]).toMatch(/^Result: answer needed\./);
+    expect(oneLeft.match(/confirms the answers on PAY-9/g)).toHaveLength(1);
   });
   it('a confirmed answer crosses the bridge with its day, and without the name', () => {
     const confirmed = card({

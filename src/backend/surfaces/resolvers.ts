@@ -5,6 +5,7 @@ import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
 import { parsePathList } from '../../core/paths';
 import { formatDate, plural } from '../../shared/format';
 import { confirmAnswer, giveAnswer } from '../services/answers';
+import { confirmAnswersOnWorkItem } from '../services/confirmations';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
 import { readHurtsMost } from '../services/gadget';
@@ -37,6 +38,7 @@ import { agentsFor, handToAgent } from '../services/handOff';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { decideRepositoryPlace } from '../services/repositoryPlaces';
 import { UserError } from '../services/workItems';
+import { CONFIRM_ALL } from '../../shared/verdictWords';
 import { readSettings } from '../store/support/settings';
 import type { Caller, Handlers } from './resolverKit';
 import { defineResolver } from './resolverKit';
@@ -113,6 +115,16 @@ const handlers: Handlers = {
   confirmAnswer: async (payload, caller) => {
     await confirmAnswer(payload.answerId, await caller.named());
     return { message: 'Confirmed. The answer now stands with your name behind it.' };
+  },
+  confirmAnswers: async (payload, caller) => {
+    // The work item comes from where the panel runs, never from the payload.
+    if (!caller.issue) throw new UserError('This panel belongs on a work item.');
+    const done = await confirmAnswersOnWorkItem(
+      caller.issue.id,
+      payload?.answerIds ?? [],
+      await caller.named(),
+    );
+    return { message: CONFIRM_ALL.done(done.confirmed, caller.issue.key, done.leftForSomeoneElse) };
   },
   getReview: async (payload) => readReview(payload.soreSpotId, await readSettings()),
   approveReview: async (payload, caller) => {

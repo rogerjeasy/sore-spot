@@ -40,6 +40,11 @@ export interface AnswerProps {
   /** The work item the change belongs to. Without one, the check is a rehearsal. */
   workItemKey?: string;
   onChanged: () => void;
+  /**
+   * On a work item's panel, every agent answer is confirmed at once, above the cards: a card
+   * then shows only that its answer is not confirmed yet, with no button of its own.
+   */
+  confirmedTogether?: boolean;
 }
 
 const byLine = (answer: AnswerView): string => {
@@ -57,6 +62,7 @@ interface ConfirmationProps {
   answer: AnswerView;
   world: World;
   onChanged: () => void;
+  confirmedTogether?: boolean;
 }
 
 /**
@@ -64,7 +70,7 @@ interface ConfirmationProps {
  * On a site's own records that is someone other than the person the agent works for; the
  * backend refuses them too. On sample data they may, to try the loop alone, and are told so.
  */
-const Confirmation = ({ answer, world, onChanged }: ConfirmationProps) => {
+const Confirmation = ({ answer, world, onChanged, confirmedTogether }: ConfirmationProps) => {
   const { busy, error, run } = useRun();
   const viewer = useProductContext()?.accountId;
   const confirm = async () => {
@@ -76,6 +82,12 @@ const Confirmation = ({ answer, world, onChanged }: ConfirmationProps) => {
   }
   const own = viewer !== undefined && answer.by.accountId === viewer;
   const blocked = own && world !== 'sample';
+  if (confirmedTogether && !blocked)
+    return (
+      <Inline>
+        <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
+      </Inline>
+    );
   return (
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center" shouldWrap>
@@ -97,15 +109,17 @@ const Confirmation = ({ answer, world, onChanged }: ConfirmationProps) => {
   );
 };
 
-export const CurrentAnswer = ({ answer, world, onChanged }: ConfirmationProps) => (
+export const CurrentAnswer = (props: ConfirmationProps) => (
   <Stack space="space.075">
     <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={ANSWER_APPEARANCE[answer.kind]}>{ANSWER_WORD[answer.kind]}</Lozenge>
-      {answer.waitingFor ? <Text>{`for ${answer.waitingFor.key}`}</Text> : null}
+      <Lozenge appearance={ANSWER_APPEARANCE[props.answer.kind]}>
+        {ANSWER_WORD[props.answer.kind]}
+      </Lozenge>
+      {props.answer.waitingFor ? <Text>{`for ${props.answer.waitingFor.key}`}</Text> : null}
     </Inline>
-    <Text>{`“${answer.line}”`}</Text>
-    <Quiet>{byLine(answer)}</Quiet>
-    <Confirmation answer={answer} world={world} onChanged={onChanged} />
+    <Text>{`“${props.answer.line}”`}</Text>
+    <Quiet>{byLine(props.answer)}</Quiet>
+    <Confirmation {...props} />
   </Stack>
 );
 
@@ -193,7 +207,12 @@ export const AnswerSection = (props: AnswerProps) => {
   if (card.currentAnswer && !changing) {
     return (
       <Stack space="space.075">
-        <CurrentAnswer answer={card.currentAnswer} world={card.world} onChanged={onChanged} />
+        <CurrentAnswer
+          answer={card.currentAnswer}
+          world={card.world}
+          onChanged={onChanged}
+          confirmedTogether={props.confirmedTogether}
+        />
         {workItemKey ? (
           <Inline>
             <Button appearance="subtle" spacing="compact" onClick={() => setChanging(true)}>

@@ -29,7 +29,7 @@ function summaryOf(result: CheckResult): string {
     default:
       if (result.rehearsal) return NEEDS_WORK_ITEM;
       if (awaitingConfirmation(result))
-        return `Sore Spot: waiting for a person to confirm the answer in Jira, on ${result.workItem?.key ?? 'the work item'}.`;
+        return `Sore Spot: waiting for a person to confirm the answers on ${result.workItem?.key ?? 'the work item'} in Jira.`;
       return `Sore Spot: this change touches ${plural(result.cards.length, 'sore spot')} and an answer is needed. Answer on the Sore Spot card of this pull request.`;
   }
 }

@@ -1,0 +1,68 @@
+/**
+ * One confirmation per work item. A comment-only change that touches two sore spots needed two
+ * confirmations; now a person stands behind every agent answer on the work item at once, under
+ * the same rules as one answer, and each answer is still recorded as confirmed by them.
+ */
+import { isAnswerAcceptable } from '../../core/threshold';
+import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
+import { canEdit } from '../jira/viewerReader';
+import type { Requester } from '../requester';
+import {
+  confirmationsOf,
+  currentAnswersOfChange,
+  recordConfirmation,
+} from '../store/ledger/answers';
+import type { AnswerRow } from '../store/rows';
+import { isOwnAnswerOnRealRecords } from './answers';
+import { changeKeyOf } from './changes';
+import { UserError } from './workItems';
+
+/** At most this many answers in one confirmation: a panel shows three cards. */
+const MAX_AT_ONCE = 20;
+
+export interface ConfirmedAll {
+  confirmed: number;
+  /** Answers the person may not confirm: on a site's own records, their own agent's. */
+  leftForSomeoneElse: number;
+}
+
+/** The chosen answers that still wait for a person: an agent's, needing it, not yet confirmed. */
+async function stillWaiting(answers: readonly AnswerRow[]): Promise<AnswerRow[]> {
+  const confirmed = new Set(
+    (await confirmationsOf(answers.map((answer) => answer.id))).map((row) => row.answerId),
+  );
+  return answers.filter(
+    (answer) =>
+      !isAnswerAcceptable({
+        actorKind: answer.actorKind,
+        neededConfirmation: answer.neededConfirmation,
+        confirmed: confirmed.has(answer.id),
+      }),
+  );
+}
+
+/**
+ * Confirms, at once, the agent answers the panel showed on this work item. Each must still be
+ * the work item's current answer for its sore spot. The rules are those of one answer: the
+ * right to edit the work item, and on a site's own records never the person the agent works
+ * for (their answers are left for someone else; sample data lets one person try it alone).
+ */
+export async function confirmAnswersOnWorkItem(
+  workItemId: string,
+  answerIds: readonly string[],
+  by: Requester,
+): Promise<ConfirmedAll> {
+  const ids = [...new Set(answerIds)].slice(0, MAX_AT_ONCE);
+  if (ids.length === 0) throw new UserError(CONFIRM_ALL.none);
+  const current = await currentAnswersOfChange(changeKeyOf(workItemId));
+  const chosen = current.filter((answer) => ids.includes(answer.id));
+  if (chosen.length !== ids.length) throw new UserError(CONFIRM_ALL.changed);
+  const waiting = await stillWaiting(chosen);
+  if (waiting.length === 0) throw new UserError(CONFIRM_ALL.none);
+  const allowed = waiting.filter((answer) => !isOwnAnswerOnRealRecords(answer, by));
+  if (allowed.length === 0) throw new UserError(CONFIRM_WHO.someoneElse(waiting[0]?.byName));
+  if (!(await canEdit(workItemId))) throw new UserError(CONFIRM_ALL.noRight);
+  for (const answer of allowed)
+    await recordConfirmation({ answerId: answer.id, byAccountId: by.accountId, byName: by.name });
+  return { confirmed: allowed.length, leftForSomeoneElse: waiting.length - allowed.length };
+}

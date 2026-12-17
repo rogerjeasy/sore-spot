@@ -19,6 +19,7 @@ import { useViewerClock } from '../hooks/useViewerClock';
 import { useOpenAppPage } from '../hooks/useOpenAppPage';
 import type { OpenAppPage } from '../hooks/useOpenAppPage';
 import { checkRoute, ROUTE } from '../links';
+import { ConfirmAll } from './ConfirmAll';
 import { Proofs } from './Proofs';
 import { Verdict } from './Verdict';
 
@@ -116,6 +117,7 @@ const Body = ({
 }) => (
   <Stack space="space.200">
     <Verdict view={view} />
+    <ConfirmAll cards={view.check.cards} onChanged={reload} />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
     {view.pressure ? <Pressure panel={view.pressure} onChanged={reload} narrow /> : null}
@@ -128,6 +130,7 @@ const Body = ({
         isCure={isFollowUpOf(card, view.workItem.key)}
         onChanged={reload}
         onOpenReview={(id) => open(ROUTE.review(id))}
+        confirmedTogether
       />
     ))}
     {view.check.moreCount > 0 ? (
