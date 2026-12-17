@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
-import { asksLine, compactLine, RANK_LINK, whyFirstLine } from '../../../shared/pressureWords';
+import { asksLine, compactLine, RANK_LINK, whyFirst } from '../../../shared/pressureWords';
 import { historyNote } from '../../../shared/historyWords';
 import type { BoardView } from '../../../shared/views/board';
 import { TargetMark } from '../../components/Target';
@@ -14,6 +14,9 @@ import { sunken } from '../../components/styles';
 export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => {
   const first = board.hurtsMost[0];
   if (!first) return null;
+  // The reason line names one measure; the facts line under it leaves that one out.
+  const why = whyFirst(board.hurtsMost);
+  const facts = compactLine(first, why.measure);
   return (
     <Box xcss={sunken}>
       <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
@@ -22,7 +25,7 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
             Ship this next
           </Text>
           <Heading size="medium" as="h3">{`${first.followUp.key} ${first.followUp.title}`}</Heading>
-          <Text weight="medium">{whyFirstLine(board.hurtsMost)}</Text>
+          <Text weight="medium">{why.line}</Text>
           {first.fromHistory ? (
             <Text size="small" color="color.text.subtle">
               {historyNote(first.fromHistory)}
@@ -30,7 +33,7 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
           ) : null}
           <Inline space="space.100" alignBlock="center" shouldWrap>
             <TargetMark target={first.target} />
-            <Text>{compactLine(first)}</Text>
+            {facts ? <Text>{facts}</Text> : null}
           </Inline>
           {asksLine(first) ? (
             <Text size="small" color="color.text.subtle">

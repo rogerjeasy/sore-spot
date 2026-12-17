@@ -3,21 +3,13 @@
  * named decision. This is what lets a healing be shown, not only claimed.
  */
 import type { FollowUpEvaluation } from '../../core/lifecycle';
-import type { SoreSpotState } from '../../shared/domain';
 import { evidenceLine } from '../../shared/evidenceWords';
+import { STATE_TITLE, TRANSITION_TITLE } from '../../shared/historyWords';
 import type { HistoryEntry } from '../../shared/views/review';
 import { listDecisions } from '../store/ledger/decisions';
 import { listTransitions } from '../store/ledger/transitions';
 import type { DecisionRow, TransitionRow } from '../store/rows';
 import { toPerson } from './refs';
-
-const STATE_TITLE: Record<SoreSpotState, string> = {
-  proposed: 'Proposed from the incident’s records',
-  open: 'Open',
-  healed: 'Healed',
-  accepted: 'Accepted: the risk of a declined follow-up was accepted until a review date',
-  retired: 'Retired: the code it named is gone or rewritten',
-};
 
 const DECISION_TITLE: Record<string, string> = {
   approve: 'Words, places and follow-ups approved',
@@ -66,12 +58,11 @@ const decidedLines = (evidence: StoredEvidence): string[] =>
   evidence.reason ? [`“${evidence.reason}” — ${evidence.by?.name ?? 'a named person'}`] : [];
 
 function transitionTitle(transition: TransitionRow, previous?: TransitionRow): string {
-  if (transition.state === 'open' && previous?.state === 'healed')
-    return 'Reopened: the deployment was rolled back';
+  if (transition.state === 'open' && previous?.state === 'healed') return TRANSITION_TITLE.reopened;
   if (transition.state === 'open' && previous?.state === 'accepted')
-    return 'Open again: the review date of the accepted risk was reached';
+    return TRANSITION_TITLE.openAgain;
   if (transition.state === 'healed' && transition.cause === 'scan')
-    return 'Healed: found with nothing left unfinished';
+    return TRANSITION_TITLE.healedOnScan;
   return STATE_TITLE[transition.state];
 }
 

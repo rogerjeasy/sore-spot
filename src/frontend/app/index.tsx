@@ -1,5 +1,5 @@
 import React from 'react';
-import ForgeReconciler, { Box, Stack } from '@forge/react';
+import ForgeReconciler, { Box } from '@forge/react';
 import { Route, Router, useLocation } from '@forge/react/router';
 import { pagePadding } from '../components/styles';
 import { useViewerClock } from '../hooks/useViewerClock';
@@ -19,8 +19,7 @@ const SettingsRoute = () => (
 const Pages = () => (
   <Box xcss={pagePadding}>
     <Router fallback={<StartPage />}>
-      <Stack space="space.300">
-        <Nav />
+      <Nav>
         <Route path="/start">
           <StartPage />
         </Route>
@@ -39,7 +38,7 @@ const Pages = () => (
         <Route path="/rules">
           <SettingsRoute />
         </Route>
-      </Stack>
+      </Nav>
     </Router>
   </Box>
 );

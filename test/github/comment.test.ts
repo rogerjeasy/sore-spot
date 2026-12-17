@@ -129,7 +129,7 @@ describe('checkComment: the result, how to answer, then one collapsed block a so
       'Still open:\n- WMR-14 T242620: ats-tls is having issues when varnish-fe goes away (open 30 days, no owner, hit 8 times in the last 30 days, 0 tasks waiting)\n- WMR-11',
     );
     expect(comment).toContain(
-      '(open 341 days, has an owner, hit 1 time in the last 30 days, 1 task waiting)',
+      '(open 11 months, has an owner, hit 1 time in the last 30 days, 1 task waiting)',
     );
     expect(comment).toContain('WMR-15 Add an option (done in Jira, not yet deployed, no owner');
   });

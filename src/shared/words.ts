@@ -159,6 +159,8 @@ export const LABEL = {
 } as const;
 
 export const SENTENCE = {
+  soreSpotsLead:
+    'Code an incident touched. Every change to it is warned until the incident’s follow-ups are in production.',
   sortedInJira: 'Open the same follow-ups in Jira’s own search, sorted by the two Sore Spot fields',
   /** Sore Spot never says that code without a sore spot is safe. */
   nothingHere: 'No recorded incident has left a sore spot here.',
@@ -209,10 +211,6 @@ export const SENTENCE = {
   checkFraming:
     'Name the files a change will touch and see exactly what a coding agent is told before it edits them.',
 } as const;
-
-/** One sentence for count columns left out because every row is zero. */
-export const zeroColumnsLine = (names: readonly string[]): string =>
-  `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
 
 /**
  * The panel's one way to check a work item's files. Named here, they are checked in place;

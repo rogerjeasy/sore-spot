@@ -115,7 +115,9 @@ describe('on a real site’s first day', () => {
       ['OPS-7', 0],
       ['OPS-9', 0],
     ]);
-    expect(whyFirstLine(board)).toBe('It has been open 300 days, longer than any other follow-up.');
+    expect(whyFirstLine(board)).toBe(
+      'It has been open 10 months, longer than any other follow-up.',
+    );
     expect(historyNote(board[0]?.fromHistory)).toBe('');
   });
   it('with history, the follow-up whose code past changes hit most ranks first, by N people', () => {

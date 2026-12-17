@@ -9,6 +9,7 @@ import {
   oneNumberLine,
   RANK_LINK,
   rankLine,
+  whyFirst,
   whyFirstLine,
   zeroNumbersLine,
 } from '../../src/shared/pressureWords';
@@ -107,9 +108,29 @@ describe('why the first follow-up ranks first', () => {
 describe('a follow-up’s pressure in one line', () => {
   it('leaves "0 waiting" out, as every number at zero is', () => {
     const quiet = row('T1', { runInto: 9, ageDays: 363, priorityName: 'Low' });
-    expect(compactLine(quiet)).toBe('Hit 9 times · open 363 days · labelled Low');
+    expect(compactLine(quiet)).toBe('Hit 9 times · open 12 months · labelled Low');
     expect(compactLine({ ...quiet, workWaiting: 2 })).toBe(
-      'Hit 9 times · 2 waiting · open 363 days · labelled Low',
+      'Hit 9 times · 2 waiting · open 12 months · labelled Low',
+    );
+  });
+
+  it('leaves "Hit 0 times" out too: a zero never undercuts the follow-up beside it', () => {
+    const fresh = row('T1', { ageDays: 20, priorityName: 'High' });
+    expect(compactLine(fresh)).toBe('open 20 days · labelled High');
+  });
+
+  it('leaves out the measure the reason line already says, so each fact is said once', () => {
+    const rows = [
+      row('MOBL-37', { cameBack: 161, ageDays: 1100, priorityName: 'Highest' }),
+      row('MOBL-2', { cameBack: 3 }),
+    ];
+    const why = whyFirst(rows);
+    expect(why.measure).toBe('cameBack');
+    expect(why.line).toBe(
+      'Its incident came back 161 times since it opened, more than any other follow-up.',
+    );
+    expect(compactLine(rows[0] as FollowUpPressure, why.measure)).toBe(
+      'open 3 years · labelled Highest',
     );
   });
 

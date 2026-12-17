@@ -12,13 +12,9 @@ import { useRun } from '../../hooks/useRun';
 import { checkRoute, ROUTE } from '../../links';
 import { isBusy } from './DemoStatusLine';
 import { YourSite } from './FoundOnSite';
-import { HowItWorks } from './HowItWorks';
-import { Intro, WordsUsed } from './Intro';
-import { OtherWorld } from './OtherWorld';
+import { More } from './More';
 import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
-import { SwitchedOff } from './SwitchedOff';
-import { TryRovo } from './TryRovo';
 
 type StartCall = Extract<ApiName, 'scanSite' | 'removeSample' | 'removeOwnIncident'>;
 
@@ -55,9 +51,9 @@ const startActions = (
 });
 
 /**
- * The first screen after installing, short enough to read in five seconds: the promise, the
- * loop in three cards, this site in one line, and the sample world as three steps that tick
- * themselves. Everything else is folded at the foot of the page.
+ * The first screen after installing, in three parts: this site, with its one action; the
+ * sample world as three steps that tick themselves (folded under the site once the site has
+ * follow-ups of its own); and, folded, making your own incident and everything else.
  */
 export const StartPage = () => {
   const navigate = useNavigate();
@@ -67,16 +63,10 @@ export const StartPage = () => {
   const { act, load, make } = startActions(run, setData);
   if (loading && !data) return <FirstLook />;
   if (!data) return <Problem message={error} />;
-  const records = data.sample.state === 'ready' ? data.sample.records : undefined;
   const sample = { status: data.sample, busy, canManage: data.canManageSample, onLoad: load };
   return (
     <Stack space="space.300">
       <Problem message={failed ?? error} />
-      <Stack space="space.200">
-        <Intro />
-        <HowItWorks />
-        <WordsUsed />
-      </Stack>
       <YourSite
         view={data}
         busy={busy}
@@ -94,8 +84,6 @@ export const StartPage = () => {
         second={data.scan.withUnfinished > 0}
       />
       <Stack space="space.150">
-        <OtherWorld {...sample} />
-        {records ? <TryRovo records={records} /> : null}
         <OwnIncident
           status={data.own}
           progress={data.ownProgress}
@@ -108,7 +96,7 @@ export const StartPage = () => {
           onCheck={() => navigate(ROUTE.check)}
           onOpenFollowUp={(followUpId) => navigate(ROUTE.followUp(followUpId))}
         />
-        <SwitchedOff notes={data.switchedOff} />
+        <More sample={sample} switchedOff={data.switchedOff} />
       </Stack>
     </Stack>
   );

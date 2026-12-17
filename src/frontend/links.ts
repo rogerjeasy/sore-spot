@@ -1,4 +1,6 @@
 /** Where Sore Spot's own pages live in Jira, worked out from where this module runs. */
+import { PAGE_TITLE } from '../shared/pageWords';
+
 const EXTENSION = /extension\/([^/]+)\/([^/]+)\//;
 
 /** The address of the Sore Spot page, from a module's `localId`. */
@@ -18,6 +20,26 @@ export const ROUTE = {
   review: (soreSpotId: string) => `/review/${soreSpotId}`,
   followUp: (followUpId: string) => `/follow-up/${followUpId}`,
 } as const;
+
+/** The four places, in the order of the tabs on every page. The route ids stay as they were. */
+export const PAGES = [
+  { title: PAGE_TITLE.start, route: ROUTE.start },
+  { title: PAGE_TITLE.board, route: ROUTE.board },
+  { title: PAGE_TITLE.check, route: ROUTE.check },
+  { title: PAGE_TITLE.rules, route: ROUTE.rules },
+] as const;
+
+const BOARD_TAB = 1;
+
+/**
+ * The tab a path belongs to. A sore spot's review and a follow-up's page are reached from
+ * Follow-ups, so they sit under it; anything unknown opens at Start here, as the router does.
+ */
+export function tabOf(pathname: string): number {
+  if (pathname.startsWith('/review/') || pathname.startsWith('/follow-up/')) return BOARD_TAB;
+  const index = PAGES.findIndex((page) => pathname === page.route);
+  return index === -1 ? 0 : index;
+}
 
 export interface CheckPrefill {
   workItem?: string;

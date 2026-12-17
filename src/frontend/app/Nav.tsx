@@ -1,50 +1,45 @@
 import React from 'react';
-import { Box, Button, ButtonGroup, Inline, Text } from '@forge/react';
+import type { ReactNode } from 'react';
+import { Box, Stack, Tab, TabList, TabPanel, Tabs, Text } from '@forge/react';
 import { useLocation, useNavigate } from '@forge/react/router';
 import { PROMISE } from '../../shared/words';
-import { ROUTE } from '../links';
-
-const PAGES = [
-  { title: 'Start here', route: ROUTE.start },
-  { title: 'Follow-ups', route: ROUTE.board },
-  { title: 'Check a change', route: ROUTE.check },
-  { title: 'Settings', route: ROUTE.rules },
-] as const;
-
-const isCurrent = (pathname: string, route: string): boolean =>
-  pathname === route || (route === ROUTE.start && (pathname === '/' || pathname === ''));
-
-const Pages = ({ pathname, onGo }: { pathname: string; onGo: (route: string) => void }) => (
-  <ButtonGroup label="Sore Spot pages">
-    {PAGES.map((page) => (
-      <Button
-        key={page.route}
-        isSelected={isCurrent(pathname, page.route)}
-        onClick={() => onGo(page.route)}
-      >
-        {page.title}
-      </Button>
-    ))}
-  </ButtonGroup>
-);
+import { PAGES, ROUTE, tabOf } from '../links';
 
 /**
- * The same four places on every page, and the promise in one quiet line beside them. "Start
- * here" says it as its heading, so it is not said twice there.
+ * The same four places on every page, as tabs, and the promise in one quiet line under them.
+ * The page itself is the selected tab's panel.
  */
-export const Nav = () => {
+export const Nav = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const selected = tabOf(pathname);
   return (
-    <Box paddingBlockEnd="space.200">
-      <Inline spread="space-between" alignBlock="center" shouldWrap rowSpace="space.100">
-        <Pages pathname={pathname} onGo={navigate} />
-        {isCurrent(pathname, ROUTE.start) ? null : (
-          <Text size="small" color="color.text.subtle">
-            {PROMISE}
-          </Text>
-        )}
-      </Inline>
-    </Box>
+    <Tabs
+      id="sore-spot-pages"
+      selected={selected}
+      onChange={(index) => navigate(PAGES[index]?.route ?? ROUTE.start)}
+    >
+      <TabList>
+        {PAGES.map((page) => (
+          <Tab key={page.route}>{page.title}</Tab>
+        ))}
+      </TabList>
+      {PAGES.map((page, index) => (
+        <TabPanel key={page.route}>
+          {index === selected ? (
+            <Box paddingBlockStart="space.200">
+              <Stack space="space.300">
+                <Text size="small" color="color.text.subtle">
+                  {PROMISE}
+                </Text>
+                {children}
+              </Stack>
+            </Box>
+          ) : (
+            <Box />
+          )}
+        </TabPanel>
+      ))}
+    </Tabs>
   );
 };

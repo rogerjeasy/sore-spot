@@ -7,7 +7,7 @@ import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressur
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
-import { asksUntilLine, compactLine, rankLine } from '../../shared/pressureWords';
+import { asksUntilLine, compactLine, NO_COUNTS_YET, rankLine } from '../../shared/pressureWords';
 import { historyNote } from '../../shared/historyWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
 import { Disclosure } from './Disclosure';
@@ -37,26 +37,36 @@ const Summary = ({ panel }: { panel: PressurePanel }) => (
   </Inline>
 );
 
+/** The three counts; a count at zero is left out, and all three at zero are said once. */
 const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) => (
   <Stack space="space.100">
     <Text weight="semibold">In the last 30 days</Text>
-    <Row label={LABEL.runInto} narrow={narrow}>
-      <Stack space="space.025">
-        <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
-        {panel.fromHistory ? <Quiet>{historyNote(panel.fromHistory)}</Quiet> : null}
-      </Stack>
-    </Row>
-    <Row label={LABEL.plansChanged} narrow={narrow}>
-      <Text>{String(panel.plansChanged)}</Text>
-    </Row>
-    <Row label={LABEL.workWaiting} narrow={narrow}>
-      <Inline space="space.100" shouldWrap>
-        <Text>{String(panel.workWaiting)}</Text>
-        {panel.waitingItems.map((item) => (
-          <WorkItemLink key={item.id} item={item} />
-        ))}
-      </Inline>
-    </Row>
+    {panel.runInto || panel.plansChanged || panel.workWaiting ? null : (
+      <Quiet>{NO_COUNTS_YET}</Quiet>
+    )}
+    {panel.runInto ? (
+      <Row label={LABEL.runInto} narrow={narrow}>
+        <Stack space="space.025">
+          <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
+          {panel.fromHistory ? <Quiet>{historyNote(panel.fromHistory)}</Quiet> : null}
+        </Stack>
+      </Row>
+    ) : null}
+    {panel.plansChanged ? (
+      <Row label={LABEL.plansChanged} narrow={narrow}>
+        <Text>{String(panel.plansChanged)}</Text>
+      </Row>
+    ) : null}
+    {panel.workWaiting ? (
+      <Row label={LABEL.workWaiting} narrow={narrow}>
+        <Inline space="space.100" shouldWrap>
+          <Text>{String(panel.workWaiting)}</Text>
+          {panel.waitingItems.map((item) => (
+            <WorkItemLink key={item.id} item={item} />
+          ))}
+        </Inline>
+      </Row>
+    ) : null}
   </Stack>
 );
 

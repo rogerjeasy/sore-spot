@@ -36,17 +36,31 @@ export const runIntoLine = (pressure: FollowUpPressure): string =>
 export const rankLine = (pressure: FollowUpPressure): string =>
   pressure.labelCheck ?? `Ranks ${pressure.rank} of ${pressure.of} among unfinished follow-ups.`;
 
-/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. A zero is left out. */
-export const compactLine = (pressure: FollowUpPressure): string =>
-  [
-    pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
-    `Hit ${times(pressure.runInto)}`,
-    pressure.workWaiting ? `${pressure.workWaiting} waiting` : '',
-    `open ${age(pressure.ageDays)}`,
+/** The measures of the published rule, by name: what a line may leave out when said elsewhere. */
+export type RankMeasure = 'incidents' | 'cameBack' | 'workWaiting' | 'runInto' | 'ageDays';
+
+/**
+ * "Hit 15 times · 3 waiting · open 4 months · labelled Low", for a narrow place. A count at
+ * zero is left out, and so is the measure a line beside it already says ("came back 161
+ * times" once, not twice).
+ */
+export const compactLine = (pressure: FollowUpPressure, saidAlready?: RankMeasure): string => {
+  const say = (measure: RankMeasure, count: number, words: string): string =>
+    count > 0 && measure !== saidAlready ? words : '';
+  return [
+    say('cameBack', pressure.cameBack, `Its incident came back ${times(pressure.cameBack)}`),
+    say('runInto', pressure.runInto, `Hit ${times(pressure.runInto)}`),
+    say('workWaiting', pressure.workWaiting, `${pressure.workWaiting} waiting`),
+    say('ageDays', 1, `open ${age(pressure.ageDays)}`),
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',
   ]
     .filter(Boolean)
     .join(' · ');
+};
+
+/** A follow-up's three counts, all at zero: said once instead of three rows of 0. */
+export const NO_COUNTS_YET =
+  'No change hit its code, no plan changed and no work waited on it in the last 30 days.';
 
 /** An accepted risk, in one line: until when, by whom, and what that means for the card. */
 /** The same, for a pull request: no person's name. */
@@ -113,6 +127,7 @@ export function gadgetTotalsLine(numbers: {
 }
 
 interface RankReason {
+  measure: RankMeasure;
   value: (pressure: FollowUpPressure) => number;
   said: (count: number) => string;
   more: string;
@@ -120,48 +135,71 @@ interface RankReason {
 
 /** The published rule's measures, in its order, each said the way a lead would say it. */
 const RANK_REASONS: readonly RankReason[] = [
-  { value: (p) => p.incidents, said: (n) => `${plural(n, 'incident')} share it`, more: 'more' },
   {
+    measure: 'incidents',
+    value: (p) => p.incidents,
+    said: (n) => `${plural(n, 'incident')} share it`,
+    more: 'more',
+  },
+  {
+    measure: 'cameBack',
     value: (p) => p.cameBack,
     said: (n) => `its incident came back ${times(n)} since it opened`,
     more: 'more',
   },
   {
+    measure: 'workWaiting',
     value: (p) => p.workWaiting,
     said: (n) => `${plural(n, 'work item')} ${wordFor(n, 'waits', 'wait')} on it`,
     more: 'more',
   },
   {
+    measure: 'runInto',
     value: (p) => p.runInto,
     said: (n) => `changes hit its code ${times(n)} in 30 days`,
     more: 'more',
   },
-  { value: (p) => p.ageDays, said: (n) => `it has been open ${age(n)}`, more: 'longer' },
+  {
+    measure: 'ageDays',
+    value: (p) => p.ageDays,
+    said: (n) => `it has been open ${age(n)}`,
+    more: 'longer',
+  },
 ];
 
 const capitalised = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/** Why the first ranks first: the line, and the measure it names, so it is not said twice. */
+export interface WhyFirst {
+  line: string;
+  measure?: RankMeasure;
+}
 
 /**
  * Why the first follow-up ranks first, in one line: the first measure of the published rule
  * on which it beats the second, and its label when the label says otherwise. Computed from
  * the counts, never written by hand.
  */
-export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
+export function whyFirst(rows: readonly FollowUpPressure[]): WhyFirst {
   const [first, second] = rows;
-  if (!first) return '';
-  if (!second) return 'It is the only unfinished follow-up.';
+  if (!first) return { line: '' };
+  if (!second) return { line: 'It is the only unfinished follow-up.' };
   const reason = RANK_REASONS.find((each) => each.value(first) !== each.value(second));
-  if (!reason) return `It ties with ${second.followUp.key} on every count, and is older.`;
+  if (!reason) return { line: `It ties with ${second.followUp.key} on every count, and is older.` };
   const value = reason.value(first);
   const others = rows.slice(1).map(reason.value);
   const than = others.every((other) => value > other)
     ? `${reason.more} than any other follow-up`
     : `${reason.more} than ${second.followUp.key}, ranked second`;
   const said = `${reason.said(value)}, ${than}.`;
-  return first.labelCheck && first.priorityName
-    ? `Labelled ${first.priorityName}, yet ${said}`
-    : capitalised(said);
+  const line =
+    first.labelCheck && first.priorityName
+      ? `Labelled ${first.priorityName}, yet ${said}`
+      : capitalised(said);
+  return { line, measure: reason.measure };
 }
+
+export const whyFirstLine = (rows: readonly FollowUpPressure[]): string => whyFirst(rows).line;
 
 /** The link from a ranked follow-up to its pressure: what the reader will find there. */
 /**

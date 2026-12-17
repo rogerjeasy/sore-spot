@@ -31,7 +31,7 @@ function goAhead(result: CheckResult): string {
 function answerNeeded(result: CheckResult): string {
   const waiting = result.cards.filter(unconfirmed).length;
   if (awaitingConfirmation(result))
-    return `Result: waiting for a person to confirm. ${waiting === 1 ? 'The answer is' : 'Each answer is'} given; a person must confirm it in Jira before this change merges.`;
+    return `Result: waiting for a person to confirm. ${waiting === 1 ? 'The answer is given.' : 'Every answer is given.'} ${CONFIRM_ALL.agent(result.workItem?.key ?? 'the work item')}`;
   const missing = result.cards.filter(unanswered).length || result.cards.length;
   return `Result: answer needed. ${plural(missing, 'sore spot')} below ${missing === 1 ? 'asks' : 'ask'} for an answer from this change.`;
 }
@@ -77,11 +77,14 @@ const nextStep = (status: AnswerStatus): string =>
     ? `This change waits for ${status.waitingForKey ?? 'the follow-up'} to ship.`
     : 'Nothing more is needed for this sore spot.';
 
-/** Whether the answer counts yet, and who must act if it does not. */
-export function answerStatusLine(status: AnswerStatus): string {
+/**
+ * Whether the answer counts yet, and who must act if it does not. Where a check's text already
+ * says once where a person confirms, an unconfirmed answer says only that it is not confirmed.
+ */
+export function answerStatusLine(status: AnswerStatus, saidOnce = false): string {
   if (status.unconfirmed) {
-    const where = status.workItemKey ?? 'the work item';
-    return `Not confirmed yet: a person (ask: ${status.team}) must confirm it in Jira on ${where} before this change merges.`;
+    if (saidOnce) return 'Not confirmed yet.';
+    return `Not confirmed yet. ${CONFIRM_ALL.agent(status.workItemKey ?? 'the work item')} Ask: ${status.team}.`;
   }
   if (status.confirmedBy) {
     const when = status.confirmedAt ? `, ${formatDate(status.confirmedAt)}` : '';
@@ -90,7 +93,10 @@ export function answerStatusLine(status: AnswerStatus): string {
   return `No confirmation is needed. ${nextStep(status)}`;
 }
 
-/** The answer a change gave for one sore spot, and where it stands, in two lines. */
+/**
+ * The answer a change gave for one sore spot, and where it stands, in two lines. A check's text
+ * says once, not per card, where a person confirms the answers.
+ */
 export function answerLines(answer: AnswerView, team: string, workItemKey?: string): string[] {
   const kind = answer.kind.replace('_', ' ');
   const status: AnswerStatus = {
@@ -101,7 +107,7 @@ export function answerLines(answer: AnswerView, team: string, workItemKey?: stri
   };
   return [
     `Answer: ${kind}, given ${givenBy(answer)}, ${formatDate(answer.at)}: "${answer.line}"`,
-    answerStatusLine(status),
+    answerStatusLine(status, true),
   ];
 }
 
@@ -142,4 +148,29 @@ export const CONFIRM_WHO = {
       : 'Someone other than the person this agent works for must confirm this.',
   sampleAlone:
     'Sample data: you can confirm your own agent’s answer to try it alone. On your site’s records someone else must.',
+} as const;
+
+/**
+ * One confirmation per work item: a person confirms every agent answer on it at once, under the
+ * same rules as one answer, and each answer is recorded as confirmed by them.
+ */
+export const CONFIRM_ALL = {
+  /** The panel's lozenge while agent answers wait for a person. */
+  word: 'To confirm',
+  button: (count: number): string =>
+    count === 1 ? 'Confirm this answer' : `Confirm ${count} answers`,
+  /** What a person stands behind, said before the button. */
+  line: (count: number): string =>
+    count === 1
+      ? 'An agent answered for this work. A named person confirms the answer before the change merges.'
+      : `An agent answered ${count} sore spots for this work. A named person confirms the answers, all at once, before the change merges.`,
+  /** For an agent: said once, never per card. */
+  agent: (key: string): string =>
+    `A person confirms the answers on ${key} in Jira, all at once, before this change merges.`,
+  done: (count: number, key: string, leftOver: number): string =>
+    `Confirmed ${plural(count, 'answer')} on ${key}. ${count === 1 ? 'It now stands' : 'They now stand'} with your name behind ${count === 1 ? 'it' : 'them'}.${leftOver ? ` ${plural(leftOver, 'answer')} ${leftOver === 1 ? 'is' : 'are'} left for someone else: the agent works for you.` : ''}`,
+  none: 'There is no answer left to confirm on this work item.',
+  changed:
+    'The answers on this work item changed since the panel opened. Reload it and confirm again.',
+  noRight: 'Confirming an answer needs the right to edit its work item.',
 } as const;

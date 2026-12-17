@@ -104,8 +104,8 @@ fix's files, `backfill`, production deployments), and
 
 | Place                     | Forge module                                         | What it does                                                                                                                                                                            |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Apps → Sore Spot          | `jira:globalPage`                                    | Start here, Follow-ups (the ranking), Check a change, Settings, the review                                                                                                              |
-| A work item               | `jira:issueContext`                                  | The card, the answer, what the work waits for                                                                                                                                           |
+| Apps → Sore Spot          | `jira:globalPage`                                    | Four tabs: Start here (your site, the sample world, and More, folded), Follow-ups (the ranking; the review of a sore spot opens under it), Check a change, Settings                     |
+| A work item               | `jira:issueContext`                                  | The card, the answer, what the work waits for; one **Confirm N answers** for every agent answer on it                                                                                   |
 | Jira's backlog and JQL    | `jira:customField` × 2                               | "Times hit (30 days)" and "Work waiting"                                                                                                                                                |
 | A dashboard               | `jira:dashboardGadget`                               | What hurts most, beside the team's other numbers: the site's own records, or the public sample                                                                                          |
 | Jira's deployment records | `devops:deploymentInfoProvider`                      | Deployments a paired pipeline reports, or recorded by hand on sample data                                                                                                               |
@@ -129,7 +129,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,184 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,202 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go

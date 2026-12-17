@@ -107,9 +107,15 @@ export function span(dayCount: number): string {
   return plural(Math.floor(count / DAYS_IN_YEAR), 'year');
 }
 
-/** An age: in days for the first year, where a day still matters, then in months or years. */
-export const age = (dayCount: number): string =>
-  dayCount < DAYS_IN_YEAR ? days(Math.round(dayCount)) : span(dayCount);
+/**
+ * An age, said the same way on every surface, screens and agent text alike: in days for the
+ * first 60, then in months, then in whole years from the second year on. "40 days",
+ * "11 months", "2 years".
+ */
+export function age(dayCount: number): string {
+  const count = Math.max(0, Math.round(dayCount));
+  return count < 60 ? days(count) : span(count);
+}
 
 /** How a follow-up's age is said: its age while unfinished; done in Jira, it is not yet deployed. */
 export const followUpAge = (line: { ageDays: number; doneInJira?: boolean }): string =>
