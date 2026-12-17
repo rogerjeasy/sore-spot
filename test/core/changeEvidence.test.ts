@@ -23,13 +23,23 @@ const change = (key: string, environment: string, number: number): ReadChange =>
     summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
     statusCategory: 'done',
     resolved: true,
+    resolution: 'Done',
+    madeBy: 'app',
   }) as ReadChange;
+
+/** The follow-up's one sore spot names the Billing repository. */
+const BILLING = [[{ repository: 'Billing', status: 'approved' }]];
 
 /** What deploymentChanges.ts records for a verdict, as the rule reads it. */
 function e5(changes: ReadChange[]): DeploymentEvidence {
-  const verdict = changeVerdict(changes);
-  if (!verdict) throw new Error('no verdict');
-  return { kind: 'E5', state: verdict.state, at: AFTER, readHow: changeVerdictWords(verdict) };
+  const verdict = changeVerdict(changes, BILLING);
+  if (!verdict || verdict.state === 'unclear') throw new Error('no verdict');
+  return {
+    kind: 'E5',
+    state: verdict.state,
+    at: AFTER,
+    readHow: changeVerdictWords(verdict.change, verdict.state),
+  };
 }
 
 const fact = (change: Partial<FollowUpFact> = {}): FollowUpFact => ({
@@ -161,17 +171,17 @@ describe('E5 precedence, from reading to verdict', () => {
   };
 
   it('a rollback Jira’s deployment search saw is not overwritten by a change record', () => {
-    const verdict = changeVerdict([change('ITO-181', 'Production', 14)]);
+    const verdict = changeVerdict([change('ITO-181', 'Production', 14)], BILLING);
     expect(recordsChangeEvidence(pipeline, verdict)).toBe(false);
     expect(evaluateFollowUp(fact({ evidence: pipeline }), SITE).verdict).toBe('rolled_back');
   });
 
   it('Test, then production: the newer reading is recorded and heals', () => {
     const held = { kind: 'E5', state: 'elsewhere', deploymentSeq: 179 };
-    const verdict = changeVerdict([
-      change('ITO-179', 'Test', 13),
-      change('ITO-181', 'Production', 14),
-    ]);
+    const verdict = changeVerdict(
+      [change('ITO-179', 'Test', 13), change('ITO-181', 'Production', 14)],
+      BILLING,
+    );
     expect(recordsChangeEvidence(held, verdict)).toBe(true);
     expect(evaluateFollowUp(fact({ evidence: PRODUCTION }), SITE).counts).toBe(true);
   });

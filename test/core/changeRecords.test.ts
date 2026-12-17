@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangeRecordFact, HeldEvidence, ReadChange } from '../../src/core/changeRecords';
 import {
+  changeOutcome,
   changeSeq,
   changeVerdict,
+  datedChangeEvidence,
   environmentKindOf,
   isDeploymentsLink,
   parseDeploymentChange,
@@ -167,8 +169,13 @@ const record = (key: string, summary: string, change: Partial<ChangeRecordFact> 
     summary,
     statusCategory: 'done',
     resolved: true,
+    resolution: 'Done',
+    madeBy: 'app',
     ...change,
   }) as ReadChange;
+
+/** One sore spot whose approved places name the Billing repository. */
+const BILLING = [[{ repository: 'Billing', status: 'approved' }]];
 
 const TEST = record('ITO-179', 'Deployment 13 for "Billing: branches:master" to Test');
 const STAGING = record('ITO-180', 'Deployment 13 for "Billing: branches:master" to Staging');
@@ -195,15 +202,20 @@ describe('changeVerdict: a finished change to production is live; anything else 
     ['only an unfinished change', [PRODUCTION_OPEN], undefined, undefined],
     [
       'resolved, though the status is not done',
-      [{ ...PRODUCTION_OPEN, resolved: true }],
+      [{ ...PRODUCTION_OPEN, resolved: true, resolution: 'Done' }],
       'successful',
       'ITO-182',
     ],
-    ['done, with no resolution', [{ ...PRODUCTION, resolved: false }], 'successful', 'ITO-181'],
+    [
+      'done, with no resolution, and a done status',
+      [{ ...PRODUCTION, resolved: false, resolution: undefined, status: 'Done' }],
+      'successful',
+      'ITO-181',
+    ],
   ];
 
   it.each(cases)('%s', (_name, changes, state, key) => {
-    const verdict = changeVerdict(changes);
+    const verdict = changeVerdict(changes, BILLING);
     expect(verdict?.state).toBe(state);
     expect(verdict?.change.key).toBe(key);
   });
@@ -214,13 +226,148 @@ describe('changeVerdict: a finished change to production is live; anything else 
       ...record('ITO-190', 'Deployment 20 for "Billing: branches:master" to Production'),
       resolvedAt: '2026-04-01T00:00:00.000Z',
     };
-    expect(changeVerdict([older, newer])?.change.key).toBe('ITO-190');
+    expect(changeVerdict([older, newer], BILLING)?.change.key).toBe('ITO-190');
+  });
+});
+
+describe('changeOutcome: only a completed change deployed anything', () => {
+  const cases: Array<[string, Partial<ChangeRecordFact>, string]> = [
+    ['resolution Done', { resolution: 'Done' }, 'completed'],
+    ['resolution completed, any case', { resolution: 'completed' }, 'completed'],
+    ['resolution IMPLEMENTED', { resolution: 'IMPLEMENTED' }, 'completed'],
+    ['resolution Fixed', { resolution: ' Fixed ' }, 'completed'],
+    ['resolution Declined', { resolution: 'Declined' }, 'not_deployed'],
+    ['resolution Cancelled', { resolution: 'Cancelled' }, 'not_deployed'],
+    ['resolution Canceled', { resolution: 'Canceled' }, 'not_deployed'],
+    ['resolution Rejected', { resolution: 'Rejected' }, 'not_deployed'],
+    ['resolution Failed', { resolution: 'Failed' }, 'not_deployed'],
+    ["resolution Won't Do", { resolution: "Won't Do" }, 'not_deployed'],
+    ['resolution Won’t do, curly', { resolution: 'Won’t do' }, 'not_deployed'],
+    ['resolution Duplicate', { resolution: 'Duplicate' }, 'not_deployed'],
+    [
+      'status Declined, resolution Done',
+      { status: 'Declined', resolution: 'Done' },
+      'not_deployed',
+    ],
+    [
+      'status Canceled, no resolution',
+      { status: 'Canceled', resolution: undefined },
+      'not_deployed',
+    ],
+    ['an unknown resolution', { resolution: 'Backed out' }, 'unknown'],
+    ['resolved, with no name read', { resolution: undefined }, 'unknown'],
+    [
+      'no resolution, status Completed',
+      { resolved: false, resolution: undefined, status: 'Completed' },
+      'completed',
+    ],
+    [
+      'no resolution, status Closed',
+      { resolved: false, resolution: undefined, status: 'Closed' },
+      'unknown',
+    ],
+    [
+      'not finished',
+      { statusCategory: 'in_progress', resolved: false, resolution: undefined },
+      'open',
+    ],
+  ];
+
+  it.each(cases)('%s', (_name, change, outcome) => {
+    expect(changeOutcome({ ...PRODUCTION, ...change })).toBe(outcome);
+  });
+});
+
+describe('changeVerdict: a declined or cancelled change heals nothing', () => {
+  it.each(['Declined', 'Cancelled', 'Rejected', 'Failed', "Won't Do", 'Duplicate'])(
+    'a change to production resolved %s deployed nothing',
+    (resolution) => {
+      expect(changeVerdict([{ ...PRODUCTION, resolution }], BILLING)).toBeUndefined();
+      expect(changeVerdict([TEST, { ...PRODUCTION, resolution }], BILLING)?.state).toBe(
+        'elsewhere',
+      );
+    },
+  );
+
+  it('an unknown resolution to production is unclear: the owner confirms live', () => {
+    const verdict = changeVerdict([{ ...PRODUCTION, resolution: 'Backed out' }], BILLING);
+    expect(verdict).toMatchObject({ state: 'unclear', reason: { why: 'outcome' } });
+  });
+});
+
+describe('changeVerdict: made by a deployment, for the sore spot’s own repository', () => {
+  it('a change typed by a person is unclear', () => {
+    const verdict = changeVerdict([{ ...PRODUCTION, madeBy: 'person' }], BILLING);
+    expect(verdict).toMatchObject({ state: 'unclear', reason: { why: 'creator' } });
+  });
+
+  it('a change whose maker Jira does not give is unclear', () => {
+    const verdict = changeVerdict([{ ...PRODUCTION, madeBy: undefined }], BILLING);
+    expect(verdict).toMatchObject({ state: 'unclear', reason: { why: 'creator' } });
+  });
+
+  it('a sore spot that names no repository: unclear', () => {
+    expect(changeVerdict([PRODUCTION], [[]])).toMatchObject({
+      state: 'unclear',
+      reason: { why: 'repository', named: 'none' },
+    });
+    expect(changeVerdict([PRODUCTION])).toMatchObject({ state: 'unclear' });
+  });
+
+  it('a place only proposed names nothing yet: unclear', () => {
+    const proposed = [[{ repository: 'Billing', status: 'proposed' }]];
+    expect(changeVerdict([PRODUCTION], proposed)?.state).toBe('unclear');
+  });
+
+  it('a sore spot that names another repository: unclear', () => {
+    const other = [[{ repository: 'acme/mobile', status: 'approved' }]];
+    expect(changeVerdict([PRODUCTION], other)).toMatchObject({
+      state: 'unclear',
+      reason: { why: 'repository', named: 'other' },
+    });
+  });
+
+  it('a place named in full matches the change’s repository by its name', () => {
+    const full = [[{ repository: 'https://bitbucket.org/acme/billing', status: 'approved' }]];
+    expect(changeVerdict([PRODUCTION], full)?.state).toBe('successful');
+  });
+
+  it('every sore spot of the follow-up must name it', () => {
+    const two = [...BILLING, [{ repository: 'acme/mobile', status: 'approved' }]];
+    expect(changeVerdict([PRODUCTION], two)?.state).toBe('unclear');
+  });
+
+  it('places in two repositories: one repository’s change is partial, both heal', () => {
+    const both = [
+      [
+        { repository: 'Billing', status: 'approved' },
+        { repository: 'Mobile', status: 'approved' },
+      ],
+    ];
+    expect(changeVerdict([PRODUCTION], both)).toMatchObject({
+      state: 'unclear',
+      reason: { why: 'partial', missing: ['Mobile'] },
+    });
+    const mobile = record('ITO-195', 'Deployment 3 for "Mobile: branches:main" to Production');
+    expect(changeVerdict([PRODUCTION, mobile], both)?.state).toBe('successful');
+  });
+
+  it('an unclear verdict is recorded unclear, with its reason, dated by its resolution', () => {
+    const verdict = changeVerdict([{ ...PRODUCTION, madeBy: 'person' }], BILLING)!;
+    const at = '2026-12-10T10:00:00.000Z';
+    const dated = datedChangeEvidence(
+      { ...verdict, change: { ...verdict.change, resolvedAt: at } },
+      undefined,
+      '2026-12-11T00:00:00.000Z',
+      Date.parse('2026-12-12T00:00:00.000Z'),
+    );
+    expect(dated).toMatchObject({ state: 'unclear', at, reason: { why: 'creator' } });
   });
 });
 
 describe('recordsChangeEvidence: records written by a pipeline or a person come first', () => {
-  const live = changeVerdict([PRODUCTION]);
-  const short = changeVerdict([TEST]);
+  const live = changeVerdict([PRODUCTION], BILLING);
+  const short = changeVerdict([TEST], BILLING);
   const held = (kind: string, state = 'successful', deploymentSeq?: number): HeldEvidence => ({
     kind,
     state,

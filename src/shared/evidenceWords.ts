@@ -1,5 +1,6 @@
 /** How a follow-up's state and its evidence are put into words. Sore Spot always says how. */
-import type { ChangeVerdict, ReadChange } from '../core/changeRecords';
+import type { ReadChange, UnclearChange } from '../core/changeRecords';
+import { changeOutcome } from '../core/changeRecords';
 import type { FollowUpEvaluation } from '../core/lifecycle';
 import { formatDayMonth, personName } from './format';
 import { SENTENCE } from './words';
@@ -29,26 +30,61 @@ export const notYetInProduction = (change: ReadChange): string =>
   `Deployed to ${change.deployment.environment} by ${change.key}; not yet to Production`;
 
 /** What a work item's change records say, in one line: live, or how far it got. */
-export const changeVerdictWords = (verdict: ChangeVerdict): string =>
-  verdict.state === 'successful'
-    ? deployedByChange(verdict.change)
-    : notYetInProduction(verdict.change);
+export const changeVerdictWords = (
+  change: ReadChange,
+  state: 'successful' | 'elsewhere',
+): string => (state === 'successful' ? deployedByChange(change) : notYetInProduction(change));
+
+const CONFIRMS = 'its owner confirms the fix is live';
+
+/** "Change ITO-181 (Deployment 14 of Billing:master) to Production" */
+const changeTo = (change: ReadChange): string =>
+  `Change ${change.key} (${deploymentOf(change)}) to ${change.deployment.environment}`;
+
+/** Why a change record cannot heal on its own, for what the record is. */
+function unclearReasonWords(change: ReadChange, reason: UnclearChange): string {
+  switch (reason.why) {
+    case 'outcome':
+      return reason.outcome
+        ? `${changeTo(change)} was closed as “${reason.outcome}”, which does not say it deployed; ${CONFIRMS}`
+        : `${changeTo(change)} was closed with no outcome Sore Spot can read; ${CONFIRMS}`;
+    case 'creator':
+      return `${changeTo(change)} was not created by a deployment integration or an app, as far as Jira shows; ${CONFIRMS}`;
+    case 'repository':
+      return reason.named === 'none'
+        ? `${deployedByChange(change)}, but a sore spot it follows up names no repository to bind it to; ${CONFIRMS}, or names the repository at review`
+        : `${deployedByChange(change)}, but ${change.deployment.repository} is not a repository its sore spot names; ${CONFIRMS}`;
+    case 'partial':
+      return `${deployedByChange(change)}; no finished change yet from ${reason.missing.join(', ')}, which its sore spot also names, so it heals nothing yet`;
+  }
+}
 
 /**
- * A change to production that cannot show it shipped the finished work: Jira gives it no date,
- * or it came long before Done. It heals nothing on its own.
+ * A change to production that cannot show it shipped the finished work: its outcome, its
+ * maker or its repository does not bind it, Jira gives it no date, or it came long before
+ * Done. It heals nothing on its own.
  */
 export const unclearChangeWords = (
   change: ReadChange,
-  why: { undated?: boolean; daysBeforeDone?: number },
-): string =>
-  why.daysBeforeDone !== undefined
-    ? `${deployedByChange(change)} ${why.daysBeforeDone} ${why.daysBeforeDone === 1 ? 'day' : 'days'} before it was marked Done, so it may have shipped an earlier piece of the work; its owner confirms the fix is live`
-    : `${deployedByChange(change)}, but Jira gives no date for it, so it may have shipped an earlier piece of the work; its owner confirms the fix is live`;
+  why: { undated?: boolean; daysBeforeDone?: number; reason?: UnclearChange },
+): string => {
+  if (why.reason) return unclearReasonWords(change, why.reason);
+  return why.daysBeforeDone !== undefined
+    ? `${deployedByChange(change)} ${why.daysBeforeDone} ${why.daysBeforeDone === 1 ? 'day' : 'days'} before it was marked Done, so it may have shipped an earlier piece of the work; ${CONFIRMS}`
+    : `${deployedByChange(change)}, but Jira gives no date for it, so it may have shipped an earlier piece of the work; ${CONFIRMS}`;
+};
 
-/** Change records that are not finished say nothing about where the code runs. */
-export const unfinishedChangesWords = (changes: readonly ReadChange[]): string =>
-  `Linked to ${changes.map((change) => `${change.key} (${change.deployment.environment})`).join(', ')}; not finished, so nothing is deployed yet`;
+/** "Production" or, for a change that ended without deploying, "Production, Declined". */
+const environmentOf = (change: ReadChange): string =>
+  changeOutcome(change) === 'not_deployed'
+    ? `${change.deployment.environment}, ${change.resolution ?? change.status ?? 'not deployed'}`
+    : change.deployment.environment;
+
+/** Change records that are not finished, or ended without deploying, say nothing about where the code runs. */
+export const unfinishedChangesWords = (changes: readonly ReadChange[]): string => {
+  const ended = changes.some((change) => changeOutcome(change) === 'not_deployed');
+  return `Linked to ${changes.map((change) => `${change.key} (${environmentOf(change)})`).join(', ')}; ${ended ? 'none of them deployed' : 'not finished'}, so nothing is deployed yet`;
+};
 
 function deployedLine(evaluation: Evaluated): string {
   const evidence = evaluation.evidence;

@@ -21,6 +21,7 @@ const FIELDS = [
   'resolution',
   'resolutiondate',
   'project',
+  'creator',
 ];
 /** One search page: a sore spot's fix and follow-ups, or the change records they name. */
 const MAX_IDS = 100;
@@ -71,8 +72,8 @@ const isoOrUndefined = (value: unknown): string | undefined => {
 /**
  * Only a real change record counts: a change work type in a Jira Service Management project.
  * Anyone may link an ordinary work item through "Deployments"; that must not heal anything.
- * A change record made by hand in a service project is trusted like an owner's confirmation:
- * the person needs the service project's permission, and the history names the record.
+ * A change record a person typed in, rather than one an integration created, heals nothing on
+ * its own: core/changeRecords.ts reads it as "unclear", and its owner confirms the fix is live.
  */
 export function isServiceChangeRecord(issue: Json): boolean {
   const fields = asJson(issue.fields);
@@ -81,9 +82,27 @@ export function isServiceChangeRecord(issue: Json): boolean {
   return /\bchange\b/i.test(workType) && projectType === 'service_desk';
 }
 
+const nameOf = (value: unknown): string | undefined => {
+  const name = asJson(value).name;
+  return typeof name === 'string' && name.trim() ? name.trim() : undefined;
+};
+
+/**
+ * Who created the change, from Jira's `creator.accountType`: "app" is an integration, such as
+ * the deployments integration that opens a change for a gated deployment; "atlassian" and
+ * "customer" are people. Anything else, or no creator, says nothing.
+ */
+function madeByOf(creator: unknown): ChangeRecordFact['madeBy'] {
+  const type = asJson(creator).accountType;
+  if (type === 'app') return 'app';
+  if (type === 'atlassian' || type === 'customer') return 'person';
+  return undefined;
+}
+
 function toChangeRecord(issue: Json): ChangeRecordFact {
   const fields = asJson(issue.fields);
   const summary = toIssueSummary(issue);
+  const resolution = nameOf(fields.resolution);
   return {
     id: summary.id,
     key: summary.key,
@@ -91,7 +110,10 @@ function toChangeRecord(issue: Json): ChangeRecordFact {
     description: descriptionText(fields.description),
     statusCategory: summary.statusCategory,
     resolved: fields.resolution !== null && fields.resolution !== undefined,
+    ...(resolution ? { resolution } : {}),
+    ...(nameOf(fields.status) ? { status: nameOf(fields.status) } : {}),
     resolvedAt: isoOrUndefined(fields.resolutiondate),
+    ...(madeByOf(fields.creator) ? { madeBy: madeByOf(fields.creator) } : {}),
   };
 }
 

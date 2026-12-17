@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
     at?: string;
   }>,
   soreSpots: [] as Array<{ id: string; state: string; world: string }>,
+  places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   evidence: [] as Array<Record<string, unknown>>,
   entries: [] as Array<Record<string, unknown>>,
 }));
@@ -38,6 +39,8 @@ vi.mock('../../src/backend/jira/changeRecords', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOf: async () => state.roles,
+  listRolesOfWorkItems: async (ids: string[]) =>
+    state.roles.filter((role) => ids.includes(role.workItemId)),
   findWorkItems: async (ids: string[]) =>
     state.items.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, world: 'real' })),
 }));
@@ -52,6 +55,8 @@ vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   findSoreSpots: async (ids: string[]) => state.soreSpots.filter((each) => ids.includes(each.id)),
 }));
 vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  listEntriesOf: async (ids: string[]) =>
+    state.places.filter((place) => ids.includes(place.soreSpotId)),
   addEntry: async (entry: Record<string, unknown>) => {
     const known = state.entries.some(
       (each) => each.soreSpotId === entry.soreSpotId && each.repository === entry.repository,
@@ -71,6 +76,8 @@ const record = (key: string, environment: string, number: number, done = true) =
   summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
   statusCategory: done ? ('done' as const) : ('in_progress' as const),
   resolved: done,
+  resolution: done ? 'Done' : undefined,
+  madeBy: 'app' as const,
 });
 
 const TEST = record('ITO-179', 'Test', 13);
@@ -92,6 +99,7 @@ beforeEach(() => {
   ];
   state.held = [];
   state.soreSpots = [{ id: 's1', state: 'open', world: 'real' }];
+  state.places = [{ soreSpotId: 's1', repository: 'Billing', status: 'approved' }];
   state.evidence = [];
   state.entries = [];
 });
@@ -123,6 +131,47 @@ describe('noteChangeRecords: evidence E5', () => {
       }),
     ]);
     expect(reading.evidenceFor).toEqual(['f1']);
+  });
+
+  it('a change to production that was declined deployed nothing: no evidence', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolution: 'Declined' }]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+    expect(reading.lines).toEqual([
+      'PLAT-12 · Linked to ITO-181 (Production, Declined); none of them deployed, so nothing is deployed yet',
+    ]);
+  });
+
+  it('a change closed with an outcome Sore Spot does not know is unclear', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolution: 'Backed out' }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('“Backed out”');
+  });
+
+  it('a change a person typed in is unclear, however it reads', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, madeBy: 'person' as never }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('not created by a deployment');
+  });
+
+  it('a sore spot that names no repository: unclear', async () => {
+    state.places = [];
+    state.changes.set('f1', [PRODUCTION]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('names no repository');
+  });
+
+  it('a sore spot that names another repository: unclear, also from the pulse', async () => {
+    state.places = [{ soreSpotId: 's1', repository: 'acme/mobile', status: 'approved' }];
+    state.changes.set('f1', [PRODUCTION]);
+    await watchChangeRecords(['f1']);
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain(
+      'Billing is not a repository its sore spot names',
+    );
   });
 
   it('is dated by the change record’s resolution, never by when it was read', async () => {
