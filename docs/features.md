@@ -373,6 +373,13 @@ file, "From Deployment 14 of Billing:master, ITO-181". The owner approves or tur
 Approved, a change in that repository gets a planning note, **matched by repository only**:
 shown, never counted, like a service. Naming the files is what makes it count.
 
+A repository is one repository however it is spelled: `Wikimedia/operations-puppet`,
+`wikimedia/operations-puppet`, `github.com/wikimedia/operations-puppet.git` and a bare
+`operations-puppet` all name it, for a file as for a whole repository. A bare name matches
+only where it is unambiguous: where files of two owners' repositories of that name sit at the
+same path, it matches neither. Another owner's repository of the same name (a fork) is another
+repository; the action's `repository` input names the upstream.
+
 ## Beyond the loop
 
 Three of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
