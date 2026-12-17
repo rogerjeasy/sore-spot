@@ -62,6 +62,8 @@ export async function answerOnCard(
       covers: input.covers,
       accountId,
       ...pullRequestFields(change),
+      // The reply is the merge check's: checked with the same agent flag it sends.
+      ...(change.byAgent ? { byAgent: change.byAgent } : {}),
     }),
   );
   return { paired: true, reply };

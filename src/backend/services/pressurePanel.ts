@@ -124,9 +124,8 @@ function refusal(
     return 'Recording a deployment needs the right to edit the incident, and every other incident it follows up.';
   if (subject.item.declined)
     return 'This follow-up was closed without being done. A declined follow-up never counts.';
-  if (subject.item.statusCategory !== 'done' && !context.demo) {
+  if (subject.item.statusCategory !== 'done' && !context.demo)
     return 'Move this work item to done first. A deployment is recorded for finished work.';
-  }
   return undefined;
 }
 
@@ -157,6 +156,7 @@ function confirmFor(
       searchWithheld: context.withheld,
       deployedBeforeDone: evaluation.deployedBeforeDoneDays !== undefined,
       undatedDeployment: context.undated,
+      spansRepositories: evaluation.spansRepositories === true,
     },
     settings,
   );

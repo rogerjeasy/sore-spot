@@ -52,6 +52,12 @@ export interface FollowUpFact {
    * approved yet. It may keep the sore spot open, and never counts towards a healing.
    */
   approved?: boolean;
+  /**
+   * The sore spot's approved places name more than one repository. A deployment record reads
+   * one repository at a time and cannot show every one shipped the fix: only its owner's
+   * confirmation (E4) heals it. A rollback still counts as before.
+   */
+  spansRepositories?: boolean;
 }
 
 export interface SiteFacts {
@@ -90,6 +96,8 @@ export interface FollowUpEvaluation {
    * than DEPLOYED_BEFORE_DONE_DAYS: it does not heal on its own, and its owner confirms it is live.
    */
   deployedBeforeDoneDays?: number;
+  /** Its sore spot spans repositories, and it waits for its owner to confirm the fix is live. */
+  spansRepositories?: boolean;
 }
 
 /**
@@ -144,12 +152,16 @@ export function daysDeployedBeforeDone(at: string, doneAt: string | undefined): 
   return before > DEPLOYED_BEFORE_DONE_DAYS * DAY_MS ? Math.floor(before / DAY_MS) : undefined;
 }
 
+/** Across repositories, only the owner's confirmation heals: no record of one repository. */
+const awaitsOwner = (fact: FollowUpFact): boolean =>
+  fact.spansRepositories === true && fact.evidence?.kind !== 'E4';
+
 function verdictFor(fact: FollowUpFact, site: SiteFacts): FollowUpVerdict {
   if (fact.declined) return 'declined';
   if (fact.statusCategory !== 'done') return 'not_done';
   if (fact.evidence?.state === 'rolled_back') return 'rolled_back';
   if (!hasCode(fact)) return 'done_no_code';
-  if (fact.evidence?.state === 'successful')
+  if (fact.evidence?.state === 'successful' && !awaitsOwner(fact))
     return deployedBeforeDone(fact) === undefined ? 'deployed' : 'awaiting_deployment';
   return isHistory(fact, site) ? 'history' : 'awaiting_deployment';
 }
@@ -168,13 +180,15 @@ export function evaluateFollowUp(given: FollowUpFact, site: SiteFacts): FollowUp
   const fact = withCurrentEvidence(given);
   const verdict = verdictFor(fact, site);
   const unapproved = given.approved === false;
-  const daysBeforeDone = verdict === 'awaiting_deployment' ? deployedBeforeDone(fact) : undefined;
+  const awaiting = verdict === 'awaiting_deployment';
+  const daysBeforeDone = awaiting && !awaitsOwner(fact) ? deployedBeforeDone(fact) : undefined;
   return {
     workItemId: fact.workItemId,
     key: fact.key,
     counts: COUNTING.has(verdict) && !unapproved,
     ...(unapproved ? { unapproved } : {}),
     ...(daysBeforeDone === undefined ? {} : { deployedBeforeDoneDays: daysBeforeDone }),
+    ...(awaiting && fact.spansRepositories ? { spansRepositories: true } : {}),
     verdict,
     doneAt: fact.doneAt,
     hasCode: hasCode(fact),

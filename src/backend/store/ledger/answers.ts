@@ -53,21 +53,6 @@ export async function currentAnswers(soreSpotIds: readonly string[]): Promise<An
 export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.change_key = ?'), [changeKey]);
 
-/**
- * The current answers of a change that apply to one pull request, one per sore spot: the
- * newest given for it, or given with no pull request waiting. One given for another pull
- * request never applies.
- */
-export const currentAnswersApplyingTo = (
-  changeKey: string,
-  pullRequest: string,
-): Promise<AnswerRow[]> =>
-  select(
-    toAnswer,
-    latestWhere('a.change_key = ? AND (a.pull_request = ? OR a.pull_request IS NULL)'),
-    [changeKey, pullRequest],
-  );
-
 /** Binds answers given with no pull request to the one whose check is waiting. */
 export async function bindToPullRequest(
   answerIds: readonly string[],
@@ -78,19 +63,6 @@ export async function bindToPullRequest(
     `UPDATE answer SET pull_request = ? WHERE id IN (${placeholders(answerIds.length)}) AND pull_request IS NULL`,
     [pullRequest, ...answerIds],
   );
-}
-
-/**
- * At a pull request's check: an answer given with no pull request waiting is bound to this one,
- * the first checked after it. No head commit is filled in: only a person's answer or
- * confirmation gives one. One bound to another pull request is left as it is.
- */
-export async function bindAtCheck(
-  answerIds: readonly string[],
-  pullRequest: string,
-): Promise<void> {
-  if (answerIds.length === 0) return;
-  await bindToPullRequest(answerIds, pullRequest);
 }
 
 /** The current answers given for one work item, one per sore spot. */

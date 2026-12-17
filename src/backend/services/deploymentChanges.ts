@@ -3,16 +3,22 @@
  * "[System] Change" work items that mirror Bitbucket Pipelines deployments and are linked to
  * the work they deployed through "Deployments".
  *
- * A done follow-up whose change record reached production and is finished counts as deployed.
- * One that reached only Test or Staging does not, and its panel says how far it got. The
+ * A done follow-up whose change record reached production and was completed counts as deployed,
+ * when the record was created by an integration (not typed by a person) and names a repository
+ * every sore spot it follows up names (core/changeRecords.ts). A declined, cancelled, rejected or
+ * failed change deployed nothing. Any other change to production is "unclear": it heals nothing
+ * on its own, and the owner may confirm the fix is live. One that reached only Test or Staging
+ * does not count either, and its panel says how far it got. The
  * repositories those records name are proposed as places, whole repositories with no file,
  * waiting for the owner like any reported file. Reading never decides: the lifecycle rule does.
  */
-import type { ReadChange } from '../../core/changeRecords';
+import type { ReadChange, UnclearChange } from '../../core/changeRecords';
+import type { PlaceRepository } from '../../core/pipelineReport';
 import {
   changeSeq,
   changeVerdict,
   datedChangeEvidence,
+  finishedSinceReopening,
   readChange,
   recordsChangeEvidence,
   repositoryPlaces,
@@ -25,11 +31,12 @@ import {
 } from '../../shared/evidenceWords';
 import { readChangeRecords } from '../jira/changeRecords';
 import type { As } from '../jira/client';
-import { addEntry } from '../store/catalogue/footprint';
+import { addEntry, listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
-import { findWorkItems, listRolesOf } from '../store/catalogue/workItems';
+import { findWorkItems, listRolesOf, listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { latestEvidence, recordEvidence } from '../store/ledger/evidence';
 import type { WorkRoleRow } from '../store/rows';
+import { readableIds } from './readers';
 
 type Changes = Map<string, ReadChange[]>;
 
@@ -47,13 +54,51 @@ async function readParsed(workItemIds: readonly string[], as: As): Promise<Chang
   return parsed;
 }
 
+interface SoreSpotPlaces {
+  soreSpotId: string;
+  places: PlaceRepository[];
+}
+
+/** For each follow-up, the places of each sore spot it follows up: what binds a change. */
+async function placesOf(followUpIds: readonly string[]): Promise<Map<string, SoreSpotPlaces[]>> {
+  const roles = (await listRolesOfWorkItems(followUpIds)).filter((role) => EVIDENCE.has(role.role));
+  const entries = await listEntriesOf([...new Set(roles.map((role) => role.soreSpotId))]);
+  const result = new Map<string, SoreSpotPlaces[]>();
+  for (const id of followUpIds) {
+    const soreSpotIds = [
+      ...new Set(roles.filter((role) => role.workItemId === id).map((role) => role.soreSpotId)),
+    ];
+    result.set(
+      id,
+      soreSpotIds.map((soreSpotId) => ({
+        soreSpotId,
+        places: entries.filter((entry) => entry.soreSpotId === soreSpotId),
+      })),
+    );
+  }
+  return result;
+}
+
+const bindingOf = (places: readonly SoreSpotPlaces[] | undefined): PlaceRepository[][] =>
+  (places ?? []).map((each) => each.places);
+
 /**
- * After a reopening only a change known to have finished since then counts: one with no date
- * may be from before it.
+ * The reason as one reader may see it. Every sore spot decides, but a repository still awaited
+ * is named only when a sore spot this reader may read names it; the rest are counted, never
+ * named. With no reader (the stored record), none is named.
  */
-const finishedSinceReopening = (change: { resolvedAt?: string }, reopenedAt?: string): boolean =>
-  !reopenedAt ||
-  (change.resolvedAt !== undefined && Date.parse(change.resolvedAt) > Date.parse(reopenedAt));
+function shownReason(
+  reason: UnclearChange,
+  places: readonly SoreSpotPlaces[],
+  readable: ReadonlySet<string>,
+): UnclearChange {
+  if (reason.why !== 'partial') return reason;
+  const nameable = places
+    .filter((each) => readable.has(each.soreSpotId))
+    .flatMap((each) => each.places.map((place) => place.repository));
+  const shown = reason.missing.filter((repository) => nameable.includes(repository));
+  return { why: 'partial', missing: shown, hidden: reason.missing.length - shown.length };
+}
 
 /**
  * Records evidence E5 for each done follow-up whose change records say something new, and
@@ -62,11 +107,18 @@ const finishedSinceReopening = (change: { resolvedAt?: string }, reopenedAt?: st
 async function recordChangeEvidence(followUpIds: readonly string[], changes: Changes) {
   const ids = followUpIds.filter((id) => changes.has(id));
   if (ids.length === 0) return [];
-  const [items, held] = await Promise.all([findWorkItems(ids), latestEvidence(ids)]);
+  const [items, held, places] = await Promise.all([
+    findWorkItems(ids),
+    latestEvidence(ids),
+    placesOf(ids),
+  ]);
   const heldById = new Map(held.map((row) => [row.workItemId, row]));
   const recorded: string[] = [];
   for (const item of items.filter((each) => each.statusCategory === 'done' && !each.declined)) {
-    const verdict = changeVerdict(changes.get(item.id) ?? []);
+    const verdict = changeVerdict(changes.get(item.id) ?? [], bindingOf(places.get(item.id)), {
+      doneAt: item.doneAt,
+      reopenedAt: item.reopenedAt,
+    });
     if (!verdict) continue;
     const held = heldById.get(item.id);
     // Dated by the change's resolution, so a change long before Done heals nothing on its own.
@@ -80,8 +132,11 @@ async function recordChangeEvidence(followUpIds: readonly string[], changes: Cha
       state: dated.state,
       readHow:
         dated.state === 'unclear'
-          ? unclearChangeWords(verdict.change, dated)
-          : changeVerdictWords(verdict),
+          ? unclearChangeWords(verdict.change, {
+              ...dated,
+              ...(dated.reason ? { reason: shownReason(dated.reason, [], new Set()) } : {}),
+            })
+          : changeVerdictWords(verdict.change, dated.state),
       deploymentSeq: changeSeq(verdict.change),
       world: item.world,
       at: dated.at,
@@ -120,12 +175,33 @@ async function proposeRepositories(roles: readonly WorkRoleRow[], changes: Chang
   return added;
 }
 
-async function linesOf(changes: Changes): Promise<string[]> {
-  const items = await findWorkItems([...changes.keys()]);
+/** The sore spots, among these places, the person reading may read; none for the app. */
+async function readableOf(
+  places: ReadonlyMap<string, SoreSpotPlaces[]>,
+  as: As,
+): Promise<Set<string>> {
+  if (as !== 'user') return new Set();
+  const ids = [...new Set([...places.values()].flat().map((each) => each.soreSpotId))];
+  return readableIds(await findSoreSpots(ids));
+}
+
+async function linesOf(changes: Changes, as: As): Promise<string[]> {
+  const ids = [...changes.keys()];
+  const [items, places] = await Promise.all([findWorkItems(ids), placesOf(ids)]);
+  const readable = await readableOf(places, as);
   return items.map((item) => {
     const read = changes.get(item.id) ?? [];
-    const verdict = changeVerdict(read);
-    return `${item.itemKey} · ${verdict ? changeVerdictWords(verdict) : unfinishedChangesWords(read)}`;
+    const of = places.get(item.id) ?? [];
+    const verdict = changeVerdict(read, bindingOf(of), {
+      doneAt: item.doneAt,
+      reopenedAt: item.reopenedAt,
+    });
+    const words = !verdict
+      ? unfinishedChangesWords(read)
+      : verdict.state === 'unclear'
+        ? unclearChangeWords(verdict.change, { reason: shownReason(verdict.reason, of, readable) })
+        : changeVerdictWords(verdict.change, verdict.state);
+    return `${item.itemKey} · ${words}`;
   });
 }
 
@@ -159,7 +235,7 @@ export async function noteChangeRecords(
       .map((role) => role.workItemId);
     const evidenceFor = await recordChangeEvidence([...new Set(followUpIds)], changes);
     const proposed = await proposeRepositories(roles, changes);
-    return { evidenceFor, proposed, lines: await linesOf(changes), failed: false };
+    return { evidenceFor, proposed, lines: await linesOf(changes, as), failed: false };
   } catch (error) {
     console.warn('change records unread', error instanceof Error ? error.message : error);
     return { ...NOTHING, failed: true };

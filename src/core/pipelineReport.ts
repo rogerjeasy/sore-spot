@@ -100,14 +100,18 @@ export interface EarlierReport {
 }
 
 /**
- * A rollback takes back only a deployment this pipeline reported: the latest evidence must be
- * its own successful report (E6) of that very run, from the same repository. The test
+ * A rollback takes back only a deployment this pipeline reported: the latest evidence is its own
+ * successful report (E6) of that very run, from the same repository; or, whatever else came
+ * since (another repository's report, Jira's search, an owner's confirmation), the run is this
+ * repository's latest report for the follow-up in the decision ledger, not yet rolled back
+ * (`standing`). A hand-made deployment since (E3) is a newer deployment: it keeps it. The test
  * pipeline holds hand-made records to the same rule. Undefined when the rollback may go.
  */
 export function rollbackRefusal(
   held: HeldReport | undefined,
   earlier: EarlierReport | undefined,
   request: BridgeDeploymentRequest,
+  standing?: number,
 ): string | undefined {
   const run = request.rollbackOf;
   const heldOurs = held?.kind === 'E6' && held.state === 'successful' && held.deploymentSeq === run;
@@ -115,8 +119,8 @@ export function rollbackRefusal(
     earlier !== undefined &&
     earlier.runId === run &&
     normalizeRepository(earlier.repository) === normalizeRepository(request.repository);
-  const ours = heldOurs && sameRun;
-  return ours
+  const ledgerOurs = standing !== undefined && standing === run && held?.kind !== 'E3';
+  return (heldOurs || ledgerOurs) && sameRun
     ? undefined
     : `the latest deployment on record is not run ${run} of ${request.repository}, so its rollback was refused`;
 }

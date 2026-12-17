@@ -1,5 +1,5 @@
 /**
- * One work item, an approved follow-up of s1 (acme/app) and a follow-up of s2 (acme/billing)
+ * One work item, an approved follow-up of s1 and a follow-up of s2 (both acme/app)
  * that the marking rule proposed and no owner approved. A pipeline's production deployment of
  * it heals s1 only, and a later settle, as the pulse runs it, still leaves s2 open: the evidence
  * is kept per work item, and only an approved role lets it count towards a healing.
@@ -43,7 +43,7 @@ vi.mock('../../src/backend/store/catalogue/footprint', () => ({
   listEntriesOf: async (ids: string[]) =>
     [
       { soreSpotId: 's1', repository: 'acme/app', status: 'approved' },
-      { soreSpotId: 's2', repository: 'acme/billing', status: 'approved' },
+      { soreSpotId: 's2', repository: 'acme/app', status: 'approved' },
     ].filter((place) => ids.includes(place.soreSpotId)),
 }));
 vi.mock('../../src/backend/store/ledger/evidence', () => ({

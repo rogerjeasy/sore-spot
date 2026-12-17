@@ -20,16 +20,27 @@ const change = (key: string, environment: string, number: number): ReadChange =>
   readChange({
     id: key.replace(/\D/g, ''),
     key,
-    summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
+    summary: `Deployment ${number} for "acme/billing: branches:master" to ${environment}`,
     statusCategory: 'done',
     resolved: true,
+    resolution: 'Done',
+    madeBy: 'app',
+    editedByPerson: false,
   }) as ReadChange;
+
+/** The follow-up's one sore spot names the Billing repository. */
+const BILLING = [[{ repository: 'acme/billing', status: 'approved' }]];
 
 /** What deploymentChanges.ts records for a verdict, as the rule reads it. */
 function e5(changes: ReadChange[]): DeploymentEvidence {
-  const verdict = changeVerdict(changes);
-  if (!verdict) throw new Error('no verdict');
-  return { kind: 'E5', state: verdict.state, at: AFTER, readHow: changeVerdictWords(verdict) };
+  const verdict = changeVerdict(changes, BILLING);
+  if (!verdict || verdict.state === 'unclear') throw new Error('no verdict');
+  return {
+    kind: 'E5',
+    state: verdict.state,
+    at: AFTER,
+    readHow: changeVerdictWords(verdict.change, verdict.state),
+  };
 }
 
 const fact = (change: Partial<FollowUpFact> = {}): FollowUpFact => ({
@@ -135,7 +146,7 @@ describe('E5 through the lifecycle rule', () => {
     expect(result.state).toBe('healed');
     expect(result.followUps[0]?.evidence?.kind).toBe('E5');
     expect(evidenceLine(result.followUps[0]!)).toBe(
-      'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
+      'Deployed to Production by change ITO-181 (Deployment 14 of acme/billing:master)',
     );
   });
 
@@ -161,17 +172,17 @@ describe('E5 precedence, from reading to verdict', () => {
   };
 
   it('a rollback Jira’s deployment search saw is not overwritten by a change record', () => {
-    const verdict = changeVerdict([change('ITO-181', 'Production', 14)]);
+    const verdict = changeVerdict([change('ITO-181', 'Production', 14)], BILLING);
     expect(recordsChangeEvidence(pipeline, verdict)).toBe(false);
     expect(evaluateFollowUp(fact({ evidence: pipeline }), SITE).verdict).toBe('rolled_back');
   });
 
   it('Test, then production: the newer reading is recorded and heals', () => {
     const held = { kind: 'E5', state: 'elsewhere', deploymentSeq: 179 };
-    const verdict = changeVerdict([
-      change('ITO-179', 'Test', 13),
-      change('ITO-181', 'Production', 14),
-    ]);
+    const verdict = changeVerdict(
+      [change('ITO-179', 'Test', 13), change('ITO-181', 'Production', 14)],
+      BILLING,
+    );
     expect(recordsChangeEvidence(held, verdict)).toBe(true);
     expect(evaluateFollowUp(fact({ evidence: PRODUCTION }), SITE).counts).toBe(true);
   });
@@ -204,6 +215,21 @@ describe('the words for a deployment long before Done', () => {
     };
     expect(evidenceLine(evaluation)).toBe(
       'Its last production deployment was 92 days before it was marked Done; its owner confirms the fix is live.',
+    );
+  });
+});
+
+describe('a sore spot spanning repositories, in words', () => {
+  it('says its owner confirms the fix is live', () => {
+    const evaluation = evaluateFollowUp(
+      fact({
+        spansRepositories: true,
+        evidence: { kind: 'E6', state: 'successful', at: AFTER, readHow: 'Reported' },
+      }),
+      { ...SITE, hasDeploymentInfo: true },
+    );
+    expect(evidenceLine(evaluation)).toBe(
+      'Its sore spot spans several repositories, and a deployment record speaks for one: its owner confirms the fix is live.',
     );
   });
 });

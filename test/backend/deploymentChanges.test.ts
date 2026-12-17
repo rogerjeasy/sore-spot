@@ -24,7 +24,9 @@ const state = vi.hoisted(() => ({
     deploymentSeq?: number;
     at?: string;
   }>,
-  soreSpots: [] as Array<{ id: string; state: string; world: string }>,
+  soreSpots: [] as Array<{ id: string; state: string; world: string; incidentId?: string }>,
+  readable: new Set<string>(),
+  places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   evidence: [] as Array<Record<string, unknown>>,
   entries: [] as Array<Record<string, unknown>>,
 }));
@@ -38,6 +40,8 @@ vi.mock('../../src/backend/jira/changeRecords', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOf: async () => state.roles,
+  listRolesOfWorkItems: async (ids: string[]) =>
+    state.roles.filter((role) => ids.includes(role.workItemId)),
   findWorkItems: async (ids: string[]) =>
     state.items.filter((item) => ids.includes(item.id)).map((item) => ({ ...item, world: 'real' })),
 }));
@@ -48,10 +52,16 @@ vi.mock('../../src/backend/store/ledger/evidence', () => ({
     return row;
   },
 }));
+vi.mock('../../src/backend/services/readers', () => ({
+  readableIds: async (soreSpots: Array<{ id: string }>) =>
+    new Set(soreSpots.map((each) => each.id).filter((id) => state.readable.has(id))),
+}));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   findSoreSpots: async (ids: string[]) => state.soreSpots.filter((each) => ids.includes(each.id)),
 }));
 vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  listEntriesOf: async (ids: string[]) =>
+    state.places.filter((place) => ids.includes(place.soreSpotId)),
   addEntry: async (entry: Record<string, unknown>) => {
     const known = state.entries.some(
       (each) => each.soreSpotId === entry.soreSpotId && each.repository === entry.repository,
@@ -68,9 +78,12 @@ const { noteChangeRecords, watchChangeRecords } =
 const record = (key: string, environment: string, number: number, done = true) => ({
   id: key.replace(/\D/g, ''),
   key,
-  summary: `Deployment ${number} for "Billing: branches:master" to ${environment}`,
+  summary: `Deployment ${number} for "acme/billing: branches:master" to ${environment}`,
   statusCategory: done ? ('done' as const) : ('in_progress' as const),
   resolved: done,
+  resolution: done ? 'Done' : undefined,
+  madeBy: 'app' as const,
+  editedByPerson: false,
 });
 
 const TEST = record('ITO-179', 'Test', 13);
@@ -92,6 +105,8 @@ beforeEach(() => {
   ];
   state.held = [];
   state.soreSpots = [{ id: 's1', state: 'open', world: 'real' }];
+  state.readable = new Set(['s1']);
+  state.places = [{ soreSpotId: 's1', repository: 'acme/billing', status: 'approved' }];
   state.evidence = [];
   state.entries = [];
 });
@@ -119,10 +134,82 @@ describe('noteChangeRecords: evidence E5', () => {
       expect.objectContaining({
         kind: 'E5',
         state: 'successful',
-        readHow: 'Deployed to Production by change ITO-181 (Deployment 14 of Billing:master)',
+        readHow: 'Deployed to Production by change ITO-181 (Deployment 14 of acme/billing:master)',
       }),
     ]);
     expect(reading.evidenceFor).toEqual(['f1']);
+  });
+
+  it('a change to production that was declined deployed nothing: no evidence', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolution: 'Declined' }]);
+    const reading = await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+    expect(reading.lines).toEqual([
+      'PLAT-12 · Linked to ITO-181 (Production, Declined); none of them deployed, so nothing is deployed yet',
+    ]);
+  });
+
+  it('a change closed with an outcome Sore Spot does not know is unclear', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolution: 'Backed out' }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('“Backed out”');
+  });
+
+  it('a change a person typed in is unclear, however it reads', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, madeBy: 'person' as never }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('not created by a deployment');
+  });
+
+  it('a sore spot that names no repository: unclear', async () => {
+    state.places = [];
+    state.changes.set('f1', [PRODUCTION]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('names no repository');
+  });
+
+  it('a sore spot that names another repository: unclear, also from the pulse', async () => {
+    state.places = [{ soreSpotId: 's1', repository: 'acme/mobile', status: 'approved' }];
+    state.changes.set('f1', [PRODUCTION]);
+    await watchChangeRecords(['f1']);
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain(
+      'acme/billing is not a repository its sore spot names',
+    );
+  });
+
+  it('a change a person edited after it was made is unclear', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, editedByPerson: true }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('edited by a person');
+  });
+
+  it('never names another sore spot’s repository to a viewer who cannot read it', async () => {
+    state.soreSpots.push({ id: 's2', state: 'open', world: 'real' });
+    state.roles.push({ soreSpotId: 's2', workItemId: 'f1', role: 'follow_up' });
+    state.places.push(
+      { soreSpotId: 's2', repository: 'acme/billing', status: 'approved' },
+      { soreSpotId: 's2', repository: 'acme/secret-vault', status: 'approved' },
+    );
+    state.changes.set('f1', [PRODUCTION]);
+    const reading = await noteChangeRecords(['s1'], 'user');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).not.toContain('secret-vault');
+    expect(String(state.evidence[0]?.readHow)).toContain('another repository');
+    expect(reading.lines.join(' ')).not.toContain('secret-vault');
+    expect(reading.lines.join(' ')).toContain('another repository its sore spot names');
+  });
+
+  it('a viewer who may read the sore spot sees the repository it still waits for', async () => {
+    state.places.push({ soreSpotId: 's1', repository: 'acme/mobile', status: 'approved' });
+    state.changes.set('f1', [PRODUCTION]);
+    const reading = await noteChangeRecords(['s1'], 'user');
+    expect(reading.lines.join(' ')).toContain('acme/mobile');
+    expect(String(state.evidence[0]?.readHow)).not.toContain('acme/mobile');
   });
 
   it('is dated by the change record’s resolution, never by when it was read', async () => {
@@ -288,9 +375,9 @@ describe('noteChangeRecords: repositories, proposed for the owner', () => {
       {
         soreSpotId: 's1',
         kind: 'repo',
-        repository: 'Billing',
-        label: 'Billing',
-        reason: 'Deployment 14 of Billing:master, ITO-181',
+        repository: 'acme/billing',
+        label: 'acme/billing',
+        reason: 'Deployment 14 of acme/billing:master, ITO-181',
         source: 'deployment',
         status: 'proposed',
       },
@@ -304,7 +391,7 @@ describe('noteChangeRecords: repositories, proposed for the owner', () => {
     await noteChangeRecords(['s1'], 'app');
     await noteChangeRecords(['s1'], 'app');
     expect(state.entries).toHaveLength(1);
-    expect(state.entries[0]?.reason).toBe('Deployment 14 of Billing:master, ITO-181');
+    expect(state.entries[0]?.reason).toBe('Deployment 14 of acme/billing:master, ITO-181');
   });
 
   it('a healed sore spot takes nothing', async () => {

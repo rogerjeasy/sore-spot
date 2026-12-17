@@ -31,7 +31,11 @@ vi.mock('../../src/backend/store/support/pullRequests', () => ({
     if (db.unreadable) throw new Error('storage is down');
     return db.waiting.map((pullRequest) => ({ pullRequest, headSha: db.heads[pullRequest] }));
   },
-  notePullRequest: async () => undefined,
+  notePullRequest: async (_id: string, pullRequest: string, waiting: boolean, head?: string) => {
+    db.waiting = db.waiting.filter((each) => each !== pullRequest);
+    if (waiting) db.waiting.push(pullRequest);
+    if (waiting && head) db.heads[pullRequest] = head;
+  },
 }));
 
 const soreSpot = () => ({
@@ -102,8 +106,11 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   },
   confirmationsOf: async (ids: string[]) =>
     db.confirmations.filter((row) => ids.includes(row.answerId)),
-  bindToPullRequest: async (ids: string[], pullRequest: string) =>
-    void db.bound.push([ids, pullRequest]),
+  bindToPullRequest: async (ids: string[], pullRequest: string) => {
+    db.bound.push([ids, pullRequest]);
+    for (const row of db.answers)
+      if (ids.includes(row.id) && row.pullRequest === undefined) row.pullRequest = pullRequest;
+  },
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({ findWorkItems: async () => [] }));
 vi.mock('../../src/backend/store/ledger/touches', () => ({
@@ -392,5 +399,37 @@ describe('on sample data, as before', () => {
     expect(await outcome()).toBe('note');
     await answer('person');
     expect(await outcome()).toBe('note');
+  });
+});
+
+describe('the live flow: an agent checks over MCP, opens a pull request, a person confirms', () => {
+  const pullRequestCheck = async (headSha: string) =>
+    (
+      await check({
+        actor: { kind: 'person' },
+        surface: 'pull_request',
+        workItemKey: 'PAY-9',
+        repository: 'acme/app',
+        paths: ['src/charge.ts'],
+        readers: ['app'],
+        pullRequest: 'acme/app#12',
+        wholeChange: true,
+        headSha,
+      })
+    ).outcome;
+
+  it('the agent’s answer given before the pull request waits binds only when confirmed', async () => {
+    // The agent answers through its tool; no pull request waits yet.
+    await answer('agent');
+    expect(db.answers[0]?.pullRequest).toBeUndefined();
+    // The pull request's check asks for an answer bound to it, and waits.
+    expect(await pullRequestCheck('aaaaaaa1')).toBe('answer_needed');
+    expect(db.waiting).toEqual(['acme/app#12']);
+    // A person confirms the agent's answer in Jira: it binds to the waiting pull request.
+    await confirmAnswer('a1', TOM, undefined, ['acme/app#12@aaaaaaa1']);
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
+    expect(await pullRequestCheck('aaaaaaa1')).not.toBe('answer_needed');
+    // A new commit asks again: the agent's answer is bound to the head it was confirmed at.
+    expect(await pullRequestCheck('bbbbbbb2')).toBe('answer_needed');
   });
 });

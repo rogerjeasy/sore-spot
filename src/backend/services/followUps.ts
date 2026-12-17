@@ -11,8 +11,15 @@ import type {
 import { evaluateFollowUp } from '../../core/lifecycle';
 import type { EffectiveSettings } from '../../shared/settings';
 import { readRecords } from '../jira/recordReader';
+import { normalizeRepository } from '../../core/paths';
 import { approvedCards } from '../store/catalogue/cards';
-import { findWorkItems, listRolesOf, saveWorkItem } from '../store/catalogue/workItems';
+import { listEntriesOf } from '../store/catalogue/footprint';
+import {
+  findWorkItems,
+  listRolesOf,
+  listRolesOfWorkItems,
+  saveWorkItem,
+} from '../store/catalogue/workItems';
 import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotRow, WorkItemRow, WorkRoleRow } from '../store/rows';
 import { noteChangeRecords } from './deploymentChanges';
@@ -88,6 +95,36 @@ export interface LoadOptions {
   fresh?: boolean;
 }
 
+/**
+ * The follow-ups whose approved places, across every sore spot they are an approved follow-up
+ * of (and the ones loaded here), name more than one repository. A deployment record reads one
+ * repository at a time, so for these only the owner's confirmation heals (lifecycle.ts).
+ */
+async function spanningRepositories(roles: readonly WorkRoleRow[]): Promise<Set<string>> {
+  const itemIds = [...new Set(roles.map((role) => role.workItemId))];
+  if (itemIds.length === 0) return new Set();
+  const shared = (await listRolesOfWorkItems(itemIds)).filter(
+    (role) => role.role === 'follow_up' && role.status === 'approved',
+  );
+  const all = [...roles, ...shared];
+  const entries = await listEntriesOf([...new Set(all.map((role) => role.soreSpotId))]);
+  const named = new Map<string, Set<string>>();
+  for (const entry of entries) {
+    const repository = normalizeRepository(entry.repository);
+    if (entry.status !== 'approved' || !repository) continue;
+    named.set(entry.soreSpotId, (named.get(entry.soreSpotId) ?? new Set()).add(repository));
+  }
+  const spans = new Set<string>();
+  for (const id of itemIds) {
+    const of = new Set(all.filter((role) => role.workItemId === id).map((role) => role.soreSpotId));
+    const repositories = new Set(
+      [...of].flatMap((soreSpotId) => [...(named.get(soreSpotId) ?? [])]),
+    );
+    if (repositories.size > 1) spans.add(id);
+  }
+  return spans;
+}
+
 /** Loads the follow-ups of these sore spots, each with the rule's verdict on it. */
 export async function loadFollowUps(
   soreSpots: ReadonlyArray<Pick<SoreSpotRow, 'id'>>,
@@ -104,7 +141,11 @@ export async function loadFollowUps(
     // Change records linked through "Deployments" are evidence too (E5), read as the app.
     await noteChangeRecords(soreSpotIds, 'app');
   }
-  const [items, evidence] = await Promise.all([findWorkItems(itemIds), latestEvidence(itemIds)]);
+  const [items, evidence, spanning] = await Promise.all([
+    findWorkItems(itemIds),
+    latestEvidence(itemIds),
+    spanningRepositories(followUpRoles),
+  ]);
   const itemById = new Map(items.map((item) => [item.id, item]));
   const evidenceById = new Map(evidence.map((row) => [row.workItemId, row]));
   const site = siteFactsOf(settings);
@@ -112,7 +153,10 @@ export async function loadFollowUps(
     const item = itemById.get(role.workItemId);
     if (!item) return [];
     const reviewedSpot = reviewed.has(role.soreSpotId);
-    const fact = toFact(role, item, reviewedSpot, evidenceById.get(item.id));
+    const fact = {
+      ...toFact(role, item, reviewedSpot, evidenceById.get(item.id)),
+      ...(spanning.has(item.id) ? { spansRepositories: true } : {}),
+    };
     return [{ soreSpotId: role.soreSpotId, role, item, evaluation: evaluateFollowUp(fact, site) }];
   });
 }

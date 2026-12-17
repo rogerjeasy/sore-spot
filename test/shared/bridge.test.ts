@@ -114,9 +114,11 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
         answer: 'not_affected',
         reason: 'docs',
         pullRequest: 4,
+        byAgent: 'unknown',
       }),
     );
-    expect(answer).toMatchObject({ pullRequest: 4 });
+    // The card's answer is checked as the merge check checks the pull request.
+    expect(answer).toMatchObject({ pullRequest: 4, byAgent: 'unknown' });
   });
   it('reads every repository in one canonical spelling, owner/name in lower case', () => {
     for (const repository of [

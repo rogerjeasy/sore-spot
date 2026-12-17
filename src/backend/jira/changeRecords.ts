@@ -6,9 +6,9 @@
  */
 import { route } from '@forge/api';
 import type { ChangeRecordFact } from '../../core/changeRecords';
-import { isDeploymentsLink } from '../../core/changeRecords';
+import { isDeploymentsLink, parseDeploymentChange } from '../../core/changeRecords';
 import type { As } from './client';
-import { jiraPost } from './client';
+import { jiraGet, jiraPost } from './client';
 import { toIssueSummary } from './issueFacts';
 import { adfToText } from './incidentText';
 
@@ -21,6 +21,7 @@ const FIELDS = [
   'resolution',
   'resolutiondate',
   'project',
+  'creator',
 ];
 /** One search page: a sore spot's fix and follow-ups, or the change records they name. */
 const MAX_IDS = 100;
@@ -71,8 +72,8 @@ const isoOrUndefined = (value: unknown): string | undefined => {
 /**
  * Only a real change record counts: a change work type in a Jira Service Management project.
  * Anyone may link an ordinary work item through "Deployments"; that must not heal anything.
- * A change record made by hand in a service project is trusted like an owner's confirmation:
- * the person needs the service project's permission, and the history names the record.
+ * A change record a person typed in, rather than one an integration created, heals nothing on
+ * its own: core/changeRecords.ts reads it as "unclear", and its owner confirms the fix is live.
  */
 export function isServiceChangeRecord(issue: Json): boolean {
   const fields = asJson(issue.fields);
@@ -81,9 +82,27 @@ export function isServiceChangeRecord(issue: Json): boolean {
   return /\bchange\b/i.test(workType) && projectType === 'service_desk';
 }
 
+const nameOf = (value: unknown): string | undefined => {
+  const name = asJson(value).name;
+  return typeof name === 'string' && name.trim() ? name.trim() : undefined;
+};
+
+/**
+ * Who created the change, from Jira's `creator.accountType`: "app" is an integration, such as
+ * the deployments integration that opens a change for a gated deployment; "atlassian" and
+ * "customer" are people. Anything else, or no creator, says nothing.
+ */
+function madeByOf(creator: unknown): ChangeRecordFact['madeBy'] {
+  const type = asJson(creator).accountType;
+  if (type === 'app') return 'app';
+  if (type === 'atlassian' || type === 'customer') return 'person';
+  return undefined;
+}
+
 function toChangeRecord(issue: Json): ChangeRecordFact {
   const fields = asJson(issue.fields);
   const summary = toIssueSummary(issue);
+  const resolution = nameOf(fields.resolution);
   return {
     id: summary.id,
     key: summary.key,
@@ -91,8 +110,66 @@ function toChangeRecord(issue: Json): ChangeRecordFact {
     description: descriptionText(fields.description),
     statusCategory: summary.statusCategory,
     resolved: fields.resolution !== null && fields.resolution !== undefined,
+    ...(resolution ? { resolution } : {}),
+    ...(nameOf(fields.status) ? { status: nameOf(fields.status) } : {}),
     resolvedAt: isoOrUndefined(fields.resolutiondate),
+    ...(madeByOf(fields.creator) ? { madeBy: madeByOf(fields.creator) } : {}),
   };
+}
+
+/** The fields a change is read by: its summary and description name its repository, its links its work. */
+const BINDING_FIELDS = new Set(['summary', 'description', 'link', 'issuelinks']);
+/** Pages of history read at most; a longer history is not read whole, so it says nothing. */
+const HISTORY_PAGES = 5;
+const HISTORY_PAGE = 100;
+
+/** A history entry in which an account that is not an app changed what binds the change. */
+function isPersonEdit(raw: unknown): boolean {
+  const history = asJson(raw);
+  if (asJson(history.author).accountType === 'app') return false;
+  return asList(history.items).some((item) => {
+    const { field, fieldId } = asJson(item);
+    return [field, fieldId].some(
+      (name) => typeof name === 'string' && BINDING_FIELDS.has(name.toLowerCase()),
+    );
+  });
+}
+
+/**
+ * Whether a person edited the change after it was made, from its changelog: true or false when
+ * the whole history was read, undefined when it could not be (then it cannot heal on its own).
+ */
+async function editedByPerson(id: string, as: As): Promise<boolean | undefined> {
+  try {
+    for (let page = 0; page < HISTORY_PAGES; page += 1) {
+      const startAt = page * HISTORY_PAGE;
+      const read = asJson(
+        await jiraGet(
+          as,
+          route`/rest/api/3/issue/${id}/changelog?startAt=${startAt}&maxResults=${HISTORY_PAGE}`,
+        ),
+      );
+      const values = asList(read.values);
+      if (values.some(isPersonEdit)) return true;
+      if (read.isLast === true || values.length === 0)
+        return read.isLast === true ? false : undefined;
+    }
+    return undefined;
+  } catch (error) {
+    console.warn('change history unread', error instanceof Error ? error.message : error);
+    return undefined;
+  }
+}
+
+/** Only an app-made change to production can heal; only its history is asked for. */
+const historyWanted = (fact: ChangeRecordFact): boolean =>
+  fact.madeBy === 'app' &&
+  parseDeploymentChange(fact.summary, fact.description)?.environmentKind === 'production';
+
+async function withHistory(fact: ChangeRecordFact, as: As): Promise<ChangeRecordFact> {
+  if (!historyWanted(fact)) return fact;
+  const edited = await editedByPerson(fact.id, as);
+  return edited === undefined ? fact : { ...fact, editedByPerson: edited };
 }
 
 /**
@@ -108,11 +185,11 @@ export async function readChangeRecords(
   );
   const changeIds = [...new Set([...linksOf.values()].flat())];
   if (changeIds.length === 0) return new Map();
-  const changes = new Map(
-    (await searchByIds(changeIds, as))
-      .filter(isServiceChangeRecord)
-      .map((issue) => [String(issue.id), toChangeRecord(issue)]),
-  );
+  const facts = (await searchByIds(changeIds, as))
+    .filter(isServiceChangeRecord)
+    .map(toChangeRecord);
+  const changes = new Map<string, ChangeRecordFact>();
+  for (const fact of facts) changes.set(fact.id, await withHistory(fact, as));
   const result = new Map<string, ChangeRecordFact[]>();
   for (const [workItemId, ids] of linksOf) {
     const found = ids.flatMap((id) => changes.get(id) ?? []);

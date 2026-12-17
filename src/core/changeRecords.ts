@@ -8,7 +8,13 @@
  */
 import type { StatusCategory } from '../shared/domain';
 import { daysDeployedBeforeDone } from './lifecycle';
+import type { ChangeTiming, UnclearChange } from './changeOutcome';
+import { changeOutcome, finishedSinceReopening, unclearProduction } from './changeOutcome';
 import { normalizeRepository } from './paths';
+import type { PlaceRepository } from './pipelineReport';
+
+export type { ChangeOutcome, ChangeTiming, UnclearChange } from './changeOutcome';
+export { changeOutcome, finishedSinceReopening, isFinished } from './changeOutcome';
 
 export type EnvironmentKind = 'production' | 'staging' | 'test' | 'other';
 
@@ -35,7 +41,23 @@ export interface ChangeRecordFact {
   statusCategory: StatusCategory;
   /** Jira holds a resolution for it. */
   resolved: boolean;
+  /** The resolution's name as Jira gives it: "Done", "Declined". Undefined when none is read. */
+  resolution?: string;
+  /** The status's name: "Completed", "Canceled". */
+  status?: string;
   resolvedAt?: string;
+  /**
+   * Who created it, from Jira's `creator.accountType`: "app" for an integration (the deployments
+   * integration or an app), "person" for an account a person signs in with. Undefined when Jira
+   * does not say.
+   */
+  madeBy?: 'app' | 'person';
+  /**
+   * From its changelog: true when an account that is not an app changed its summary,
+   * description or links after it was made; false when the history was read and none did.
+   * Undefined when it was not read, or could not be: then it cannot heal on its own.
+   */
+  editedByPerson?: boolean;
 }
 
 export interface ReadChange extends ChangeRecordFact {
@@ -131,12 +153,13 @@ export const readChange = (fact: ChangeRecordFact): ReadChange | undefined => {
   return deployment ? { ...fact, deployment } : undefined;
 };
 
-/** A change record is finished when its status is done, or Jira holds a resolution. */
-export const isFinished = (change: ChangeRecordFact): boolean =>
-  change.statusCategory === 'done' || change.resolved;
-
-/** "successful": live in production. "elsewhere": deployed, but only to Test or Staging. */
-export type ChangeVerdict = { state: 'successful' | 'elsewhere'; change: ReadChange };
+/**
+ * "successful": live in production. "elsewhere": deployed, but only to Test or Staging.
+ * "unclear": a change to production that cannot heal on its own (see UnclearChange).
+ */
+export type ChangeVerdict =
+  | { state: 'successful' | 'elsewhere'; change: ReadChange }
+  | { state: 'unclear'; change: ReadChange; reason: UnclearChange };
 
 const NEARNESS: Record<EnvironmentKind, number> = { production: 3, staging: 2, test: 1, other: 0 };
 
@@ -149,15 +172,39 @@ const nearestFirst = (a: ReadChange, b: ReadChange): number =>
   (b.deployment.number ?? 0) - (a.deployment.number ?? 0);
 
 /**
- * What a work item's change records say. A finished change to production is evidence that it
- * is live. A finished change to any other environment says only where it got to. A change that
- * is not finished says nothing: it did not deploy.
+ * What a work item's change records say. A completed change to production, made by the
+ * deployments integration or an app, for a repository the sore spot's approved places name, is
+ * evidence that it is live; every repository they name needs one. Repositories bind only by
+ * owner and name: a change or place that gives the name alone is "unclear". So is a change an
+ * account other than an app edited after it was made, or whose history was not read. Any other
+ * finished change to production is "unclear": it heals nothing alone, and the owner confirms
+ * the fix is live. After a reopening, only a change finished since counts at all. A
+ * finished change to any other environment says only where it got to. A change that is not
+ * finished, or was declined, cancelled, rejected, failed, won't do or a duplicate, says nothing:
+ * it did not deploy. `bySoreSpot`: the places of each sore spot the follow-up follows up;
+ * `timing`: when the follow-up was done and reopened, which a covering change must respect.
  */
-export function changeVerdict(changes: readonly ReadChange[]): ChangeVerdict | undefined {
-  const [nearest] = changes.filter(isFinished).sort(nearestFirst);
+export function changeVerdict(
+  changes: readonly ReadChange[],
+  bySoreSpot: readonly (readonly PlaceRepository[])[] = [],
+  timing: ChangeTiming = {},
+): ChangeVerdict | undefined {
+  const deployed = changes.filter((change) => {
+    const outcome = changeOutcome(change);
+    return (
+      (outcome === 'completed' || outcome === 'unknown') &&
+      finishedSinceReopening(change, timing.reopenedAt)
+    );
+  });
+  const [nearest] = [...deployed].sort(nearestFirst);
   if (!nearest) return undefined;
-  const live = nearest.deployment.environmentKind === 'production';
-  return { state: live ? 'successful' : 'elsewhere', change: nearest };
+  if (nearest.deployment.environmentKind !== 'production')
+    return { state: 'elsewhere', change: nearest };
+  const production = deployed.filter((each) => each.deployment.environmentKind === 'production');
+  const reason = unclearProduction(nearest, bySoreSpot, production, timing);
+  return reason
+    ? { state: 'unclear', change: nearest, reason }
+    : { state: 'successful', change: nearest };
 }
 
 /** A change record's id, kept with the evidence so that a new record is told from an old one. */
@@ -184,6 +231,8 @@ export interface ChangeEvidence {
   undated?: boolean;
   /** Unclear because it reached production this many days before Done. */
   daysBeforeDone?: number;
+  /** Unclear for what the record is: its outcome, its maker, or its repository. */
+  reason?: UnclearChange;
 }
 
 /** When the change was resolved, never later than now; undefined when Jira gives no date. */
@@ -201,6 +250,19 @@ function currentAt(held: HeldEvidence | undefined, now: number): string {
   const heldAt = Date.parse(held?.at ?? '');
   return new Date(Number.isNaN(heldAt) ? now : Math.max(now, heldAt + 1)).toISOString();
 }
+
+/** A change that cannot heal on its own: dated like one elsewhere, with its reason kept. */
+const unclearEvidence = (
+  reason: UnclearChange,
+  at: string | undefined,
+  held: HeldEvidence | undefined,
+  today: string,
+): ChangeEvidence => ({
+  state: 'unclear',
+  at: at && !isNewerThan(held, at) ? at : today,
+  reason,
+  ...(at === undefined ? { undated: true } : {}),
+});
 
 /**
  * Dates a verdict for the record. A change record is dated by its resolution, never by when it
@@ -221,6 +283,7 @@ export function datedChangeEvidence(
   const at = resolvedBy(verdict.change, now);
   if (verdict.state === 'elsewhere')
     return { state: 'elsewhere', at: at && !isNewerThan(held, at) ? at : today };
+  if (verdict.state === 'unclear') return unclearEvidence(verdict.reason, at, held, today);
   if (at === undefined) return { state: 'unclear', at: today, undated: true };
   if (!isNewerThan(held, at)) return { state: 'successful', at };
   if (held?.kind === 'E4') return undefined;

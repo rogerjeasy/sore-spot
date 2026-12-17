@@ -133,7 +133,9 @@ function publicFactsOf(request: CardRequest, sources: Sources): PublicCardFacts 
   );
   // Read as the app: a follow-up with a security level is never named in public.
   const named = open.filter((line) => sources.publicNameable.has(line.id));
-  const unnamed = open.length - named.length;
+  // A follow-up no card may name to a reader who is not a person is counted with them.
+  const unnamed =
+    open.length - named.length + (sources.hiddenFollowUps.get(request.soreSpot.id) ?? 0);
   return {
     files: [...new Set(files)],
     followUps: named.map((line) => ({ key: line.key, doneInJira: Boolean(line.doneInJira) })),
@@ -147,6 +149,7 @@ function flagsOf(request: CardRequest) {
     ...(request.cure ? { cure: true as const } : {}),
     ...(request.answerOutgrown ? { answerOutgrown: true as const } : {}),
     ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true as const } : {}),
+    ...(request.answerNoPullRequest ? { answerNoPullRequest: true as const } : {}),
     ...(request.answerNewCommits ? { answerNewCommits: true as const } : {}),
   };
 }

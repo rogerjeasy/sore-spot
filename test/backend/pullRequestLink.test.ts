@@ -108,6 +108,26 @@ describe('which pull request, and who made it', () => {
     expect(seen.answers[0]?.pullRequest).toBe('acme/app#7');
     expect(seen.answers[0]?.headSha).toBe('abcdef12');
   });
+  it('after an answer on the card, the reply is checked with the agent flag the merge check uses', async () => {
+    seen.inputs = [];
+    await answerPullRequest(
+      {
+        kind: 'answer',
+        repository: 'acme/app',
+        paths: ['a.py'],
+        workItemKey: 'FERN-22',
+        soreSpotId: 's1',
+        answer: 'not_affected',
+        reason: 'docs',
+        pullRequest: 7,
+        headSha: 'abcdef12',
+        byAgent: 'unknown',
+      },
+      {},
+      { publicRepository: false },
+    );
+    expect(seen.inputs[0]?.maybeAgent).toBe(true);
+  });
   it('the check carries the head commit, so a new one on an agent’s pull request asks again', async () => {
     seen.inputs = [];
     await checkPullRequest(

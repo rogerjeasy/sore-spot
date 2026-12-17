@@ -7,6 +7,13 @@ export const ANSWER_OUTGROWN =
 /** An answer given for another pull request of the same work item asks again (check.ts). */
 export const ANSWER_OTHER_PULL_REQUEST = 'This is a different pull request from the one answered.';
 
+/**
+ * An answer given while no pull request waited stands only for checks of none: a pull request's
+ * check asks for one given for it, and the newest answer always speaks (checkAnswers.ts).
+ */
+export const ANSWER_NO_PULL_REQUEST =
+  'The newest answer was given while no pull request waited: answer it for this pull request.';
+
 /** An agent's pull request with new commits since its answer was confirmed asks again. */
 export const ANSWER_NEW_COMMITS =
   'New commits since this answer was confirmed: a person confirms again.';

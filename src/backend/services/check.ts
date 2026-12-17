@@ -252,7 +252,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     : undefined;
   const [touched, answers] = await Promise.all([
     findTouched(input, change, settings),
-    answersOf(change, { ...input, binds: input.preview !== true }),
+    answersOf(change),
   ]);
   const live = touched.found.map((found) => found.soreSpot);
   // Only a healing a check may still name is worth asking Jira about.

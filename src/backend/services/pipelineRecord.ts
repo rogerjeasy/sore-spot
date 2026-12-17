@@ -53,6 +53,10 @@ export async function writeDown(subject: Subject, request: BridgeDeploymentReque
     });
   }
   // Evidence E6: a pipeline's report. Its run is its sequence, so a retry and a rollback know it.
+  // It is dated when Sore Spot receives it: the GitHub Action's deployment mode sends no
+  // deployment time, and report from the deploy job itself, so receipt follows the deployment.
+  // A report sent long after its deployment (a re-run) is dated late, and may pass the 7-day
+  // rule it would have failed (core/lifecycle.ts).
   await recordEvidence({
     workItemId: subject.item.id,
     kind: 'E6',

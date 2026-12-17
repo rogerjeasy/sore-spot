@@ -462,3 +462,50 @@ describe('a deployment long before Done does not heal on its own', () => {
     ).toBe(true);
   });
 });
+
+describe('a sore spot spanning several repositories heals only when its owner confirms', () => {
+  const spans = { spansRepositories: true };
+  const reported = (kind: DeploymentEvidence['kind']): DeploymentEvidence => ({
+    ...deployed,
+    kind,
+  });
+
+  it.each(['E1', 'E2', 'E3', 'E5', 'E6'] as const)(
+    'a deployment record (%s) heals nothing alone: it waits for the owner',
+    (kind) => {
+      const evaluation = evaluateFollowUp(fact({ ...spans, evidence: reported(kind) }), site());
+      expect(evaluation).toMatchObject({
+        counts: false,
+        verdict: 'awaiting_deployment',
+        spansRepositories: true,
+      });
+    },
+  );
+
+  it('the owner’s confirmation (E4) heals it', () => {
+    const evaluation = evaluateFollowUp(fact({ ...spans, evidence: reported('E4') }), site());
+    expect(evaluation).toMatchObject({ counts: true, verdict: 'deployed' });
+  });
+
+  it('a rollback from any of its repositories still reopens it', () => {
+    const result = evaluateLifecycle({
+      current: 'healed',
+      approved: true,
+      healedWith: ['w1'],
+      installedAt: INSTALLED,
+      followUps: [fact({ ...spans, evidence: { ...rolledBack, kind: 'E6' } })],
+      site: site(),
+    });
+    expect(result.state).toBe('open');
+  });
+
+  it('no code: it counts as before', () => {
+    expect(evaluateFollowUp(fact({ ...spans, codeStatement: 'no_code' }), site()).counts).toBe(
+      true,
+    );
+  });
+
+  it('one repository: a pipeline report heals as before', () => {
+    expect(evaluateFollowUp(fact({ evidence: reported('E6') }), site()).counts).toBe(true);
+  });
+});

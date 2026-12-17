@@ -2,7 +2,9 @@
  * An answer is bound to the code it was given for, not only to the pull request. On an agent's
  * pull request, or one whose maker cannot be told, a new head commit after the answer was
  * confirmed asks again: a person confirms again. On a person's pull request only new sore files
- * ask again. An answer given with no pull request waiting binds to the first one checked after.
+ * ask again, unless the answer came from an agent or needed a person's confirmation: then a
+ * new head asks again whatever maker the check took the pull request for. An answer given with
+ * no pull request waiting binds to none.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SoreSpotWithState } from '../../src/backend/store/rows';
@@ -17,6 +19,8 @@ interface Row {
   at: string;
   /** An agent's answer, or one needing a confirmation: only the confirmation's head counts. */
   needs?: boolean;
+  /** Given by an agent. */
+  agent?: boolean;
 }
 
 const state = vi.hoisted(() => ({
@@ -32,19 +36,15 @@ vi.mock('../../src/backend/store/support/settings', () => ({
   readSettings: async () => DEFAULT_SETTINGS,
 }));
 const latest = (rows: Row[]) => [...rows].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 1);
-const asAnswer = ({ needs, ...row }: Row) => ({
+const asAnswer = ({ needs, agent, ...row }: Row) => ({
   ...row,
   soreSpotId: 'a',
   changeKey: 'w1',
-  actorKind: 'person',
+  actorKind: agent ? 'agent' : 'person',
   neededConfirmation: needs === true,
 });
 vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () => latest(state.rows).map(asAnswer),
-  currentAnswersApplyingTo: async (_key: string, pullRequest: string) =>
-    latest(
-      state.rows.filter((row) => row.pullRequest === undefined || row.pullRequest === pullRequest),
-    ).map(asAnswer),
   confirmationsOf: async (ids: readonly string[]) =>
     state.confirmations.filter((row) => ids.includes(row.answerId)),
   // As the statement does: an unbound answer takes this pull request, never a head commit.
@@ -94,6 +94,7 @@ vi.mock('../../src/backend/services/cards', () => ({
       currentAnswer: request.answer,
       ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true } : {}),
       ...(request.answerNewCommits ? { answerNewCommits: true } : {}),
+      ...(request.answerNoPullRequest ? { answerNoPullRequest: true } : {}),
     })),
 }));
 
@@ -172,6 +173,30 @@ describe('an answer and the head commit it was confirmed at', () => {
     expect((await fromPullRequest('acme/app#7', NEW, 'agent')).outcome).toBe('note');
   });
 
+  it('an agent’s confirmed answer on a pull request taken for a person’s: a new head asks again', async () => {
+    state.rows = [
+      { id: 'r1', pullRequest: 'acme/app#7', at: '2026-10-04', agent: true, needs: true },
+    ];
+    state.confirmations = [{ answerId: 'r1', headSha: OLD }];
+    expect((await fromPullRequest('acme/app#7', OLD, 'person')).outcome).toBe('note');
+    const pushed = await fromPullRequest('acme/app#7', NEW, 'person');
+    expect(pushed.outcome).toBe('answer_needed');
+    expect(pushed.cards[0]).toMatchObject({ answerNewCommits: true });
+  });
+
+  it('an agent’s answer that needed no confirmation is bound to its head all the same', async () => {
+    state.rows = [
+      { id: 'r1', pullRequest: 'acme/app#7', headSha: OLD, at: '2026-10-04', agent: true },
+    ];
+    expect((await fromPullRequest('acme/app#7', NEW, 'person')).outcome).toBe('answer_needed');
+  });
+
+  it('a person’s answer that needed a confirmation is bound to the confirmed head', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#7', at: '2026-10-04', needs: true }];
+    state.confirmations = [{ answerId: 'r1', headSha: OLD }];
+    expect((await fromPullRequest('acme/app#7', NEW, 'person')).outcome).toBe('answer_needed');
+  });
+
   it('a person’s pull request is asked again only for new sore files, not new commits', async () => {
     state.rows = [{ id: 'r1', pullRequest: 'acme/app#7', headSha: OLD, at: '2026-10-04' }];
     expect((await fromPullRequest('acme/app#7', NEW, 'person')).outcome).toBe('note');
@@ -227,14 +252,12 @@ describe('an answer and the head commit it was confirmed at', () => {
 });
 
 describe('an answer given with no pull request waiting', () => {
-  it('binds to the first pull request checked after it; another is asked again', async () => {
+  it('binds to no pull request checked after it: each asks for its own', async () => {
     state.rows = [{ id: 'r1', at: '2026-10-04' }];
-    expect((await fromPullRequest('acme/app#9', OLD, 'person')).outcome).toBe('note');
-    expect(state.rows[0]).toMatchObject({ pullRequest: 'acme/app#9' });
-    expect(state.rows[0]?.headSha).toBeUndefined();
-    const retitled = await fromPullRequest('acme/app#99', OLD, 'person');
-    expect(retitled.outcome).toBe('answer_needed');
-    expect(retitled.cards[0]).toMatchObject({ answerOtherPullRequest: true });
+    const result = await fromPullRequest('acme/app#9', OLD, 'person');
+    expect(result.outcome).toBe('answer_needed');
+    expect(result.cards[0]).toMatchObject({ answerNoPullRequest: true });
+    expect(state.rows[0]?.pullRequest).toBeUndefined();
   });
 
   it('a preview binds nothing', async () => {
