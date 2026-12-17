@@ -85,7 +85,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       },
       {
         title: 'Check a change',
-        line: `${change ?? 'A work item'} changes a file where no incident happened. Answer “Waiting”.`,
+        line: `${change ?? 'A work item'} changes a file that repeats the payment incident’s unsafe retry, though no incident happened in that file. Answer “Waiting”.`,
         button: change ? `Check ${change}` : 'Check a change',
       },
       {

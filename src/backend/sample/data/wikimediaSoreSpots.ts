@@ -92,7 +92,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'A MediaWiki config change made EventBus use TLS. App server requests timed out, users got server errors in every data centre, and half the Varnish frontends in esams crashed for lack of memory.',
       watchFor:
-        'A crashed Varnish child was not treated as critical until Gerrit 563174. Why ATS-tls kept restarted frontends marked down, T242620, is not done.',
+        'A crashed Varnish child was not treated as critical until Gerrit 563174. T242620, finding why ATS-tls kept marking Varnish frontends down after they restarted, is not done.',
     },
     roles: [
       fix(562849),
