@@ -101,13 +101,10 @@ describe('isAnswerAcceptable', () => {
 });
 
 describe('whatIsAsked: a change that may be an agent’s', () => {
-  it('at hands off, a person who may edit the incident clears it in Jira: a confirmation', () => {
+  it('is held as an agent’s where the level is hands off', () => {
     expect(whatIsAsked({ state: 'open', level: 0, actor: 'person', rules, maybeAgent: true })).toBe(
-      'answer_with_confirmation',
+      'person_only',
     );
-  });
-  it('an agent’s own change at hands off is still hands off', () => {
-    expect(whatIsAsked({ state: 'open', level: 0, actor: 'agent', rules })).toBe('person_only');
   });
   it('is asked as a person’s below hands off', () => {
     expect(whatIsAsked({ state: 'open', level: 1, actor: 'person', rules, maybeAgent: true })).toBe(

@@ -6,7 +6,8 @@
 import { cardFormFor, needsAccessCheck } from '../../core/audience';
 import { isRecentHealing } from '../../core/healed';
 import type { IncidentAccess } from '../../core/audience';
-import { severityLevel } from '../../core/severity';
+import { decideOutcome, selectCards } from '../../core/outcome';
+import { severityLevel, severitySortKey } from '../../core/severity';
 import { whatIsAsked } from '../../core/threshold';
 import type { Actor, CardForm, CheckOutcome, Surface } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -25,8 +26,6 @@ import { restrictedAnswer } from '../../shared/restrictedAnswer';
 import { changeKeyOf } from './changes';
 import type { GivenAnswer } from './checkAnswers';
 import { answersOf, noteCheck, offerConfirmAgain, standing } from './checkAnswers';
-import { heldForClearance } from './handsOffClearance';
-import { choose, outcomeOf } from './checkOutcome';
 import type { Found } from './checkMatch';
 import { findTouched } from './checkMatch';
 import { screenFields, screenWaitingFor } from './pullRequestBinding';
@@ -180,13 +179,6 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     headSha: input.headSha,
     byAgent: input.actor.kind === 'agent' || input.maybeAgent === true,
   });
-  // At hands off, a pull request whose maker cannot be told needs a person's confirmation.
-  const cleared = heldForClearance(
-    answer,
-    input.actor.kind !== 'agent' &&
-      input.maybeAgent === true &&
-      asked === 'answer_with_confirmation',
-  );
   return {
     soreSpot,
     entries: found.entries,
@@ -197,7 +189,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     ...askedAgain,
     covers: matched,
     answer:
-      input.publicOnly === true && shown.form === 'restricted' ? withoutWords(cleared) : cleared,
+      input.publicOnly === true && shown.form === 'restricted' ? withoutWords(answer) : answer,
   };
 }
 
@@ -208,6 +200,29 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
  */
 const withoutWords = (answer: AnswerView | undefined): AnswerView | undefined =>
   answer && { ...restrictedAnswer(answer), line: '', boundToPullRequest: undefined };
+
+function outcomeOf(requests: readonly CardRequest[], cured: ReadonlySet<string>): CheckOutcome {
+  const cards = requests.map((request) => ({
+    state: request.soreSpot.state,
+    asked: request.asked,
+    answered: request.answer !== undefined && !request.answer.unconfirmed,
+    waiting: request.answer?.kind === 'waiting',
+    cure: cured.has(request.soreSpot.id),
+  }));
+  return decideOutcome(cards);
+}
+
+/** Most severe first, then newest. At most three cards, with a count of the rest. */
+function choose(requests: readonly CardRequest[], settings: EffectiveSettings) {
+  const ordered = selectCards(
+    requests.map((request) => ({
+      request,
+      severityKey: severitySortKey(request.soreSpot, settings.priorityOrder),
+      occurredAt: request.soreSpot.occurredAt,
+    })),
+  );
+  return { shown: ordered.shown.map((each) => each.request), more: ordered.more };
+}
 
 /** Sample records name their world, so an agent is never told the wrong one. */
 async function sampleOf(soreSpots: readonly SoreSpotWithState[]) {

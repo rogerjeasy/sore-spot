@@ -21,7 +21,6 @@ import { placesTouched, recordTouch } from '../store/ledger/touches';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { followCurrentAnswer } from './answerWaiting';
-import { confirmHandsOffAnswer } from './handsOffClearance';
 import { findTouched } from './checkMatch';
 import { changeKeyOf } from './changes';
 import { bindingOf } from './pullRequestBinding';
@@ -216,7 +215,7 @@ export interface GivenAnswer extends AnswerRow {
 /**
  * The pull request an answer stands for, with its head commit: the one it is given on, else the
  * one whose check is waiting on the work item, or of several the one chosen. None waiting: it
- * is bound to none, and stands only for checks of no pull request (checkAnswers.ts).
+ * is bound to the first pull request checked after it (checkAnswers.ts).
  */
 async function boundTo(
   input: AnswerInput,
@@ -263,7 +262,6 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     places,
     ...bound,
   });
-  await confirmHandsOffAnswer(answer, soreSpot, input.actor, settings);
   await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);
   return { ...answer, team: soreSpot.team, waitingForKey: followUp?.item.itemKey };

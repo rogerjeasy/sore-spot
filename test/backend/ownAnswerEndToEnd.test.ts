@@ -21,10 +21,6 @@ const db = vi.hoisted(() => ({
   heads: {} as Record<string, string>,
   /** The viewer may open the incident: its cards are shown in full. */
   browsable: true,
-  /** "Hands off" applies at this many of the most severe levels. */
-  handsOff: 0,
-  /** The person may edit the incident. */
-  editsIncident: true,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => {
@@ -59,7 +55,7 @@ vi.mock('../../src/backend/store/support/settings', () => ({
     priorityOrder: ['Highest', 'High', 'Medium'],
     answerLevels: 3,
     confirmLevels: 2,
-    handsOffLevels: db.handsOff,
+    handsOffLevels: 0,
     silentFiles: [],
   }),
 }));
@@ -133,7 +129,7 @@ vi.mock('../../src/backend/services/followUps', () => ({
 }));
 vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({
-  canEdit: async (id: string) => (id === 'i1' ? db.editsIncident : true),
+  canEdit: async () => true,
   incidentAccess: async () => 'can_read',
 }));
 vi.mock('../../src/backend/services/cards', () => ({
@@ -205,8 +201,6 @@ beforeEach(() => {
   db.bound = [];
   db.heads = {};
   db.browsable = true;
-  db.handsOff = 0;
-  db.editsIncident = true;
 });
 
 describe('an answer given while a pull request’s check waits', () => {
@@ -437,52 +431,5 @@ describe('the live flow: an agent checks over MCP, opens a pull request, a perso
     expect(await pullRequestCheck('aaaaaaa1')).not.toBe('answer_needed');
     // A new commit asks again: the agent's answer is bound to the head it was confirmed at.
     expect(await pullRequestCheck('bbbbbbb2')).toBe('answer_needed');
-  });
-});
-
-describe('hands off, on a pull request whose maker cannot be told', () => {
-  const unknownMaker = async () =>
-    (
-      await check({
-        actor: { kind: 'person' },
-        surface: 'pull_request',
-        workItemKey: 'PAY-9',
-        repository: 'acme/app',
-        paths: ['src/charge.ts'],
-        readers: ['app'],
-        pullRequest: 'acme/app#12',
-        wholeChange: true,
-        headSha: 'aaaaaaa1',
-        maybeAgent: true,
-      })
-    ).outcome;
-
-  beforeEach(() => {
-    db.handsOff = 1;
-    db.waiting = ['acme/app#12'];
-    db.heads = { 'acme/app#12': 'aaaaaaa1' };
-  });
-
-  it('asks for a person’s confirmation, not hands off for ever', async () => {
-    expect(await unknownMaker()).toBe('answer_needed');
-  });
-
-  it('a person who may edit the incident clears it with their answer in Jira', async () => {
-    await answer('person');
-    expect(db.confirmations).toEqual([
-      expect.objectContaining({ answerId: 'a1', byAccountId: 'ines', headSha: 'aaaaaaa1' }),
-    ]);
-    expect(await unknownMaker()).toBe('note');
-  });
-
-  it('an answer from a person who may not edit the incident does not clear it', async () => {
-    db.editsIncident = false;
-    await answer('person');
-    expect(db.confirmations).toEqual([]);
-    expect(await unknownMaker()).toBe('answer_needed');
-  });
-
-  it('an agent still may not answer at hands off', async () => {
-    await expect(answer('agent')).rejects.toThrow('Hands off');
   });
 });
