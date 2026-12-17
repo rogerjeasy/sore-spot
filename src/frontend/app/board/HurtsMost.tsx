@@ -112,7 +112,7 @@ const OpenCell = ({
   <Stack space="space.050">
     <Text>{age(pressure.ageDays)}</Text>
     <Inline>
-      <TargetMark target={pressure.target} short />
+      <TargetMark target={pressure.target} short rank={pressure.rank} />
     </Inline>
     {aboveByAge ? <Quiet>{aheadByAgeLine(aboveByAge)}</Quiet> : null}
   </Stack>

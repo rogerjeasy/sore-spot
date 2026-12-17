@@ -147,6 +147,22 @@ export function lateBy(target: TargetStatus): string {
   return LATE.late(target.overDays < 7 ? days(target.overDays) : span(target.overDays));
 }
 
+/** Red is kept for what to ship first: late follow-ups below this rank say so in grey. */
+const RED_DOWN_TO_RANK = 3;
+
+/**
+ * The late lozenge's colour. Red only where it is late and ranks in the top three (or stands
+ * alone, on its own page); a late follow-up further down says the same words in grey, so red
+ * on every row does not teach anyone to ignore it.
+ */
+export function targetTone(
+  target: TargetStatus,
+  rank?: number,
+): 'removed' | 'default' | 'inprogress' {
+  if (!target.past) return 'inprogress';
+  return rank === undefined || rank <= RED_DOWN_TO_RANK ? 'removed' : 'default';
+}
+
 export const personName = (person: PersonRef | undefined, fallback = 'a former user'): string =>
   person?.name ?? fallback;
 
