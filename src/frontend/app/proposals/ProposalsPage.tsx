@@ -51,11 +51,14 @@ const Proposal = ({ item, busy, onApprove, onReview }: ItemProps) => (
         <Quiet>{incidentDate(item.incident)}</Quiet>
         {item.yours ? <Lozenge appearance="new">{PROPOSALS.yours}</Lozenge> : null}
       </Inline>
-      <Text>
-        {item.followUps.length
-          ? PROPOSALS.followUps(item.followUps.map((followUp) => followUp.key))
-          : PROPOSALS.noFollowUp}
-      </Text>
+      {item.followUps.length ? (
+        <Text>{PROPOSALS.followUps(item.followUps.map((followUp) => followUp.key))}</Text>
+      ) : item.hiddenFollowUps ? null : (
+        <Text>{PROPOSALS.noFollowUp}</Text>
+      )}
+      {item.hiddenFollowUps ? (
+        <Quiet>{PROPOSALS.hiddenFollowUps(item.hiddenFollowUps)}</Quiet>
+      ) : null}
       <Stack space="space.025">
         {item.files.map((file) => (
           <Inline key={file.id} space="space.100" alignBlock="baseline" shouldWrap>

@@ -11,6 +11,8 @@ const state = vi.hoisted(() => ({
   entries: [] as Record<string, unknown>[],
   updated: [] as [string, unknown][],
   decisions: [] as Record<string, unknown>[],
+  followUps: [] as { soreSpotId: string; item: Record<string, unknown> }[],
+  browsable: new Set<string>(),
 }));
 
 vi.mock('../../src/backend/jira/viewerReader', () => ({
@@ -41,16 +43,24 @@ vi.mock('../../src/backend/store/support/settings', () => ({
 vi.mock('../../src/backend/services/readers', () => ({
   readableIds: async (soreSpots: { id: string; incidentId: string }[]) =>
     new Set(soreSpots.map((each) => each.id)),
+  visibleToViewer: async (followUps: { item: { id: string } }[]) => ({
+    followUps: followUps.filter((each) => state.browsable.has(each.item.id)),
+    waiting: [],
+    unchecked: 0,
+  }),
 }));
 
 vi.mock('../../src/backend/store/catalogue/modelDrafts', () => ({ draftsOf: async () => [] }));
 vi.mock('../../src/backend/services/followUps', () => ({
-  loadFollowUps: async () => [],
+  loadFollowUps: async () => state.followUps,
   isUnfinished: () => true,
 }));
 vi.mock('../../src/backend/store/catalogue/cards', () => ({ latestCard: async () => undefined }));
 
-const { approveProposals, countProposals } = await import('../../src/backend/services/proposals');
+vi.mock('../../src/backend/services/linkedNoise', () => ({ isLinkedNoise: () => false }));
+
+const { approveProposals, countProposals, readProposals } =
+  await import('../../src/backend/services/proposals');
 
 const ME = { accountId: 'me', name: 'Tom Okafor' };
 
@@ -80,6 +90,8 @@ beforeEach(() => {
   ];
   state.updated = [];
   state.decisions = [];
+  state.followUps = [];
+  state.browsable = new Set();
 });
 
 describe('approving proposed files in one pass', () => {
@@ -123,5 +135,21 @@ describe('approving proposed files in one pass', () => {
     expect(await countProposals()).toBe(2);
     state.editable = new Set();
     expect(await countProposals()).toBe(0);
+  });
+});
+
+describe('the follow-ups a proposal names', () => {
+  const followUp = (id: string, key: string) => ({
+    soreSpotId: 's1',
+    item: { id, itemKey: key, title: `Title of ${key}` },
+  });
+
+  it('names only the follow-ups the viewer may open, and counts the rest', async () => {
+    state.followUps = [followUp('f1', 'PAY-1'), followUp('f2', 'SEC-9')];
+    state.browsable = new Set(['f1']);
+    const [item] = (await readProposals('me')).items;
+    expect(item?.followUps.map((each) => each.key)).toEqual(['PAY-1']);
+    expect(item?.hiddenFollowUps).toBe(1);
+    expect(JSON.stringify(item)).not.toContain('SEC-9');
   });
 });

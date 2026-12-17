@@ -32,6 +32,8 @@ export interface ProposalItem {
   yours: boolean;
   /** Its unfinished follow-ups; an incident or an alert linked as work is not one. */
   followUps: WorkItemRef[];
+  /** Unfinished follow-ups the viewer may not open in Jira: counted, never named. */
+  hiddenFollowUps?: number;
   files: ProposalFile[];
   words?: ProposalWords;
 }

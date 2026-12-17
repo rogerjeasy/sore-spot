@@ -28,7 +28,7 @@ import { readSettings } from '../store/support/settings';
 import { isUnfinished, loadFollowUps } from './followUps';
 import { isLinkedNoise } from './linkedNoise';
 import { requireOwner } from './owner';
-import { readableIds } from './readers';
+import { readableIds, visibleToViewer } from './readers';
 import { toIncidentRef, toPerson, toWorkItemRef } from './refs';
 import { UserError } from './workItems';
 
@@ -115,13 +115,19 @@ export async function readProposals(
   const { proposals, byId, notChecked } = await waitingFor(viewer, world);
   const settings = await readSettings();
   const soreSpots = proposals.flatMap((each) => byId.get(each.soreSpotId) ?? []);
-  const followUps = (await loadFollowUps(soreSpots, settings)).filter(
+  const unfinished = (await loadFollowUps(soreSpots, settings)).filter(
     (followUp) => isUnfinished(followUp) && !isLinkedNoise(followUp.item, settings),
   );
+  // The shared gate: a follow-up the viewer may not open in Jira is counted, never named.
+  const { followUps: visible } = await visibleToViewer(unfinished, []);
+  const shown = new Set(visible.map((followUp) => followUp.item.id));
+  const distinct = (list: typeof unfinished) => new Set(list.map((each) => each.item.id)).size;
   const items: ProposalItem[] = [];
   for (const proposal of proposals) {
     const soreSpot = byId.get(proposal.soreSpotId) as SoreSpotWithState;
-    const mine = followUps.filter((followUp) => followUp.soreSpotId === soreSpot.id);
+    const all = unfinished.filter((followUp) => followUp.soreSpotId === soreSpot.id);
+    const mine = all.filter((followUp) => shown.has(followUp.item.id));
+    const hidden = distinct(all) - distinct(mine);
     items.push({
       soreSpotId: soreSpot.id,
       state: soreSpot.state,
@@ -132,6 +138,7 @@ export async function readProposals(
       followUps: [
         ...new Map(mine.map((each) => [each.item.id, toWorkItemRef(each.item)])).values(),
       ],
+      ...(hidden > 0 ? { hiddenFollowUps: hidden } : {}),
       files: proposal.entries.map(toFile),
       words: await wordsOf(soreSpot.id),
     });

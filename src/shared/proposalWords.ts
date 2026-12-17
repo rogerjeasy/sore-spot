@@ -17,6 +17,8 @@ export const PROPOSALS = {
   noFollowUp: 'No unfinished follow-up is linked.',
   followUps: (keys: readonly string[]): string =>
     `${wordFor(keys.length, 'Follow-up', 'Follow-ups')}: ${keys.join(', ')}`,
+  hiddenFollowUps: (count: number): string =>
+    `${plural(count, 'follow-up')} you may not open in Jira.`,
   wordsNone: 'No words on its card yet: write them in its review.',
   wordsDrafted: 'Drafted words, not yet approved',
   wordsApproved: 'The words on its card',
