@@ -36,11 +36,16 @@ export interface Subject {
   latest?: EvidenceRow;
 }
 
-/** Only an approved follow-up: a possible one is the owner's to confirm, not a pipeline's. */
+/**
+ * Only an approved follow-up: a possible one, or one the marking rule linked and no owner has
+ * approved yet, is the owner's to confirm, not a pipeline's.
+ */
 async function loadFollowUp(key: string): Promise<Subject | undefined> {
   const item = await findWorkItemByKey(key);
   if (!item) return undefined;
-  const roles = (await listRolesOfWorkItems([item.id])).filter((role) => role.role === 'follow_up');
+  const roles = (await listRolesOfWorkItems([item.id])).filter(
+    (role) => role.role === 'follow_up' && role.status === 'approved',
+  );
   if (roles.length === 0) return undefined;
   const [soreSpots, evidence] = await Promise.all([
     findSoreSpots(roles.map((role) => role.soreSpotId)),

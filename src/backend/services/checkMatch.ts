@@ -73,8 +73,10 @@ async function knownOf(
     listRolesOfWorkItems([change.item.id]),
     touchesOfChange(changeKeyOf(change.item.id)),
   ]);
+  // Only a follow-up the owner approved is the cure. One the marking rule linked on its own
+  // stays proposed until the owner reviews it, and the change asks like any other.
   const followUpOf = roles
-    .filter((role) => role.role === 'follow_up')
+    .filter((role) => role.role === 'follow_up' && role.status === 'approved')
     .map((role) => role.soreSpotId);
   return { cure: new Set(followUpOf), earlier: touches.map((touch) => touch.soreSpotId) };
 }

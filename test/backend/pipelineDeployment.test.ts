@@ -9,7 +9,7 @@ import type { BridgeDeploymentRequest } from '../../src/shared/bridge/protocol';
 
 const state = vi.hoisted(() => ({
   items: new Map<string, { id: string; itemKey: string; world: string }>(),
-  roles: new Map<string, Array<{ role: string; soreSpotId: string }>>(),
+  roles: new Map<string, Array<{ role: string; soreSpotId: string; status?: string }>>(),
   places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   latest: new Map<string, unknown>(),
   ledger: [] as Array<{ kind: string; detail?: unknown }>,
@@ -108,7 +108,7 @@ beforeEach(() => {
     ['FERN-15', { id: '10015', itemKey: 'FERN-15', world: 'real' }],
     ['FERN-99', { id: '10099', itemKey: 'FERN-99', world: 'real' }],
   ]);
-  state.roles = new Map([['10015', [{ role: 'follow_up', soreSpotId: 's1' }]]]);
+  state.roles = new Map([['10015', [{ role: 'follow_up', soreSpotId: 's1', status: 'approved' }]]]);
   state.places = [{ soreSpotId: 's1', repository: 'acme/app', status: 'approved' }];
   state.latest = new Map();
   state.ledger = [];
@@ -195,8 +195,14 @@ describe('receivePipelineDeployment', () => {
     expect(state.evidence).toHaveLength(0);
   });
   it('a possible follow-up, not yet confirmed by the owner, is not a pipeline’s to heal', async () => {
-    state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1' }]);
+    state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1', status: 'proposed' }]);
     expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(state.settled).toHaveLength(0);
+  });
+  it('a follow-up the marking rule proposed, and no owner approved, is not a pipeline’s to heal', async () => {
+    state.roles.set('10015', [{ role: 'follow_up', soreSpotId: 's1', status: 'proposed' }]);
+    expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(state.evidence).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
   it('refuses a report from another repository than the sore spot names, and settles nothing', async () => {
