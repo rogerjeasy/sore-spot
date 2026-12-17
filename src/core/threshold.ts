@@ -34,8 +34,9 @@ export interface AskInput {
   rules: TeamRules;
   /**
    * Whether an agent made the change cannot be told (a pull request whose commits could not
-   * be read). It fails closed: held as an agent's where the level is hands off, a person's
-   * below it.
+   * be read, or a bot not known). It fails closed: where the level is hands off, a person must
+   * confirm the answer (a person who may edit the incident clears it in Jira); below it, it is
+   * asked as a person's.
    */
   maybeAgent?: boolean;
 }
@@ -44,7 +45,8 @@ export interface AskInput {
 export function whatIsAsked({ state, level, actor, rules, maybeAgent }: AskInput): Asked {
   if (state !== 'open' || !isAnswerAsked(level, rules)) return 'nothing';
   const line = agentLineAt(level, rules);
-  if (actor !== 'agent') return maybeAgent && line === 'hands_off' ? 'person_only' : 'answer';
+  if (actor !== 'agent')
+    return maybeAgent && line === 'hands_off' ? 'answer_with_confirmation' : 'answer';
   if (line === 'hands_off') return 'person_only';
   return line === 'confirm' ? 'answer_with_confirmation' : 'answer';
 }
