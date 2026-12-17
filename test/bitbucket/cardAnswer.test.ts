@@ -14,6 +14,7 @@ vi.mock('../../bitbucket/src/backend/bridgeClient', async () => {
   const { PlainError } = await import('../../bitbucket/src/shared/api');
   return {
     BridgeUnreachable: class BridgeUnreachable extends Error {},
+    BridgeSlow: class BridgeSlow extends Error {},
     BridgeRefused: class BridgeRefused extends PlainError {},
     callBridge: async (_pairing: unknown, request: Record<string, unknown>) => {
       state.sent.push(request);

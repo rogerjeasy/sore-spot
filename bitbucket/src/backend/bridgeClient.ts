@@ -15,6 +15,18 @@ const TIME_LIMIT_MS = 15_000;
 export class BridgeUnreachable extends Error {}
 
 /**
+ * No connection was made: the network, an unknown host, a refused socket. The merge passes,
+ * and says so. An author cannot cause this with what the pull request holds.
+ */
+export class BridgeNotConnected extends BridgeUnreachable {}
+
+/**
+ * Connected, but no reply in time, or a 5xx to this request. A very large change could cause
+ * that on purpose, so the merge check asks Sore Spot again with a small ping before it passes.
+ */
+export class BridgeSlow extends BridgeUnreachable {}
+
+/**
  * Sore Spot answered and refused: a 4xx, or a reply that cannot be read. The merge is held: a
  * refusal is never read as "nothing is asked".
  */
@@ -22,7 +34,7 @@ export class BridgeRefused extends PlainError {}
 
 function within<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new BridgeUnreachable('Sore Spot took too long.')), ms);
+    const timer = setTimeout(() => reject(new BridgeSlow('Sore Spot took too long.')), ms);
     promise.then(
       (value) => {
         clearTimeout(timer);
@@ -56,7 +68,7 @@ export async function callBridge<R extends BridgeReply>(
   if (status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
   if (status === 401) throw new BridgeRefused('Sore Spot did not accept the pairing. Pair again.');
   if (status >= 400 && status < 500) throw new BridgeRefused(`Sore Spot refused this (${status}).`);
-  if (!ok) throw new BridgeUnreachable(`Sore Spot answered ${status}.`);
+  if (!ok) throw new BridgeSlow(`Sore Spot answered ${status}.`);
   try {
     return JSON.parse(text) as R;
   } catch {
@@ -64,13 +76,31 @@ export async function callBridge<R extends BridgeReply>(
   }
 }
 
-/** One POST. A failure of the network itself is Sore Spot out of reach. */
+/** Forge's and Node's names for a fetch that made no connection. */
+const NOT_CONNECTED_NAMES = new Set(['FUNCTION_FETCH_ERR', 'ConnectTimeoutError']);
+const NOT_CONNECTED_CODES =
+  /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|EPIPE|UND_ERR_)/;
+
+/** A failure of the network itself, never a bug: only this lets the merge through unchecked. */
+function notConnected(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as { code?: unknown }).code;
+  return (
+    NOT_CONNECTED_NAMES.has(error.name) ||
+    (typeof code === 'string' && NOT_CONNECTED_CODES.test(code)) ||
+    // undici: "fetch failed", with the network's own error as its cause.
+    (error instanceof TypeError && error.message === 'fetch failed')
+  );
+}
+
+/** One POST. Any other error is thrown as it is, and holds the merge. */
 async function send(url: string, headers: Record<string, string>, body: string) {
   try {
     const response = await fetch(url, { method: 'POST', headers, body });
     return { status: response.status, ok: response.ok, text: await response.text() };
   } catch (error) {
-    throw new BridgeUnreachable(
+    if (!notConnected(error)) throw error;
+    throw new BridgeNotConnected(
       `Sore Spot could not be reached: ${error instanceof Error ? error.message : String(error)}`,
     );
   }

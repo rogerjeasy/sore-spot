@@ -4,6 +4,8 @@ export const WORDS = {
     'Sore Spot is not paired with Jira, so nothing was checked. A workspace admin pairs it under Workspace settings, Forge apps.',
   couldNotCheck:
     'Sore Spot could not be reached, so it does not hold the merge. Nothing here means the code is safe.',
+  slowButUp:
+    'Sore Spot: not checked. Sore Spot is up but did not finish checking this pull request in time, so it does not pass. Try the merge again.',
   /** After Sore Spot's own reason, when it refused the check. */
   refused: 'The merge is held until the check runs again and passes.',
   unreadableReply:

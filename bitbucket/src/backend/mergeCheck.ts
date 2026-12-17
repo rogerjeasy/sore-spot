@@ -11,7 +11,7 @@ import { PlainError } from '../shared/api';
 import { WORDS } from '../shared/words';
 
 type PathBatch = ReturnType<typeof pathBatches>[number];
-import { BridgeUnreachable, callBridge } from './bridgeClient';
+import { BridgeSlow, BridgeUnreachable, callBridge } from './bridgeClient';
 import type { Pairing } from './pairing';
 import { readPairing } from './pairing';
 import type { PullRequestChange, PullRequestRef } from './pullRequest';
@@ -145,15 +145,38 @@ function heldBecause(error: unknown): string {
   return WORDS.notRead;
 }
 
+/**
+ * Too slow, or a 5xx: Sore Spot may be down, or this change may be too heavy on purpose. A small
+ * ping tells them apart: answered, Sore Spot is up, and the merge is held.
+ */
+async function isUp(): Promise<boolean> {
+  try {
+    const pairing = await readPairing();
+    if (!pairing) return false;
+    await callBridge(pairing, { kind: 'ping' });
+    return true;
+  } catch (error) {
+    if (error instanceof BridgeUnreachable) return false;
+    // Refused or unreadable: it answered, so it is up.
+    return true;
+  }
+}
+
+async function whenNotChecked(error: unknown): Promise<MergeCheckResult> {
+  console.error('merge check not made', error instanceof Error ? error.message : error);
+  if (error instanceof BridgeSlow && (await isUp()))
+    return { success: false, message: WORDS.slowButUp };
+  // Only Sore Spot out of reach lets the merge through, and says so.
+  if (error instanceof BridgeUnreachable) return { success: true, message: WORDS.couldNotCheck };
+  return { success: false, message: heldBecause(error) };
+}
+
 export async function mergeCheck(event: MergeCheckEvent): Promise<MergeCheckResult> {
   try {
     const reply = await checkPullRequest(refOf(event));
     if (!reply) return { success: true, message: WORDS.notPaired };
     return { success: reply.passes, message: reply.summary };
   } catch (error) {
-    console.error('merge check not made', error instanceof Error ? error.message : error);
-    // Only Sore Spot out of reach lets the merge through, and says so.
-    if (error instanceof BridgeUnreachable) return { success: true, message: WORDS.couldNotCheck };
-    return { success: false, message: heldBecause(error) };
+    return whenNotChecked(error);
   }
 }
