@@ -22,7 +22,7 @@ export async function approvePullRequestFiles(
 ): Promise<string> {
   const soreSpot = await requireOwner(approval.soreSpotId);
   if (soreSpot.state === 'healed' || soreSpot.state === 'retired')
-    throw new UserError('This sore spot is silent. Its places can no longer change.');
+    throw new UserError('This sore spot is silent. Its files and services can no longer change.');
   const waiting = (await listEntries(soreSpot.id)).filter(
     (entry) =>
       entry.source === 'pull_request' &&
@@ -42,5 +42,5 @@ export async function approvePullRequestFiles(
     detail: { lines: paths },
     world: soreSpot.world,
   });
-  return `Approved, with your name: ${plural(paths.length, 'file')} from ${approval.pullRequest}. They now count as places this sore spot sits.`;
+  return `Approved, with your name: ${plural(paths.length, 'file')} from ${approval.pullRequest}. They now count among the files this sore spot sits on.`;
 }

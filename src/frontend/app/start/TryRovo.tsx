@@ -12,7 +12,7 @@ type Records = NonNullable<DemoStatus['records']>;
 
 /** The prompts, with the keys Jira gave the sample records on this site. */
 export function rovoPrompts(records: Records): string[] {
-  const prompts = ['Which follow-ups are under the most pressure?'];
+  const prompts = ['Which follow-ups cost the most?'];
   if (records.change?.key && records.path) {
     prompts.push(
       `I'm working on ${records.change.key} and I'm about to change ${records.path}. What should I know before I edit it?`,

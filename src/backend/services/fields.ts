@@ -83,7 +83,7 @@ export async function refreshPressureFields(
       await writeFields(item.id, valuesOf(book, item.id), settings);
     } catch {
       // Nothing depends on a pressure field. The panel still computes from the ledger.
-      console.warn(`pressure fields could not be written: ${item.id}`);
+      console.warn(`Sore Spot fields could not be written: ${item.id}`);
     }
   }
 }

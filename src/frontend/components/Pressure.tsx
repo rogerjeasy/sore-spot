@@ -182,7 +182,7 @@ const NarrowPressure = ({ panel, onChanged }: Props) => (
     {panel.outcome ? <HealedOutcome outcome={panel.outcome} onChanged={onChanged} narrow /> : null}
     <Deployment panel={panel} onChanged={onChanged} narrow />
     {panel.done ? null : (
-      <Disclosure what="the pressure in full">
+      <Disclosure what="what it costs, in full">
         <Stack space="space.150">
           <Counts panel={panel} narrow />
           <Ahead panel={panel} />
@@ -205,7 +205,7 @@ export const Pressure = ({ panel, onChanged, narrow = false }: Props) =>
       <Stack space="space.150">
         <Inline spread="space-between" alignBlock="center" shouldWrap>
           <Heading size="xsmall" as="h3">
-            {panel.done ? 'This follow-up counts toward healing' : 'Pressure on this follow-up'}
+            {panel.done ? 'This follow-up counts toward healing' : 'What this follow-up costs'}
           </Heading>
           <SampleTag world={panel.world} />
         </Inline>

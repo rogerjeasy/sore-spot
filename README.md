@@ -73,7 +73,7 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
    and the held change is told to go ahead. (The real T216140 is still open; this shows
    what would happen when it ships.)
 
-Then ask Rovo (Agents → Sore Spot: "Which follow-ups are under the most pressure?"), or
+Then ask Rovo (Agents → Sore Spot: "Which unfinished follow-ups cost the most?"), or
 connect a coding agent: the same seven tools are an MCP server, and [demo/](demo/README.md)
 has the commands. One button removes a sample world.
 
@@ -91,7 +91,7 @@ has the commands. One button removes a sample world.
 - **Times hit, from day one.** The same run counts the past commits that changed those files
   (400 days by default) as hits, so the ranking means something before the first pull request
   is checked. Only each commit's id, time, hashed author and the known files it changed
-  cross; the pressure says "Includes N past changes read from git history by backfill".
+  cross; "why it ranks" says "Includes N past changes read from git history by backfill".
 - **Healing from your pipeline:** Jira's deployment records, the GitHub Action, change
   records or the Teamwork Graph. Without one, the owner confirms by hand, and it says so.
 
@@ -102,14 +102,14 @@ fix's files, `backfill`, production deployments), and
 
 ## Where it lives
 
-| Place                     | Forge module                                         | What it does                                                                                                                                                                            |
+| Where                     | Forge module                                         | What it does                                                                                                                                                                            |
 | ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Apps → Sore Spot          | `jira:globalPage`                                    | Four tabs: Start here (your site, the sample world, and More, folded), Follow-ups (the ranking; the review of a sore spot opens under it), Check a change, Settings                     |
 | A work item               | `jira:issueContext`                                  | The card, the answer, what the work waits for; one **Confirm N answers** for every agent answer on it                                                                                   |
 | Jira's backlog and JQL    | `jira:customField` × 2                               | "Times hit (30 days)" and "Work waiting"                                                                                                                                                |
 | A dashboard               | `jira:dashboardGadget`                               | What hurts most, beside the team's other numbers: the site's own records, or the public sample                                                                                          |
 | Jira's deployment records | `devops:deploymentInfoProvider`                      | Deployments a paired pipeline reports, or recorded by hand on sample data                                                                                                               |
-| Rovo and coding agents    | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, pressure, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
+| Rovo and coding agents    | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, what follow-ups cost, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
 | The Teamwork Graph        | `requestTeamworkGraph`, as the viewer                | The chain at review: the fix's pull requests and deployments, sample work items included                                                                                                |
 | The pull request check    | `webtrigger` (signed)                                | The bridge the GitHub Action and the Bitbucket app call                                                                                                                                 |
 | Background                | `trigger`, `scheduledTrigger`, `consumer`, `sql`     | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (22 tables)                                                                                                          |
@@ -136,7 +136,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
   through a queue of effects, each with a unique key and run under one claim at a time. Effects
   run at least once: a comment carries its effect's id and is not posted again, a deployment
   record is replaced by its own sequence number, and a notification may, rarely, go twice. An
-  effect that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
+  effect that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
   changes nothing.
 - **One secret per repository.** Bridge requests are signed (HMAC-SHA256), refused after five
   minutes or if seen before. An answer through the bridge counts only for a person Jira

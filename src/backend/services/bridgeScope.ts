@@ -86,6 +86,6 @@ export async function requireSoreSpotInScope(
   // One that no longer exists is said by the answer itself.
   if (!soreSpot || (await soreSpotsInScope([soreSpot], binding)).length > 0) return;
   throw new BridgeRequestError(
-    `This sore spot's places name another repository than ${binding.repository}, so this pairing cannot answer for it. Answer in Jira.`,
+    `This sore spot's files are in another repository than ${binding.repository}, so this pairing cannot answer for it. Answer in Jira.`,
   );
 }

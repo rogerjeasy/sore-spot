@@ -479,12 +479,12 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     expect(response.statusCode).toBe(200);
     expect(world.answers).toHaveLength(1);
   });
-  it('a Bitbucket answer is refused for a sore spot whose places name another repository', async () => {
+  it('a Bitbucket answer is refused for a sore spot whose files are in another repository', async () => {
     const { made, secret } = await bitbucket();
     world.places = [{ soreSpotId: 's1', repository: 'other/payments', status: 'approved' }];
     const response = await bridge(post(ANSWER, secret, naming(made.id)));
     expect(response.statusCode).toBe(400);
-    expect(bodyOf(response).error).toMatch(/name another repository than acme\/api/);
+    expect(bodyOf(response).error).toMatch(/files are in another repository than acme\/api/);
     expect(world.answers).toHaveLength(0);
   });
   it('merged files and past commits go on bound to the pairing’s repository', async () => {

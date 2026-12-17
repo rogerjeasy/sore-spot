@@ -94,7 +94,7 @@ describe('renderForAgent: the facts, and what is asked', () => {
       result({ outcome: 'hands_off', cards: [card({ asked: 'person_only' })] }),
     );
     expect(text).toContain('Stop.');
-    expect(text).toContain('Do not edit these places.');
+    expect(text).toContain('Do not edit this code.');
   });
   it('a restricted card names the team and nothing of the incident', () => {
     const text = renderForAgent(

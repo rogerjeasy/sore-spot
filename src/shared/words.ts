@@ -168,7 +168,7 @@ export const SENTENCE = {
   couldNotCheck: 'Sore Spot could not check. This is an error, not a clear result.',
   rehearsal: 'Nothing was counted: no work item was named.',
   pathOnly: 'Matched by path only, because no repository was named.',
-  countedDisclosure: 'This check is counted, without your name, toward the follow-up’s pressure.',
+  countedDisclosure: 'This check is counted, without your name, as a hit on the follow-up.',
   noAgentRunning:
     'This is the real output of the same check an agent calls. No agent is running here.',
   noIncidentHere: 'No incident has happened in this file.',

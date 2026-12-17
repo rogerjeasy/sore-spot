@@ -6,13 +6,15 @@ import type { FollowUpPressure } from './views/pressure';
 /** The places where agents must ask, by kind: "7 files", "5 files and 2 services". */
 export function askedPlaces(pressure: FollowUpPressure): string {
   const kinds = pressure.agentsMustAskKinds;
-  if (!kinds) return plural(pressure.agentsMustAskIn, 'place');
+  if (!kinds) return plural(pressure.agentsMustAskIn, 'file or service', 'files or services');
   const parts = [
     kinds.files ? plural(kinds.files, 'file') : '',
     kinds.services ? plural(kinds.services, 'service') : '',
     kinds.repositories ? plural(kinds.repositories, 'repository', 'repositories') : '',
   ].filter(Boolean);
-  return parts.length ? parts.join(' and ') : plural(pressure.agentsMustAskIn, 'place');
+  return parts.length
+    ? parts.join(' and ')
+    : plural(pressure.agentsMustAskIn, 'file or service', 'files or services');
 }
 
 /** What shipping it changes for agents, said where it is ranked. */

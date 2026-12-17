@@ -1,4 +1,4 @@
-/** Whether a repository's own pairing may heal a sore spot whose places name no repository. */
+/** Whether a repository's own pairing may heal a sore spot that names no repository. */
 import React from 'react';
 import { Quiet } from '../components/basics';
 import type { Option } from '../components/Choice';
@@ -6,8 +6,8 @@ import { Choice } from '../components/Choice';
 import type { PartProps } from './Group';
 
 const REACH: ReadonlyArray<Option<'off' | 'on'>> = [
-  { label: 'Only sore spots whose places name that repository', value: 'off' },
-  { label: 'Also sore spots whose places name no repository', value: 'on' },
+  { label: 'Only sore spots whose files name that repository', value: 'off' },
+  { label: 'Also sore spots that name no repository', value: 'on' },
 ];
 
 export const UnnamedRepository = ({ team, isDisabled, change }: PartProps) => (
@@ -22,8 +22,8 @@ export const UnnamedRepository = ({ team, isDisabled, change }: PartProps) => (
     />
     <Quiet>
       A pairing for one repository reports that repository’s deployments. Off, it never heals a sore
-      spot whose places name no repository, so one paired repository cannot heal another’s. The
-      owner can name the repository at review instead.
+      spot that names no repository, so one paired repository cannot heal another’s. The owner can
+      name the repository at review instead.
     </Quiet>
   </>
 );

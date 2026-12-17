@@ -75,7 +75,7 @@ export async function changesOf(
   const [roles, removed] = await Promise.all([roleChanges(input), removedPlaces(input)]);
   if ((roles.length || removed.length) && !input.changeReason?.trim())
     throw new UserError(
-      'Changing which work counts as a follow-up, or removing a place, needs a reason. Say why.',
+      'Changing which work counts as a follow-up, or removing a file or service, needs a reason. Say why.',
     );
   return { roles, removed };
 }

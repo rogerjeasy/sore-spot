@@ -67,7 +67,7 @@ export function renderPressure(board: BoardView): string {
   if (board.hurtsMost.length === 0) return [from, EMPTY.hurtsMost, NEVER_SAFE].join('\n');
   return [
     from,
-    'Unfinished follow-ups, ranked by pressure. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age.',
+    'Unfinished follow-ups, ranked by what they cost. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age.',
     ...board.hurtsMost.map(pressureLine),
     ...worldNote(board.world, board.sampleWorld),
   ].join('\n');

@@ -49,7 +49,7 @@ change that looks harmless can bring the incident back.
 - **What happened** and **Watch for** are the incident owner's own approved words.
   Take "Watch for" as a constraint on your change.
 - **Same cause** means no incident happened in this file. It carries the sore spot
-  because the same cause lives here. Treat it exactly like the original place.
+  because the same cause lives here. Treat it exactly like the original code.
 - **Stopgap** is the only protection until the follow-up ships. Do not remove,
   loosen or route around it. You may change the code around it, as long as it keeps
   protecting against what happened.
@@ -100,5 +100,5 @@ and deployed to production.
 
 - Never tell anyone that code is safe because no sore spot was found.
 - Never remove a stopgap while its sore spot is open.
-- Never try to heal a sore spot, approve a place, or record a deployment. Those belong
+- Never try to heal a sore spot, approve a file, or record a deployment. Those belong
   to people, on Sore Spot's screens.

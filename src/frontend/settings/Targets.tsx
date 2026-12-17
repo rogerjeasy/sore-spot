@@ -12,7 +12,7 @@ const WEEKS: ReadonlyArray<Option<string>> = ['1', '2', '3', '4', '6', '8', '12'
 );
 
 const ON_OFF: ReadonlyArray<Option<'on' | 'off'>> = [
-  { label: 'Off: only the warning, the pressure and the healing', value: 'off' },
+  { label: 'Off: only the warning, the ranking and the healing', value: 'off' },
   { label: 'On: also proof tests, renames, accepted and retired', value: 'on' },
 ];
 

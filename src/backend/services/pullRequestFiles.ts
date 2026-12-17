@@ -61,7 +61,7 @@ async function tellTooLarge(soreSpot: SoreSpotWithState, request: BridgeFixFiles
       kind: 'comment',
       issueId: soreSpot.incidentId,
       lines: [
-        `The merged ${pullRequestLine(request)} changed more than ${MAX_FILES} files, too many to propose as the places this incident's fix changed.`,
+        `The merged ${pullRequestLine(request)} changed more than ${MAX_FILES} files, too many to propose as the files this incident's fix changed.`,
         'The files the fix was about can be named in the sore spot’s review.',
         ...linkLine(request),
         '— Sore Spot',
