@@ -32,6 +32,7 @@ vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOfWorkItems: async () => [],
+  markDeploymentLooked: async () => undefined,
 }));
 vi.mock('../../src/backend/store/ledger/evidence', () => ({
   recordEvidence: async (row: Record<string, unknown>) => void world.evidence.push(row),
@@ -107,7 +108,7 @@ describe('the pulse does not search Jira for a follow-up deployed long before Do
         evaluation: { counts: false, verdict: 'awaiting_deployment', deployedBeforeDoneDays: 92 },
       },
       {
-        item: { id: '21', world: 'real' },
+        item: { id: '21', world: 'real', deploymentLookedAt: '2026-12-01T00:00:00.000Z' },
         evaluation: { counts: false, verdict: 'awaiting_deployment' },
       },
     ];
@@ -125,7 +126,7 @@ describe('the pulse does not search Jira for a follow-up reopened since it was d
         evaluation: { counts: false, verdict: 'awaiting_deployment' },
       },
       {
-        item: { id: '31', world: 'sample' },
+        item: { id: '31', world: 'sample', deploymentLookedAt: '2026-12-01T00:00:00.000Z' },
         evaluation: { counts: false, verdict: 'awaiting_deployment' },
       },
     ];

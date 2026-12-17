@@ -31,6 +31,12 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   ],
   // An answer stands for the places it was given for: their footprint entries, as JSON.
   ['v005_add_answer_places', 'ALTER TABLE answer ADD COLUMN places TEXT NULL'],
+  // The first time Jira's deployment search was asked about a follow-up and found none: a
+  // deployment found after it is dated by the pulse that found it; one found before is not.
+  [
+    'v006_add_work_item_deployment_looked_at',
+    'ALTER TABLE work_item ADD COLUMN deployment_looked_at VARCHAR(24) NULL',
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -45,7 +51,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v010';
+const SCHEMA_FLAG = 'schema:v011';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

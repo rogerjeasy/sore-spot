@@ -18,7 +18,13 @@ import { listWaitingFor } from '../store/ledger/waiting';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { toWaitingItems } from './board';
 import type { Withheld } from './confirmLive';
-import { confirmOffered, searchWithheldFor, withheldLine } from './confirmLive';
+import {
+  confirmOffered,
+  searchUndatedFor,
+  searchWithheldFor,
+  undatedLine,
+  withheldLine,
+} from './confirmLive';
 import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
@@ -132,7 +138,7 @@ const reasonFor = (reason: string | undefined, verdict: string): string | undefi
 /** "Confirm it is live" (E4), for this follow-up and this viewer. */
 function confirmFor(
   subject: Subject,
-  context: { may: boolean; withheld: Withheld | undefined },
+  context: { may: boolean; withheld: Withheld | undefined; undated: boolean },
   settings: EffectiveSettings,
 ): Promise<boolean> {
   const { evaluation } = subject.followUp;
@@ -145,9 +151,27 @@ function confirmFor(
       evidenceState: evaluation.evidence?.state,
       searchWithheld: context.withheld,
       deployedBeforeDone: evaluation.deployedBeforeDoneDays !== undefined,
+      undatedDeployment: context.undated,
     },
     settings,
   );
+}
+
+/** What Jira's search sees and cannot settle: a mixed history, or a deployment it cannot date. */
+async function unclearSearch(subject: Subject, settings: EffectiveSettings) {
+  const { evaluation } = subject.followUp;
+  const withheld = await searchWithheldFor(subject.item, evaluation, settings);
+  const undated = !withheld && (await searchUndatedFor(subject.item, evaluation, settings));
+  return { withheld, undated };
+}
+
+function reasonOf(
+  key: string,
+  refused: string | undefined,
+  search: { withheld: Withheld | undefined; undated: boolean },
+): string | undefined {
+  if (search.withheld) return withheldLine(key, refused, search.withheld);
+  return search.undated ? undatedLine(key, refused) : refused;
 }
 
 async function deploymentStatus(
@@ -160,15 +184,17 @@ async function deploymentStatus(
   ]);
   const { evaluation } = subject.followUp;
   const evidence = evaluation.evidence;
-  const withheld = await searchWithheldFor(subject.item, evaluation, settings);
-  const refused = refusal(subject, settings, { may, demo });
-  const reason = withheld ? withheldLine(subject.item.itemKey, refused, withheld) : refused;
+  const { withheld, undated } = await unclearSearch(subject, settings);
+  const reason = reasonOf(subject.item.itemKey, refusal(subject, settings, { may, demo }), {
+    withheld,
+    undated,
+  });
   // Deployed long before Done: that, not how a deployment is recorded, is why it waits.
   const days = evaluation.deployedBeforeDoneDays;
   const said =
     days === undefined ? reasonFor(reason, evaluation.verdict) : deployedBeforeDoneLine(days);
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
-  const canConfirm = await confirmFor(subject, { may, withheld }, settings);
+  const canConfirm = await confirmFor(subject, { may, withheld, undated }, settings);
   return {
     canConfirm,
     canRecord: reason === undefined && !evaluation.counts,

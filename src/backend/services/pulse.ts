@@ -13,7 +13,7 @@ import { enqueue } from '../jobs/queue';
 import type { EffectiveSettings } from '../../shared/settings';
 import { findAnyRollback, findDeployed, findRolledBack } from '../jira/deployments';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
-import { listRolesOfWorkItems } from '../store/catalogue/workItems';
+import { listRolesOfWorkItems, markDeploymentLooked } from '../store/catalogue/workItems';
 import { recordEvidence } from '../store/ledger/evidence';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
@@ -25,6 +25,8 @@ import { watchChangeRecords } from './deploymentChanges';
 import { settleForWorkItem, settleSoreSpots } from './lifecycle';
 
 const E1_SUCCESS = 'Jira’s search found a successful deployment to production for this work item.';
+const E1_WHILE_OPEN =
+  'Jira’s search found a successful deployment to production for this work item while it was still open.';
 const E1_ROLLBACK = 'Jira’s search found that the production deployment was rolled back.';
 const E4_ROLLBACK =
   'Jira’s search found a rollback beside a production deployment, after the follow-up was confirmed live.';
@@ -81,28 +83,47 @@ const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
 ];
 
 /**
- * Jira's search says only that a production deployment exists, not when. One deployed long
- * before Done, or before the follow-up was reopened, would be found again and dated now, so it
- * is not asked: its owner confirms it is live, or a pipeline reports a new deployment.
+ * Asked of Jira's search: a done follow-up that awaits deployment, and an open one with no
+ * deployment yet, so that the first look comes long before the work is done. Not one deployed
+ * long before Done, nor one reopened since it was done: the deployment from before would be
+ * found again. Their owner confirms the fix is live, or a pipeline reports a new deployment.
+ */
+function isWatched({ item, evaluation }: FollowUp): boolean {
+  if (item.reopenedAt || item.declined) return false;
+  if (evaluation.verdict === 'awaiting_deployment')
+    return evaluation.deployedBeforeDoneDays === undefined;
+  return evaluation.verdict === 'not_done' && evaluation.evidence?.state !== 'successful';
+}
+
+/**
+ * Jira's search says only that a production deployment exists, never when. So a hit is dated,
+ * as now, only for a follow-up the search was asked about before and found none: the deployment
+ * came since. One already on record at the first look may be months old, such as a first
+ * scaffolding pull request naming the follow-up: it is not recorded, and heals nothing on its
+ * own (the panel says why, and its owner confirms the fix is live). A deployment dated while the
+ * work item is still open counts as one before Done, so a Done more than a week later waits for
+ * its owner too (core/lifecycle.ts).
  */
 async function findDeployments(followUps: readonly FollowUp[]): Promise<string[]> {
-  const awaiting = followUps.filter(
-    ({ item, evaluation }) =>
-      evaluation.verdict === 'awaiting_deployment' &&
-      evaluation.deployedBeforeDoneDays === undefined &&
-      !item.reopenedAt,
+  const watched = followUps.filter(isWatched);
+  const deployed = await findDeployed(watched.map((followUp) => followUp.item.id));
+  const dated = watched.filter(
+    ({ item }) => deployed.has(item.id) && item.deploymentLookedAt !== undefined,
   );
-  const deployed = await findDeployed(awaiting.map((followUp) => followUp.item.id));
-  for (const { item } of awaiting.filter((followUp) => deployed.has(followUp.item.id))) {
+  for (const { item } of dated) {
     await recordEvidence({
       workItemId: item.id,
       kind: 'E1',
       state: 'successful',
-      readHow: E1_SUCCESS,
+      readHow: item.statusCategory === 'done' ? E1_SUCCESS : E1_WHILE_OPEN,
       world: item.world,
     });
   }
-  return [...deployed];
+  const firstLooks = watched.filter(
+    ({ item }) => !deployed.has(item.id) && item.deploymentLookedAt === undefined,
+  );
+  if (firstLooks.length) await markDeploymentLooked(firstLooks.map(({ item }) => item.id));
+  return dated.map(({ item }) => item.id);
 }
 
 /** A healed sore spot is watched for a rollback for thirty days. */

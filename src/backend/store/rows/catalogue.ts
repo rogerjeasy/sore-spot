@@ -105,6 +105,12 @@ export interface WorkItemRow {
    * work as it was then, not as it is now, so it no longer counts.
    */
   reopenedAt?: string;
+  /**
+   * The first time Jira's deployment search was asked about this work item and found no
+   * production deployment. Only a deployment found after it can be dated: Jira's search says
+   * that one exists, never when.
+   */
+  deploymentLookedAt?: string;
   world: World;
   refreshedAt: string;
 }

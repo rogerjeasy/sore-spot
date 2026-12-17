@@ -27,6 +27,7 @@ vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOfWorkItems: async () => [],
+  markDeploymentLooked: async () => undefined,
 }));
 vi.mock('../../src/backend/store/ledger/evidence', () => ({ recordEvidence: async () => ({}) }));
 vi.mock('../../src/backend/store/support/settings', () => ({
@@ -57,7 +58,7 @@ const { pulse, PULSE_BUDGET_MS, settleHandedOn } = await import('../../src/backe
 
 const awaiting = (count: number) =>
   Array.from({ length: count }, (_, index) => ({
-    item: { id: `w${index}`, world: 'real' },
+    item: { id: `w${index}`, world: 'real', deploymentLookedAt: '2026-12-01T00:00:00.000Z' },
     evaluation: { verdict: 'awaiting_deployment', counts: false },
   }));
 

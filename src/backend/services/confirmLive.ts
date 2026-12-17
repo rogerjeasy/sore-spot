@@ -8,7 +8,7 @@
 import type { EvidenceKind, EvidenceState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { SearchFacts } from '../../core/deploymentSearch';
-import { searchWithheldFacts } from '../jira/deployments';
+import { findDeployed, searchWithheldFacts } from '../jira/deployments';
 import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
@@ -52,6 +52,11 @@ interface Offer {
    * an earlier piece of the work shipped, and only a person can say the finished work is live.
    */
   deployedBeforeDone?: boolean;
+  /**
+   * Jira's search finds a production deployment that Sore Spot cannot date: it was on record
+   * before the search was first asked, or before the follow-up was reopened (see pulse.ts).
+   */
+  undatedDeployment?: boolean;
 }
 
 /** A verdict the search withheld, with what it says of rollbacks. */
@@ -92,6 +97,39 @@ export async function searchWithheldFor(
 }
 
 /**
+ * Jira's search finds a production deployment of this done follow-up that the pulse cannot
+ * date: it was on record before the search was first asked about it, or before it was
+ * reopened. The search says that one exists, never when, so it may have shipped an earlier piece
+ * of the work, and it heals nothing on its own. A failed search is no.
+ */
+export async function searchUndatedFor(
+  item: WorkItemRow,
+  evaluation: { counts: boolean; verdict: string; deployedBeforeDoneDays?: number },
+  settings: EffectiveSettings,
+): Promise<boolean> {
+  if (evaluation.counts || evaluation.verdict !== 'awaiting_deployment') return false;
+  if (evaluation.deployedBeforeDoneDays !== undefined || !settings.site.hasDeploymentInfo)
+    return false;
+  // Looked at before and found nothing: the pulse dates what it finds since.
+  if (item.deploymentLookedAt && !item.reopenedAt) return false;
+  try {
+    return (await findDeployed([item.id])).has(item.id);
+  } catch {
+    return false;
+  }
+}
+
+/** Why a follow-up with a production deployment Sore Spot cannot date still waits. */
+export const undatedLine = (key: string, refused: string | undefined): string =>
+  [
+    `Jira has a production deployment of ${key} that Sore Spot cannot date: it was on record before Sore Spot first looked, or before ${key} was reopened, and Jira’s search does not say when it happened.`,
+    'It may have shipped an earlier piece of the work, so it does not heal on its own: whoever may edit every incident it follows up can confirm the fix is live, or a pipeline can report a new deployment.',
+    refused,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/**
  * Jira's search found a deployment to production and one that succeeded, and could not tell
  * that they are the same: the panel says so, and whoever may decide can confirm it is live.
  */
@@ -125,6 +163,7 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
     return false;
   if (offer.deployedBeforeDone) return true;
   if (offer.evidenceKind === 'E5') return false;
+  if (offer.undatedDeployment) return true;
   const withheld = offer.searchWithheld;
   if (withheld && productionRollback(withheld)) return false;
   if (withheld) return offer.evidenceState !== 'rolled_back';
@@ -150,6 +189,9 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     searchWithheld: followUp
       ? await searchWithheldFor(item, followUp.evaluation, settings)
       : undefined,
+    undatedDeployment: followUp
+      ? await searchUndatedFor(item, followUp.evaluation, settings)
+      : false,
     may: rights.some(Boolean),
   };
 }
@@ -170,12 +212,13 @@ export async function confirmLive(
       evidenceState: subject.evidenceState,
       searchWithheld: subject.searchWithheld,
       deployedBeforeDone: subject.deployedBeforeDone,
+      undatedDeployment: subject.undatedDeployment,
     },
     settings,
   );
   if (!offered)
     throw new UserError(
-      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, Jira’s records of it are unclear, or its last deployment came long before it was done.',
+      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, Jira’s records of it are unclear or undated, or its last deployment came long before it was done.',
     );
   if (!how.trim()) throw new UserError('Say in one line how you know it is live.');
   const line = `Confirmed live by ${by.name ?? 'a named person'}: “${how.trim()}”`;

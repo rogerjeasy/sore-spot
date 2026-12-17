@@ -1,0 +1,141 @@
+/**
+ * Jira's deployment search says that a production deployment exists, never when. So a hit is
+ * dated only when Sore Spot looked before and found none: the deployment came between the two
+ * looks. A deployment already on record at the first look may be months old (a first
+ * scaffolding pull request naming the follow-up), so it heals nothing on its own: its owner
+ * confirms the fix is live. The pulse watches open follow-ups too, so the usual first look
+ * happens long before the work is done.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const world = vi.hoisted(() => ({
+  waiting: [] as unknown[],
+  deployed: new Set<string>(),
+  searched: [] as string[][],
+  looked: [] as string[][],
+  evidence: [] as Array<Record<string, unknown>>,
+  settled: [] as string[],
+}));
+
+vi.mock('../../src/backend/jira/deployments', () => ({
+  findDeployed: async (ids: string[]) => {
+    world.searched.push(ids);
+    return new Set(ids.filter((id) => world.deployed.has(id)));
+  },
+  findRolledBack: async () => new Set(),
+  findAnyRollback: async () => new Set(),
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  listSoreSpots: async (filter: { states: string[] }) =>
+    filter.states.includes('healed') ? [] : [{ id: 's2', state: 'open' }],
+  findSoreSpots: async () => [],
+}));
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  listRolesOfWorkItems: async () => [],
+  markDeploymentLooked: async (ids: string[]) => void world.looked.push(ids),
+}));
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  recordEvidence: async (row: Record<string, unknown>) => void world.evidence.push(row),
+}));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({ site: { hasDeploymentInfo: true } }),
+}));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async (soreSpots: Array<{ id: string }>) =>
+    soreSpots[0]?.id === 's2' ? world.waiting : [],
+}));
+vi.mock('../../src/backend/services/acceptance', () => ({ dueForReview: async () => [] }));
+vi.mock('../../src/backend/services/deploymentChanges', () => ({
+  watchChangeRecords: async () => [],
+}));
+vi.mock('../../src/backend/services/lifecycle', () => ({
+  settleForWorkItem: async (id: string) => void world.settled.push(id),
+  settleSoreSpots: async () => [],
+}));
+vi.mock('../../src/backend/services/confirmLive', () => ({ ROLLBACK_ON_RECORD: 1 }));
+
+const { pulse } = await import('../../src/backend/services/pulse');
+
+const LOOKED = '2026-06-01T10:00:00.000Z';
+const done = (id: string, extra: object = {}) => ({
+  item: { id, world: 'real', statusCategory: 'done', ...extra },
+  evaluation: { counts: false, verdict: 'awaiting_deployment' },
+});
+const open = (id: string, extra: object = {}, evidence?: object) => ({
+  item: { id, world: 'real', statusCategory: 'in_progress', ...extra },
+  evaluation: { counts: false, verdict: 'not_done', ...(evidence ? { evidence } : {}) },
+});
+
+beforeEach(() => {
+  Object.assign(world, {
+    waiting: [],
+    deployed: new Set(),
+    searched: [],
+    looked: [],
+    evidence: [],
+    settled: [],
+  });
+});
+
+describe('a deployment already on record when Sore Spot first looked', () => {
+  it('heals nothing on its own: WMR-6’s June scaffolding deploy, marked Done in December', async () => {
+    world.waiting = [done('6')];
+    world.deployed = new Set(['6']);
+    await pulse();
+    expect(world.searched).toEqual([['6']]);
+    expect(world.evidence).toEqual([]);
+    expect(world.settled).toEqual([]);
+    // Found, so never marked as looked: the search can never date it.
+    expect(world.looked).toEqual([]);
+  });
+  it('one found while the work item is still open is not dated either', async () => {
+    world.waiting = [open('7')];
+    world.deployed = new Set(['7']);
+    await pulse();
+    expect(world.evidence).toEqual([]);
+  });
+});
+
+describe('a deployment found after a look that found none', () => {
+  it('is dated by the pulse that found it, for a done follow-up', async () => {
+    world.waiting = [done('8', { deploymentLookedAt: LOOKED })];
+    world.deployed = new Set(['8']);
+    await pulse();
+    expect(world.evidence).toEqual([
+      expect.objectContaining({ workItemId: '8', kind: 'E1', state: 'successful' }),
+    ]);
+    expect(world.settled).toEqual(['8']);
+  });
+  it('is dated while the work item is open, so a Done months later waits for its owner', async () => {
+    world.waiting = [open('9', { deploymentLookedAt: LOOKED })];
+    world.deployed = new Set(['9']);
+    await pulse();
+    expect(world.evidence).toEqual([
+      expect.objectContaining({
+        workItemId: '9',
+        kind: 'E1',
+        state: 'successful',
+        readHow: expect.stringMatching(/still open/),
+      }),
+    ]);
+  });
+});
+
+describe('what the pulse watches', () => {
+  it('marks a follow-up looked at, open or done, the first time the search finds nothing', async () => {
+    world.waiting = [open('10'), done('11'), done('12', { deploymentLookedAt: LOOKED })];
+    await pulse();
+    expect(world.searched).toEqual([['10', '11', '12']]);
+    expect(world.looked).toEqual([['10', '11']]);
+  });
+  it('leaves out one already deployed, declined, or reopened', async () => {
+    world.waiting = [
+      open('13', { deploymentLookedAt: LOOKED }, { kind: 'E1', state: 'successful' }),
+      open('14', { declined: true }),
+      open('15', { reopenedAt: LOOKED }),
+      open('16'),
+    ];
+    await pulse();
+    expect(world.searched).toEqual([['16']]);
+  });
+});

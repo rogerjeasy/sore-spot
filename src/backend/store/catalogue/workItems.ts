@@ -51,6 +51,15 @@ export async function saveWorkItem(item: WorkItemRow): Promise<void> {
   await update('work_item', changes, { id: item.id });
 }
 
+/** The first time the deployment search found nothing for these work items: kept once. */
+export async function markDeploymentLooked(ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  await execute(
+    `UPDATE work_item SET deployment_looked_at = ? WHERE id IN (${placeholders(ids.length)}) AND deployment_looked_at IS NULL`,
+    [nowIso(), ...ids],
+  );
+}
+
 export async function findWorkItems(ids: readonly string[]): Promise<WorkItemRow[]> {
   if (ids.length === 0) return [];
   return select(toItem, `SELECT * FROM work_item WHERE id IN (${placeholders(ids.length)})`, [

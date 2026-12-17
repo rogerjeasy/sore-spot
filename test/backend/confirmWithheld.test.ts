@@ -9,12 +9,18 @@ import type { EffectiveSettings } from '../../src/shared/settings';
 
 const jira = vi.hoisted(() => ({
   facts: undefined as unknown,
+  deployed: false,
   searched: 0,
   fails: false,
   evidence: [] as Array<Record<string, unknown>>,
 }));
 
 vi.mock('../../src/backend/jira/deployments', () => ({
+  findDeployed: async (ids: string[]) => {
+    jira.searched += 1;
+    if (jira.fails) throw new Error('Jira is down');
+    return new Set(jira.deployed ? ids : []);
+  },
   searchWithheldFacts: async () => {
     jira.searched += 1;
     if (jira.fails) throw new Error('Jira is down');
@@ -45,8 +51,15 @@ vi.mock('../../src/backend/services/followUps', () => ({
 }));
 vi.mock('../../src/backend/services/lifecycle', () => ({ settleForWorkItem: async () => [] }));
 
-const { confirmLive, confirmOffered, ROLLBACK_ON_RECORD, searchWithheldFor, withheldLine } =
-  await import('../../src/backend/services/confirmLive');
+const {
+  confirmLive,
+  confirmOffered,
+  ROLLBACK_ON_RECORD,
+  searchUndatedFor,
+  searchWithheldFor,
+  undatedLine,
+  withheldLine,
+} = await import('../../src/backend/services/confirmLive');
 
 const item = {
   id: '10',
@@ -65,7 +78,13 @@ const PRODUCTION_ROLLBACK = { ...MIXED, rolledBack: true, onlyProduction: true }
 const ROLLBACK_ELSEWHERE = { ...MIXED, rolledBack: true, onlyProduction: false };
 
 beforeEach(() => {
-  Object.assign(jira, { facts: undefined, searched: 0, fails: false, evidence: [] });
+  Object.assign(jira, {
+    facts: undefined,
+    deployed: false,
+    searched: 0,
+    fails: false,
+    evidence: [],
+  });
 });
 
 describe('a deployment long before Done', () => {
@@ -144,5 +163,40 @@ describe('a verdict the search withholds', () => {
     const line = withheldLine('OPS-1', undefined, MIXED);
     expect(line).toContain('cannot tell that production’s succeeded');
     expect(line).toContain('can confirm it is live');
+  });
+});
+
+describe('a deployment Jira cannot date', () => {
+  it('one on record before Sore Spot first looked is found, and offers the confirmation', async () => {
+    jira.deployed = true;
+    expect(await searchUndatedFor(item, waiting, settings)).toBe(true);
+    const offer = { item, counts: false, mayDecide: true };
+    expect(await confirmOffered({ ...offer, undatedDeployment: true }, settings)).toBe(true);
+    expect(
+      await confirmOffered({ ...offer, undatedDeployment: true, mayDecide: false }, settings),
+    ).toBe(false);
+    await confirmLive('10', 'I checked production', { name: 'Pat' });
+    expect(jira.evidence[0]).toMatchObject({ kind: 'E4', state: 'successful' });
+  });
+  it('one the pulse can date is left to the pulse', async () => {
+    jira.deployed = true;
+    const looked = { ...item, deploymentLookedAt: '2026-06-01T00:00:00.000Z' } as WorkItemRow;
+    expect(await searchUndatedFor(looked, waiting, settings)).toBe(false);
+    expect(jira.searched).toBe(0);
+    const reopened = { ...looked, reopenedAt: '2026-07-01T00:00:00.000Z' } as WorkItemRow;
+    expect(await searchUndatedFor(reopened, waiting, settings)).toBe(true);
+  });
+  it('none found, a failed search, or a site with no deployments, is no', async () => {
+    expect(await searchUndatedFor(item, waiting, settings)).toBe(false);
+    const noInfo = { site: { hasDeploymentInfo: false } } as unknown as EffectiveSettings;
+    jira.deployed = true;
+    expect(await searchUndatedFor(item, waiting, noInfo)).toBe(false);
+    jira.fails = true;
+    expect(await searchUndatedFor(item, waiting, settings)).toBe(false);
+  });
+  it('the panel says plainly why it waits', () => {
+    const line = undatedLine('WMR-6', undefined);
+    expect(line).toContain('Jira has a production deployment of WMR-6 that Sore Spot cannot date');
+    expect(line).toContain('can confirm the fix is live');
   });
 });
