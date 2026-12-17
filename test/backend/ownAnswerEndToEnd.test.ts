@@ -96,22 +96,6 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
       latest.set(row.soreSpotId, row);
     return [...latest.values()];
   },
-  currentAnswersApplyingTo: async (changeKey: string, pullRequest: string) => {
-    const latest = new Map<string, AnswerRow>();
-    for (const row of db.answers.filter(
-      (each) => each.changeKey === changeKey && each.pullRequest === pullRequest,
-    ))
-      latest.set(row.soreSpotId, row);
-    return [...latest.values()];
-  },
-  currentUnboundAnswers: async (changeKey: string) => {
-    const latest = new Map<string, AnswerRow>();
-    for (const row of db.answers.filter(
-      (each) => each.changeKey === changeKey && each.pullRequest === undefined,
-    ))
-      latest.set(row.soreSpotId, row);
-    return [...latest.values()];
-  },
   agentAnsweredFor: async (asked: { changeKey: string; soreSpotId: string; accountId: string }) =>
     db.answers.some(
       (row) =>

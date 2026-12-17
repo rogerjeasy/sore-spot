@@ -2,10 +2,10 @@
  * The check's answers: which one stands for a sore spot, and when one is asked again. An answer
  * belongs to the footprint entries its card showed, not to the work item: a push that reaches
  * more of the sore code is asked again. An answer also belongs to one pull request: the one that
- * waited when it was given, or the one a person confirmed it for. Given while none waited, it
- * stands only for checks of no pull request (the panel, an agent's preview); a pull request's
- * check asks for its own. Another pull request of the same work item is asked again, whatever
- * its title names. An answer that came from an agent or needed a person's confirmation belongs
+ * waited when it was given, or the one a person confirmed it for. The newest answer of the work
+ * item speaks for every check: given while none waited, it stands only for checks of no pull
+ * request (the panel, an agent's preview); bound to another pull request, it stands only for
+ * that one. Any other pull request is asked again, whatever its title names. An answer that came from an agent or needed a person's confirmation belongs
  * to the head commit it was confirmed at, and so does any answer on an agent's pull request or
  * one whose maker cannot be told: a new commit asks again, so a person confirms again. A
  * person's own answer on a person's pull request is not bound to a head.
@@ -13,12 +13,7 @@
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
 import type { CheckOutcome } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
-import {
-  confirmationsOf,
-  currentAnswersApplyingTo,
-  currentAnswersOfChange,
-  currentUnboundAnswers,
-} from '../store/ledger/answers';
+import { confirmationsOf, currentAnswersOfChange } from '../store/ledger/answers';
 import type { AnswerRow, ConfirmationRow } from '../store/rows';
 import { notePassingBatch, notePullRequest } from '../store/support/pullRequests';
 import { toAnswerViews } from './answerViews';
@@ -43,31 +38,13 @@ export interface GivenAnswer {
   headBound?: boolean;
 }
 
-/** The pull request a check is of. */
-export interface CheckedAt {
-  pullRequest?: string;
-}
-
 /**
- * Per sore spot, the answer that speaks for this check. For a pull request: the newest given for
- * it, unless an answer given while no pull request waited is newer. That one never grants the
- * pull request a pass, but it takes back the older one: it is chosen, and asks again
- * (forNoPullRequest). An answer for another pull request never touches this one's.
+ * Per sore spot, the newest answer of the change speaks for every check: ordered by when it was
+ * given (and its id), never by the pull request it is bound to now, which a confirmation may
+ * set later. Bound to this pull request, it stands, subject to its head and confirmation. Bound
+ * to another, or to none, this pull request is asked again (standing).
  */
-async function rowsOf(changeKey: string, pullRequest: string | undefined): Promise<AnswerRow[]> {
-  const [latest, applying, unbound] = await Promise.all([
-    currentAnswersOfChange(changeKey),
-    pullRequest ? currentAnswersApplyingTo(changeKey, pullRequest) : [],
-    pullRequest ? currentUnboundAnswers(changeKey) : [],
-  ]);
-  const chosen = new Map(latest.map((row) => [row.soreSpotId, row]));
-  const newestUnbound = new Map(unbound.map((row) => [row.soreSpotId, row]));
-  for (const own of applying) {
-    const newer = newestUnbound.get(own.soreSpotId);
-    chosen.set(own.soreSpotId, newer && newer.at > own.at ? newer : own);
-  }
-  return [...chosen.values()];
-}
+const rowsOf = (changeKey: string): Promise<AnswerRow[]> => currentAnswersOfChange(changeKey);
 
 /**
  * The head commit a person stood behind: the confirmation's, when the answer was confirmed or
@@ -81,17 +58,16 @@ function confirmedHead(row: AnswerRow, confirmations: Map<string, ConfirmationRo
 }
 
 /**
- * The current answer this change has given, per sore spot. A pull request's check takes the
- * newest answer given for it. One given for another pull request, or with none waiting, never
- * stands for it; it is kept only to say why the card asks again. A check binds nothing: only an
+ * The current answer this change has given, per sore spot: the newest. One given for another
+ * pull request, or with none waiting, never stands for a pull request's check; it is kept only
+ * to say why the card asks again. A check binds nothing: only an
  * answer or a confirmation given while the pull request waits does.
  */
 export async function answersOf(
   change: NamedWorkItem | undefined,
-  at: CheckedAt = {},
 ): Promise<Map<string, GivenAnswer>> {
   if (!change) return new Map();
-  const rows = await rowsOf(changeKeyOf(change.item.id), at.pullRequest);
+  const rows = await rowsOf(changeKeyOf(change.item.id));
   const [views, confirmations] = await Promise.all([
     toAnswerViews(rows),
     confirmationsOf(rows.map((row) => row.id)),

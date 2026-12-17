@@ -29,18 +29,6 @@ const latest = (rows: typeof state.rows) =>
 vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () =>
     latest(state.rows).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
-  currentAnswersApplyingTo: async (_key: string, pullRequest: string) =>
-    latest(state.rows.filter((row) => row.pullRequest === pullRequest)).map((row) => ({
-      ...row,
-      soreSpotId: 'a',
-      changeKey: 'w1',
-    })),
-  currentUnboundAnswers: async () =>
-    latest(state.rows.filter((row) => row.pullRequest === undefined)).map((row) => ({
-      ...row,
-      soreSpotId: 'a',
-      changeKey: 'w1',
-    })),
   confirmationsOf: async () => [],
   bindAtCheck: async (ids: readonly string[], pullRequest: string) => {
     for (const row of state.rows)
@@ -159,15 +147,29 @@ describe('an answer and the pull request it was given for', () => {
     expect(result.cards[0]).toMatchObject({ answerOtherPullRequest: true });
     expect(result.cards[0]?.currentAnswer).toBeUndefined();
   });
-  it('each pull request keeps its own answer', async () => {
+  it('the newest answer of the work item wins: an older pull request’s own is asked again', async () => {
     state.rows = [
       { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
       { id: 'r2', pullRequest: 'acme/app#13', at: '2026-10-05T00:00:00.000Z' },
     ];
-    expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
+    const older = await fromPullRequest('acme/app#12');
+    expect(older.outcome).toBe('answer_needed');
+    expect(older.cards[0]).toMatchObject({ answerOtherPullRequest: true });
     expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
   });
-  it('a newer answer given with none waiting revokes a pull request’s own: it is asked again', async () => {
+
+  it('a newer answer given unbound, then confirmed for another pull request, still takes back the first', async () => {
+    state.rows = [
+      { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
+      { id: 'r2', at: '2026-10-05T00:00:00.000Z' },
+    ];
+    expect((await fromPullRequest('acme/app#12')).outcome).toBe('answer_needed');
+    // r2 is confirmed while #13 waits, and bound to it.
+    state.rows[1]!.pullRequest = 'acme/app#13';
+    expect((await fromPullRequest('acme/app#12')).outcome).toBe('answer_needed');
+    expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
+  });
+  it('of three answers, only the newest speaks: the older pull request is asked again', async () => {
     state.rows = [
       { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
       { id: 'r2', at: '2026-10-05T00:00:00.000Z' },
@@ -175,7 +177,7 @@ describe('an answer and the pull request it was given for', () => {
     ];
     const revoked = await fromPullRequest('acme/app#12');
     expect(revoked.outcome).toBe('answer_needed');
-    expect(revoked.cards[0]).toMatchObject({ answerNoPullRequest: true });
+    expect(revoked.cards[0]).toMatchObject({ answerOtherPullRequest: true });
     expect(revoked.cards[0]?.currentAnswer).toBeUndefined();
     // An answer given after it, for its own pull request, stands.
     expect((await fromPullRequest('acme/app#13')).cards[0]?.currentAnswer?.id).toBe('r3');
@@ -186,16 +188,11 @@ describe('an answer and the pull request it was given for', () => {
       { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
       { id: 'r2', at: '2026-10-09T00:00:00.000Z' },
     ];
-    expect((await fromPullRequest('acme/app#12')).outcome).toBe('answer_needed');
+    const again = await fromPullRequest('acme/app#12');
+    expect(again.outcome).toBe('answer_needed');
+    expect(again.cards[0]).toMatchObject({ answerNoPullRequest: true });
   });
 
-  it('a newer answer for another pull request does not revoke this one’s', async () => {
-    state.rows = [
-      { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
-      { id: 'r2', pullRequest: 'acme/app#13', at: '2026-10-09T00:00:00.000Z' },
-    ];
-    expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
-  });
   it('a newer answer for another pull request never clears this one', async () => {
     state.rows = [{ id: 'r3', pullRequest: 'acme/app#13', at: '2026-10-06T00:00:00.000Z' }];
     const result = await fromPullRequest('acme/app#12');
