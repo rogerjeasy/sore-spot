@@ -28,7 +28,7 @@ describe('the collapsed panel’s status', () => {
       panelStatus({ ...none, waitingOn: ['WMR-6'], own: 'shipped', others: others({ open: 2 }) }),
     ).toEqual({ label: 'Waiting on WMR-6', tone: 'moved' });
     expect(panelStatus({ ...none, waitingOn: ['WMR-6', 'WMR-7', 'WMR-8'] })?.label).toBe(
-      'Waiting on 3 follow-ups',
+      'Waiting on 3',
     );
   });
 
@@ -44,20 +44,20 @@ describe('the collapsed panel’s status', () => {
     });
   });
 
-  it('never lets another incident’s open sore spot hide that this work shipped', () => {
+  it('never lets another incident’s open sore spot hide that this work shipped; what it asks comes first', () => {
     expect(
       panelStatus({ ...none, own: 'shipped', others: others({ open: 1, answered: 1 }) }),
     ).toEqual({
-      label: 'Shipped · 1 other open',
+      label: 'Shipped',
       tone: 'success',
     });
     expect(panelStatus({ ...none, own: 'healed', others: others({ open: 3 }) })?.label).toBe(
-      'Healed · 3 other open',
+      'Healed',
     );
     expect(
       panelStatus({ ...none, own: 'shipped', others: others({ open: 1, answerNeeded: true }) })
         ?.label,
-    ).toBe('Shipped · answer needed');
+    ).toBe('Answer needed');
   });
 
   it('leads with an incident’s own sore spot', () => {
@@ -82,7 +82,7 @@ describe('the collapsed panel’s status', () => {
       tone: 'moved',
     });
     expect(panelStatus({ ...none, others: others({ open: 1, answered: 1 }) })).toEqual({
-      label: 'Answered · 1 open',
+      label: 'Answered',
       tone: 'success',
     });
   });

@@ -75,7 +75,7 @@ describe('the collapsed panel’s lozenge', () => {
     state.touches.push({ soreSpotId: 's1' }, { soreSpotId: 's2' });
     expect(await label()).toBe('Answer needed');
     state.answers.push({ id: 'a1', soreSpotId: 's1' }, { id: 'a2', soreSpotId: 's2' });
-    expect(await label()).toBe('Answered · 2 open');
+    expect(await label()).toBe('Answered');
   });
 
   it('waits for a person where an agent’s answer needs confirming', async () => {
@@ -89,7 +89,7 @@ describe('the collapsed panel’s lozenge', () => {
     });
     expect(await label()).toBe('To confirm');
     state.confirmations.push({ answerId: 'a1' });
-    expect(await label()).toBe('Answered · 1 open');
+    expect(await label()).toBe('Answered');
   });
 
   it('leads with a shipped follow-up, then counts other incidents’ open sore spots (WMR-6)', async () => {
@@ -101,7 +101,7 @@ describe('the collapsed panel’s lozenge', () => {
     });
     state.touches.push({ soreSpotId: 'own' }, { soreSpotId: 'other' });
     state.answers.push({ id: 'a1', soreSpotId: 'other' });
-    expect(await label()).toBe('Shipped · 1 other open');
+    expect(await label()).toBe('Shipped');
   });
 
   it('says not deployed on a follow-up still to ship, whatever else it touched', async () => {

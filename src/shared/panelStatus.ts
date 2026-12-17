@@ -51,21 +51,23 @@ const OWN: Record<OwnState, PanelStatus> = {
 };
 
 /**
- * Own states that ask nothing more of this work. Only these carry a count of other open sore
- * spots: a red or yellow state already says there is something to do, in two or three words.
+ * Own states that ask nothing more of this work. When another incident's sore spot on the same
+ * files asks something (an answer, a confirmation), that is said instead, as it asks the reader.
  */
 const QUIET: ReadonlySet<OwnState> = new Set(['shipped', 'healed', 'toReview']);
 
-/** Beside a one-word label in a narrow header: the state first, in two to four words. */
+/**
+ * Jira reserves the lozenge's width and squeezes the panel's title and label to fit beside it,
+ * so every label stays at about twelve characters; counts are left to the open panel.
+ */
 const waitingLabel = (keys: readonly string[]): string =>
-  keys.length > 1 ? `Waiting on ${keys.length} follow-ups` : `Waiting on ${keys[0]}`;
+  keys.length > 1 ? `Waiting on ${keys.length}` : `Waiting on ${keys[0]}`;
 
-/** What other incidents' sore spots on the same files still ask, after this work's own state. */
-function othersSuffix(others: PanelStatusFacts['others']): string {
-  if (others.answerNeeded) return ' · answer needed';
-  if (others.toConfirm) return ' · to confirm';
-  if (others.open) return ` · ${others.open} other open`;
-  return '';
+/** What other incidents' sore spots on the same files ask of the reader, if anything. */
+function othersAsk(others: PanelStatusFacts['others']): PanelStatus | undefined {
+  if (others.answerNeeded) return { label: 'Answer needed', tone: 'removed' };
+  if (others.toConfirm) return { label: CONFIRM_ALL.word, tone: 'moved' };
+  return undefined;
 }
 
 /** In order, as the open panel: what this work waits on, what it is, then what it touched. */
@@ -74,11 +76,11 @@ export function panelStatus(facts: PanelStatusFacts): PanelStatus | undefined {
   if (facts.waitingOn.length) return { label: waitingLabel(facts.waitingOn), tone: 'moved' };
   if (own) {
     const status = OWN[own];
-    return QUIET.has(own) ? { ...status, label: status.label + othersSuffix(others) } : status;
+    return QUIET.has(own) ? (othersAsk(others) ?? status) : status;
   }
-  if (others.answerNeeded) return { label: 'Answer needed', tone: 'removed' };
-  if (others.toConfirm) return { label: CONFIRM_ALL.word, tone: 'moved' };
-  if (others.answered) return { label: `Answered · ${others.open} open`, tone: 'success' };
+  const asked = othersAsk(others);
+  if (asked) return asked;
+  if (others.answered) return { label: 'Answered', tone: 'success' };
   if (others.open === 1) return { label: 'Sore spot', tone: 'removed' };
   if (others.open > 1) return { label: `${others.open} sore spots`, tone: 'removed' };
   return undefined;
