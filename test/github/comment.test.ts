@@ -41,9 +41,9 @@ describe('checkComment', () => {
   it('starts with the hidden marker, so the next run finds and updates it', () => {
     expect(comment.startsWith(MARKER)).toBe(true);
   });
-  it('leads with one line: the verdict, the reason and the work item in Jira', () => {
+  it('leads with one fixed line: the verdict, the sore spots and the work item in Jira', () => {
     expect(comment.split('\n\n')[1]).toBe(
-      '### Sore Spot: an answer is needed in Jira — this change touches 1 sore spot · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+      '### Sore Spot: answer needed · 1 sore spot, not answered · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
     );
     expect(comment).not.toContain('card of this pull request');
   });
@@ -60,9 +60,13 @@ describe('checkComment', () => {
   });
   it('a change waiting only for a person to confirm says that, not that an answer is needed', () => {
     const summary = 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.';
-    const waiting = checkComment({ ...HELD, summary }, CONTEXT);
+    const answered = {
+      ...HELD.cards[0]!,
+      answer: { kind: 'not_affected', line: 'Only the default changes', unconfirmed: true },
+    };
+    const waiting = checkComment({ ...HELD, summary, cards: [answered] }, CONTEXT);
     expect(waiting.split('\n\n')[1]).toBe(
-      '### Sore Spot: waiting for a person in Jira — every sore spot is answered, and a person confirms the answer · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+      '### Sore Spot: to confirm in Jira · 1 sore spot, answered Not affected · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
     );
     expect(waiting).not.toContain('an answer is needed');
     // The app's name is in the title once, not again in the line under it.
@@ -70,9 +74,7 @@ describe('checkComment', () => {
   });
   it('a check with no work item asks for one in the title or branch', () => {
     const named = checkComment({ ...HELD, workItemKey: undefined }, CONTEXT);
-    expect(named.split('\n\n')[1]).toBe(
-      '### Sore Spot: does not pass yet — no Jira work item is named',
-    );
+    expect(named.split('\n\n')[1]).toBe('### Sore Spot: held · no Jira work item named');
     expect(named).toContain('Name the Jira work item in the pull request title or branch');
     expect(named).not.toContain('How to answer');
   });
@@ -93,12 +95,74 @@ describe('checkComment', () => {
       CONTEXT,
     );
     expect(passing.split('\n\n')[1]).toBe(
-      '### Sore Spot: passes — go ahead; nothing more is asked of this change · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+      '### Sore Spot: passes · 1 sore spot, answered Waiting · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
     );
     expect(passing).toContain(
       '**Answer given:** Waiting: “Waits for FERN-12” (not yet confirmed by a person)',
     );
     expect(passing).not.toContain('How to answer');
+  });
+  it('a note: passes, and says no answer is asked', () => {
+    const note = checkComment(
+      {
+        ...HELD,
+        outcome: 'note',
+        passes: true,
+        summary: 'Sore Spot: go ahead. Nothing more is asked of this change.',
+        cards: [
+          { ...HELD.cards[0]!, answerable: false },
+          { ...HELD.cards[0]!, soreSpotId: 's2', answerable: false },
+        ],
+      },
+      CONTEXT,
+    );
+    expect(note.split('\n\n')[1]).toBe(
+      '### Sore Spot: passes · 2 sore spots, no answer asked · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+    );
+  });
+  it('held while waiting for a follow-up, naming it', () => {
+    const held = checkComment(
+      {
+        ...HELD,
+        outcome: 'waiting',
+        summary:
+          'Sore Spot: this change waits for FERN-12. It can merge once that ships, or its answer changes.',
+      },
+      CONTEXT,
+    );
+    expect(held.split('\n\n')[1]).toBe(
+      '### Sore Spot: held · waits for FERN-12 to ship · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+    );
+  });
+  it('the follow-up’s own pull request passes and says so', () => {
+    const cure = checkComment(
+      {
+        ...HELD,
+        outcome: 'cure',
+        passes: true,
+        summary: 'Sore Spot: this is FERN-22, the follow-up that heals the sore spot.',
+      },
+      CONTEXT,
+    );
+    expect(cure.split('\n\n')[1]).toBe(
+      '### Sore Spot: passes · this is the follow-up · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+    );
+  });
+  it('mixed answers: the count answered, never a word for each', () => {
+    const mixed = checkComment(
+      {
+        ...HELD,
+        cards: [
+          { ...HELD.cards[0]!, answer: { kind: 'not_affected', line: 'x', unconfirmed: false } },
+          { ...HELD.cards[0]!, soreSpotId: 's2' },
+          { ...HELD.cards[0]!, soreSpotId: 's3' },
+        ],
+      },
+      CONTEXT,
+    );
+    expect(mixed.split('\n\n')[1]).toBe(
+      '### Sore Spot: answer needed · 3 sore spots, 2 not answered · [FERN-22](https://acme.atlassian.net/browse/FERN-22)',
+    );
   });
   it('the footer names the files, the repository and the commit', () => {
     expect(comment).toContain('Checked 3 files of acme/app at abcdef1.');
@@ -108,7 +172,7 @@ describe('checkComment', () => {
 describe('checkComment: the result, how to answer, then one collapsed block a sore spot', () => {
   const comment = checkComment({ ...HELD, cards: [WIKIMEDIA_CARD, RESTRICTED_CARD] }, CONTEXT);
   it('reads in order: the result, how to answer, then the sore spots', () => {
-    const result = comment.indexOf('### Sore Spot: an answer is needed in Jira');
+    const result = comment.indexOf('### Sore Spot: answer needed');
     const answer = comment.indexOf('#### How to answer');
     const first = comment.indexOf('<details><summary>Sore spot 1:');
     const second = comment.indexOf('<details><summary>Sore spot 2:');
@@ -233,6 +297,8 @@ describe('the rest', () => {
     expect(comment).toContain(
       'Sore Spot answered 500. Nothing was checked in this pull request, so the check does not pass.',
     );
+    // Nothing is shown, so there is nothing for the marker of what is shown in full to hold.
+    expect(comment).not.toContain('sore-spot-full');
   });
   it('with fail-open, it says the check passes, and why', () => {
     expect(notCheckedComment('Sore Spot could not be reached.', true, CONTEXT)).toContain(

@@ -617,9 +617,11 @@ workflow.
   comment gives the result first, then how to answer, then one collapsed block a sore spot
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
-  public. Its one leading line carries the verdict, the reason and the work item, linked to
-  Jira where the repository is private: "Sore Spot: an answer is needed in Jira — this change
-  touches 2 sore spots · WMR-109". When a card narrows (an incident restricted later, a pairing
+  public. Its one leading line is a fixed template: the verdict (passes, held, answer needed,
+  or to confirm in Jira), the sore spots and where their answers stand, and the work item,
+  linked to Jira: "Sore Spot: passes · 1 sore spot, answered Not affected · WMR-110", "Sore
+  Spot: answer needed · 2 sore spots, not answered · WMR-109", "Sore Spot: held · waits for
+  WMR-6 to ship · WMR-27", or, where nothing is asked, "… 1 sore spot, no answer asked". When a card narrows (an incident restricted later, a pairing
   made public), the old comment is deleted, with its edit history, and a new one written, so
   the story does not stay in GitHub's history of edits; otherwise the comment is edited. The
   answer is given in Jira, on the work item's Sore Spot panel,
