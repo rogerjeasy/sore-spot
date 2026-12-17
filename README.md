@@ -80,7 +80,8 @@ has the commands. One button removes a sample world.
 ## Day one on your own site
 
 - **Start here reads your site:** resolved incidents, their unfinished follow-ups (a linked
-  Problem counts by default) and the incidents that keep coming back.
+  Problem counts by default) and the incidents that keep coming back. One button, **Review
+  the proposed sore spots**, opens them; the sample world is folded below it.
 - **Files, with nothing to type, still approved by a person.** Jira cannot see which files a
   fix changed. The GitHub Action's `backfill` mode reads the repository's history once,
   groups each commit's files by the Jira keys its message names (or another tracker's ids,
