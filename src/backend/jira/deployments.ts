@@ -190,6 +190,13 @@ export async function searchWithheldFacts(issueId: string): Promise<SearchFacts 
 export const findAnyRollback = (issueIds: readonly string[]): Promise<Set<string>> =>
   idsMatching(issueIds, `${PRODUCTION} AND ${state('rolled_back')}`);
 
+/**
+ * Which of these work items have any production deployment on record, whatever its state and
+ * whatever else is on record: only one with none at all is known to be undeployed.
+ */
+export const findAnyProduction = (issueIds: readonly string[]): Promise<Set<string>> =>
+  idsMatching(issueIds, PRODUCTION);
+
 /** Work items with any production deployment on record, up to a small limit. */
 export async function findAnyDeployed(limit = 50): Promise<string[]> {
   const found = await searchIssues(`${PRODUCTION} ORDER BY updated DESC`, { as: 'app', limit });

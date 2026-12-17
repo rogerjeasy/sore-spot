@@ -11,7 +11,12 @@ import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
 import type { Job } from '../jobs/queue';
 import { enqueue } from '../jobs/queue';
 import type { EffectiveSettings } from '../../shared/settings';
-import { findAnyRollback, findDeployed, findRolledBack } from '../jira/deployments';
+import {
+  findAnyProduction,
+  findAnyRollback,
+  findDeployed,
+  findRolledBack,
+} from '../jira/deployments';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems, markDeploymentLooked } from '../store/catalogue/workItems';
 import { recordEvidence } from '../store/ledger/evidence';
@@ -92,7 +97,23 @@ function isWatched({ item, evaluation }: FollowUp): boolean {
   if (item.reopenedAt || item.declined) return false;
   if (evaluation.verdict === 'awaiting_deployment')
     return evaluation.deployedBeforeDoneDays === undefined;
-  return evaluation.verdict === 'not_done' && evaluation.evidence?.state !== 'successful';
+  // A deployment or a rollback on record: only a new report or a person's word moves it on.
+  return evaluation.verdict === 'not_done' && evaluation.evidence === undefined;
+}
+
+/**
+ * Marks the follow-ups the search was asked about for the first time and found no production
+ * deployment of any kind. One with a mixed or failed history on record is not: a later hit
+ * could be that old deployment, so it stays undated.
+ */
+async function markFirstLooks(notDeployed: readonly FollowUp[]): Promise<void> {
+  const first = notDeployed
+    .filter(({ item }) => item.deploymentLookedAt === undefined)
+    .map(({ item }) => item.id);
+  if (first.length === 0) return;
+  const onRecord = await findAnyProduction(first);
+  const none = first.filter((id) => !onRecord.has(id));
+  if (none.length) await markDeploymentLooked(none);
 }
 
 /**
@@ -119,10 +140,7 @@ async function findDeployments(followUps: readonly FollowUp[]): Promise<string[]
       world: item.world,
     });
   }
-  const firstLooks = watched.filter(
-    ({ item }) => !deployed.has(item.id) && item.deploymentLookedAt === undefined,
-  );
-  if (firstLooks.length) await markDeploymentLooked(firstLooks.map(({ item }) => item.id));
+  await markFirstLooks(watched.filter(({ item }) => !deployed.has(item.id)));
   return dated.map(({ item }) => item.id);
 }
 

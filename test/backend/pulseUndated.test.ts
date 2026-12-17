@@ -11,6 +11,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const world = vi.hoisted(() => ({
   waiting: [] as unknown[],
   deployed: new Set<string>(),
+  /** Any production deployment on record, whatever its state or the rest of the history. */
+  anyProduction: new Set<string>(),
   searched: [] as string[][],
   looked: [] as string[][],
   evidence: [] as Array<Record<string, unknown>>,
@@ -22,6 +24,8 @@ vi.mock('../../src/backend/jira/deployments', () => ({
     world.searched.push(ids);
     return new Set(ids.filter((id) => world.deployed.has(id)));
   },
+  findAnyProduction: async (ids: string[]) =>
+    new Set(ids.filter((id) => world.anyProduction.has(id) || world.deployed.has(id))),
   findRolledBack: async () => new Set(),
   findAnyRollback: async () => new Set(),
 }));
@@ -70,6 +74,7 @@ beforeEach(() => {
   Object.assign(world, {
     waiting: [],
     deployed: new Set(),
+    anyProduction: new Set(),
     searched: [],
     looked: [],
     evidence: [],
@@ -137,5 +142,27 @@ describe('what the pulse watches', () => {
     ];
     await pulse();
     expect(world.searched).toEqual([['16']]);
+  });
+});
+
+describe('the first look marks only a follow-up with no production deployment at all', () => {
+  it('a mixed or failed history the search gives no verdict on is not marked looked at', async () => {
+    world.waiting = [done('17'), open('18')];
+    world.anyProduction = new Set(['17']);
+    await pulse();
+    expect(world.looked).toEqual([['18']]);
+  });
+});
+
+describe('a rollback on record', () => {
+  it('is not overridden by the search on an open follow-up: only a new report or a person heals it', async () => {
+    world.waiting = [
+      open('19', { deploymentLookedAt: LOOKED }, { kind: 'E1', state: 'rolled_back' }),
+      open('20', { deploymentLookedAt: LOOKED }),
+    ];
+    world.deployed = new Set(['19', '20']);
+    await pulse();
+    expect(world.searched).toEqual([['20']]);
+    expect(world.evidence.map((row) => row.workItemId)).toEqual(['20']);
   });
 });

@@ -283,7 +283,8 @@ either way.
 - **How a search hit is dated.** Forge cannot read, as the app, when a deployment Jira's search
   finds happened: the search has no date clause, and the Teamwork Graph, which has one, is read
   only as a person. So the pulse asks the search about every follow-up of a waiting sore spot,
-  open or done, and keeps the first time it found none. A deployment found after that look
+  open or done, and keeps the first time it found no production deployment of any kind (a
+  failed or mixed history does not count as none). A deployment found after that look
   came since, and is dated by the pulse that found it (to within its five minutes); one found
   while the work item is still open is dated then, so a Done more than 7 days later waits for
   its owner as above. A deployment already on record at the first look (Sore Spot installed,
@@ -292,7 +293,8 @@ either way.
   of WMR-6 that Sore Spot cannot date ..." and offers the owner's confirmation, the same path
   as a deployment long before Done. A pipeline's own report (the GitHub Action) carries its
   run's date and heals as usual. So a first scaffolding pull request naming WMR-6, deployed in
-  June, does not heal WMR-6 when it is marked Done in December.
+  June, does not heal WMR-6 when it is marked Done in December. An open follow-up with a
+  rollback on record is not asked again: a new pipeline report or the owner's word moves it on.
 - **Only an approved follow-up heals.** Evidence is kept per work item, and one work item may
   follow up several sore spots. On a sore spot its owner has reviewed, a follow-up the marking
   rule linked later, and nobody approved yet, keeps the sore spot open and never counts
