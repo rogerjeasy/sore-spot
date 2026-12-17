@@ -116,6 +116,14 @@ describe('FACTS.md agrees with the code', () => {
     expect(tables).toHaveLength(num('sql_tables'));
     const effects = read('src/backend/store/ledger/effects.ts');
     expect(effects).toContain(`MAX_EFFECT_ATTEMPTS = ${fact('effect_max_attempts')};`);
+    // And backfill's hits from history, as the Action and the bridge limit them.
+    const pastHits = read('github/src/pastHits.mjs');
+    expect(pastHits).toContain(`DEFAULT_HISTORY_DAYS = ${fact('history_days')};`);
+    expect(pastHits).toContain(`MAX_HISTORY_DAYS = ${fact('history_days_max')};`);
+    expect(pastHits).toContain(`CHANGES_PER_REQUEST = ${fact('history_changes_per_request')};`);
+    const bridgeHits = read('src/shared/bridge/historyHits.ts');
+    expect(bridgeHits).toContain(`MAX_HISTORY_DAYS = ${fact('history_days_max')};`);
+    expect(bridgeHits).toContain(`MAX_HIT_CHANGES = ${fact('history_changes_per_request')};`);
   });
 });
 

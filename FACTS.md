@@ -11,8 +11,8 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| `tests` | 1061 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
-| `test_files` | 70 | `npm test`, "Test Files N passed" |
+| `tests` | 1090 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
+| `test_files` | 73 | `npm test`, "Test Files N passed" |
 | `jira_app_id` | 21bfc380-4a78-40a3-92ab-d1de3e5bd714 | `manifest.yml`, `app.id` |
 | `bitbucket_app_id` | 4c04f0eb-969b-41b8-a488-35d67202bde5 | `bitbucket/manifest.yml`, `app.id`; `docs/install-links.md` |
 | `action_modules` | 8 | `manifest.yml`, `action`: 7 agent tools and `deployment-hint` (Automation only) |
@@ -24,6 +24,9 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 | `sql_tables` | 22 | `src/backend/store/schema/tables.ts` |
 | `effect_max_attempts` | 5 | `src/backend/store/ledger/effects.ts`, `MAX_EFFECT_ATTEMPTS` |
 | `bridge_max_age_minutes` | 5 | `src/shared/bridge`: a signed request older than five minutes is refused |
+| `history_days` | 400 | `github/src/pastHits.mjs`, `DEFAULT_HISTORY_DAYS`: backfill's hits from history, by default |
+| `history_days_max` | 1000 | `github/src/pastHits.mjs` and `src/shared/bridge/historyHits.ts`, `MAX_HISTORY_DAYS` |
+| `history_changes_per_request` | 500 | `github/src/pastHits.mjs`, `CHANGES_PER_REQUEST`; the bridge refuses more |
 
 The 7 agent tools: `check-change`, `answer-sore-spot`, `list-pressure`, `list-waiting`,
 `unfinished-from-incident`, `report-fix-files`, `get-cure-brief`. The skill uses 4 of them:
