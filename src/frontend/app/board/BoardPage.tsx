@@ -3,6 +3,7 @@ import { Box, Heading, Inline, Stack, Tab, TabList, TabPanel, Tabs, Text } from 
 import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
 import type { BoardView } from '../../../shared/views/board';
+import { soreSpotsTab } from '../../../shared/tableWords';
 import { EMPTY, SENTENCE } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
@@ -13,7 +14,7 @@ import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
 import { CameBackDialog } from './CameBackDialog';
-import { HistoryList, SoreSpotList, WaitingList } from './lists';
+import { healedCount, HistoryList, SoreSpotList, WaitingList } from './lists';
 import { Headline } from './Headline';
 import { HurtsMost } from './HurtsMost';
 import { More } from './More';
@@ -43,10 +44,15 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
         />
       </Stack>
     ) : null}
-    <Stack space="space.100">
-      <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
-      <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
-    </Stack>
+    {board.open.length === 0 && board.toReview.length ? (
+      // Nothing open yet: one quiet line, not an empty "Open (0)" table under the list to review.
+      <Quiet>{EMPTY.open}</Quiet>
+    ) : (
+      <Stack space="space.100">
+        <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
+        <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
+      </Stack>
+    )}
   </Stack>
 );
 
@@ -68,8 +74,8 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
       <TabList>
         <Tab>{`Ranked (${board.hurtsMost.length})`}</Tab>
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
-        <Tab>{`Sore spots (${board.toReview.length + board.open.length})`}</Tab>
-        <Tab>{`Healed (${board.history.length})`}</Tab>
+        <Tab>{soreSpotsTab(board.open.length, board.toReview.length)}</Tab>
+        <Tab>{`Healed (${healedCount(board.history)})`}</Tab>
         <Tab>More</Tab>
       </TabList>
       <TabPanel>

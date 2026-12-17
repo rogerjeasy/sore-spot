@@ -39,10 +39,16 @@ import { debtOf, heldCount, readHealing, receiptsFor } from './receipts';
 const HISTORY_LIMIT = 50;
 
 /** The third number is the count of the rows it opens, so the two can never disagree. */
-export function numbersOf(book: PressureBook, plansChanged: number): BoardNumbers {
+/** `incidents`: one sore spot per incident, to review or open, that these follow-ups come from. */
+export function numbersOf(
+  book: PressureBook,
+  plansChanged: number,
+  incidents?: number,
+): BoardNumbers {
   const ages = book.rows.map((row) => row.ageDays);
   return {
     unfinishedFollowUps: book.rows.length,
+    ...(incidents === undefined ? {} : { incidents }),
     oldestDays: ages.length ? Math.max(...ages) : undefined,
     workWaiting: book.waiting.length,
     plansChanged,
@@ -76,7 +82,7 @@ async function toHistory(
   const recent = healed.slice(0, HISTORY_LIMIT);
   const [items, histories, receipts] = await Promise.all([
     toListItems(recent, settings),
-    Promise.all(recent.map((soreSpot) => historyOf(soreSpot.id))),
+    Promise.all(recent.map((soreSpot) => historyOf(soreSpot.id, settings.site.installedAt))),
     receiptsFor(recent, healing, settings),
   ]);
   return items.map((item, index) => {
@@ -86,12 +92,16 @@ async function toHistory(
       .reverse()
       .find((entry) => entry.state === soreSpot.state);
     const took = new Date(soreSpot.stateAt).getTime() - new Date(soreSpot.occurredAt).getTime();
+    // Done in Jira is not healed: no target and no "did it hold" without a deployment.
+    const ended = healing?.ended === 'deployed' ? undefined : healing?.ended;
+    const deployed = ended === undefined;
     return {
       ...item,
       healedAt: soreSpot.stateAt,
       healedBy: item.restricted ? [] : (healing?.lines ?? []),
       tookDays: item.restricted ? 0 : Math.max(0, Math.round(took / DAY_MS)),
-      receipt: item.restricted ? undefined : receipts.get(soreSpot.id),
+      receipt: item.restricted || !deployed ? undefined : receipts.get(soreSpot.id),
+      ...(ended ? { ended } : {}),
     };
   });
 }
@@ -144,6 +154,13 @@ async function readSiteOwn(): Promise<Pick<BoardView, 'proposalsWaiting' | 'code
 const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>
   b.stateAt.localeCompare(a.stateAt);
 
+/** Jira's own search for the ranked follow-ups, sorted by the two Sore Spot fields. */
+const backlogOf = (settings: EffectiveSettings, ranked: PressureBook['rows']): string | undefined =>
+  pressureSearchUrl(
+    settings.site.pressureFields,
+    ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),
+  );
+
 export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
   const [worlds, sample] = await Promise.all([worldSummaries(), readDemoStatus('sample')]);
@@ -159,8 +176,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   ]);
   const { ranked, linked } = splitNoise(book, settings);
   const all = healing.soreSpots;
-  const inState = (state: SoreSpotWithState['state']) =>
-    all.filter((soreSpot) => soreSpot.state === state);
+  const inState = (state: SoreSpotWithState['state']) => all.filter((s) => s.state === state);
   const healed = inState('healed').sort(byNewest);
   // Accepted sore spots are still open business; retired ones are history, like healed ones.
   const speaking = [...inState('open'), ...inState('accepted')];
@@ -183,7 +199,11 @@ export async function readBoard(asked?: World): Promise<BoardView> {
       world,
       worlds,
       sampleWorld: sample.world,
-      numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
+      numbers: numbersOf(
+        { ...book, rows: ranked },
+        changed.rows.length,
+        toReview.length + open.length,
+      ),
       sinceInstall: since,
       hurtsMost: ranked,
       linked,
@@ -198,10 +218,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
       held: heldCount(healing),
       recurrence,
       ...own,
-      backlogSearch: pressureSearchUrl(
-        settings.site.pressureFields,
-        ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),
-      ),
+      backlogSearch: backlogOf(settings, ranked),
       unchecked: book.unchecked || undefined,
     },
     clock,

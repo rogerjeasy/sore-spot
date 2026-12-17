@@ -105,12 +105,22 @@ export type BoardNumberName = keyof typeof ZERO_NUMBER;
  * The only number left once the zeros are out, said as a sentence: one tile alone is
  * stretched across the page. "7 unfinished follow-ups; the oldest 2 years."
  */
-export function oneNumberLine(name: BoardNumberName, count: number, oldestDays?: number): string {
+export function oneNumberLine(
+  name: BoardNumberName,
+  count: number,
+  oldestDays?: number,
+  incidents?: number,
+): string {
   if (name === 'unfinished') {
-    if (oldestDays === undefined) return `${plural(count, 'unfinished follow-up')}.`;
+    // Follow-ups and the incidents they come from are two counts; say both when they differ.
+    const from =
+      incidents !== undefined && incidents !== count
+        ? `, from ${plural(incidents, 'incident')}`
+        : '';
+    if (oldestDays === undefined) return `${plural(count, 'unfinished follow-up')}${from}.`;
     return count === 1
-      ? `1 unfinished follow-up, open ${age(oldestDays)}.`
-      : `${count} unfinished follow-ups; the oldest ${age(oldestDays)}.`;
+      ? `1 unfinished follow-up${from}, open ${age(oldestDays)}.`
+      : `${count} unfinished follow-ups${from}; the oldest ${age(oldestDays)}.`;
   }
   if (name === 'waiting') return `${plural(count, 'work item')} waiting on a follow-up.`;
   return `${plural(count, 'plan')} changed after a warning in the last 30 days.`;

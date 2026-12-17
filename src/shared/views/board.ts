@@ -1,4 +1,5 @@
 /** The board: three numbers and four lists (description, section 8.7). */
+import type { EndedHow } from '../historyWords';
 import type { SinceInstall } from '../../core/sinceInstall';
 import type { SampleWorldId } from './start';
 import type { AnswerKind, World } from '../domain';
@@ -10,6 +11,11 @@ import type { ReviewListItem } from './review';
 
 export interface BoardNumbers {
   unfinishedFollowUps: number;
+  /**
+   * The incidents those follow-ups come from: one sore spot each, to review or open. Absent on
+   * the gadget, which does not list sore spots.
+   */
+  incidents?: number;
   /** The age in days of the oldest unfinished follow-up. Absent when there is none. */
   oldestDays?: number;
   workWaiting: number;
@@ -25,6 +31,8 @@ export interface HistoryItem extends ReviewListItem {
   tookDays: number;
   /** For a healed sore spot the viewer may read: what it cost, and whether its cure held. */
   receipt?: HealingReceipt;
+  /** Ended without a deployment: closed before install, or Done with no code to deploy. */
+  ended?: Exclude<EndedHow, 'deployed'>;
 }
 
 /**

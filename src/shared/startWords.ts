@@ -1,5 +1,5 @@
 /** The words of "Start here" that say what is happening, what goes, and what to do next. */
-import { age, plural, wordFor } from './format';
+import { age, plural } from './format';
 import type { ScanView } from './views/start';
 
 /** The first visit: the page waits while Sore Spot gets ready on this site. */
@@ -46,7 +46,8 @@ export function scanLine(scan: ScanView): string {
   if (scan.withUnfinished === 0)
     return `${found} All of that work is finished, so nothing is sore.`;
   const oldest = scan.oldestDays === undefined ? '' : `, the oldest open ${age(scan.oldestDays)}`;
-  return `${found} ${scan.withUnfinished} still ${wordFor(scan.withUnfinished, 'has', 'have')} unfinished work${oldest}.`;
+  const them = scan.withUnfinished === 1 ? '1 of them has' : `${scan.withUnfinished} of them have`;
+  return `${found} ${them} an unfinished follow-up${oldest}.`;
 }
 
 /** Asking Rovo, for a site that has it, and the same tools for a site that does not. */

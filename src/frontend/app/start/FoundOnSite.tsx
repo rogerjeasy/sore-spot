@@ -35,7 +35,7 @@ const Found = ({ scan }: { scan: ScanView }) => (
     <Stat
       compact
       value={scan.withUnfinished}
-      label={`${wordFor(scan.withUnfinished, 'has', 'have')} unfinished follow-ups`}
+      label={`${wordFor(scan.withUnfinished, 'incident')} with an unfinished follow-up`}
     />
     {scan.oldestDays === undefined ? null : (
       <Stat compact value={age(scan.oldestDays)} label="the oldest unfinished one" />
