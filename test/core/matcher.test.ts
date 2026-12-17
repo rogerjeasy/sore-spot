@@ -123,6 +123,47 @@ describe('matchFootprint: exact matching of approved places', () => {
   });
 });
 
+describe('matchFootprint: a file entry and the repository spelled another way', () => {
+  const at = (repository: string, entry = 'wikimedia/operations-puppet') =>
+    matchFootprint(
+      [file({ repository: entry, path: 'modules/varnish/manifests/instance.pp' })],
+      places({ repository, paths: ['modules/varnish/manifests/instance.pp'] }),
+    ).matches.length;
+  it.each([
+    'wikimedia/operations-puppet',
+    'Wikimedia/Operations-Puppet',
+    'github.com/wikimedia/operations-puppet',
+    'https://github.com/Wikimedia/operations-puppet.git',
+    'operations-puppet',
+  ])('an entry of wikimedia/operations-puppet matches a check naming %s', (repository) => {
+    expect(at(repository)).toBe(1);
+  });
+  it('an entry named by the repository’s name alone matches a check naming owner and name', () => {
+    expect(at('wikimedia/operations-puppet', 'operations-puppet')).toBe(1);
+    expect(at('Wikimedia/operations-puppet', 'Operations-Puppet')).toBe(1);
+  });
+  it('another owner’s repository of the same name is another repository', () => {
+    expect(at('rogerjeasy/operations-puppet')).toBe(0);
+  });
+  it('a name that only contains it is another repository', () => {
+    expect(at('wikimedia/operations-puppet-ui')).toBe(0);
+    expect(at('operations-puppet-ui', 'operations-puppet')).toBe(0);
+  });
+  it('a bare name matches only when one owner has that name at that path', () => {
+    const path = 'modules/varnish/manifests/instance.pp';
+    const twoOwners = [
+      file({ entryId: 'a', soreSpotId: 's1', repository: 'wikimedia/operations-puppet', path }),
+      file({ entryId: 'b', soreSpotId: 's2', repository: 'fork/operations-puppet', path }),
+    ];
+    const bare = places({ repository: 'operations-puppet', paths: [path] });
+    expect(matchFootprint(twoOwners, bare).matches).toHaveLength(0);
+    const full = places({ repository: 'fork/operations-puppet', paths: [path] });
+    expect(matchFootprint(twoOwners, full).matches.map((match) => match.soreSpotId)).toEqual([
+      's2',
+    ]);
+  });
+});
+
 describe('matchFootprint: a whole repository from a deployment record', () => {
   const repo = (change: Partial<FootprintFact> = {}): FootprintFact =>
     file({ kind: 'repo', repository: 'billing', path: undefined, ...change });
