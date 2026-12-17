@@ -107,6 +107,8 @@ export interface BridgeCard {
   lines: string[];
   /** An answer is asked of this change, and a person may give or change it here. */
   answerable: boolean;
+  /** The change is this sore spot's own follow-up: "the follow-up's fix" is one of its answers. */
+  cure?: boolean;
   /** confirmedOn: when (day and UTC time) a person confirmed an agent's answer in Jira. Never their name: a pull request may be public. */
   answer?: { kind: AnswerKind; line: string; unconfirmed: boolean; confirmedOn?: string };
 }

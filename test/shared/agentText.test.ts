@@ -354,3 +354,13 @@ describe('healedNoteLine: several follow-ups', () => {
     expect(line).toContain('healed on 16 December 2026. Its stopgap');
   });
 });
+
+describe('the follow-up’s own change, at a level that asks', () => {
+  it('asks for an answer, and names the quick one', () => {
+    const text = renderForAgent(
+      result({ cards: [card({ cure: true })], cureFor: [ref], curedSoreSpots: ['s1'] }),
+    );
+    expect(text).toContain('Answer follow-up fix if this change is that fix');
+    expect(text).not.toContain('Nothing is asked');
+  });
+});

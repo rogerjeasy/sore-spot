@@ -87,7 +87,10 @@ export const checkChange = tool(async (payload, actor) => {
 function answerKindOf(value: string): AnswerKind {
   const wanted = value.toLowerCase().replace(/[\s-]+/g, '_');
   const kind = ANSWER_KINDS.find((candidate) => candidate === wanted);
-  if (!kind) throw new UserError('Answer with one of: not affected, plan changed, waiting.');
+  if (!kind)
+    throw new UserError(
+      'Answer with one of: not affected, plan changed, waiting, or on the follow-up’s own work item, follow-up fix.',
+    );
   return kind;
 }
 

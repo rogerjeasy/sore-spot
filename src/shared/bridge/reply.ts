@@ -21,7 +21,7 @@ function summaryOf(result: CheckResult): string {
     case 'note':
       return 'Sore Spot: go ahead. Nothing more is asked of this change.';
     case 'cure':
-      return `Sore Spot: this is ${keysOf(result.cureFor)}, the follow-up that heals the sore spot. Nothing is asked of it.`;
+      return `Sore Spot: this is ${keysOf(result.cureFor)}, the follow-up that heals the sore spot. Nothing more is asked of it.`;
     case 'waiting':
       return `Sore Spot: this change waits for ${result.waitingFor?.key ?? 'a follow-up'}. It can merge once that ships, or its answer changes.`;
     case 'hands_off':
@@ -34,15 +34,17 @@ function summaryOf(result: CheckResult): string {
   }
 }
 
-function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
+function toBridgeCard(card: CardView, canAnswer: boolean, cure: boolean): BridgeCard {
   const answer = card.currentAnswer;
-  const asked =
-    card.asked === 'answer' || card.asked === 'answer_with_confirmation' || Boolean(answer);
+  const asks = card.asked === 'answer' || card.asked === 'answer_with_confirmation';
+  // A cure card that asks nothing keeps an older answer as it is: there is nothing to change.
+  const asked = asks || (Boolean(answer) && !cure);
   return {
     soreSpotId: card.soreSpotId,
     // No person's name crosses the bridge: a pull request may be public.
     lines: cardStoryLines(card, { named: false }),
     answerable: canAnswer && asked,
+    ...(cure ? { cure: true } : {}),
     answer: answer
       ? {
           kind: answer.kind,
@@ -59,7 +61,7 @@ function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
 }
 
 export function toBridgeReply(result: CheckResult): BridgeCheckReply {
-  // The cure exempts only the cards of the sore spots it cures: the others stay answerable.
+  // The cure's own cards answer as any other at a level that asks, with "the follow-up's fix".
   const cured = new Set(result.curedSoreSpots ?? []);
   return {
     kind: 'check',
@@ -67,7 +69,7 @@ export function toBridgeReply(result: CheckResult): BridgeCheckReply {
     passes: PASSING.has(result.outcome),
     summary: summaryOf(result),
     cards: result.cards.map((card) =>
-      toBridgeCard(card, !result.rehearsal && !cured.has(card.soreSpotId)),
+      toBridgeCard(card, !result.rehearsal, cured.has(card.soreSpotId)),
     ),
     workItemKey: result.workItem?.key,
   };

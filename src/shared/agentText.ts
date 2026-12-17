@@ -82,6 +82,12 @@ function askedLines(card: CardView, workItemKey?: string): string[] {
   const answer = card.currentAnswer;
   if (answer) return answerLines(answer, card.team, workItemKey);
   if (card.asked === 'nothing') return [ASKED_WORD.nothing, AGENT_GO_AHEAD];
+  if (card.cure)
+    return [
+      ASKED_WORD[card.asked],
+      'This work item is this sore spot’s own follow-up. Answer follow-up fix if this change is that fix, or not affected or plan changed. Give one line saying why.',
+      AGENT_KEEP_AND_DO,
+    ];
   return [
     ASKED_WORD[card.asked],
     'Answer with one of: not affected, plan changed, waiting. Give one line saying why.',

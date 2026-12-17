@@ -35,6 +35,29 @@ describe('decideOutcome: the cure exempts only the sore spots it cures', () => {
   it('the cure alone', () => {
     expect(decideOutcome([cure])).toBe('cure');
   });
+  it("the reviewer's case: WMR-6 tidy varnish deletes the stopgap, and its own card asks", () => {
+    // The pull request names the follow-up's key, so it is the cure; at a level that asks,
+    // its own sore spot still needs an answer.
+    const own = {
+      state: 'open',
+      asked: 'answer',
+      answered: false,
+      waiting: false,
+      cure: true,
+    } as const;
+    expect(decideOutcome([own])).toBe('answer_needed');
+    expect(decideOutcome([{ ...own, answered: true }])).toBe('cure');
+  });
+  it('at "confirm", the cure waits for a person like any other change', () => {
+    const own = {
+      state: 'open',
+      asked: 'answer_with_confirmation',
+      answered: false,
+      waiting: false,
+      cure: true,
+    } as const;
+    expect(decideOutcome([own])).toBe('answer_needed');
+  });
   it('hands off on B outranks the cure of A', () => {
     const b = { state: 'open', asked: 'person_only', answered: false, waiting: false } as const;
     expect(decideOutcome([cure, b])).toBe('hands_off');

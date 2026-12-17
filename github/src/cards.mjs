@@ -14,6 +14,7 @@ const ANSWERS = {
   not_affected: 'Not affected',
   plan_changed: 'Plan changed',
   waiting: 'Waiting',
+  follow_up_fix: 'The follow-up’s fix',
 };
 
 const ENTITIES = {

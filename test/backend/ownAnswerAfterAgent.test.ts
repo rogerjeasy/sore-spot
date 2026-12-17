@@ -14,6 +14,11 @@ const state = vi.hoisted(() => ({
   recorded: [] as Array<Partial<AnswerRow>>,
   confirmed: [] as unknown[],
   answer: undefined as Partial<AnswerRow> | undefined,
+  roles: [] as Array<{ soreSpotId: string; role: string; status: string }>,
+}));
+
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  listRolesOfWorkItems: async () => state.roles,
 }));
 
 vi.mock('../../src/core/severity', () => ({ severityLevel: () => 'p1' }));
@@ -91,6 +96,7 @@ beforeEach(() => {
   state.agentAnswered = [];
   state.recorded = [];
   state.confirmed = [];
+  state.roles = [];
 });
 
 describe('a person’s own answer where their agent answered', () => {
@@ -131,5 +137,46 @@ describe('a person’s own answer where their agent answered', () => {
   });
   it('the agent’s own answer still needs confirmation', async () => {
     expect((await answerBy('agent')).neededConfirmation).toBe(true);
+  });
+});
+
+describe('the follow-up’s fix: the quick answer of a sore spot’s own follow-up', () => {
+  const quick = (line = '') =>
+    giveAnswer({
+      soreSpotId: 's1',
+      workItemKey: 'WMR-6',
+      kind: 'follow_up_fix',
+      line,
+      actor: { kind: 'person', accountId: 'ines' },
+      by: INES,
+      surface: 'panel',
+      readers: ['user'],
+    } as never);
+  it('is recorded on its own approved follow-up, with a line of its own when none is typed', async () => {
+    state.roles = [{ soreSpotId: 's1', role: 'follow_up', status: 'approved' }];
+    const given = await quick();
+    expect(given).toMatchObject({ kind: 'follow_up_fix', line: 'This is the follow-up’s fix.' });
+  });
+  it('is refused on any other work item, or a follow-up nobody approved', async () => {
+    await expect(quick('it is')).rejects.toThrow(/not an approved follow-up of this sore spot/);
+    state.roles = [{ soreSpotId: 's1', role: 'follow_up', status: 'proposed' }];
+    await expect(quick('it is')).rejects.toThrow(/not an approved follow-up/);
+    state.roles = [{ soreSpotId: 'other', role: 'follow_up', status: 'approved' }];
+    await expect(quick('it is')).rejects.toThrow(/not an approved follow-up/);
+    expect(state.recorded).toHaveLength(0);
+  });
+  it('at "confirm", an agent’s quick answer needs a person, like any other', async () => {
+    state.roles = [{ soreSpotId: 's1', role: 'follow_up', status: 'approved' }];
+    const given = await giveAnswer({
+      soreSpotId: 's1',
+      workItemKey: 'WMR-6',
+      kind: 'follow_up_fix',
+      line: '',
+      actor: { kind: 'agent', accountId: 'ines' },
+      by: INES,
+      surface: 'tool',
+      readers: ['user'],
+    } as never);
+    expect(given.neededConfirmation).toBe(true);
   });
 });

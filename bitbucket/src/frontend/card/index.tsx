@@ -15,6 +15,7 @@ const ANSWER_WORD = {
   not_affected: 'Not affected',
   plan_changed: 'Plan changed',
   waiting: 'Waiting',
+  follow_up_fix: 'The follow-up’s fix',
 } as const;
 
 const Result = ({ reply }: { reply: BridgeCheckReply }) => (
@@ -52,6 +53,7 @@ const SoreSpot = ({ card, busy, onAnswer }: SoreSpotProps) => (
           // A new answer remounts the form, so it starts empty again.
           key={card.answer?.line ?? 'unanswered'}
           soreSpotId={card.soreSpotId}
+          cure={card.cure === true}
           busy={busy}
           onAnswer={(answer, reason) => onAnswer(card, answer, reason)}
         />

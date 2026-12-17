@@ -297,3 +297,20 @@ describe('the rest', () => {
     expect(comment).not.toContain('not yet confirmed');
   });
 });
+
+describe('the follow-up’s own pull request', () => {
+  it('names the quick answer where its own card asks', () => {
+    const body = checkComment(
+      {
+        kind: 'check',
+        outcome: 'answer_needed',
+        passes: false,
+        summary: 'Sore Spot: an answer is needed.',
+        workItemKey: 'WMR-6',
+        cards: [{ soreSpotId: 's1', lines: ['Ask: Traffic.'], answerable: true, cure: true }],
+      },
+      { repository: 'wikimedia/puppet', sha: 'abcdef1234', fileCount: 1 },
+    );
+    expect(body).toContain('“The follow-up’s fix” is the quick answer');
+  });
+});

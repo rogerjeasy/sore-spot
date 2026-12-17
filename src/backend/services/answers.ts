@@ -9,6 +9,7 @@ import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import type { Actor, AnswerKind, Surface } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
 import { CONFIRM_WHO } from '../../shared/verdictWords';
+import { FOLLOW_UP_FIX_LINE } from '../../shared/words';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { As } from '../jira/client';
 import { canEdit } from '../jira/viewerReader';
@@ -16,6 +17,7 @@ import { enqueue } from '../jobs/queue';
 import { actorHash } from '../requester';
 import type { Requester } from '../requester';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
+import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import {
   agentAnsweredFor,
   findAnswer,
@@ -48,9 +50,10 @@ export interface AnswerInput {
 }
 
 function validate(input: AnswerInput): string {
-  const line = input.line.trim();
+  // The quick answer of a follow-up's own change needs no words of its own.
+  const line = input.line.trim() || (input.kind === 'follow_up_fix' ? FOLLOW_UP_FIX_LINE : '');
   if (!ANSWER_KINDS.includes(input.kind))
-    throw new UserError('The answer must be one of the three kinds.');
+    throw new UserError('The answer must be one of the kinds a card offers.');
   if (line.length === 0) throw new UserError('An answer needs one line saying why.');
   if (line.length > MAX_LINE)
     throw new UserError(`An answer is one line, at most ${MAX_LINE} characters.`);
@@ -93,6 +96,25 @@ async function needsConfirmation(
   if (actor.kind === 'agent') return true;
   if (soreSpot.world === 'sample' || !actor.accountId) return false;
   return agentAnsweredFor(changeKey, actor.accountId);
+}
+
+/**
+ * "The follow-up's fix" is the answer of a sore spot's own approved follow-up, and of no other
+ * work item: anywhere else it would be a way around the three answers.
+ */
+async function requireOwnFollowUp(input: AnswerInput, change: NamedWorkItem): Promise<void> {
+  if (input.kind !== 'follow_up_fix') return;
+  const roles = await listRolesOfWorkItems([change.item.id]);
+  const own = roles.some(
+    (role) =>
+      role.soreSpotId === input.soreSpotId &&
+      role.role === 'follow_up' &&
+      role.status === 'approved',
+  );
+  if (!own)
+    throw new UserError(
+      `${change.item.itemKey} is not an approved follow-up of this sore spot, so it cannot answer that it is the follow-up's fix.`,
+    );
 }
 
 async function chooseFollowUp(
@@ -141,6 +163,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     nameWorkItem(input.workItemKey, settings, input.readers),
   ]);
   refuseHandsOff(soreSpot, input.actor, settings);
+  await requireOwnFollowUp(input, change);
   const followUp =
     input.kind === 'waiting' ? await chooseFollowUp(input, soreSpot, settings) : undefined;
   const changeKey = changeKeyOf(change.item.id);

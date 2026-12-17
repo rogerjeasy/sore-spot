@@ -66,6 +66,7 @@ then call `answer-sore-spot` with the `soreSpotId` from the card, your `workItem
 | `not affected` | Your change does not weaken what protects against this. Say why.                                                                      |
 | `plan changed` | The card changed what you were going to do, and you changed the plan. Say what you planned and what you do now. |
 | `waiting`      | The work you were asked for cannot be done at all without removing or weakening the protection. Stop, and tell the person.            |
+| `follow-up fix` | Only on the sore spot's own follow-up, when the card says this work item is that follow-up and your change is its fix. |
 
 The card is there so the work gets done without bringing the incident back, not so the
 work stops. Most changes can keep the protection: do the work, keep the stopgap working,

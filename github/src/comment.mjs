@@ -129,9 +129,13 @@ function howToAnswer(reply, wait) {
   const first = awaitingConfirmation(reply)
     ? `A person confirms the answer in Jira, on the Sore Spot panel of ${where}, or gives another: Not affected, Plan changed or Waiting, with a reason.`
     : `Answer in Jira, on the Sore Spot panel of ${where}: Not affected, Plan changed or Waiting, with a reason.`;
+  // The follow-up's own pull request answers too, at a level that asks: one quick answer.
+  const cure = reply.cards.some((card) => card.cure && card.answerable)
+    ? ` This pull request is the follow-up of a sore spot it touches: there, “The follow-up’s fix” is the quick answer.`
+    : '';
   return [
     '#### How to answer',
-    `${first} The answer is given there, by a named person: a GitHub account is not a Jira account.`,
+    `${first}${cure} The answer is given there, by a named person: a GitHub account is not a Jira account.`,
     afterAnswer(reply, wait),
   ];
 }

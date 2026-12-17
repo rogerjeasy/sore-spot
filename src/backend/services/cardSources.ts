@@ -34,6 +34,8 @@ export interface CardRequest {
   counts?: boolean;
   form: CardForm;
   asked: Asked;
+  /** The change is this sore spot's own approved follow-up: "the follow-up's fix" may answer. */
+  cure?: boolean;
   answer?: AnswerView;
 }
 

@@ -121,11 +121,11 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
   const { soreSpot } = found;
   const { settings, input } = context;
   const level = severityLevel(soreSpot, settings.priorityOrder);
-  // When the change is the cure itself, or only names a sore service, nothing is asked of it.
-  const asked =
-    found.isCure || found.planningOnly
-      ? 'nothing'
-      : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
+  // A change that only names a sore service is a note: nothing is asked. The cure asks as any
+  // change does at its level, so a title naming the follow-up never passes over its own card.
+  const asked = found.planningOnly
+    ? 'nothing'
+    : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
   const form = await formOf(soreSpot, context);
   const answer = context.answers.get(soreSpot.id);
   return {
@@ -134,6 +134,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     counts: !found.planningOnly,
     form,
     asked,
+    ...(found.isCure ? { cure: true } : {}),
     answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
   };
 }

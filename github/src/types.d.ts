@@ -42,6 +42,8 @@ export interface BridgeCard {
   soreSpotId: string;
   lines: string[];
   answerable: boolean;
+  /** The pull request is this sore spot's own follow-up: "the follow-up's fix" may answer. */
+  cure?: boolean;
   answer?: { kind: string; line: string; unconfirmed: boolean; confirmedOn?: string };
 }
 

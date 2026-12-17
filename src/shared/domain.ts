@@ -25,8 +25,18 @@ export const asWorld = (value: unknown): World | undefined =>
 /** Who may read a sore spot's story. */
 export type Audience = 'shared' | 'limited';
 
-export const ANSWER_KINDS = ['not_affected', 'plan_changed', 'waiting'] as const;
+/**
+ * follow_up_fix: "this change is the follow-up's own fix", the quick answer of a sore spot's own
+ * approved follow-up, and only of it. Recorded like the others; it is not "plan changed".
+ */
+export const ANSWER_KINDS = ['not_affected', 'plan_changed', 'waiting', 'follow_up_fix'] as const;
 export type AnswerKind = (typeof ANSWER_KINDS)[number];
+
+/** The answers a card offers: the three, and on its own follow-up's change, the fix first. */
+export const answerChoices = (cure: boolean | undefined): readonly AnswerKind[] =>
+  cure
+    ? ['follow_up_fix', 'not_affected', 'plan_changed']
+    : ['not_affected', 'plan_changed', 'waiting'];
 
 /** Identity follows from the surface, never from what a request says about itself. */
 export type ActorKind = 'person' | 'agent';

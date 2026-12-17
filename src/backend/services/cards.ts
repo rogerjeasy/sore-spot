@@ -124,6 +124,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     places: request.form === 'restricted' ? [] : entries.map(toPlace),
     team: soreSpot.team,
     asked: request.asked,
+    ...(request.cure ? { cure: true } : {}),
     story: request.form === 'restricted' ? undefined : storyOf(request, sources),
     // What the viewer is asked, and their answer, belong on every form; a key does not.
     currentAnswer:

@@ -85,13 +85,18 @@ export const ANSWER_WORD: Record<AnswerKind, string> = {
   not_affected: 'Not affected',
   plan_changed: 'Plan changed',
   waiting: 'Waiting',
+  follow_up_fix: 'The follow-up’s fix',
 };
 
 export const ANSWER_MEANING: Record<AnswerKind, string> = {
   not_affected: 'My change does not weaken what protects against this.',
   plan_changed: 'This warning changed what I was going to do. I changed my plan.',
   waiting: 'This work cannot be done safely until the follow-up ships.',
+  follow_up_fix: 'This change is the follow-up’s own fix for this sore spot.',
 };
+
+/** The line a quick "the follow-up's fix" answer records when none is typed. */
+export const FOLLOW_UP_FIX_LINE = 'This is the follow-up’s fix.';
 
 export const OUTCOME_WORD: Record<CheckOutcome, string> = {
   nothing: 'Nothing recorded here',

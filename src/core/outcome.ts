@@ -12,7 +12,11 @@ export interface OutcomeInput {
   answered: boolean;
   /** The change's current answer for this sore spot is "waiting". */
   waiting: boolean;
-  /** The change is a follow-up of this very sore spot: it is the cure, here and only here. */
+  /**
+   * The change is a follow-up of this very sore spot: it is the cure, here and only here. The
+   * cure is a name for the result, never an exemption: at a level that asks, its card asks as
+   * any other does (a quick answer, "the follow-up's fix"), and at "confirm" a person confirms.
+   */
   cure?: boolean;
 }
 
@@ -21,12 +25,12 @@ export function decideOutcome(cards: readonly OutcomeInput[]): CheckOutcome {
   const speaking = cards.filter((card) => !isSilent(card.state));
   // Hands off outranks everything, the cure included: no answer lets an agent go ahead.
   if (speaking.some((card) => card.asked === 'person_only')) return 'hands_off';
-  // A follow-up cures only the sore spots it is a follow-up of. Every other card is judged
-  // as on any change, so naming one follow-up's key never passes over another sore spot.
-  const others = speaking.filter((card) => card.cure !== true);
-  const unanswered = others.some((card) => card.asked !== 'nothing' && !card.answered);
+  // Naming a follow-up's key passes over nothing: a title is anyone's to write, and the change
+  // may be the one that removes the stopgap. Every card that asks needs its answer, the cure's
+  // own included; only where nothing is asked does the cure pass unanswered.
+  const unanswered = speaking.some((card) => card.asked !== 'nothing' && !card.answered);
   if (unanswered) return 'answer_needed';
-  if (others.some((card) => card.waiting)) return 'waiting';
+  if (speaking.some((card) => card.waiting)) return 'waiting';
   if (speaking.some((card) => card.cure === true)) return 'cure';
   return speaking.length === 0 ? 'nothing' : 'note';
 }

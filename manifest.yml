@@ -128,9 +128,10 @@ modules:
       name: Answer a sore spot
       function: run-answer
       actionVerb: CREATE
-      description: Record one of three answers for a sore spot a check returned - not
-        affected, plan changed, or waiting - with one line saying why. Recorded
-        as given by an agent for the person it works for.
+      description: Record an answer for a sore spot a check returned - not affected,
+        plan changed, or waiting, or on the sore spot's own follow-up, follow-up fix -
+        with one line saying why. Recorded as given by an agent for the person it
+        works for.
       inputs:
         soreSpotId:
           title: Sore spot id
@@ -146,7 +147,8 @@ modules:
           title: Answer
           type: string
           required: true
-          description: One of - not affected, plan changed, waiting.
+          description: One of - not affected, plan changed, waiting, follow-up fix (only
+            on the sore spot's own follow-up).
         reason:
           title: Reason
           type: string

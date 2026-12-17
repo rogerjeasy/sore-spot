@@ -120,6 +120,8 @@ export interface CardView {
   /** The team to ask. Present on every form of the card. */
   team: string;
   asked: Asked;
+  /** The change is this sore spot's own approved follow-up: "the follow-up's fix" may answer. */
+  cure?: boolean;
   story?: CardStory;
   currentAnswer?: AnswerView;
 }

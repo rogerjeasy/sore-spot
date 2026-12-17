@@ -11,7 +11,7 @@ import {
   useProductContext,
 } from '@forge/react';
 import type { AnswerKind, World } from '../../../shared/domain';
-import { ANSWER_KINDS } from '../../../shared/domain';
+import { answerChoices } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
 import { CONFIRM_WHO } from '../../../shared/verdictWords';
 import type { AnswerView, CardView } from '../../../shared/views/card';
@@ -33,6 +33,7 @@ const ANSWER_APPEARANCE = {
   not_affected: 'default',
   plan_changed: 'inprogress',
   waiting: 'moved',
+  follow_up_fix: 'success',
 } as const satisfies Record<AnswerKind, string>;
 
 export interface AnswerProps {
@@ -140,7 +141,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
   return (
     <Stack space="space.100">
       <Inline space="space.050" shouldWrap rowSpace="space.050">
-        {ANSWER_KINDS.map((each) => (
+        {answerChoices(card.cure).map((each) => (
           <Button
             key={each}
             isSelected={kind === each}
@@ -165,7 +166,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
               appearance="primary"
               spacing="compact"
               isLoading={busy}
-              isDisabled={!line.trim()}
+              isDisabled={!line.trim() && kind !== 'follow_up_fix'}
               onClick={save}
             >
               Record answer
