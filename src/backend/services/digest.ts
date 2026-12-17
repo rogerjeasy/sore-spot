@@ -3,7 +3,7 @@
  * follow-up that cost something tells its assignee and watchers, by Jira's own email, what
  * its week was. One email per follow-up per week, however often the schedule fires.
  */
-import { byWhom, days, plural, times } from '../../shared/format';
+import { age, byWhom, plural, times } from '../../shared/format';
 import type { FollowUpPressure } from '../../shared/views/pressure';
 import { claimOnce } from '../store/support/claims';
 import { readSettings } from '../store/support/settings';
@@ -24,7 +24,7 @@ const costs = (row: FollowUpPressure): boolean => row.runInto > 0 || row.workWai
 
 function digestLines(row: FollowUpPressure): string[] {
   return [
-    `${row.followUp.key} ${row.followUp.title} is still open, after ${days(row.ageDays)}.`,
+    `${row.followUp.key} ${row.followUp.title} is still open, after ${age(row.ageDays)}.`,
     `In the last 30 days its code was hit ${times(row.runInto)}, ${byWhom(row.byPeople, row.byAgents)}. ${plural(row.plansChanged, 'plan')} changed because of it.`,
     `${plural(row.workWaiting, 'work item')} ${row.workWaiting === 1 ? 'waits' : 'wait'} for it, and it would heal ${plural(row.incidents, 'incident')}.`,
     `It ranks ${row.rank} of ${row.of} on Sore Spot's board.`,

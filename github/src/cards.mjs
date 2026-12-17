@@ -44,9 +44,12 @@ const withoutStop = (text) => text.trim().replace(/\.+$/, '');
 
 /** "Sore spot: WMR-4, 8 January 2020. Server errors in every data centre." */
 const HEAD = /^Sore spot: ([^,]+), ([^.]+)\. (.+)$/;
-/** "Still open: WMR-14 Title, open 30 days, no owner. Hit 8 times in the last 30 days, 0 tasks waiting." */
+/**
+ * "Still open: WMR-14 Title, open 30 days, no owner. Hit 8 times in the last 30 days, 0 tasks
+ * waiting." An age reads in days, months or years.
+ */
 const STILL_OPEN =
-  /^Still open: (\S+) (.+), (open \d+ days?|done in Jira but not yet deployed to production), (owner .+|no owner|has an owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
+  /^Still open: (\S+) (.+), (open \d+ (?:days?|weeks?|months?|years?)|done in Jira but not yet deployed to production), (owner .+|no owner|has an owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
 const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
 
 /**

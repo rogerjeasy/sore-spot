@@ -1,6 +1,6 @@
 /** What the question tools say back to an agent: counted facts, each naming its source. */
 import {
-  days,
+  age,
   formatDate,
   incidentDate,
   incidentTitle,
@@ -53,7 +53,7 @@ function pressureLine(row: FollowUpPressure): string {
       ? ' Its sore spot is not yet reviewed.'
       : '';
   return (
-    `${row.rank}. ${row.followUp.key} ${row.followUp.title}: open ${days(row.ageDays)}, ${owner}${label}. ` +
+    `${row.rank}. ${row.followUp.key} ${row.followUp.title}: open ${age(row.ageDays)}, ${owner}${label}. ` +
     `Shared by ${plural(row.incidents, 'incident')}, ${cameBackPart(row)}${plural(row.workWaiting, 'work item')} waiting, ` +
     `hit ${times(row.runInto)} in the last 30 days by ${plural(row.byPeople, 'person', 'people')} and ` +
     `${plural(row.byAgents, 'agent')}, ${plural(row.plansChanged, 'plan')} changed.${asks}${state}`

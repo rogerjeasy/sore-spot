@@ -3,7 +3,7 @@
  * receives" on the Check a change screen, so the two are the same words by construction.
  * Sore Spot gives the facts and asks for an answer. It does not tell the agent what to do.
  */
-import { asSentence, days, incidentDate, incidentTitle, personName, plural, times } from './format';
+import { age, asSentence, incidentDate, incidentTitle, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, verdictLine } from './verdictWords';
@@ -34,7 +34,7 @@ function stillOpenLine(line: FollowUpLine, options: StoryOptions = NAMED): strin
   const pressure = `Hit ${times(line.runInto)} in the last 30 days, ${plural(line.waiting, 'task')} waiting`;
   const state = line.doneInJira
     ? 'done in Jira but not yet deployed to production'
-    : `open ${days(line.ageDays)}`;
+    : `open ${age(line.ageDays)}`;
   return `Still open: ${line.key} ${line.title}, ${state}, ${ownerOf(line, options)}. ${pressure}.`;
 }
 

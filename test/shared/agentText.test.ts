@@ -76,6 +76,19 @@ describe('renderForAgent: the facts, and what is asked', () => {
     expect(text).toContain('Still open: OPS-1 Idempotency keys');
     expect(text).toContain('Answer with one of: not affected, plan changed, waiting.');
   });
+  it('says a follow-up’s age as every screen does: "open 2 years", not "open 786 days"', () => {
+    const base = card();
+    const old = card({
+      story: {
+        ...base.story!,
+        stillOpen: base.story!.stillOpen.map((line) => ({ ...line, ageDays: 786 })),
+      },
+    });
+    expect(renderForAgent(result({ cards: [old] }))).toContain(
+      'Still open: OPS-1 Idempotency keys, open 2 years,',
+    );
+    expect(renderForAgent(result())).toContain('Still open: OPS-1 Idempotency keys, open 40 days,');
+  });
   it('tells an agent to stop at hands off, whatever answer exists', () => {
     const text = renderForAgent(
       result({ outcome: 'hands_off', cards: [card({ asked: 'person_only' })] }),

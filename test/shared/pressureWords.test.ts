@@ -108,9 +108,9 @@ describe('why the first follow-up ranks first', () => {
 describe('a follow-up’s pressure in one line', () => {
   it('leaves "0 waiting" out, as every number at zero is', () => {
     const quiet = row('T1', { runInto: 9, ageDays: 363, priorityName: 'Low' });
-    expect(compactLine(quiet)).toBe('Hit 9 times · open 363 days · labelled Low');
+    expect(compactLine(quiet)).toBe('Hit 9 times · open 12 months · labelled Low');
     expect(compactLine({ ...quiet, workWaiting: 2 })).toBe(
-      'Hit 9 times · 2 waiting · open 363 days · labelled Low',
+      'Hit 9 times · 2 waiting · open 12 months · labelled Low',
     );
   });
 

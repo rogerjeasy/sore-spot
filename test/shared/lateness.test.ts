@@ -36,8 +36,12 @@ describe('span and age: long stretches in the unit a person would use', () => {
     expect(span(1956)).toBe('5 years');
   });
 
-  it('keeps an age in days for the first year', () => {
-    expect(age(171)).toBe('171 days');
+  it('says an age the same way everywhere: days under 60, then months, then years', () => {
+    expect(age(40)).toBe('40 days');
+    expect(age(59)).toBe('59 days');
+    expect(age(60)).toBe('2 months');
+    expect(age(363)).toBe('12 months');
+    expect(age(786)).toBe('2 years');
     expect(age(1956)).toBe('5 years');
   });
 });
