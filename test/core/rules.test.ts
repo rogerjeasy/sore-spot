@@ -125,19 +125,24 @@ describe('decideOutcome: the result for the change as a whole', () => {
     asked: 'nothing' | 'answer' | 'person_only',
     answered = false,
     waiting = false,
-  ) => ({ state, asked, answered, waiting });
+    cure = false,
+  ) => ({ state, asked, answered, waiting, cure });
   it.each([
-    ['nothing matched', [], false, 'nothing'],
-    ['only healed sore spots', [card('healed', 'answer')], false, 'nothing'],
-    ['a note', [card('proposed', 'nothing')], false, 'note'],
-    ['an answer is asked', [card('open', 'answer')], false, 'answer_needed'],
-    ['answered', [card('open', 'answer', true)], false, 'note'],
-    ['answered "waiting"', [card('open', 'answer', true, true)], false, 'waiting'],
-    ['the cure', [card('open', 'answer')], true, 'cure'],
-    ['hands off outranks the cure', [card('open', 'person_only')], true, 'hands_off'],
-    ['hands off on a healed one is silent', [card('healed', 'person_only')], false, 'nothing'],
-  ] as const)('%s', (_label, cards, isCure, outcome) => {
-    expect(decideOutcome(cards, { isCure })).toBe(outcome);
+    ['nothing matched', [], 'nothing'],
+    ['only healed sore spots', [card('healed', 'answer')], 'nothing'],
+    ['a note', [card('proposed', 'nothing')], 'note'],
+    ['an answer is asked', [card('open', 'answer')], 'answer_needed'],
+    ['answered', [card('open', 'answer', true)], 'note'],
+    ['answered "waiting"', [card('open', 'answer', true, true)], 'waiting'],
+    ['the cure', [card('open', 'nothing', false, false, true)], 'cure'],
+    [
+      'hands off outranks the cure',
+      [card('open', 'nothing', false, false, true), card('open', 'person_only')],
+      'hands_off',
+    ],
+    ['hands off on a healed one is silent', [card('healed', 'person_only')], 'nothing'],
+  ] as const)('%s', (_label, cards, outcome) => {
+    expect(decideOutcome(cards)).toBe(outcome);
   });
   it('shows at most three cards, most severe then newest', () => {
     const items = [

@@ -146,14 +146,15 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
 const withoutWords = (answer: AnswerView | undefined): AnswerView | undefined =>
   answer && { ...answer, line: '', waitingFor: undefined };
 
-function outcomeOf(requests: readonly CardRequest[], isCure: boolean): CheckOutcome {
+function outcomeOf(requests: readonly CardRequest[], cured: ReadonlySet<string>): CheckOutcome {
   const cards = requests.map((request) => ({
     state: request.soreSpot.state,
     asked: request.asked,
     answered: request.answer !== undefined && !request.answer.unconfirmed,
     waiting: request.answer?.kind === 'waiting',
+    cure: cured.has(request.soreSpot.id),
   }));
-  return decideOutcome(cards, { isCure });
+  return decideOutcome(cards);
 }
 
 /** Most severe first, then newest. At most three cards, with a count of the rest. */
@@ -191,7 +192,9 @@ export async function check(input: CheckInput): Promise<CheckResult> {
   const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
   const rehearsal = input.preview === true || change === undefined;
   if (!rehearsal && change) await recordTouches(requests, change, input);
-  const isCure = touched.found.some((found) => found.isCure);
+  // The sore spots this change is a follow-up of. Only their cards are exempt.
+  const cured = new Set(touched.found.filter((found) => found.isCure).map((f) => f.soreSpot.id));
+  const isCure = cured.size > 0;
   const { shown, more } = choose(requests, settings);
   const ref = change ? toWorkItemRef(change.item) : undefined;
   const notes = await readHealedNotes({
@@ -201,13 +204,14 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     formOf: (soreSpot) => formOf(soreSpot, context),
   });
   return {
-    outcome: outcomeOf(requests, isCure),
+    outcome: outcomeOf(requests, cured),
     cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
     moreCount: more,
     rehearsal,
     matchedByPathOnly: touched.matchedByPathOnly,
     workItem: ref,
     cureFor: isCure && ref ? [ref] : undefined,
+    curedSoreSpots: isCure ? [...cured] : undefined,
     waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
     healed: notes.length > 0 ? notes : undefined,
     sample: await sampleOf([...live, ...healed]),

@@ -59,13 +59,16 @@ function toBridgeCard(card: CardView, canAnswer: boolean): BridgeCard {
 }
 
 export function toBridgeReply(result: CheckResult): BridgeCheckReply {
-  const canAnswer = !result.rehearsal && result.outcome !== 'cure';
+  // The cure exempts only the cards of the sore spots it cures: the others stay answerable.
+  const cured = new Set(result.curedSoreSpots ?? []);
   return {
     kind: 'check',
     outcome: result.outcome,
     passes: PASSING.has(result.outcome),
     summary: summaryOf(result),
-    cards: result.cards.map((card) => toBridgeCard(card, canAnswer)),
+    cards: result.cards.map((card) =>
+      toBridgeCard(card, !result.rehearsal && !cured.has(card.soreSpotId)),
+    ),
     workItemKey: result.workItem?.key,
   };
 }
