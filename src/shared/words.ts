@@ -146,6 +146,8 @@ export const SENTENCE = {
   couldNotCheck: 'Sore Spot could not check. This is an error, not a clear result.',
   rehearsal: 'Nothing was counted: no work item was named.',
   pathOnly: 'Matched by path only, because no repository was named.',
+  ambiguousRepository:
+    'The repository was named without its owner, and more than one owner’s repository of that name has a sore spot at these paths, so all of them are shown. Name the repository as owner/name to narrow this.',
   countedDisclosure: 'This check is counted, without your name, as a hit on the follow-up.',
   noAgentRunning:
     'This is the real output of the same check an agent calls. No agent is running here.',

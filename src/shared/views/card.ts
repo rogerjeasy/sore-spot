@@ -206,6 +206,8 @@ export interface CheckResult {
   /** Nothing was recorded: no work item was named, or this is a preview. */
   rehearsal: boolean;
   matchedByPathOnly: boolean;
+  /** A bare repository name matched more than one owner's repository: all are shown. */
+  ambiguousRepository?: boolean;
   workItem?: WorkItemRef;
   /** Set when the change is itself a follow-up. */
   cureFor?: WorkItemRef[];

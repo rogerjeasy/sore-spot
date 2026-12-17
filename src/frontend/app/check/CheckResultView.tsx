@@ -47,6 +47,7 @@ const Notes = ({ check }: { check: CheckResult }) => (
       <Quiet>{`${plural(check.moreCount, 'more sore spot')} matched and are not shown.`}</Quiet>
     ) : null}
     {check.matchedByPathOnly ? <Quiet>{SENTENCE.pathOnly}</Quiet> : null}
+    {check.ambiguousRepository ? <Quiet>{SENTENCE.ambiguousRepository}</Quiet> : null}
     {check.rehearsal ? <Quiet>{SENTENCE.rehearsal}</Quiet> : null}
     {!check.rehearsal && check.cards.length > 0 ? (
       <Quiet>{SENTENCE.countedDisclosure}</Quiet>

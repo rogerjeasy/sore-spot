@@ -283,6 +283,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     moreCount: more,
     rehearsal,
     matchedByPathOnly: touched.matchedByPathOnly,
+    ambiguousRepository: touched.ambiguousRepository,
     workItem: ref,
     cureFor: isCure && ref ? [ref] : undefined,
     curedSoreSpots: isCure ? [...cured] : undefined,

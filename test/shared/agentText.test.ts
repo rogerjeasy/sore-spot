@@ -58,6 +58,14 @@ const result = (change: Partial<CheckResult> = {}): CheckResult => ({
   ...change,
 });
 
+describe('renderForAgent: a repository named without its owner', () => {
+  it('says every owner’s repository of that name was matched, and how to narrow it', () => {
+    const text = renderForAgent(result({ ambiguousRepository: true }));
+    expect(text).toContain('Name the repository as owner/name to narrow this.');
+    expect(renderForAgent(result())).not.toContain('owner/name');
+  });
+});
+
 describe('renderForAgent: the facts, and what is asked', () => {
   it('says nothing is recorded, and never that the code is safe', () => {
     const text = renderForAgent(result({ outcome: 'nothing', cards: [] }));

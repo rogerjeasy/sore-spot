@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({
   roles: [] as Array<{ soreSpotId: string; workItemId: string; role: string; status: string }>,
+  aliases: [] as Array<{ entryId: string; path: string; repository?: string }>,
+  renamed: [] as Array<Record<string, unknown> & { id: string }>,
 }));
 
 vi.mock('../../src/backend/store/catalogue/footprint', () => ({
@@ -20,9 +22,11 @@ vi.mock('../../src/backend/store/catalogue/footprint', () => ({
       placeKey: 'p',
     },
   ],
-  entriesByIds: async () => [],
+  entriesByIds: async (ids: string[]) => db.renamed.filter((entry) => ids.includes(entry.id)),
 }));
-vi.mock('../../src/backend/store/catalogue/renames', () => ({ approvedRenamesAt: async () => [] }));
+vi.mock('../../src/backend/store/catalogue/renames', () => ({
+  approvedRenamesAt: async () => db.aliases,
+}));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   findSoreSpots: async (ids: string[]) =>
     ids.map((id) => ({ id, state: 'open', incidentKey: `INC-${id}`, occurredAt: '2026-01-01' })),
@@ -46,6 +50,30 @@ const touch = () =>
 
 beforeEach(() => {
   db.roles = [];
+  db.aliases = [];
+  db.renamed = [];
+});
+
+describe('a renamed entry', () => {
+  it('is matched at its new path only while it is approved', async () => {
+    db.aliases = [{ entryId: 'e-c', path: 'payments/charge.ts', repository: 'acme/api' }];
+    for (const status of ['approved', 'proposed', 'removed']) {
+      db.renamed = [
+        {
+          id: 'e-c',
+          soreSpotId: 'C',
+          kind: 'file',
+          path: 'payments/old.ts',
+          repository: 'acme/api',
+          status,
+          placeKey: 'q',
+        },
+      ];
+      const touched = await touch();
+      const ids = touched.found.map((found) => found.soreSpot.id).sort();
+      expect(ids).toEqual(status === 'approved' ? ['B', 'C'] : ['B']);
+    }
+  });
 });
 
 describe('the cure needs an approved follow-up', () => {

@@ -33,6 +33,12 @@ export interface Match {
 export interface MatchResult {
   matches: Match[];
   matchedByPathOnly: boolean;
+  /**
+   * The repository was named without its owner, and approved entries of more than one owner's
+   * repository of that name matched at one path. Every one of them matched (fail closed); naming
+   * owner/repository narrows it.
+   */
+  ambiguousRepository: boolean;
 }
 
 interface NormalizedPlaces {
@@ -40,8 +46,9 @@ interface NormalizedPlaces {
   paths: Set<string>;
   services: Set<string>;
   /**
-   * For a repository named by its name alone: the paths where entries of more than one owner's
-   * repository of that name sit. There the bare name is ambiguous, and matches none of them.
+   * For a repository named by its name alone: the paths where approved entries of more than one
+   * owner's repository of that name sit. There the bare name is ambiguous: it matches them all,
+   * and the result says so.
    */
   ambiguousPaths: Set<string>;
 }
@@ -59,10 +66,14 @@ function normalizePlaces(places: Places, isSilent: (path: string) => boolean): N
 const isBare = (repository: string): boolean => !repository.includes('/');
 const nameOf = (repository: string): string => repository.split('/').pop() ?? repository;
 
-/** Paths where a bare repository name stands for more than one owner's repository. */
+/**
+ * Paths where a bare repository name stands for more than one owner's repository. Only approved
+ * entries count: a proposed or removed one, which anyone may have added, changes nothing.
+ */
 function ambiguousPathsOf(entries: readonly FootprintFact[], bare: string): Set<string> {
   const owners = new Map<string, Set<string>>();
   for (const entry of entries) {
+    if (entry.status !== 'approved' || (entry.kind !== 'file' && entry.kind !== 'rhyme')) continue;
     const repository = normalizeRepository(entry.repository);
     if (!entry.path || !repository || isBare(repository) || nameOf(repository) !== bare) continue;
     const path = normalizePath(entry.path);
@@ -74,12 +85,13 @@ function ambiguousPathsOf(entries: readonly FootprintFact[], bare: string): Set<
 /**
  * One repository, however it is spelled: case, a host and ".git" never matter
  * (normalizeRepository), and a name alone stands for the repository of that name, as for whole
- * repositories, unless two owners' repositories of that name sit at the same path.
+ * repositories. Where two owners' repositories of that name sit at the same path, a bare name
+ * matches both, like no repository at all: a gate that cannot tell fails closed.
  */
-function sameRepository(entry: string, place: string, path: string, places: NormalizedPlaces) {
+function sameRepository(entry: string, place: string): boolean {
   if (entry === place) return true;
   if (isBare(entry)) return !isBare(place) && nameOf(place) === entry;
-  return isBare(place) && nameOf(entry) === place && !places.ambiguousPaths.has(path);
+  return isBare(place) && nameOf(entry) === place;
 }
 
 function fileMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
@@ -88,7 +100,7 @@ function fileMatches(entry: FootprintFact, places: NormalizedPlaces): boolean {
   const entryRepository = normalizeRepository(entry.repository);
   // With no repository on either side, paths are matched alone, and the result says so.
   if (!places.repository || !entryRepository) return true;
-  return sameRepository(entryRepository, places.repository, path, places);
+  return sameRepository(entryRepository, places.repository);
 }
 
 /**
@@ -149,6 +161,12 @@ export function matchFootprint(
   return {
     matches: groupBySoreSpot(matched),
     matchedByPathOnly: fileHit && !normalized.repository,
+    ambiguousRepository: matched.some(
+      (entry) =>
+        (entry.kind === 'file' || entry.kind === 'rhyme') &&
+        entry.path !== undefined &&
+        normalized.ambiguousPaths.has(normalizePath(entry.path)),
+    ),
   };
 }
 

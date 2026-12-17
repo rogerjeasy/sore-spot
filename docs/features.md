@@ -375,10 +375,12 @@ shown, never counted, like a service. Naming the files is what makes it count.
 
 A repository is one repository however it is spelled: `Wikimedia/operations-puppet`,
 `wikimedia/operations-puppet`, `github.com/wikimedia/operations-puppet.git` and a bare
-`operations-puppet` all name it, for a file as for a whole repository. A bare name matches
-only where it is unambiguous: where files of two owners' repositories of that name sit at the
-same path, it matches neither. Another owner's repository of the same name (a fork) is another
-repository; the action's `repository` input names the upstream.
+`operations-puppet` all name it, for a file as for a whole repository. Where approved files
+of two owners' repositories of that name sit at the same path, a bare name is ambiguous and
+fails closed: it matches all of them, and the check says "Name the repository as owner/name to
+narrow this." A proposed or removed entry never makes a name ambiguous. Another owner's
+repository of the same name (a fork) is another repository when named in full; the action's
+`repository` input names the upstream.
 
 ## Beyond the loop
 

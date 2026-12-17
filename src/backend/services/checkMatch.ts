@@ -37,6 +37,8 @@ export interface Touched {
   /** Healed sore spots on the same places, or of this work item: silent, never counted. */
   healed: SoreSpotWithState[];
   matchedByPathOnly: boolean;
+  /** A bare repository name matched more than one owner's repository (core/matcher.ts). */
+  ambiguousRepository: boolean;
 }
 
 const toFact = (entry: FootprintEntryRow): FootprintFact => ({ ...entry, entryId: entry.id });
@@ -51,7 +53,10 @@ async function candidatesAt(
     candidateEntries(paths, serviceKeys, repositoryKeysOf(repository)),
     approvedRenamesAt(paths),
   ]);
-  const renamed = await entriesByIds(aliases.map((alias) => alias.entryId));
+  // Only an approved entry is matched, at its old path or its new one.
+  const renamed = (await entriesByIds(aliases.map((alias) => alias.entryId))).filter(
+    (entry) => entry.status === 'approved',
+  );
   const renamedById = new Map(renamed.map((entry) => [entry.id, entry]));
   // A renamed entry is matched at its new path, in the repository the rename named.
   const aliasFacts = aliases.flatMap((alias) => {
@@ -118,5 +123,10 @@ export async function findTouched(
       };
     });
   const healed = soreSpots.filter((soreSpot) => soreSpot.state === 'healed');
-  return { found, healed, matchedByPathOnly: result.matchedByPathOnly };
+  return {
+    found,
+    healed,
+    matchedByPathOnly: result.matchedByPathOnly,
+    ambiguousRepository: result.ambiguousRepository,
+  };
 }

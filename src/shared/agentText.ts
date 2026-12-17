@@ -150,6 +150,7 @@ function closingLines(result: CheckResult): string[] {
   if (result.moreCount > 0)
     lines.push(`${plural(result.moreCount, 'more sore spot')} matched and are not shown.`);
   if (result.matchedByPathOnly) lines.push(SENTENCE.pathOnly);
+  if (result.ambiguousRepository) lines.push(SENTENCE.ambiguousRepository);
   if (result.rehearsal) lines.push(SENTENCE.rehearsal);
   if (result.sample) lines.push(sampleNoteOf(result.sample.world));
   return lines;

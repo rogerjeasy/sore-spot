@@ -149,18 +149,50 @@ describe('matchFootprint: a file entry and the repository spelled another way', 
     expect(at('wikimedia/operations-puppet-ui')).toBe(0);
     expect(at('operations-puppet-ui', 'operations-puppet')).toBe(0);
   });
-  it('a bare name matches only when one owner has that name at that path', () => {
-    const path = 'modules/varnish/manifests/instance.pp';
+  const path = 'modules/varnish/manifests/instance.pp';
+  it('an ambiguous bare name fails closed: every owner’s entry matches, and the result says so', () => {
     const twoOwners = [
       file({ entryId: 'a', soreSpotId: 's1', repository: 'wikimedia/operations-puppet', path }),
       file({ entryId: 'b', soreSpotId: 's2', repository: 'fork/operations-puppet', path }),
     ];
-    const bare = places({ repository: 'operations-puppet', paths: [path] });
-    expect(matchFootprint(twoOwners, bare).matches).toHaveLength(0);
-    const full = places({ repository: 'fork/operations-puppet', paths: [path] });
-    expect(matchFootprint(twoOwners, full).matches.map((match) => match.soreSpotId)).toEqual([
-      's2',
-    ]);
+    const bare = matchFootprint(
+      twoOwners,
+      places({ repository: 'operations-puppet', paths: [path] }),
+    );
+    expect(bare.matches.map((match) => match.soreSpotId).sort()).toEqual(['s1', 's2']);
+    expect(bare.ambiguousRepository).toBe(true);
+    const full = matchFootprint(
+      twoOwners,
+      places({ repository: 'fork/operations-puppet', paths: [path] }),
+    );
+    expect(full.matches.map((match) => match.soreSpotId)).toEqual(['s2']);
+    expect(full.ambiguousRepository).toBe(false);
+  });
+  it('a bare name with one owner at that path is not ambiguous', () => {
+    const one = [file({ repository: 'wikimedia/operations-puppet', path })];
+    const result = matchFootprint(one, places({ repository: 'operations-puppet', paths: [path] }));
+    expect(result.matches).toHaveLength(1);
+    expect(result.ambiguousRepository).toBe(false);
+  });
+  it('a proposed or removed entry of another owner never makes the approved one ambiguous', () => {
+    for (const status of ['proposed', 'removed'] as const) {
+      const entries = [
+        file({ entryId: 'a', soreSpotId: 's1', repository: 'wikimedia/operations-puppet', path }),
+        file({
+          entryId: 'b',
+          soreSpotId: 's2',
+          repository: 'evil/operations-puppet',
+          path,
+          status,
+        }),
+      ];
+      const result = matchFootprint(
+        entries,
+        places({ repository: 'operations-puppet', paths: [path] }),
+      );
+      expect(result.matches.map((match) => match.soreSpotId)).toEqual(['s1']);
+      expect(result.ambiguousRepository).toBe(false);
+    }
   });
 });
 
