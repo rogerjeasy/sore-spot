@@ -492,6 +492,66 @@ describe('mode deployment', () => {
     expect(code).toBe(1);
     expect(world.sent).toHaveLength(0);
   });
+  it('a revert of the follow-up’s fix is not reported as its deployment', async () => {
+    world.reply = REPLY;
+    const revert = {
+      head_commit: {
+        message:
+          'Revert "WMR-6 T216140: a Varnish instance refuses an empty trusted-network list"\n\nThis reverts commit 0123456789abcdef.',
+      },
+    };
+    expect(await runMode(deps({ INPUT_MODE: 'deployment' }, revert))).toBe(0);
+    expect(world.sent).toHaveLength(0);
+    expect(world.log.join('\n')).toMatch(
+      /1 work item is named only in revert commits, so it was not reported as deployed/,
+    );
+    expect(world.log.join('\n')).not.toMatch(/WMR-6/);
+  });
+  it('a revert found by its body alone counts as a revert too', async () => {
+    world.reply = REPLY;
+    const event = {
+      commits: [
+        { message: 'Undo WMR-6\n\nThis reverts commit 0123456789abcdef0123.' },
+        { message: 'WMR-7 Tighten the cache rule' },
+      ],
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, event));
+    expect(world.sent).toHaveLength(1);
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-7'] });
+  });
+  it('a key also named by a commit that is not a revert is reported', async () => {
+    world.reply = REPLY;
+    const event = {
+      commits: [
+        { message: 'Revert "WMR-6 first try"' },
+        { message: 'WMR-6 The fix, done again properly' },
+      ],
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, event));
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-6'] });
+  });
+  it('a revert of a revert puts the fix back, and is reported', async () => {
+    world.reply = REPLY;
+    for (const message of ['Revert "Revert "WMR-6 the fix""', 'Reapply "WMR-6 the fix"']) {
+      world.sent = [];
+      await runMode(deps({ INPUT_MODE: 'deployment' }, { head_commit: { message } }));
+      expect(world.sent[0]).toMatchObject({ keys: ['WMR-6'] });
+    }
+  });
+  it('a pull request GitHub made to revert one is a revert as well', async () => {
+    world.reply = REPLY;
+    world.pulls = [
+      { title: 'Revert "FERN-16 Fix payouts"', head: { ref: 'revert-12-FERN-16-fix' } },
+    ];
+    await runMode(deps({ INPUT_MODE: 'deployment' }, {}));
+    expect(world.sent).toHaveLength(0);
+  });
+  it('the keys input is taken as it is', async () => {
+    world.reply = REPLY;
+    const revert = { head_commit: { message: 'Revert "WMR-6 the fix"' } };
+    await runMode(deps({ INPUT_MODE: 'deployment', INPUT_KEYS: 'WMR-6' }, revert));
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-6'] });
+  });
   it('never fails the deploy: what Sore Spot refused is a warning', async () => {
     world.reply = new Error('socket hang up');
     expect(await runMode(deps({ INPUT_MODE: 'deployment' }, PUSH))).toBe(0);

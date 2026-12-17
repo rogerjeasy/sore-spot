@@ -70,32 +70,90 @@ export async function fixFiles(deps) {
 }
 
 /**
+ * True when a text undoes a change: a commit whose subject is git's `Revert "..."`, or whose
+ * body says "This reverts commit", and the pull request GitHub's Revert button makes (title
+ * `Revert "..."`, branch `revert-12-...`). A revert of a revert puts the change back, as git's
+ * `Reapply "..."` does: neither is a revert.
+ * @param {string | undefined | null} text
+ * @returns {boolean}
+ */
+export function isRevert(text) {
+  const subject = (text ?? '').split('\n', 1)[0]?.trim() ?? '';
+  if (/^Reapply "/.test(subject)) return false;
+  const depth = (subject.match(/^(?:Revert ")+/)?.[0].length ?? 0) / 'Revert "'.length;
+  if (depth > 0) return depth % 2 === 1;
+  return /^This reverts commit [0-9a-f]{7,40}/m.test(text ?? '');
+}
+
+/** @param {string | undefined} branch */
+const isRevertBranch = (branch) => /^revert-\d+-/.test(branch ?? '');
+
+/**
+ * A text that undoes a change when it reads as one.
+ * @param {string | undefined} text
+ */
+const said = (text) => ({ text, revert: isRevert(text) });
+
+/**
+ * A branch that undoes a change when GitHub named it so.
+ * @param {string | undefined} branch
+ */
+const onBranch = (branch) => ({ text: branch, revert: isRevertBranch(branch) });
+
+/**
+ * A pull request's title and branch.
+ * @param {{ title?: string; head?: { ref?: string } } | undefined} pull
+ */
+const pullTexts = (pull) => [said(pull?.title), onBranch(pull?.head?.ref)];
+
+/**
  * Where a deployment's work items are named: the event's own words, else the pull requests
- * the deployed commit came from.
+ * the deployed commit came from. Each text says whether it undoes a change.
  * @param {import('./types').GitHubEvent} event
+ * @returns {Array<{ text: string | undefined; revert: boolean }>}
  */
 export const eventTexts = (event) => [
-  event.pull_request?.title,
-  event.pull_request?.head?.ref,
-  event.head_commit?.message,
-  ...(event.commits ?? []).map((commit) => commit.message),
-  event.workflow_run?.display_title,
-  event.workflow_run?.head_branch,
+  ...pullTexts(event.pull_request),
+  said(event.head_commit?.message),
+  ...(event.commits ?? []).map((commit) => said(commit.message)),
+  said(event.workflow_run?.display_title),
+  onBranch(event.workflow_run?.head_branch),
 ];
 
-/** @param {Deps} deps */
+/**
+ * The keys these texts name, and the keys named only where a change is undone. A revert of a
+ * follow-up's fix is not its deployment: it takes the fix out of production.
+ * @param {ReadonlyArray<{ text: string | undefined; revert: boolean }>} texts
+ */
+export function deployedKeys(texts) {
+  const named = keysIn(texts.filter((each) => !each.revert).map((each) => each.text));
+  const reverted = keysIn(texts.filter((each) => each.revert).map((each) => each.text));
+  return { keys: named, revertedOnly: reverted.filter((key) => !named.includes(key)) };
+}
+
+/**
+ * @param {Deps} deps
+ * @returns {Promise<{ keys: string[]; revertedOnly: string[] }>}
+ */
 async function deploymentKeys(deps) {
   const { inputs, event, gh, run } = deps;
-  if (inputs.keys.length) return inputs.keys;
-  const named = keysIn(eventTexts(event));
-  if (named.length) return named;
+  if (inputs.keys.length) return { keys: inputs.keys, revertedOnly: [] };
+  const named = deployedKeys(eventTexts(event));
+  if (named.keys.length || named.revertedOnly.length) return named;
   try {
     const pulls = await gh.pullsOfCommit(run.repository, run.sha);
-    return keysIn(pulls.flatMap((pull) => [pull.title, pull.head?.ref]));
+    return deployedKeys(pulls.flatMap(pullTexts));
   } catch {
-    return [];
+    return { keys: [], revertedOnly: [] };
   }
 }
+
+/**
+ * Counts only: a workflow's log may be public, and a key Sore Spot knows names an incident.
+ * @param {number} count
+ */
+const revertedLine = (count) =>
+  `Sore Spot: ${plural(count, 'work item')} ${count === 1 ? 'is' : 'are'} named only in revert commits, so ${count === 1 ? 'it was' : 'they were'} not reported as deployed. If a revert takes back a deployment Sore Spot healed on, report a rollback: state rolled_back, with rollback-of-run.`;
 
 /**
  * What came back, in plain lines for the log and the job summary.
@@ -126,8 +184,10 @@ export async function deployment(deps) {
     log.error(problem);
     return 1;
   }
-  const keys = await deploymentKeys(deps);
+  const { keys, revertedOnly } = await deploymentKeys(deps);
+  if (revertedOnly.length) log.notice(revertedLine(revertedOnly.length));
   if (keys.length === 0) {
+    if (revertedOnly.length) return 0;
     log.warning(
       'No Jira work item key was found for this deployment. Set "keys". Nothing was sent.',
     );
