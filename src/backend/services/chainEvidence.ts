@@ -13,8 +13,8 @@ import type { SoreSpotWithState } from '../store/rows';
 import { settleForWorkItem } from './lifecycle';
 
 /**
- * The verdict the graph's dated production deployments give. None when a production rollback is
- * undated: it may be the newest, and an older dated success must not heal over it.
+ * The verdict the graph's dated production deployments give. No success while a production
+ * rollback is undated: it may be the newest, and an older dated success must not heal over it.
  */
 function datedVerdict(item: ChainItem): GraphVerdict | undefined {
   const undatedRollback = item.deployments.some(
@@ -23,10 +23,11 @@ function datedVerdict(item: ChainItem): GraphVerdict | undefined {
       deployment.environmentType === 'production' &&
       deployment.state === 'rolled_back',
   );
-  if (undatedRollback) return undefined;
   // A deployment the graph gives no date for is skipped: stored as now, it would count after
   // a follow-up was reopened, and heal it on a deployment from before.
-  return productionVerdict(item.deployments.filter((deployment) => deployment.at));
+  const verdict = productionVerdict(item.deployments.filter((deployment) => deployment.at));
+  // An undated rollback vetoes only a success: a dated rollback is still recorded.
+  return verdict?.state === 'successful' && undatedRollback ? undefined : verdict;
 }
 
 const readHow = (verdict: GraphVerdict, viewer: Requester): string => {

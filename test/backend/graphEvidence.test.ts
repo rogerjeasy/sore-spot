@@ -99,6 +99,18 @@ describe('recordGraphEvidence', () => {
     expect(store.recorded).toEqual([]);
   });
 
+  it('a dated production rollback beside an undated one is still recorded', async () => {
+    const item = followUp(7);
+    const [success] = item.deployments;
+    item.deployments = [
+      { ...success!, state: 'rolled_back', at: '2026-12-01T10:00:00.000Z' },
+      { ...success!, state: 'rolled_back', at: undefined, sequence: 8 },
+    ] as ChainItem['deployments'];
+    store.latest = [];
+    await recordGraphEvidence(soreSpot, [item], viewer);
+    expect(store.recorded).toEqual([expect.objectContaining({ kind: 'E2', state: 'rolled_back' })]);
+  });
+
   it('an undated rollback outside production does not stop a dated production success', async () => {
     const item = followUp(7);
     const [success] = item.deployments;
