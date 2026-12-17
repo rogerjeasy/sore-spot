@@ -8,6 +8,8 @@ import {
   plain,
   worthAComment,
 } from '../../github/src/comment.mjs';
+import { withoutNames } from '../../github/src/cards.mjs';
+import { NAMED_CARD, RESTRICTED_CARD, WIKIMEDIA_CARD } from './cardFixtures';
 
 const CONTEXT = { repository: 'acme/app', sha: 'abcdef1234567890', fileCount: 3 };
 
@@ -88,27 +90,6 @@ describe('checkComment', () => {
   });
 });
 
-const WIKIMEDIA_CARD = {
-  soreSpotId: 's4',
-  answerable: true,
-  lines: [
-    'Matched: the file modules/varnish/manifests/instance.pp.',
-    'Sore spot: WMR-4, 8 January 2020. Server errors in every data centre after a MediaWiki config change.',
-    'What happened: A MediaWiki config change made EventBus use TLS.',
-    'Watch for: A crashed Varnish child was not treated as critical until WMR-22.',
-    'Still open: WMR-14 T242620: ats-tls is having issues when varnish-fe goes away, open 30 days, no owner. Hit 8 times in the last 30 days, 0 tasks waiting.',
-    'Still open: WMR-11 T217924: Make canary wait time configurable, open 341 days, owner Ada Lovelace. Hit 1 time in the last 30 days, 1 task waiting.',
-    'Still open: WMR-15 Add an option, done in Jira but not yet deployed to production, no owner. Hit 2 times in the last 30 days, 0 tasks waiting.',
-    'Accepted: Ada Lovelace accepted the risk until 1 March 2027. Nothing is asked until then; on that date the sore spot opens again.',
-    'Ask: SRE.',
-  ],
-};
-const RESTRICTED_CARD = {
-  soreSpotId: 's9',
-  answerable: false,
-  lines: ['A restricted incident left an open sore spot on this code.', 'Ask: Traffic.'],
-};
-
 describe('checkComment: the result, how to answer, then one collapsed block a sore spot', () => {
   const comment = checkComment({ ...HELD, cards: [WIKIMEDIA_CARD, RESTRICTED_CARD] }, CONTEXT);
   it('reads in order: the result, how to answer, then the sore spots', () => {
@@ -147,8 +128,18 @@ describe('checkComment: the result, how to answer, then one collapsed block a so
     expect(comment).toContain('WMR-15 Add an option (done in Jira, not yet deployed, no owner');
   });
   it('names no person: not an owner, not whoever accepted a risk', () => {
-    expect(comment).not.toContain('Ada');
-    expect(comment).toContain('Accepted: a person accepted the risk until 1 March 2027.');
+    expect(comment).not.toMatch(/Ada|Lovelace|Grace|Hopper/);
+    expect(comment).toContain('Risk accepted: A person accepted the risk until 1 March 2027.');
+  });
+  it('a Sore Spot from before names were left out: the names are taken out here too', () => {
+    const shown = checkComment({ ...HELD, cards: [NAMED_CARD] }, CONTEXT);
+    expect(NAMED_CARD.lines.join(' ')).toContain('owner Ada Lovelace');
+    expect(NAMED_CARD.lines.join(' ')).toContain('Grace Hopper accepted');
+    expect(shown).not.toMatch(/Ada|Lovelace|Grace|Hopper/);
+    expect(shown).toBe(checkComment({ ...HELD, cards: [WIKIMEDIA_CARD] }, CONTEXT));
+    expect(withoutNames('Accepted: Lee Park accepted the risk until 1 May.')).toBe(
+      'Accepted: A person accepted the risk until 1 May.',
+    );
   });
   it('a line it does not know is shown as it came, as text', () => {
     const odd = {

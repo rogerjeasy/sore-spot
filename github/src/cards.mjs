@@ -46,19 +46,21 @@ const withoutStop = (text) => text.trim().replace(/\.+$/, '');
 const HEAD = /^Sore spot: ([^,]+), ([^.]+)\. (.+)$/;
 /** "Still open: WMR-14 Title, open 30 days, no owner. Hit 8 times in the last 30 days, 0 tasks waiting." */
 const STILL_OPEN =
-  /^Still open: (\S+) (.+), (open \d+ days?|done in Jira but not yet deployed to production), (owner .+|no owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
+  /^Still open: (\S+) (.+), (open \d+ days?|done in Jira but not yet deployed to production), (owner .+|no owner|has an owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
 const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
 
 /**
- * No person's name: an owner becomes "has an owner", and whoever accepted a risk "a person".
+ * No person's name. Sore Spot already sends none to a pull request; this is a second layer, for
+ * a Sore Spot from before that: an owner becomes "has an owner", and whoever accepted a risk
+ * "A person".
  * @param {string} line
  */
 export const withoutNames = (line) =>
   line
     .replace(/^(Still open: .+), owner .+?\. (Hit \d+ times?)/, '$1, has an owner. $2')
     .replace(
-      /^Accepted: .+? accepted the risk until /,
-      'Accepted: a person accepted the risk until ',
+      /^((?:Risk )?[Aa]ccepted): .+? accepted the risk until /,
+      '$1: A person accepted the risk until ',
     );
 
 /**
