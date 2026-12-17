@@ -91,9 +91,12 @@ function howToAnswer(reply, wait) {
   ];
 }
 
-/** @param {CommentContext} context */
-const footer = ({ repository, sha, fileCount }) =>
-  `<sub>Checked ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again. A sore spot of a restricted incident says only whom to ask.</sub>`;
+/**
+ * @param {CommentContext} context
+ * @param {boolean} [checked] False when nothing was checked: the files were only listed.
+ */
+const footer = ({ repository, sha, fileCount }, checked = true) =>
+  `<sub>${checked ? 'Checked' : 'Listed'} ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again. A sore spot of a restricted incident says only whom to ask.</sub>`;
 
 /**
  * The check's one line. Sore Spot's own line for a needed answer points to the Bitbucket card;
@@ -137,7 +140,7 @@ export const notCheckedComment = (why, passes, context) =>
     MARKER,
     '### Sore Spot: not checked',
     `${plain(why)} Nothing was checked in this pull request, ${passes ? 'and the check passes because this workflow sets fail-open' : 'so the check does not pass'}. Re-running this job tries again.`,
-    footer(context),
+    footer(context, false),
   ].join('\n\n');
 
 /**

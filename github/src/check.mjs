@@ -15,7 +15,9 @@ import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { checkComment, leadOf, notCheckedComment, MARKER, worthAComment } from './comment.mjs';
 import { knownRepository } from './context.mjs';
 import { changeOf } from './files.mjs';
-import { checkRequest } from './requests.mjs';
+import { combineCheckReplies } from './batches.mjs';
+import { MAX_LISTED_FILES } from './github.mjs';
+import { checkRequests } from './requests.mjs';
 import { waitForConfirmation, worthWaiting } from './wait.mjs';
 
 /** @typedef {import('./modes.mjs').Deps} Deps */
@@ -105,16 +107,50 @@ async function comment(deps, number, said) {
  * waits, then the check asks again until a person confirms or the time runs out.
  * @param {Deps} deps
  * @param {number} number
- * @param {{ said: Said; askBridge: () => Promise<CheckReply>; context: CommentContext }} first
+ * @param {{ said: Said; askBridge: () => Promise<CheckReply>; context: CommentContext; requests: number }} first
  * @returns {Promise<Said>}
  */
-async function afterWaiting(deps, number, { said, askBridge, context }) {
+async function afterWaiting(deps, number, { said, askBridge, context, requests }) {
   if (!worthWaiting(deps, said.reply)) return said;
   const minutes = deps.inputs.waitForConfirmation;
   await comment(deps, number, said);
-  const waited = await waitForConfirmation(deps, { reply: said.reply, ask: askBridge });
+  const waited = await waitForConfirmation(deps, { reply: said.reply, ask: askBridge, requests });
   const wait = waited.stopped ? undefined : { minutes, ranOut: waited.ranOut };
   return saidOf(waited.reply, { ...context, wait });
+}
+
+/**
+ * GitHub lists at most 3,000 of a pull request's files. When it changes more, the rest cannot
+ * be checked, and a check of part of it must not pass: it fails, and says why.
+ * @param {import('./types').PullRequest} pullRequest
+ * @param {number} listed
+ * @returns {string | undefined}
+ */
+export function listCut(pullRequest, listed) {
+  const total = pullRequest.changed_files;
+  const cut = typeof total === 'number' ? total > listed : listed >= MAX_LISTED_FILES;
+  if (!cut) return undefined;
+  const count =
+    typeof total === 'number'
+      ? total.toLocaleString('en')
+      : `more than ${listed.toLocaleString('en')}`;
+  return `This pull request changes ${count} files, more than the ${MAX_LISTED_FILES.toLocaleString('en')} GitHub lists, so Sore Spot cannot see them all. Split it into smaller pull requests.`;
+}
+
+/**
+ * @param {Deps} deps
+ * @param {Said} said
+ * @param {number} number
+ * @returns {Promise<number>} The step's exit code.
+ */
+async function finish(deps, said, number) {
+  await comment(deps, number, said);
+  deps.setOutput('passes', String(said.passes));
+  deps.setOutput('outcome', said.outcome);
+  deps.summary(said.body.replace(MARKER, '').trim());
+  if (said.passes) return 0;
+  deps.log.error(said.summary);
+  return 1;
 }
 
 /**
@@ -129,13 +165,6 @@ export async function check(deps) {
     return 0;
   }
   const files = await gh.listFiles(run.repository, pullRequest.number);
-  const change = changeOf(files);
-  const request = checkRequest({
-    repository: knownRepository(deps),
-    pullRequest,
-    change,
-    workItemKey: inputs.keys[0],
-  });
   /** @type {CommentContext} */
   const context = {
     repository: run.repository,
@@ -143,15 +172,36 @@ export async function check(deps) {
     fileCount: files.length,
     ...(inputs.waitForConfirmation ? { wait: { minutes: inputs.waitForConfirmation } } : {}),
   };
-  /** @returns {Promise<CheckReply>} */
-  const askBridge = () => deps.bridge(request);
+  const cut = listCut(pullRequest, files.length);
+  if (cut) {
+    const said = {
+      body: notCheckedComment(cut, false, context),
+      passes: false,
+      outcome: 'not_checked',
+      summary: `Sore Spot: nothing was checked. ${cut}`,
+      worth: true,
+    };
+    return finish(deps, said, pullRequest.number);
+  }
+  const requests = checkRequests({
+    repository: knownRepository(deps),
+    pullRequest,
+    change: changeOf(files),
+    workItemKey: inputs.keys[0],
+  });
+  // One request after another: a large pull request is a few, never a burst.
+  const askBridge = async () => {
+    /** @type {CheckReply[]} */
+    const replies = [];
+    for (const request of requests) replies.push(await deps.bridge(request));
+    return combineCheckReplies(replies);
+  };
   const first = await ask(deps, askBridge, context);
-  const said = await afterWaiting(deps, pullRequest.number, { said: first, askBridge, context });
-  await comment(deps, pullRequest.number, said);
-  deps.setOutput('passes', String(said.passes));
-  deps.setOutput('outcome', said.outcome);
-  deps.summary(said.body.replace(MARKER, '').trim());
-  if (said.passes) return 0;
-  log.error(said.summary);
-  return 1;
+  const said = await afterWaiting(deps, pullRequest.number, {
+    said: first,
+    askBridge,
+    context,
+    requests: requests.length,
+  });
+  return finish(deps, said, pullRequest.number);
 }

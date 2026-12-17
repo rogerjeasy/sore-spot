@@ -33,6 +33,8 @@ const world = {
   pulls: [] as Array<{ title?: string; head?: { ref?: string } }>,
   /** Replies for the next checks, in order, before world.reply. */
   queue: [] as unknown[],
+  /** The pull request's files, as GitHub lists them; empty: one file. */
+  files: [] as Array<{ filename: string; status?: string }>,
   /** A fake clock: sleeping moves it on. */
   clock: 0,
   slept: [] as number[],
@@ -55,7 +57,10 @@ function deps(env: Record<string, string>, event: object) {
     },
     event,
     gh: {
-      listFiles: async () => [{ filename: 'jobs/venue_payouts.py', status: 'modified' }],
+      listFiles: async () =>
+        world.files.length
+          ? world.files
+          : [{ filename: 'jobs/venue_payouts.py', status: 'modified' }],
       findComment: async (_repository: string, _number: number, marker: string) =>
         world.comments.find((comment) => comment.body.startsWith(marker)),
       writeComment: async (
@@ -110,6 +115,7 @@ beforeEach(() => {
   world.outputs = {};
   world.pulls = [];
   world.queue = [];
+  world.files = [];
   world.clock = 1_000_000;
   world.slept = [];
 });
@@ -202,6 +208,52 @@ describe('mode check', () => {
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
+  });
+});
+
+describe('mode check: a large pull request', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ filename: `f${index}.ts`, status: 'modified' }));
+  it('is checked whole, 500 paths a request: a sore spot at path 600 holds the merge', async () => {
+    world.files = many(1200);
+    world.queue = [
+      { ...HELD, outcome: 'nothing', passes: true, summary: 'Sore Spot: nothing here.', cards: [] },
+      { ...HELD, outcome: 'answer_needed', summary: 'touches 1 sore spot' },
+      { ...HELD, outcome: 'nothing', passes: true, summary: 'Sore Spot: nothing here.', cards: [] },
+    ];
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(1);
+    expect(world.sent.map((request) => (request.paths as string[]).length)).toEqual([
+      500, 500, 200,
+    ]);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'answer_needed' });
+    expect(world.written[0]?.body).toContain('Checked 1200 files');
+  });
+  it('more files than GitHub lists: nothing is sent, and the check fails, saying why', async () => {
+    world.files = many(3000);
+    const pullRequest = { ...PULL_REQUEST, changed_files: 3412 };
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, { pull_request: pullRequest }))).toBe(
+      1,
+    );
+    expect(world.sent).toHaveLength(0);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'not_checked' });
+    expect(world.written[0]?.body).toContain(
+      'This pull request changes 3,412 files, more than the 3,000 GitHub lists, so Sore Spot cannot see them all.',
+    );
+    expect(world.written[0]?.body).toContain('so the check does not pass');
+    expect(world.written[0]?.body).toContain('Listed 3000 files of acme/app');
+  });
+  it('3,000 files listed and no count in the event: taken as cut, and not passed', async () => {
+    world.files = many(3000);
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(1);
+    expect(world.sent).toHaveLength(0);
+    expect(world.log.at(-1)).toContain('changes more than 3,000 files');
+  });
+  it('exactly as many files as the event says: checked', async () => {
+    world.files = many(3000);
+    world.reply = { ...HELD, outcome: 'nothing', passes: true, cards: [] };
+    const pullRequest = { ...PULL_REQUEST, changed_files: 3000 };
+    expect(await runMode(deps({}, { pull_request: pullRequest }))).toBe(0);
+    expect(world.sent).toHaveLength(6);
   });
 });
 

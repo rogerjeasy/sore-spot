@@ -7,6 +7,8 @@ export interface PullRequest {
   title?: string;
   html_url?: string;
   merged?: boolean;
+  /** How many files the pull request changes, as the event says: GitHub lists at most 3,000. */
+  changed_files?: number;
   head?: { ref?: string; sha?: string };
 }
 

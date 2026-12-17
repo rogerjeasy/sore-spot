@@ -9,6 +9,7 @@ const PER_PAGE = 100;
 export const ACTIONS_BOT = 'github-actions[bot]';
 /** GitHub lists at most 3,000 files of a pull request. */
 const MAX_FILE_PAGES = 30;
+export const MAX_LISTED_FILES = MAX_FILE_PAGES * PER_PAGE;
 const MAX_COMMENT_PAGES = 10;
 
 /**

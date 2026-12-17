@@ -9,6 +9,7 @@ import { changeOf } from '../../github/src/files.mjs';
 import { keysIn, keysInput, workItemKeyOf } from '../../github/src/keys.mjs';
 import {
   checkRequest,
+  checkRequests,
   deploymentRequest,
   environmentType,
   fixFilesRequest,
@@ -60,9 +61,31 @@ describe('changeOf', () => {
       kept: ['src/payouts.py', 'src/new_name.py'],
     });
   });
-  it('sends at most 500 paths', () => {
+  it('keeps every path for the check, and the first 500 kept files for a merged pull request', () => {
     const many = Array.from({ length: 600 }, (_, index) => ({ filename: `f${index}.ts` }));
-    expect(changeOf(many).paths).toHaveLength(500);
+    expect(changeOf(many).paths).toHaveLength(600);
+    expect(changeOf(many).kept).toHaveLength(500);
+  });
+  it('a check of 1,200 paths is three requests of at most 500, each one the bridge reads whole', () => {
+    const many = Array.from({ length: 1200 }, (_, index) => ({ filename: `f${index}.ts` }));
+    const requests = checkRequests({
+      repository: 'acme/app',
+      pullRequest: { number: 1, title: 'FERN-22 Move everything' },
+      change: changeOf(many),
+    });
+    expect(requests.map((request) => request.paths.length)).toEqual([500, 500, 200]);
+    expect(new Set(requests.flatMap((request) => request.paths)).size).toBe(1200);
+    for (const request of requests)
+      expect(parseBridgeRequest(JSON.stringify(request))).toMatchObject({
+        kind: 'check',
+        workItemKey: 'FERN-22',
+      });
+  });
+  it('the bridge refuses a check of more than 500 paths, rather than reading part of it', () => {
+    const paths = Array.from({ length: 501 }, (_, index) => `f${index}.ts`);
+    expect(() =>
+      parseBridgeRequest(JSON.stringify({ kind: 'check', repository: 'acme/app', paths })),
+    ).toThrow(/at most 500 paths/);
   });
 });
 

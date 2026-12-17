@@ -4,6 +4,7 @@
  * account, so no request carries one: Sore Spot reads as the app, and every limited sore spot
  * takes its restricted form.
  */
+import { pathBatches } from './batches.mjs';
 import { MAX_KEYS, workItemKeyOf } from './keys.mjs';
 
 /** Jira's environment types. Only production heals a sore spot. */
@@ -38,6 +39,16 @@ export const checkRequest = ({ repository, pullRequest, change, workItemKey }) =
   renames: change.renames,
   workItemKey: workItemKey ?? workItemKeyOf(pullRequest.title, pullRequest.head?.ref),
 });
+
+/**
+ * The check, in as many requests as its paths need: at most 500 paths each, the same work item
+ * in every one. A small change is one request, as before.
+ * @param {Parameters<typeof checkRequest>[0]} what
+ */
+export const checkRequests = (what) =>
+  pathBatches(what.change.paths, what.change.renames).map((batch) =>
+    checkRequest({ ...what, change: { ...what.change, ...batch } }),
+  );
 
 /**
  * A merged pull request's files, for the incident's owner to approve.
