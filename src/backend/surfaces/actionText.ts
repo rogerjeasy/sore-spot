@@ -13,6 +13,7 @@ import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure'
 import type { ReviewView } from '../../shared/views/review';
 import type { GivenAnswer } from '../services/answers';
 import type { FixFilesResult } from '../services/fixFiles';
+import { askedPlaces } from '../../shared/pressureWords';
 import { answerStatusLine } from '../../shared/verdictWords';
 import { ANSWER_WORD, EMPTY, LABEL, STATE_WORD } from '../../shared/words';
 import { sampleNoteOf } from '../../shared/sampleWorldWords';
@@ -32,6 +33,10 @@ export const recordsLine = (world: World, sampleWorld: SampleWorldId | undefined
     ? `From the loaded sample${sampleWorld === 'wikimedia' ? ": Wikimedia's public record, replayed" : sampleWorld === 'fernhill' ? ': Fernhill, an invented company' : ''}, not this site's own records.`
     : "From this site's own records.";
 
+/** For an agent, a proposed sore spot is named as such: it is a quiet note, not yet a card. */
+const agentState = (state: ReviewView['state']): string =>
+  state === 'proposed' ? 'Proposed, not yet reviewed by its owner' : STATE_WORD[state];
+
 const cameBackPart = (row: FollowUpPressure): string =>
   row.cameBack ? `its incident came back ${times(row.cameBack)} since it opened, ` : '';
 
@@ -40,7 +45,7 @@ function pressureLine(row: FollowUpPressure): string {
   const label = row.priorityName ? `, labelled ${row.priorityName}` : '';
   const asks =
     row.agentsMustAskIn > 0
-      ? ` Agents must ask a person in ${plural(row.agentsMustAskIn, 'place')}.`
+      ? ` Agents must ask a person before changing its ${askedPlaces(row)}.`
       : '';
   const state = row.declined
     ? ' Closed without being done.'
@@ -96,7 +101,7 @@ export function renderUnfinished(review: ReviewView, sampleWorld?: SampleWorldId
     return `${role.workItem.key} ${role.workItem.title}: ${role.verdict ?? role.statusName}${kind}.`;
   });
   return [
-    `Sore spot of ${review.incident.key}, ${incidentDate(review.incident)}: ${incidentTitle(review.incident)}. ${STATE_WORD[review.state]}.`,
+    `Sore spot of ${review.incident.key}, ${incidentDate(review.incident)}: ${incidentTitle(review.incident)}. ${agentState(review.state)}.`,
     ...(lines.length ? lines : ['No follow-up is linked to this incident.']),
     `Ask: ${review.team}.`,
     ...worldNote(review.world, sampleWorld),

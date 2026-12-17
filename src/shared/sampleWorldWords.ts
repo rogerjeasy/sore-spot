@@ -16,6 +16,8 @@ export interface SampleWorldWords {
   load: string;
   /** The section's title on Start here. */
   title: string;
+  /** Its title when this site's own records come first and the sample is folded under them. */
+  orTitle: string;
   /** What it is, in one or two lines. The full paragraph is folded under "About this data". */
   short: string;
   /** The three steps, short, with the keys Jira gave its records on this site. */
@@ -40,11 +42,12 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
   wikimedia: {
     load: 'Load the real public record: Wikimedia',
     title: 'Try it on Wikimedia’s real record',
+    orTitle: 'Or try it on Wikimedia’s public record',
     short:
       'Five real Wikimedia incidents, their real follow-ups and the 86 changes later made to their code, replayed as of 12 February 2020.',
     walk: ({ change, followUp }) => [
       {
-        title: 'See what hurts most',
+        title: 'See what ranks first',
         line: 'T216140 is first on Follow-ups: labelled Low, open almost a year, far past its target.',
         button: 'Open Follow-ups',
       },
@@ -60,7 +63,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       },
     ],
     about:
-      'Five real incidents from Wikimedia’s public record, their real follow-ups, and the 86 real changes later made to the code they touched, by 17 people, replayed as of 12 February 2020. Sore Spot treats that day as today: ages and 30-day counts are as they stood then, and the dates on its screens move with it. Each Jira work item keeps the real dates and links to its public source. Card words are ours, summarised from each public report. People are not named, and nobody was asked anything then: the answers are yours to give. Not made or endorsed by Wikimedia.',
+      'Five real incidents from Wikimedia’s public record, their real follow-ups, and the 86 real changes later made to the code they touched, by 17 people, replayed as of 12 February 2020. Sore Spot treats that day as today: ages and 30-day counts are as they stood then. Dates show the real day, and what you do now is dated today. Each Jira work item keeps the real dates and links to its public source. Card words are ours, summarised from each public report. People are not named, and nobody was asked anything then: the answers are yours to give. Not made or endorsed by Wikimedia.',
     tag: 'Public record, replayed',
     switchName: 'Public record: Wikimedia',
     agentNote:
@@ -75,11 +78,12 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
   fernhill: {
     load: 'Load the invented company: Fernhill Tickets',
     title: 'Try it on Fernhill Tickets, an invented company',
+    orTitle: 'Or try it on Fernhill Tickets, an invented company',
     short:
       'Seven invented incidents, their follow-ups and five weeks of work that hit their code, made as real Jira records.',
     walk: ({ change, followUp }) => [
       {
-        title: 'See what hurts most',
+        title: 'See what ranks first',
         line: 'The first row has been open for months, labelled Low, with work waiting for it.',
         button: 'Open Follow-ups',
       },

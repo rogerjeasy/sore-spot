@@ -28,6 +28,11 @@ export interface HealingReceipt {
   reinjured?: Reinjured;
   /** Healed at least the settling time ago, and not re-injured: the cure held so far. */
   heldDays?: number;
+  /**
+   * The incident is from a replayed sample story and the healing happened live: the two
+   * dates are years apart while the days are counted on one clock, so only the days are said.
+   */
+  daysOnly?: boolean;
 }
 
 /** One week of follow-up debt on the board's chart. */

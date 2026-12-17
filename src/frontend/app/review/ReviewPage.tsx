@@ -43,7 +43,7 @@ function stateLine(view: ReviewView): string {
     return 'This sore spot has healed. Its card no longer appears, and agents no longer need to ask.';
   if (view.state === 'open')
     return 'This sore spot is open. Its card appears wherever a change touches it.';
-  return 'This sore spot is proposed. It stays a quiet note until its incident’s owner approves it here.';
+  return 'To review: records proposed this sore spot. It stays a quiet note until its incident’s owner approves it here.';
 }
 
 /** Whether the cure held: known once it held long enough, or once it was hurt again. */

@@ -28,16 +28,22 @@ Jira asks for it to be saved once, when the gadget is added. The ranking rule is
 either way.
 
 States have one set of colours on every screen: open red, waiting yellow, healed green,
-proposed grey.
+proposed grey. A proposed sore spot is called **To review** everywhere a person reads it.
 
 The board (the Follow-ups page) opens with **Ship this next**: the first follow-up, one line
 saying why it ranks first, computed from the published rule ("Labelled Low, yet changes hit
 its code 9 times in 30 days, more than any other follow-up."), and **Why it ranks first**,
-which opens its pressure. Each ranked row has **Why it ranks here**. The hero and every row
-also have **Assign**: a person picker that assigns the follow-up in Jira as the viewer, so
+which opens its pressure, with **Assign** on the same line. The first tab, **Ranked**, lists
+every unfinished follow-up; each row has **Why WMR-6 ranks here** and **Assign WMR-6**, named
+for its follow-up so a screen reader can tell the rows' buttons apart (UI Kit's Button takes no
+label of its own). **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
 drawn as a tile, and a count column at zero on every row is left out; each is said once in a
-sentence instead. On a site's own records where nothing has been hit yet, the board says
+sentence instead. One number left alone is a sentence too: "7 unfinished follow-ups; the
+oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
+"Ranks 1 of 7, though labelled Low." Where agents must ask a person, the places are named:
+"Once it is in production, agents changing its 7 files no longer need a person's sign-off."
+The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board says
 where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
 Hits from history (backfill's past commits, below) count like any other hit within the 30
 days; where they make up part of a count, the follow-up's pressure and **Ship this next** say
@@ -45,7 +51,22 @@ so ("Includes 36 past changes read from git history by backfill."), and the rows
 number show each as "A past commit, from git history".
 
 Screens keep one family of words: sore spot, follow-up, stopgap, heal. Start here folds the
-first three into one sentence each ("Show the words used here").
+first three into one sentence each ("Show the words used here"). Where Start here's reading of
+the site found unfinished follow-ups, its one primary button is **Review the 12 proposed sore
+spots**, which opens the board's list to review, and the sample world is folded under it ("Or
+try it on Wikimedia's public record") with no primary button of its own.
+
+A sample world is stored with its dates moved to today, so ages and 30-day counts read as on
+its story's day. A screen never shows a moved date: a date from the story is shown as the day
+it was (11 February 2019), and something done since the load, such as a deployment recorded
+by hand, as the day it happened. A receipt whose incident is from the story and whose healing
+happened live says the days only ("Open for 367 days").
+
+On a work item's panel, one button checks the files its work changes: **Check the files this
+work changes** opens a field in place (or, on a follow-up or an incident, the Check page). On
+the review page, work items the Teamwork Graph links nothing to are named in one line ("The
+fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
+spot leaves out the optional fields nobody filled in.
 
 ## What a person sees, and what an agent is told
 
@@ -89,7 +110,7 @@ counts only when the incident's owner said at review that the follow-up has no c
 deploy, such as a runbook; the panel says so. Commits that do not name its key never make it
 "no code".
 
-The follow-up's panel says what its shipping changed: which sore spots healed, which work
+The follow-up's panel says what shipping it changed: which sore spots healed, which work
 was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,
 on the panel and above the board's history, with one button that opens the cleanup task
 beside the follow-up. That is a named decision, made once. The task is deliberately not
@@ -245,8 +266,9 @@ workflow.
   comment gives the result first, then how to answer, then one collapsed block a sore spot
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
-  public. The answer is given in Jira, on the work item's Sore Spot panel, which the comment
-  links; re-running the job checks again. With `wait-for-confirmation` (minutes, at most 30),
+  public. Its title carries the state and the work item, such as "Sore Spot: waiting for a
+  person in Jira (WMR-109)". The answer is given in Jira, on the work item's Sore Spot panel,
+  which the comment links; re-running the job checks again. With `wait-for-confirmation` (minutes, at most 30),
   a check whose answers wait only for a person's confirmation asks again every 30 seconds and
   passes by itself once a person confirms. A large pull request is checked whole, 500 paths a
   request; one with more files than GitHub lists (3,000) fails, saying why. No account
@@ -368,7 +390,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,090 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,104 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

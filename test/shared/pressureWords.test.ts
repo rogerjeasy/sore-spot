@@ -1,8 +1,14 @@
 /** The board's numbers in words: a number at zero is said once, never drawn as a tile. */
 import { describe, expect, it } from 'vitest';
 import {
+  asksLine,
+  asksUntilLine,
   BOARD_NUMBER,
+  compactLine,
   gadgetTotalsLine,
+  oneNumberLine,
+  RANK_LINK,
+  rankLine,
   whyFirstLine,
   zeroNumbersLine,
 } from '../../src/shared/pressureWords';
@@ -21,6 +27,21 @@ describe('the board’s numbers', () => {
     expect(zeroNumbersLine(['waiting', 'plansChanged'])).toBe(
       'No work item is waiting on a follow-up, and no plan changed after a warning in the last 30 days.',
     );
+  });
+
+  it('says one number alone as a sentence, not a stretched tile', () => {
+    expect(oneNumberLine('unfinished', 7, 800)).toBe(
+      '7 unfinished follow-ups; the oldest 2 years.',
+    );
+    expect(oneNumberLine('unfinished', 1, 40)).toBe('1 unfinished follow-up, open 40 days.');
+    expect(oneNumberLine('waiting', 1)).toBe('1 work item waiting on a follow-up.');
+    expect(oneNumberLine('plansChanged', 2)).toBe(
+      '2 plans changed after a warning in the last 30 days.',
+    );
+  });
+
+  it('names the row in a button repeated on every row, for a screen reader', () => {
+    expect(RANK_LINK.here('WMR-6')).toBe('Why WMR-6 ranks here');
   });
 
   it('leaves the gadget’s waiting total out when it is zero', () => {
@@ -47,7 +68,11 @@ const row = (key: string, counts: Partial<FollowUpPressure> = {}): FollowUpPress
 describe('why the first follow-up ranks first', () => {
   it('names the measure that decided it, and its label when the label disagrees', () => {
     const rows = [
-      row('T216140', { runInto: 9, labelCheck: 'Its label says Low.', priorityName: 'Low' }),
+      row('T216140', {
+        runInto: 9,
+        labelCheck: 'Ranks 1 of 3, though labelled Low.',
+        priorityName: 'Low',
+      }),
       row('T2', { runInto: 3 }),
       row('T3', { runInto: 1 }),
     ];
@@ -76,5 +101,41 @@ describe('why the first follow-up ranks first', () => {
     );
     expect(whyFirstLine([row('A')])).toBe('It is the only unfinished follow-up.');
     expect(whyFirstLine([])).toBe('');
+  });
+});
+
+describe('a follow-up’s pressure in one line', () => {
+  it('leaves "0 waiting" out, as every number at zero is', () => {
+    const quiet = row('T1', { runInto: 9, ageDays: 363, priorityName: 'Low' });
+    expect(compactLine(quiet)).toBe('Hit 9 times · open 363 days · labelled Low');
+    expect(compactLine({ ...quiet, workWaiting: 2 })).toBe(
+      'Hit 9 times · 2 waiting · open 363 days · labelled Low',
+    );
+  });
+
+  it('says the rank with the label only when they disagree', () => {
+    const first = row('T1', { rank: 1, of: 7 });
+    expect(rankLine(first)).toBe('Ranks 1 of 7 among unfinished follow-ups.');
+    expect(rankLine({ ...first, labelCheck: 'Ranks 1 of 7, though labelled Low.' })).toBe(
+      'Ranks 1 of 7, though labelled Low.',
+    );
+  });
+
+  it('names the places where agents must ask by what they are', () => {
+    const files = row('T1', {
+      agentsMustAskIn: 7,
+      agentsMustAskKinds: { files: 7, services: 0, repositories: 0 },
+    });
+    expect(asksLine(files)).toBe(
+      'Once it is in production, agents changing its 7 files no longer need a person’s sign-off.',
+    );
+    const mixed = row('T1', {
+      agentsMustAskIn: 3,
+      agentsMustAskKinds: { files: 2, services: 1, repositories: 0 },
+    });
+    expect(asksUntilLine(mixed)).toBe(
+      'Until it is in production, agents changing its 2 files and 1 service need a person’s sign-off.',
+    );
+    expect(asksLine(row('T1', { agentsMustAskIn: 0 }))).toBe('');
   });
 });

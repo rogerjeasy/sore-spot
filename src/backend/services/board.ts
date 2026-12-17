@@ -1,10 +1,11 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
 import { readRecurrence } from './recurrence';
-import { readDemoStatus } from '../sample/status';
+import { readDemoStatus, replayDatesFor } from '../sample/status';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
 import { pressureSearchUrl } from '../../shared/backlogSearch';
 import type { World } from '../../shared/domain';
 import { DAY_MS } from '../../shared/domain';
+import { realBoard } from '../../shared/replay';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
   BoardNumbers,
@@ -130,6 +131,8 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const settings = await readSettings();
   const [worlds, sample] = await Promise.all([worldSummaries(), readDemoStatus('sample')]);
   const world = preferredWorld(worlds, asked);
+  // Set before any line is put into words: the history's lines name dates too.
+  const clock = await replayDatesFor(world);
   const [book, healing, changed, recurrence] = await Promise.all([
     loadPressure(world, settings, new Date(), 'viewer'),
     readHealing(world),
@@ -153,27 +156,30 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     readRepeats(world, settings),
     readAttention(world, settings),
   ]);
-  return {
-    world,
-    worlds,
-    sampleWorld: sample.world,
-    numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
-    hurtsMost: ranked,
-    linked,
-    waiting,
-    toReview,
-    open,
-    history,
-    stopgaps,
-    repeats: markReinjured(repeats, healing),
-    attention,
-    debt: debtOf(healing),
-    held: heldCount(healing),
-    recurrence,
-    backlogSearch: pressureSearchUrl(
-      settings.site.pressureFields,
-      ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),
-    ),
-    unchecked: book.unchecked || undefined,
-  };
+  return realBoard(
+    {
+      world,
+      worlds,
+      sampleWorld: sample.world,
+      numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
+      hurtsMost: ranked,
+      linked,
+      waiting,
+      toReview,
+      open,
+      history,
+      stopgaps,
+      repeats: markReinjured(repeats, healing),
+      attention,
+      debt: debtOf(healing),
+      held: heldCount(healing),
+      recurrence,
+      backlogSearch: pressureSearchUrl(
+        settings.site.pressureFields,
+        ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),
+      ),
+      unchecked: book.unchecked || undefined,
+    },
+    clock,
+  );
 }

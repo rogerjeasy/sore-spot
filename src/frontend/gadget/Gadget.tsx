@@ -1,5 +1,5 @@
 /**
- * "What hurts most" on a Jira dashboard: the first rows of the board, ranked by the same
+ * "What hurts most" on a Jira dashboard: the first rows of the board's Ranked tab, by the same
  * published rule. A reliability lead sees the cost of unfinished follow-ups beside the
  * team's other numbers, without opening Sore Spot.
  */

@@ -80,7 +80,8 @@ has the commands. One button removes a sample world.
 ## Day one on your own site
 
 - **Start here reads your site:** resolved incidents, their unfinished follow-ups (a linked
-  Problem counts by default) and the incidents that keep coming back.
+  Problem counts by default) and the incidents that keep coming back. One button, **Review
+  the proposed sore spots**, opens them; the sample world is folded below it.
 - **Files, with nothing to type, still approved by a person.** Jira cannot see which files a
   fix changed. The GitHub Action's `backfill` mode reads the repository's history once,
   groups each commit's files by the Jira keys its message names (or another tracker's ids,
@@ -128,7 +129,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,090 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,104 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go

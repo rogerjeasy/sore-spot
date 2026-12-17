@@ -1,5 +1,5 @@
 /**
- * The dashboard gadget: the first rows of "What hurts most", for a team's own dashboard.
+ * The dashboard gadget: the first rows of the board's Ranked tab, for a team's own dashboard.
  * The same ranking as the board, read from the same pressure book, and nothing else: linked
  * incidents and alerts are taken out first, as on the board.
  */

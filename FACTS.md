@@ -11,8 +11,8 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| `tests` | 1090 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
-| `test_files` | 73 | `npm test`, "Test Files N passed" |
+| `tests` | 1104 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
+| `test_files` | 74 | `npm test`, "Test Files N passed" |
 | `jira_app_id` | 21bfc380-4a78-40a3-92ab-d1de3e5bd714 | `manifest.yml`, `app.id` |
 | `bitbucket_app_id` | 4c04f0eb-969b-41b8-a488-35d67202bde5 | `bitbucket/manifest.yml`, `app.id`; `docs/install-links.md` |
 | `action_modules` | 8 | `manifest.yml`, `action`: 7 agent tools and `deployment-hint` (Automation only) |

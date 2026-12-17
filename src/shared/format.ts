@@ -1,4 +1,6 @@
 /** How dates, counts and people are put into words. One place, so every surface agrees. */
+import type { ReplayClock } from './replay';
+import { realDate } from './replay';
 import type { PersonRef } from './views/card';
 import type { TargetStatus } from './views/pressure';
 import { LATE } from './words';
@@ -8,6 +10,7 @@ const FULL: Intl.DateTimeFormatOptions = { ...DAY_MONTH, year: 'numeric' };
 const FALLBACK_ZONE = 'UTC';
 
 let zone = FALLBACK_ZONE;
+let replay: ReplayClock | undefined;
 
 const isZone = (name: string): boolean => {
   try {
@@ -29,8 +32,18 @@ export function showDatesIn(name: string | undefined): void {
 /** The zone dates are said in now. A screen sends it with every call, so both sides agree. */
 export const datesShownIn = (): string => zone;
 
+/**
+ * While the server puts a loaded sample world's records into words, a date its story moved is
+ * said as the day it was (see replay.ts). Set for one reading, cleared with the clock.
+ */
+export function sayReplayDates(clock: ReplayClock | undefined): void {
+  replay = clock;
+}
+
 const inWords = (iso: string, options: Intl.DateTimeFormatOptions): string =>
-  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone }).format(new Date(iso));
+  new Intl.DateTimeFormat('en-GB', { ...options, timeZone: zone }).format(
+    new Date(realDate(iso, replay)),
+  );
 
 /** "12 June 2026". */
 export const formatDate = (iso: string): string => inWords(iso, FULL);

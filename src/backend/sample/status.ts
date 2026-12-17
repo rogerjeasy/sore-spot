@@ -4,6 +4,8 @@
  */
 import { kvs } from '@forge/kvs';
 import type { World } from '../../shared/domain';
+import { sayReplayDates } from '../../shared/format';
+import type { ReplayClock } from '../../shared/replay';
 import type { DemoKind, DemoStatus, SampleWorldId } from '../../shared/views/start';
 import { JiraError } from '../jira/client';
 
@@ -57,3 +59,13 @@ export async function loadedSampleWorld(): Promise<SampleWorldId | undefined> {
 /** Which sample world records of this world belong to: none for the site's own records. */
 export const sampleWorldFor = (world: World): Promise<SampleWorldId | undefined> =>
   world === 'sample' ? loadedSampleWorld() : Promise.resolve(undefined);
+
+/**
+ * For a reading of one world's records: the loaded sample's replay clock, or none for the
+ * site's own records. Dates the server puts into words during the reading follow it.
+ */
+export async function replayDatesFor(world: World): Promise<ReplayClock | undefined> {
+  const clock = world === 'sample' ? (await readDemoStatus('sample')).replay : undefined;
+  sayReplayDates(clock);
+  return clock;
+}

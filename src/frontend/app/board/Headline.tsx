@@ -38,12 +38,12 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
             </Text>
           ) : null}
         </Stack>
-        <Stack space="space.100" alignInline="end">
+        <Inline space="space.100" alignBlock="center">
           <Button appearance="primary" onClick={() => onOpen(first.followUp.id)}>
             {RANK_LINK.first}
           </Button>
           <Assign followUpId={first.followUp.id} />
-        </Stack>
+        </Inline>
       </Inline>
     </Box>
   );

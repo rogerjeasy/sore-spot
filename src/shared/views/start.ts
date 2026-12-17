@@ -1,4 +1,5 @@
 /** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import type { ReplayClock } from '../replay';
 import type { SwitchedOffNote } from '../switchedOff';
 import type { WorkItemRef } from './card';
 import type { KnownFile } from './panel';
@@ -23,6 +24,8 @@ export interface DemoStatus {
   projectKey?: string;
   /** Which sample world this is. A sample status written before there were two is Fernhill. */
   world?: SampleWorldId;
+  /** How far the loaded sample's story dates were moved, so screens say them as they were. */
+  replay?: ReplayClock;
   /** What was built, so the next step can be offered with everything filled in. */
   records?: {
     incident?: WorkItemRef;

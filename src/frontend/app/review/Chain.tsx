@@ -11,6 +11,7 @@ import type {
   ChainPullRequest,
   ChainView,
 } from '../../../shared/views/chain';
+import { nothingLinkedLine } from '../../../shared/reviewWords';
 import { call } from '../../api';
 import { Loading, Problem, Quiet, WorkItemLink } from '../../components/basics';
 import { useLoad } from '../../hooks/useLoad';
@@ -44,11 +45,26 @@ const Item = ({ item }: { item: ChainItem }) => (
         key={`${deployment.name}${deployment.at ?? ''}`}
       >{`Deployment: ${deploymentLine(deployment)}`}</Text>
     ))}
-    {item.pullRequests.length + item.deployments.length === 0 ? (
-      <Quiet>Nothing linked in the graph yet.</Quiet>
-    ) : null}
   </Stack>
 );
+
+const isLinked = (item: ChainItem): boolean =>
+  item.pullRequests.length + item.deployments.length > 0;
+
+/** The items with something linked, each in full; the rest named together in one line. */
+const Items = ({ items }: { items: readonly ChainItem[] }) => {
+  const empty = items
+    .filter((item) => !isLinked(item))
+    .map((item) => ({ key: item.workItem.key, role: item.role }));
+  return (
+    <>
+      {items.filter(isLinked).map((item) => (
+        <Item key={item.workItem.id} item={item} />
+      ))}
+      {empty.length ? <Quiet>{nothingLinkedLine(empty)}</Quiet> : null}
+    </>
+  );
+};
 
 const sourceLine = (view: ChainView): string =>
   view.source === 'graph'
@@ -100,9 +116,7 @@ export const Chain = ({ soreSpotId, onEvidence }: Props) => {
       {found ? (
         <Text>{`This reading showed ${data?.evidenceFor.join(', ')} in production. That is evidence, and the sore spot was evaluated again.`}</Text>
       ) : null}
-      {data?.items.map((item) => (
-        <Item key={item.workItem.id} item={item} />
-      ))}
+      {data ? <Items items={data.items} /> : null}
       <ChangeRecords lines={data?.changeRecords ?? []} />
     </Stack>
   );

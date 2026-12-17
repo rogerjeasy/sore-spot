@@ -70,6 +70,7 @@ export function readyStatus(context: LoadContext): DemoStatus {
     state: 'ready',
     world: world.id,
     projectKey: created.project.key,
+    replay: context.clock.replay,
     records: {
       change: refOfRecord(recordOf(context, world.firstCheck.change)),
       awaiting: awaiting && refOfRecord(awaiting),

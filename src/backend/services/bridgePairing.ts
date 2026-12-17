@@ -107,7 +107,7 @@ const isPublic = (pairing: { publicRepository?: boolean }): boolean =>
  */
 const mayBePrivate = (pairing: Scope): boolean => pairing.host === 'github';
 
-/** As the Rules page shows it: a pairing that cannot be private is always public. */
+/** As the Settings page shows it: a pairing that cannot be private is always public. */
 const shownPublic = (pairing: ScopedPairingView): boolean =>
   !mayBePrivate(pairing) || isPublic(pairing);
 

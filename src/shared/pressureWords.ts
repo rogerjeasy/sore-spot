@@ -3,9 +3,28 @@ import { age, byWhom, formatDate, personName, plural, times, wordFor } from './f
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
+/** The places where agents must ask, by kind: "7 files", "5 files and 2 services". */
+export function askedPlaces(pressure: FollowUpPressure): string {
+  const kinds = pressure.agentsMustAskKinds;
+  if (!kinds) return plural(pressure.agentsMustAskIn, 'place');
+  const parts = [
+    kinds.files ? plural(kinds.files, 'file') : '',
+    kinds.services ? plural(kinds.services, 'service') : '',
+    kinds.repositories ? plural(kinds.repositories, 'repository', 'repositories') : '',
+  ].filter(Boolean);
+  return parts.length ? parts.join(' and ') : plural(pressure.agentsMustAskIn, 'place');
+}
+
+/** What shipping it changes for agents, said where it is ranked. */
 export const asksLine = (pressure: FollowUpPressure): string =>
   pressure.agentsMustAskIn > 0
-    ? `Deploy it and agents no longer need to ask in ${plural(pressure.agentsMustAskIn, 'place')}.`
+    ? `Once it is in production, agents changing its ${askedPlaces(pressure)} no longer need a person’s sign-off.`
+    : '';
+
+/** The same, said on the follow-up itself while it is unfinished. */
+export const asksUntilLine = (pressure: FollowUpPressure): string =>
+  pressure.agentsMustAskIn > 0
+    ? `Until it is in production, agents changing its ${askedPlaces(pressure)} need a person’s sign-off.`
     : '';
 
 export const runIntoLine = (pressure: FollowUpPressure): string =>
@@ -13,15 +32,16 @@ export const runIntoLine = (pressure: FollowUpPressure): string =>
     ? '0'
     : `${pressure.runInto}, ${byWhom(pressure.byPeople, pressure.byAgents)}`;
 
+/** "Ranks 1 of 7, though labelled Low." when the label disagrees; the plain rank otherwise. */
 export const rankLine = (pressure: FollowUpPressure): string =>
-  pressure.labelCheck ? `Ranked ${pressure.rank} of ${pressure.of}. ${pressure.labelCheck}` : '';
+  pressure.labelCheck ?? `Ranks ${pressure.rank} of ${pressure.of} among unfinished follow-ups.`;
 
-/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. */
+/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. A zero is left out. */
 export const compactLine = (pressure: FollowUpPressure): string =>
   [
     pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
     `Hit ${times(pressure.runInto)}`,
-    `${pressure.workWaiting} waiting`,
+    pressure.workWaiting ? `${pressure.workWaiting} waiting` : '',
     `open ${age(pressure.ageDays)}`,
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',
   ]
@@ -51,6 +71,24 @@ const ZERO_NUMBER = {
 } as const;
 
 export type BoardNumberName = keyof typeof ZERO_NUMBER;
+
+/**
+ * The only number left once the zeros are out, said as a sentence: one tile alone is
+ * stretched across the page. "7 unfinished follow-ups; the oldest 2 years."
+ */
+export function oneNumberLine(name: BoardNumberName, count: number, oldestDays?: number): string {
+  if (name === 'unfinished') {
+    if (oldestDays === undefined) return `${plural(count, 'unfinished follow-up')}.`;
+    return count === 1
+      ? `1 unfinished follow-up, open ${age(oldestDays)}.`
+      : `${count} unfinished follow-ups; the oldest ${age(oldestDays)}.`;
+  }
+  if (name === 'waiting') return `${plural(count, 'work item')} waiting on a follow-up.`;
+  return `${plural(count, 'plan')} changed after a warning in the last 30 days.`;
+}
+
+/** Beside a number said as a sentence: opens the rows it counts. */
+export const SHOW_ROWS = 'Show them';
 
 /** A number at zero is left out as a tile and said once here: "No work item is waiting…". */
 export function zeroNumbersLine(names: readonly BoardNumberName[]): string {
@@ -126,11 +164,19 @@ export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
 }
 
 /** The link from a ranked follow-up to its pressure: what the reader will find there. */
-export const RANK_LINK = { first: 'Why it ranks first', here: 'Why it ranks here' } as const;
+/**
+ * UI Kit's Button takes no accessible label of its own, so a button repeated on every row
+ * names its row in its text: a screen reader that lists the buttons can tell them apart.
+ */
+export const RANK_LINK = {
+  first: 'Why it ranks first',
+  here: (key: string): string => `Why ${key} ranks here`,
+} as const;
 
 /** "Assign" from the ranking: a lead gives a follow-up to someone, as themselves, in Jira. */
 export const ASSIGN = {
   button: 'Assign',
+  buttonFor: (key: string): string => `Assign ${key}`,
   label: 'Assign to',
   placeholder: 'Search for a person',
   choose: 'Choose a person to assign it to.',

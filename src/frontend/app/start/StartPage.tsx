@@ -68,6 +68,7 @@ export const StartPage = () => {
   if (loading && !data) return <FirstLook />;
   if (!data) return <Problem message={error} />;
   const records = data.sample.state === 'ready' ? data.sample.records : undefined;
+  const sample = { status: data.sample, busy, canManage: data.canManageSample, onLoad: load };
   return (
     <Stack space="space.300">
       <Problem message={failed ?? error} />
@@ -80,27 +81,20 @@ export const StartPage = () => {
         view={data}
         busy={busy}
         onScan={act('scanSite')}
-        onOpenBoard={() => navigate(`${ROUTE.board}?world=real`)}
+        onOpenBoard={() => navigate(`${ROUTE.board}?world=real&tab=review`)}
         onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))}
       />
       <SampleWorld
-        status={data.sample}
+        {...sample}
         progress={data.sampleProgress}
-        busy={busy}
-        canManage={data.canManageSample}
-        onLoad={load}
         onRemove={act('removeSample')}
         onCheck={(prefill) => navigate(checkRoute(prefill))}
         onOpenBoard={() => navigate(`${ROUTE.board}?world=sample`)}
         onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))}
+        second={data.scan.withUnfinished > 0}
       />
       <Stack space="space.150">
-        <OtherWorld
-          status={data.sample}
-          busy={busy}
-          canManage={data.canManageSample}
-          onLoad={load}
-        />
+        <OtherWorld {...sample} />
         {records ? <TryRovo records={records} /> : null}
         <OwnIncident
           status={data.own}

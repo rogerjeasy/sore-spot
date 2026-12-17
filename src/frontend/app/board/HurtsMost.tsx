@@ -29,9 +29,9 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
       {pressure.proposedOnly && !allProposed ? <Lozenge>{LABEL.notYetReviewed}</Lozenge> : null}
       {pressure.declined ? <Lozenge>Closed without being done</Lozenge> : null}
       <Button appearance="subtle" spacing="compact" onClick={() => onOpen(pressure.followUp.id)}>
-        {RANK_LINK.here}
+        {RANK_LINK.here(pressure.followUp.key)}
       </Button>
-      <Assign followUpId={pressure.followUp.id} />
+      <Assign followUpId={pressure.followUp.id} itemKey={pressure.followUp.key} />
     </Inline>
   </Stack>
 );

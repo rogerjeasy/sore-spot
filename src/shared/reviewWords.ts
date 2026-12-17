@@ -1,5 +1,6 @@
 /** The words of the owner's review: the act of approving, and what it changed. */
 import type { SoreSpotState } from './domain';
+import { plural } from './format';
 
 export const APPROVE = {
   /** The first approval. The sore spot's state is "open" once approved, as everywhere else. */
@@ -14,3 +15,22 @@ const SAVED: Partial<Record<SoreSpotState, string>> = {
 };
 
 export const savedLine = (state: SoreSpotState): string => SAVED[state] ?? 'Saved.';
+
+/**
+ * The work items of the chain with nothing linked in the graph, said once instead of once
+ * each: "The fix and 2 follow-ups have nothing linked in the graph yet: WMR-3, WMR-4, WMR-5."
+ */
+export function nothingLinkedLine(items: ReadonlyArray<{ key: string; role: string }>): string {
+  if (items.length === 0) return '';
+  const fixes = items.filter((item) => item.role === 'fix').length;
+  const followUps = items.length - fixes;
+  const who = [
+    fixes === 1 ? 'the fix' : fixes > 1 ? plural(fixes, 'fix', 'fixes') : '',
+    followUps ? plural(followUps, 'follow-up') : '',
+  ]
+    .filter(Boolean)
+    .join(' and ');
+  const keys = items.map((item) => item.key).join(', ');
+  const verb = items.length === 1 ? 'has' : 'have';
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} ${verb} nothing linked in the graph yet: ${keys}.`;
+}
