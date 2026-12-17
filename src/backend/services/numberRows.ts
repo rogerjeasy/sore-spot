@@ -48,6 +48,7 @@ function toView(touch: TouchRow, sources: Sources): TouchView {
       : undefined,
     incidentKey: sources.incidentKeyOf.get(touch.soreSpotId) ?? '',
     place: touch.place,
+    fromHistory: touch.surface === 'history' || undefined,
     answer: view ? { kind: view.kind, line: view.line, unconfirmed: view.unconfirmed } : undefined,
   };
 }

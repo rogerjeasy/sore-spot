@@ -8,6 +8,7 @@ import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
 import { compactLine } from '../../shared/pressureWords';
+import { historyNote } from '../../shared/historyWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
 import { Disclosure } from './Disclosure';
 import { HandToAgent } from './HandToAgent';
@@ -40,7 +41,10 @@ const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) =>
   <Stack space="space.100">
     <Text weight="semibold">In the last 30 days</Text>
     <Row label={LABEL.runInto} narrow={narrow}>
-      <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
+      <Stack space="space.025">
+        <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
+        {panel.fromHistory ? <Quiet>{historyNote(panel.fromHistory)}</Quiet> : null}
+      </Stack>
     </Row>
     <Row label={LABEL.plansChanged} narrow={narrow}>
       <Text>{String(panel.plansChanged)}</Text>

@@ -14,6 +14,8 @@ export interface TouchFact {
   /** A one-way hash of the person behind the touch. Never a name. */
   actorHash: string;
   at: string;
+  /** "history": a past commit read by backfill. Counted like any other hit, and said apart. */
+  surface?: string;
 }
 
 export interface CurrentAnswerFact {
@@ -64,6 +66,7 @@ export function countPressure(input: PressureInput): PressureCounts {
   );
   return {
     runInto: distinctChanges(touches),
+    fromHistory: distinctChanges(touches.filter((touch) => touch.surface === 'history')),
     byPeople: distinctActors(touches, 'person'),
     byAgents: distinctActors(touches, 'agent'),
     plansChanged: distinctChanges(plansChanged),

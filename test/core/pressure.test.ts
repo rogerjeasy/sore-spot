@@ -28,6 +28,7 @@ describe('countPressure: every number is a count of rows', () => {
   it('counts nothing when nothing happened', () => {
     expect(count([])).toEqual({
       runInto: 0,
+      fromHistory: 0,
       byPeople: 0,
       byAgents: 0,
       plansChanged: 0,
@@ -70,6 +71,15 @@ describe('countPressure: every number is a count of rows', () => {
       ],
     );
     expect(result.plansChanged).toBe(1);
+  });
+  it('says how many of the hits were past commits read from history', () => {
+    const result = count([
+      touch({ changeKey: 'commit:a', surface: 'history' }),
+      touch({ changeKey: 'commit:a', soreSpotId: 's2', surface: 'history' }),
+      touch({ changeKey: 'commit:b', surface: 'history', at: daysAgo(31) }),
+      touch({ changeKey: 'wi:1', surface: 'pull_request' }),
+    ]);
+    expect([result.runInto, result.fromHistory]).toEqual([2, 1]);
   });
   it('passes waiting work through: it is not limited to the window', () => {
     expect(count([], [], 4).workWaiting).toBe(4);
