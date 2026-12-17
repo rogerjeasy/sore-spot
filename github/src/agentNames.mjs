@@ -4,6 +4,9 @@
  * commits as, the names and addresses they sign commits with, and the automation that is
  * known not to be one. Matched whole, never as a word inside a person's name: "Jules Martin"
  * or an address at claude-shannon.example is a person.
+ *
+ * The Bitbucket app reads the same rules (bitbucket/src/backend/agent.ts), through
+ * agentNames.d.mts.
  */
 
 /** Accounts, lower case, without "[bot]". */
@@ -68,3 +71,16 @@ export function signedByAgent(signature) {
   const account = NO_REPLY.exec(email)?.[1];
   return account !== undefined && isAgentLogin(account);
 }
+
+/** The coding agents known by the name or address their Co-authored-by trailer gives. */
+const AGENTS = /\b(claude|copilot|cursor|devin|codex|aider|gemini|jules|openhands|sweep)\b/i;
+
+const TRAILER = /^co-authored-by:(.*)$/gim;
+
+/**
+ * A Co-authored-by trailer names a known agent. A name only mentioned in the message does not.
+ * @param {string} message
+ * @returns {boolean}
+ */
+export const namesAnAgent = (message) =>
+  [...message.matchAll(TRAILER)].some((trailer) => AGENTS.test(trailer[1] ?? ''));

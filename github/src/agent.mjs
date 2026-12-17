@@ -11,19 +11,9 @@
  * the answer is "unknown", and Sore Spot holds the change as an agent's wherever the level is
  * hands off. Dependabot, Renovate and GitHub Actions are known not to be agents.
  */
-import { isAgentLogin, isNotAnAgent, signedByAgent } from './agentNames.mjs';
+import { isAgentLogin, isNotAnAgent, namesAnAgent, signedByAgent } from './agentNames.mjs';
 
-/** The coding agents known by the name or address their trailer gives. */
-const AGENTS = /\b(claude|copilot|cursor|devin|codex|aider|gemini|jules|openhands|sweep)\b/i;
-
-const TRAILER = /^co-authored-by:(.*)$/gim;
-
-/**
- * @param {string} message
- * @returns {boolean}
- */
-export const namesAnAgent = (message) =>
-  [...message.matchAll(TRAILER)].some((trailer) => AGENTS.test(trailer[1] ?? ''));
+export { namesAnAgent };
 
 /**
  * @param {import('./types').PullRequest} pullRequest
