@@ -385,6 +385,25 @@ describe('the site-wide secret, paired before scopes existed', () => {
   });
 });
 
+describe('two admins at once', () => {
+  it('pairing two repositories at the same moment keeps both', async () => {
+    await Promise.all([
+      pairBridge({ host: 'github', scope: 'acme/api' }, {}),
+      pairBridge({ host: 'github', scope: 'acme/web' }, {}),
+    ]);
+    const scopes = (await readBridge()).pairings.map((pairing) => pairing.scope).sort();
+    expect(scopes).toEqual(['acme/api', 'acme/web']);
+  });
+  it('removing one while pairing another keeps the new one and drops the old', async () => {
+    const old = await pairBridge({ host: 'github', scope: 'acme/old' }, {});
+    await Promise.all([
+      unpairBridge(old.made.id),
+      pairBridge({ host: 'github', scope: 'acme/new' }, {}),
+    ]);
+    expect((await readBridge()).pairings.map((pairing) => pairing.scope)).toEqual(['acme/new']);
+  });
+});
+
 describe('who may pair', () => {
   it('only a Jira admin pairs or removes', async () => {
     world.admin = false;
