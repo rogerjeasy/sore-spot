@@ -39,7 +39,8 @@ vi.mock('../../src/backend/jira/issues', () => ({
   },
 }));
 
-const { findDeployed, findRolledBack } = await import('../../src/backend/jira/deployments');
+const { findDeployed, findRolledBack, isSearchWithheld } =
+  await import('../../src/backend/jira/deployments');
 
 const production = (state: string): Deployment => ({ environment: 'production', state });
 const staging = (state: string): Deployment => ({ environment: 'staging', state });
@@ -77,5 +78,19 @@ describe('findRolledBack', () => {
   it('takes a production deployment that was rolled back', async () => {
     jira.deployments.set('1', [production('rolled_back')]);
     expect([...(await findRolledBack(['1']))]).toEqual(['1']);
+  });
+});
+
+describe('isSearchWithheld', () => {
+  it('a mixed history the search cannot decide is withheld', async () => {
+    jira.deployments.set('1', [staging('successful'), production('failed')]);
+    expect(await isSearchWithheld('1')).toBe(true);
+  });
+
+  it('a clear production success, or no production deployment, is not', async () => {
+    jira.deployments.set('1', [production('successful')]);
+    jira.deployments.set('2', [staging('successful')]);
+    expect(await isSearchWithheld('1')).toBe(false);
+    expect(await isSearchWithheld('2')).toBe(false);
   });
 });

@@ -17,7 +17,7 @@ import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { listWaitingFor } from '../store/ledger/waiting';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { toWaitingItems } from './board';
-import { confirmOffered } from './confirmLive';
+import { confirmOffered, searchWithheldFor, withheldLine } from './confirmLive';
 import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
@@ -128,6 +128,26 @@ const NO_CODE_HINT =
 const reasonFor = (reason: string | undefined, verdict: string): string | undefined =>
   reason && verdict === 'awaiting_deployment' ? `${reason} ${NO_CODE_HINT}` : reason;
 
+/** "Confirm it is live" (E4), for this follow-up and this viewer. */
+function confirmFor(
+  subject: Subject,
+  context: { may: boolean; withheld: boolean },
+  settings: EffectiveSettings,
+): Promise<boolean> {
+  const { evaluation } = subject.followUp;
+  return confirmOffered(
+    {
+      item: subject.item,
+      counts: evaluation.counts,
+      mayDecide: context.may,
+      evidenceKind: evaluation.evidence?.kind,
+      evidenceState: evaluation.evidence?.state,
+      searchWithheld: context.withheld,
+    },
+    settings,
+  );
+}
+
 async function deploymentStatus(
   subject: Subject,
   settings: EffectiveSettings,
@@ -138,17 +158,11 @@ async function deploymentStatus(
   ]);
   const { evaluation } = subject.followUp;
   const evidence = evaluation.evidence;
-  const reason = refusal(subject, settings, { may, demo });
+  const withheld = await searchWithheldFor(subject.item, evaluation, settings);
+  const refused = refusal(subject, settings, { may, demo });
+  const reason = withheld ? withheldLine(subject.item.itemKey, refused) : refused;
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
-  const canConfirm = await confirmOffered(
-    {
-      item: subject.item,
-      counts: evaluation.counts,
-      mayDecide: may,
-      evidenceKind: evidence?.kind,
-    },
-    settings,
-  );
+  const canConfirm = await confirmFor(subject, { may, withheld }, settings);
   return {
     canConfirm,
     canRecord: reason === undefined && !evaluation.counts,

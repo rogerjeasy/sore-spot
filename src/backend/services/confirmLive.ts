@@ -1,11 +1,13 @@
 /**
  * Evidence E4 (architecture, section 7.4): someone who may decide confirms a follow-up is
- * live. The last resort, offered only where a deployment record cannot be written or read:
- * the test pipeline's record failed, or the site has neither a pipeline nor the test one.
+ * live. The last resort, offered only where a deployment record cannot be written or read (the
+ * test pipeline's record failed, or the site has neither a pipeline nor the test one), or where
+ * Jira's search sees a production deployment and a success and cannot tell they are one.
  * It is a named person's statement, and every screen says "confirmed live by", never "deployed".
  */
-import type { EvidenceKind } from '../../shared/domain';
+import type { EvidenceKind, EvidenceState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
+import { isSearchWithheld } from '../jira/deployments';
 import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
@@ -40,17 +42,56 @@ interface Offer {
   mayDecide: boolean;
   /** The kind of the follow-up's latest evidence, if it has any. */
   evidenceKind?: EvidenceKind;
+  /** Its state: a recorded rollback is not overruled by a person's word either. */
+  evidenceState?: EvidenceState;
+  /** Jira's search finds a production deployment and a success, and withholds a verdict. */
+  searchWithheld?: boolean;
 }
 
 /**
+ * Jira's search sees a production deployment and a success of this done follow-up, and cannot
+ * tell that they are the same one. Only asked where the site has deployment information and
+ * nothing else decides; a failed search is no.
+ */
+export async function searchWithheldFor(
+  item: WorkItemRow,
+  evaluation: { counts: boolean; verdict: string },
+  settings: EffectiveSettings,
+): Promise<boolean> {
+  if (evaluation.counts || evaluation.verdict !== 'awaiting_deployment') return false;
+  if (!settings.site.hasDeploymentInfo) return false;
+  try {
+    return await isSearchWithheld(item.id);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Jira's search found a deployment to production and one that succeeded, and could not tell
+ * that they are the same: the panel says so, and whoever may decide can confirm it is live.
+ */
+export const withheldLine = (key: string, refused: string | undefined): string =>
+  [
+    `Jira has a deployment of ${key} to production and a deployment that succeeded, but other deployments failed or went elsewhere, so its search cannot tell that production’s succeeded.`,
+    'Whoever may edit the incident can confirm it is live.',
+    refused,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+/**
  * Whether "Confirm it is live" is offered on this follow-up. Not where a change record was read
- * for it (E5): a record says where it runs, and a person's word does not overrule it.
+ * for it (E5): a record says where it runs, and a person's word does not overrule it. Offered
+ * where no deployment record can be written or read, and where Jira's search withholds a
+ * verdict on a mixed history: then the person who knows says production's succeeded.
  */
 export async function confirmOffered(offer: Offer, settings: EffectiveSettings): Promise<boolean> {
   const { item } = offer;
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
   if (offer.evidenceKind === 'E5') return false;
+  if (offer.searchWithheld && offer.evidenceState !== 'rolled_back') return true;
   return recordsUnavailable(item, settings);
 }
 
@@ -68,6 +109,8 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     soreSpots,
     counts: followUp?.evaluation.counts ?? false,
     evidenceKind: followUp?.evaluation.evidence?.kind,
+    evidenceState: followUp?.evaluation.evidence?.state,
+    searchWithheld: followUp ? await searchWithheldFor(item, followUp.evaluation, settings) : false,
     may: rights.some(Boolean),
   };
 }
@@ -85,12 +128,14 @@ export async function confirmLive(
       counts: subject.counts,
       mayDecide: subject.may,
       evidenceKind: subject.evidenceKind,
+      evidenceState: subject.evidenceState,
+      searchWithheld: subject.searchWithheld,
     },
     settings,
   );
   if (!offered)
     throw new UserError(
-      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read.',
+      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, or Jira’s records of it are unclear.',
     );
   if (!how.trim()) throw new UserError('Say in one line how you know it is live.');
   const line = `Confirmed live by ${by.name ?? 'a named person'}: “${how.trim()}”`;

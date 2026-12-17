@@ -41,3 +41,11 @@ export function searchVerdict(facts: SearchFacts): SearchVerdict | undefined {
   if (isRolledBack(facts)) return 'rolled_back';
   return undefined;
 }
+
+/**
+ * Withheld: some deployment is to production and some succeeded, yet the rule gives no verdict,
+ * as with a mixed history. The search cannot tell whether production's succeeded; a person who
+ * knows can say so (E4), and the panel says why the follow-up still waits.
+ */
+export const isWithheld = (facts: SearchFacts): boolean =>
+  facts.production && facts.successful && searchVerdict(facts) === undefined;
