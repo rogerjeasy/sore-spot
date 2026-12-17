@@ -438,6 +438,24 @@ describe('a deployment long before Done does not heal on its own', () => {
       true,
     );
   });
+  it('a change record (E5) dated by its resolution is held to the same rule', () => {
+    const evaluation = evaluateFollowUp(
+      fact({ doneAt: JUNE, evidence: early(MARCH, 'E5') }),
+      site(),
+    );
+    expect(evaluation).toMatchObject({
+      counts: false,
+      verdict: 'awaiting_deployment',
+      deployedBeforeDoneDays: 92,
+    });
+  });
+  it('a change record Jira gives no date for heals nothing alone, and is never history', () => {
+    const undated: DeploymentEvidence = { ...early(JUNE, 'E5'), state: 'unclear' };
+    for (const where of [site(), site({ hasDeploymentInfo: false, installedAt: AFTER })]) {
+      const evaluation = evaluateFollowUp(fact({ doneAt: MARCH, evidence: undated }), where);
+      expect(evaluation).toMatchObject({ counts: false, verdict: 'awaiting_deployment' });
+    }
+  });
   it("the owner's confirmation that it is live (E4) counts whenever it was given", () => {
     expect(
       evaluateFollowUp(fact({ doneAt: JUNE, evidence: early(MARCH, 'E4') }), site()).counts,

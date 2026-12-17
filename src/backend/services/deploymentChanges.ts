@@ -12,12 +12,17 @@ import type { ReadChange } from '../../core/changeRecords';
 import {
   changeSeq,
   changeVerdict,
+  datedChangeEvidence,
   readChange,
   recordsChangeEvidence,
   repositoryPlaces,
 } from '../../core/changeRecords';
 import { isSilent } from '../../shared/domain';
-import { changeVerdictWords, unfinishedChangesWords } from '../../shared/evidenceWords';
+import {
+  changeVerdictWords,
+  unclearChangeWords,
+  unfinishedChangesWords,
+} from '../../shared/evidenceWords';
 import { readChangeRecords } from '../jira/changeRecords';
 import type { As } from '../jira/client';
 import { addEntry } from '../store/catalogue/footprint';
@@ -43,8 +48,8 @@ async function readParsed(workItemIds: readonly string[], as: As): Promise<Chang
 }
 
 /**
- * The evidence is dated when read, so a change finished before the follow-up was reopened would
- * count as new. After a reopening only a change known to have finished since then counts.
+ * After a reopening only a change known to have finished since then counts: one with no date
+ * may be from before it.
  */
 const finishedSinceReopening = (change: { resolvedAt?: string }, reopenedAt?: string): boolean =>
   !reopenedAt ||
@@ -62,16 +67,24 @@ async function recordChangeEvidence(followUpIds: readonly string[], changes: Cha
   const recorded: string[] = [];
   for (const item of items.filter((each) => each.statusCategory === 'done' && !each.declined)) {
     const verdict = changeVerdict(changes.get(item.id) ?? []);
-    if (!verdict || !recordsChangeEvidence(heldById.get(item.id), verdict)) continue;
+    if (!verdict) continue;
+    const held = heldById.get(item.id);
+    // Dated by the change's resolution, so a change long before Done heals nothing on its own.
+    const dated = datedChangeEvidence(verdict, held, item.doneAt);
+    if (!dated || !recordsChangeEvidence(held, { state: dated.state, change: verdict.change }))
+      continue;
     if (!finishedSinceReopening(verdict.change, item.reopenedAt)) continue;
-    // Dated when read, like the pulse's evidence, so the newest reading is always the current one.
     await recordEvidence({
       workItemId: item.id,
       kind: 'E5',
-      state: verdict.state,
-      readHow: changeVerdictWords(verdict),
+      state: dated.state,
+      readHow:
+        dated.state === 'unclear'
+          ? unclearChangeWords(verdict.change, dated)
+          : changeVerdictWords(verdict),
       deploymentSeq: changeSeq(verdict.change),
       world: item.world,
+      at: dated.at,
     });
     recorded.push(item.id);
   }

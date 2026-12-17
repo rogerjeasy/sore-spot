@@ -162,7 +162,8 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
   if (offer.deployedBeforeDone) return true;
-  if (offer.evidenceKind === 'E5') return false;
+  // A change record that reached production but cannot show it shipped the finished work.
+  if (offer.evidenceKind === 'E5') return offer.evidenceState === 'unclear';
   if (offer.undatedDeployment) return true;
   const withheld = offer.searchWithheld;
   if (withheld && productionRollback(withheld)) return false;

@@ -119,7 +119,7 @@ export function hasCode(fact: Pick<FollowUpFact, 'codeStatement'>): boolean {
  */
 function isHistory(fact: FollowUpFact, site: SiteFacts): boolean {
   if (site.hasDeploymentInfo || !fact.doneAt) return false;
-  if (fact.evidence?.state === 'elsewhere') return false;
+  if (fact.evidence?.state === 'elsewhere' || fact.evidence?.state === 'unclear') return false;
   return new Date(fact.doneAt).getTime() < new Date(site.installedAt).getTime();
 }
 
@@ -130,8 +130,17 @@ function isHistory(fact: FollowUpFact, site: SiteFacts): boolean {
  */
 function deployedBeforeDone(fact: FollowUpFact): number | undefined {
   const { evidence, doneAt } = fact;
-  if (evidence?.state !== 'successful' || evidence.kind === 'E4' || !doneAt) return undefined;
-  const before = time(doneAt) - time(evidence.at);
+  if (evidence?.state !== 'successful' || evidence.kind === 'E4') return undefined;
+  return daysDeployedBeforeDone(evidence.at, doneAt);
+}
+
+/**
+ * How many whole days a deployment at `at` came before Done, when that is more than
+ * DEPLOYED_BEFORE_DONE_DAYS; otherwise, or with no Done, undefined.
+ */
+export function daysDeployedBeforeDone(at: string, doneAt: string | undefined): number | undefined {
+  if (!doneAt) return undefined;
+  const before = time(doneAt) - time(at);
   return before > DEPLOYED_BEFORE_DONE_DAYS * DAY_MS ? Math.floor(before / DAY_MS) : undefined;
 }
 

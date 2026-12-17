@@ -440,8 +440,13 @@ either way.
   change whose environment is Production counts as deployed: "Deployed to Production by
   change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
   and the panel says so: "Deployed to Test by ITO-179; not yet to Production". Done in Jira
-  is not healed. A pipeline's or the graph's record is never overwritten by one, and where a
-  change record was read, the owner's confirmation is not offered.
+  is not healed. A change record is dated by its resolution date, never by when Sore Spot read
+  it, so the 7-day rule applies: a scaffolding change that reached production 200 days before
+  the follow-up was marked Done heals nothing on its own. A change to production with no
+  resolution date is "unclear": it heals nothing on its own, the panel says Jira gives no date
+  for it, and the owner's confirmation is offered. A pipeline's or the graph's record is never
+  overwritten by one, and where a change record that is not unclear was read, the owner's
+  confirmation is not offered.
 - **Once approved,** changing which work counts as a follow-up, or removing a file or service, needs a
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
   list by itself, and waiting work older than 30 days is flagged stale. Two answers given on

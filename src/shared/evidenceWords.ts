@@ -34,6 +34,18 @@ export const changeVerdictWords = (verdict: ChangeVerdict): string =>
     ? deployedByChange(verdict.change)
     : notYetInProduction(verdict.change);
 
+/**
+ * A change to production that cannot show it shipped the finished work: Jira gives it no date,
+ * or it came long before Done. It heals nothing on its own.
+ */
+export const unclearChangeWords = (
+  change: ReadChange,
+  why: { undated?: boolean; daysBeforeDone?: number },
+): string =>
+  why.daysBeforeDone !== undefined
+    ? `${deployedByChange(change)} ${why.daysBeforeDone} ${why.daysBeforeDone === 1 ? 'day' : 'days'} before it was marked Done, so it may have shipped an earlier piece of the work; its owner confirms the fix is live`
+    : `${deployedByChange(change)}, but Jira gives no date for it, so it may have shipped an earlier piece of the work; its owner confirms the fix is live`;
+
 /** Change records that are not finished say nothing about where the code runs. */
 export const unfinishedChangesWords = (changes: readonly ReadChange[]): string =>
   `Linked to ${changes.map((change) => `${change.key} (${change.deployment.environment})`).join(', ')}; not finished, so nothing is deployed yet`;
@@ -59,7 +71,8 @@ function deployedLine(evaluation: Evaluated): string {
 function awaitingLine(evaluation: Evaluated): string {
   if (evaluation.deployedBeforeDoneDays !== undefined)
     return deployedBeforeDoneLine(evaluation.deployedBeforeDoneDays);
-  return evaluation.evidence?.kind === 'E5' && evaluation.evidence.state === 'elsewhere'
+  const state = evaluation.evidence?.state;
+  return evaluation.evidence?.kind === 'E5' && (state === 'elsewhere' || state === 'unclear')
     ? evaluation.evidence.readHow
     : 'done · not yet deployed to production';
 }

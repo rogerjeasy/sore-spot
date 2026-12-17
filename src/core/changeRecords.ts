@@ -7,6 +7,7 @@
  * does not read like a deployment says nothing.
  */
 import type { StatusCategory } from '../shared/domain';
+import { daysDeployedBeforeDone } from './lifecycle';
 import { normalizeRepository } from './paths';
 
 export type EnvironmentKind = 'production' | 'staging' | 'test' | 'other';
@@ -168,6 +169,57 @@ export interface HeldEvidence {
   kind: string;
   state: string;
   deploymentSeq?: number;
+  at?: string;
+}
+
+/**
+ * Evidence E5 as it is recorded: "successful" and "elsewhere" as the verdict says, or "unclear"
+ * for a change to production that cannot show it shipped the finished work. `at` is the date
+ * the deployment happened, so the lifecycle rule's "long before Done" applies to it.
+ */
+export interface ChangeEvidence {
+  state: 'successful' | 'elsewhere' | 'unclear';
+  at: string;
+  /** Unclear because Jira gives the change record no date. */
+  undated?: boolean;
+  /** Unclear because it reached production this many days before Done. */
+  daysBeforeDone?: number;
+}
+
+/** When the change was resolved, never later than now; undefined when Jira gives no date. */
+function resolvedBy(change: ReadChange, now: number): string | undefined {
+  const resolved = Date.parse(change.resolvedAt ?? '');
+  return Number.isNaN(resolved) ? undefined : new Date(Math.min(resolved, now)).toISOString();
+}
+
+/** The evidence on record is dated after `at`: a row dated `at` would hide behind it. */
+const isNewerThan = (held: HeldEvidence | undefined, at: string): boolean =>
+  Date.parse(held?.at ?? '') > Date.parse(at);
+
+/**
+ * Dates a verdict for the record. A change record is dated by its resolution, never by when it
+ * was read: a scaffolding change that reached production 200 days before Done heals nothing on
+ * its own (core/lifecycle.ts). One with no date is "unclear", like a deployment Jira's search
+ * cannot date. Evidence is current by date, so a change dated before the reading on record
+ * would hide behind it: then the long-before-Done rule is applied here, and the evidence dated
+ * now. A person's confirmation given after the change stays.
+ */
+export function datedChangeEvidence(
+  verdict: ChangeVerdict,
+  held: HeldEvidence | undefined,
+  doneAt: string | undefined,
+  now: number = Date.now(),
+): ChangeEvidence | undefined {
+  const today = new Date(now).toISOString();
+  const at = resolvedBy(verdict.change, now);
+  if (verdict.state === 'elsewhere') return { state: 'elsewhere', at: at ?? today };
+  if (at === undefined) return { state: 'unclear', at: today, undated: true };
+  if (!isNewerThan(held, at)) return { state: 'successful', at };
+  if (held?.kind === 'E4') return undefined;
+  const daysBeforeDone = daysDeployedBeforeDone(at, doneAt);
+  return daysBeforeDone === undefined
+    ? { state: 'successful', at: today }
+    : { state: 'unclear', at: today, daysBeforeDone };
 }
 
 /**
@@ -180,7 +232,7 @@ export interface HeldEvidence {
  */
 export function recordsChangeEvidence(
   held: HeldEvidence | undefined,
-  verdict: ChangeVerdict | undefined,
+  verdict: { state: ChangeEvidence['state']; change: ReadChange } | undefined,
 ): boolean {
   if (!verdict) return false;
   if (!held || held.kind === 'history') return true;

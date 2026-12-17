@@ -214,8 +214,9 @@ export async function lookNow(workItemId: string): Promise<void> {
 }
 
 /**
- * Evidence E5: a follow-up whose change record reached only Test or Staging is asked again
- * whether one has reached production since. A change record moving on tells Sore Spot nothing,
+ * Evidence E5: a follow-up whose change record reached only Test or Staging, or reached
+ * production with no date or long before Done, is asked again whether one has reached
+ * production since. A change record moving on tells Sore Spot nothing,
  * so it is read here, on every site, with or without a pipeline. Follow-ups never deployed
  * anywhere cost nothing: they are read when they change.
  */
@@ -227,7 +228,7 @@ async function watchShortOfProduction(
     ({ evaluation }) =>
       evaluation.verdict === 'awaiting_deployment' &&
       evaluation.evidence?.kind === 'E5' &&
-      evaluation.evidence.state === 'elsewhere',
+      (evaluation.evidence.state === 'elsewhere' || evaluation.evidence.state === 'unclear'),
   );
   const moved = await watchChangeRecords(short.map((followUp) => followUp.item.id));
   await settleUntil(moved, 'workItemIds', 'lifecycle', deadline);

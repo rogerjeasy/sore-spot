@@ -163,6 +163,12 @@ describe('a verdict the search withholds', () => {
     expect(await confirmOffered({ ...offer, mayDecide: false }, settings)).toBe(false);
     expect(await confirmOffered({ ...offer, evidenceKind: 'E5' as const }, settings)).toBe(false);
     expect(
+      await confirmOffered(
+        { ...offer, evidenceKind: 'E5' as const, evidenceState: 'unclear' as const },
+        settings,
+      ),
+    ).toBe(true);
+    expect(
       await confirmOffered({ ...offer, evidenceState: 'rolled_back' as const }, settings),
     ).toBe(false);
   });

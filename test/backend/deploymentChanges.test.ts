@@ -17,7 +17,13 @@ const state = vi.hoisted(() => ({
     declined: boolean;
     reopenedAt?: string;
   }>,
-  held: [] as Array<{ workItemId: string; kind: string; state: string; deploymentSeq?: number }>,
+  held: [] as Array<{
+    workItemId: string;
+    kind: string;
+    state: string;
+    deploymentSeq?: number;
+    at?: string;
+  }>,
   soreSpots: [] as Array<{ id: string; state: string; world: string }>,
   evidence: [] as Array<Record<string, unknown>>,
   entries: [] as Array<Record<string, unknown>>,
@@ -68,7 +74,9 @@ const record = (key: string, environment: string, number: number, done = true) =
 });
 
 const TEST = record('ITO-179', 'Test', 13);
-const PRODUCTION = record('ITO-181', 'Production', 14);
+const RESOLVED = '2026-12-10T09:00:00.000Z';
+const PRODUCTION = { ...record('ITO-181', 'Production', 14), resolvedAt: RESOLVED };
+const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
 beforeEach(() => {
   state.changes = new Map();
@@ -117,6 +125,80 @@ describe('noteChangeRecords: evidence E5', () => {
     expect(reading.evidenceFor).toEqual(['f1']);
   });
 
+  it('is dated by the change record’s resolution, never by when it was read', async () => {
+    const resolvedAt = daysAgo(200);
+    state.changes.set('f1', [{ ...PRODUCTION, resolvedAt }]);
+    expect(await watchChangeRecords(['f1'])).toEqual(['f1']);
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ kind: 'E5', state: 'successful', at: resolvedAt }),
+    ]);
+  });
+
+  it('a production change Jira gives no date for heals nothing alone: it is recorded undated', async () => {
+    const undated = { ...PRODUCTION, resolvedAt: undefined };
+    state.changes.set('f1', [undated]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ kind: 'E5', state: 'unclear', deploymentSeq: 181 }),
+    ]);
+    expect(String(state.evidence[0]?.readHow)).toContain('no date');
+  });
+
+  it('an undated reading already recorded is not recorded again', async () => {
+    const undated = { ...PRODUCTION, resolvedAt: undefined };
+    state.changes.set('f1', [undated]);
+    state.held = [{ workItemId: 'f1', kind: 'E5', state: 'unclear', deploymentSeq: 181 }];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('an undated change that gains a date is recorded again, dated', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.held = [{ workItemId: 'f1', kind: 'E5', state: 'unclear', deploymentSeq: 181 }];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ state: 'successful', at: RESOLVED }),
+    ]);
+  });
+
+  it('a production change older than the reading on record, long before Done: unclear, dated now', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.items[1] = { ...state.items[1]!, doneAt: '2027-01-10T09:00:00.000Z' } as never;
+    const later = '2026-12-12T09:00:00.000Z';
+    state.held = [
+      { workItemId: 'f1', kind: 'E5', state: 'elsewhere', deploymentSeq: 179, at: later },
+    ];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'unclear' })]);
+    expect(String(state.evidence[0]?.readHow)).toContain('31 days before it was marked Done');
+  });
+
+  it('a production change older than the reading on record, close to Done: deployed, dated now', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.items[1] = { ...state.items[1]!, doneAt: '2026-12-11T09:00:00.000Z' } as never;
+    const later = '2026-12-12T09:00:00.000Z';
+    state.held = [
+      { workItemId: 'f1', kind: 'E5', state: 'elsewhere', deploymentSeq: 179, at: later },
+    ];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ state: 'successful' })]);
+    expect(Date.parse(String(state.evidence[0]?.at))).toBeGreaterThan(Date.parse(later));
+  });
+
+  it('a confirmation made after the change was resolved stands: nothing is recorded', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    const later = '2026-12-12T09:00:00.000Z';
+    state.held = [{ workItemId: 'f1', kind: 'E4', state: 'successful', at: later }];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('a resolution date in the future is taken as now', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolvedAt: '2999-01-01T00:00:00.000Z' }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(Date.parse(String(state.evidence[0]?.at))).toBeLessThanOrEqual(Date.now());
+  });
+
   it('records nothing over evidence a pipeline wrote', async () => {
     state.changes.set('f1', [PRODUCTION]);
     state.held = [{ workItemId: 'f1', kind: 'E1', state: 'rolled_back' }];
@@ -153,7 +235,8 @@ describe('noteChangeRecords: evidence E5', () => {
   });
 
   it('a reopened follow-up takes no change whose finishing time is unknown', async () => {
-    state.changes.set('f1', [PRODUCTION]);
+    const undated = { ...PRODUCTION, resolvedAt: undefined };
+    state.changes.set('f1', [undated]);
     state.items[1] = { ...state.items[1]!, reopenedAt: '2026-12-17T05:10:00.000Z' };
     await noteChangeRecords(['s1'], 'app');
     expect(state.evidence).toEqual([]);

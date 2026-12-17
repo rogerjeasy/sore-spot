@@ -99,9 +99,12 @@ export type EvidenceKind = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'history';
 export type DeploymentState = 'successful' | 'rolled_back';
 /**
  * What a piece of evidence says. "elsewhere" is a change record that deployed only to Test or
- * Staging: it is evidence that the work is not yet in production, and never counts.
+ * Staging: it is evidence that the work is not yet in production, and never counts. "unclear"
+ * is a change record that reached production but cannot show it shipped the finished work: Jira
+ * gives it no date, or its date came long before the follow-up was Done. It never counts on its
+ * own; the follow-up's owner confirms the fix is live.
  */
-export type EvidenceState = DeploymentState | 'elsewhere';
+export type EvidenceState = DeploymentState | 'elsewhere' | 'unclear';
 
 /** Jira's three status categories, which is all the lifecycle rule needs of a status. */
 export type StatusCategory = 'todo' | 'in_progress' | 'done';
