@@ -12,7 +12,7 @@ import { matchedLine } from '../../../shared/placeWords';
 import { compactStillOpen, followUpCounts, moreOpenLine } from '../../../shared/cardWords';
 import { openFollowUpsLine } from '../../../shared/verdictWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
-import { LABEL, SENTENCE } from '../../../shared/words';
+import { LABEL, SENTENCE, WORD_TIP } from '../../../shared/words';
 import { Mark } from '../Mark';
 import { Person, Quiet, Row, SampleTag, WorkItemLink } from '../basics';
 
@@ -106,7 +106,7 @@ export const TopStillOpen = ({ story }: { story: CardStory }) => {
   const { top, more } = compactStillOpen(story.stillOpen);
   if (!top) return null;
   return (
-    <Row label={LABEL.stillOpen} narrow>
+    <Row label={LABEL.stillOpen} narrow tip={WORD_TIP.followUp}>
       <OpenFollowUp line={top} compact />
       {more > 0 ? <Quiet>{moreOpenLine(more)}</Quiet> : null}
     </Row>

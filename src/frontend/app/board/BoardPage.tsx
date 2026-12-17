@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from '@forge/react/router';
 import type { World } from '../../../shared/domain';
 import type { BoardView } from '../../../shared/views/board';
 import { soreSpotsTab } from '../../../shared/tableWords';
-import { EMPTY, SENTENCE } from '../../../shared/words';
+import { EMPTY, SENTENCE, TAB_LEAD } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
 import { Disclosure } from '../../components/Disclosure';
@@ -81,6 +81,7 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
       <TabPanel>
         <Stack space="space.100">
           <Box paddingBlockStart="space.100" />
+          <Quiet>{TAB_LEAD.ranked}</Quiet>
           <HurtsMost
             rows={board.hurtsMost}
             onOpen={followUp}
@@ -103,7 +104,10 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
         <SoreSpotsPanel board={board} onOpen={review} />
       </TabPanel>
       <TabPanel>
-        <HistoryList items={board.history} onOpen={review} />
+        <Stack space="space.100">
+          <Quiet>{TAB_LEAD.healed}</Quiet>
+          <HistoryList items={board.history} onOpen={review} />
+        </Stack>
       </TabPanel>
       <TabPanel>
         <More board={board} onOpenReview={review} onOpenFollowUp={followUp} onChanged={onChanged} />
@@ -128,7 +132,7 @@ export const BoardPage = () => {
   if (!data) return <Problem message={error} />;
   return (
     <Section
-      lead="Which unfinished follow-up to ship next, counted at the code. It ranks work, never people."
+      lead="The follow-up to ship next, and why. It ranks work, never people."
       aside={<WorldSwitch board={data} onChoose={setWorld} />}
     >
       <Problem message={error} />

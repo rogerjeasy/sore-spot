@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Box, Heading, Inline, LoadingButton, Lozenge, Stack, Text } from '@forge/react';
 import { byWhom, followUpAge, incidentDate, plural, times } from '../../shared/format';
 import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressure';
-import { LABEL, SENTENCE } from '../../shared/words';
+import { LABEL, SENTENCE, WORD_TIP } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
 import { asksUntilLine, compactLine, NO_COUNTS_YET, rankLine } from '../../shared/pressureWords';
@@ -50,7 +50,7 @@ const Counts = ({ panel, narrow }: { panel: PressurePanel; narrow: boolean }) =>
       <Quiet>{NO_COUNTS_YET}</Quiet>
     )}
     {panel.runInto ? (
-      <Row label={LABEL.runInto} narrow={narrow}>
+      <Row label={LABEL.runInto} narrow={narrow} tip={WORD_TIP.hit}>
         <Stack space="space.025">
           <Text>{`${times(panel.runInto)}, ${byWhom(panel.byPeople, panel.byAgents)}`}</Text>
           {panel.fromHistory ? <Quiet>{historyNote(panel.fromHistory)}</Quiet> : null}

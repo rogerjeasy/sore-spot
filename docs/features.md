@@ -130,8 +130,12 @@ review is kept. There is no setting to rank reviews (`src/backend/services/linke
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
 
-Screens keep the six words above. The Sore spots tab says
-what a sore spot is in one line, so the board needs no glossary. Start here has three parts:
+Screens keep the six words above, each defined where it first appears: a state's mark says
+what the state means on hover ("Healed: the follow-up is deployed to production, so this sore
+spot stopped warning."), the "Still open", "Stopgap" and "Times hit" labels say what a
+follow-up, a stopgap and a hit are on hover, and the Ranked, Sore spots and Healed tabs each
+open with one line that defines their word. Start here says what a sore spot is under **Your
+site**, so the board needs no glossary. Start here has three parts:
 **Your site** (what the reading of the site found, and its one action), the sample world, and,
 folded, **Make your own incident** and **More** (how it works, the six words, asking an
 agent, the Fernhill sample and what is off on this site). Where the reading of the site found

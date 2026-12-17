@@ -20,7 +20,7 @@ import {
 import { formatDate, incidentDate, incidentTitle } from '../../../shared/format';
 import type { CardStory, CardView } from '../../../shared/views/card';
 import { acceptedLine } from '../../../shared/pressureWords';
-import { LABEL } from '../../../shared/words';
+import { LABEL, WORD_TIP } from '../../../shared/words';
 import { Quiet, Row } from '../basics';
 import { surface } from '../styles';
 import type { AnswerProps } from './Answer';
@@ -54,7 +54,7 @@ export interface CardProps extends AnswerProps {
 
 const StillOpen = ({ story }: { story: CardStory }) =>
   story.stillOpen.length ? (
-    <Row label={LABEL.stillOpen}>
+    <Row label={LABEL.stillOpen} tip={WORD_TIP.followUp}>
       {story.stillOpen.map((line) => (
         <OpenFollowUp key={line.id} line={line} />
       ))}
@@ -90,7 +90,7 @@ const FullRows = ({ card, story }: { card: CardView; story: CardStory }) => (
       </Row>
     ) : null}
     {story.stopgap ? (
-      <Row label={LABEL.stopgap}>
+      <Row label={LABEL.stopgap} tip={WORD_TIP.stopgap}>
         <Text>{story.stopgap}</Text>
       </Row>
     ) : null}

@@ -46,6 +46,32 @@ export const STATE_WORD: Record<SoreSpotState, string> = {
   retired: 'Retired',
 };
 
+/** What each state means, said in the mark's tooltip wherever a mark is drawn. */
+export const STATE_TIP: Record<SoreSpotState, string> = {
+  proposed:
+    'Review: its incident’s owner reviews a new sore spot’s words and files before it warns anyone.',
+  open: 'Sore spot: code an incident touched. Changes to it are warned until its follow-up is deployed to production.',
+  healed: 'Healed: the follow-up is deployed to production, so this sore spot stopped warning.',
+  accepted: 'A person accepted the risk until a review date. Nothing is asked until then.',
+  retired: 'The code it named is gone or rewritten, so it warns nobody.',
+};
+
+/** The product words a row label carries, said on hover (wordsUsed.ts says them in full). */
+export const WORD_TIP = {
+  followUp: 'Follow-up: the work agreed after an incident to remove its cause for good.',
+  stopgap:
+    'Stopgap: the quick fix that holds until the follow-up ships. It must keep working until then.',
+  hit: 'Hit: a change, by a person or an agent, checked against a sore spot’s files. Hits rank the follow-ups.',
+} as const;
+
+/** One line under a board tab, defining the product words it is the first to show. */
+export const TAB_LEAD = {
+  ranked:
+    'A follow-up is the work agreed after an incident to remove its cause. A hit is a change checked against the code that incident touched.',
+  healed:
+    'Healed: the follow-up is deployed to production, so its sore spot stopped warning. Done in Jira alone is not healed.',
+} as const;
+
 /** One mark for every state. Shape and word carry the state, never colour alone. */
 export const STATE_MARK: Record<SoreSpotState, string> = {
   proposed: '○',
@@ -138,7 +164,7 @@ export const LABEL = {
 
 export const SENTENCE = {
   soreSpotsLead:
-    'Code an incident touched. Every change to it is warned until the incident’s follow-ups are in production.',
+    'A sore spot is code an incident touched. Changes to it are warned until its follow-ups are in production, once its incident’s owner has reviewed it.',
   sortedInJira: 'Open the same follow-ups in Jira’s own search, sorted by the two Sore Spot fields',
   /** Sore Spot never says that code without a sore spot is safe. */
   nothingHere: 'No recorded incident has left a sore spot here.',
@@ -151,12 +177,11 @@ export const SENTENCE = {
     'This is the real output of the same check an agent calls. No agent is running here.',
   noIncidentHere: 'No incident has happened in this file.',
   planningNote:
-    'For your information only. This work names a service with a sore spot, and no file of it yet, so nothing is asked and nothing is counted.',
+    'For your information: this work names a service with a sore spot, but no file of it, so nothing is asked or counted.',
   byHand: 'Deployment recorded by hand',
   testPipeline: 'through the test pipeline',
   historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',
-  stopgapMayGo:
-    'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
+  stopgapMayGo: 'The follow-up shipped, so the stopgap can go.',
   healedHeading: 'What shipping it changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
   notYetReviewedWhy:
@@ -174,13 +199,12 @@ export const SENTENCE = {
   repeatsRule:
     'A repeat is a later incident on a file that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
-    'Ranked by a published rule: incidents that share the follow-up, then the separate days incidents of the same title came back after it opened, then work waiting, then times hit in the last 30 days, then age. No score, and no model.',
-  fieldsAreCopies:
-    'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
+    'Ranked by one published rule, in order: incidents that share the follow-up, days its incident came back, work waiting on it, hits in 30 days, then age. No score, no model.',
+  fieldsAreCopies: 'Jira’s two Sore Spot fields copy these counts.',
   nobodyRanIntoYet:
-    'Nothing has hit these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
+    'Nothing has hit these yet. Counts start when a change is checked: try Check a change, or connect a coding agent.',
   noneReviewedYet:
-    'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
+    'None of these is reviewed yet, so nobody is warned. Each incident’s owner reviews its sore spot first.',
   linkedNotFollowUp:
     'Linked to an incident, but an incident, a monitoring alert or the post-incident review itself, so it is not ranked as a follow-up.',
   checkFraming:

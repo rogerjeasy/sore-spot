@@ -3,10 +3,16 @@
  * button. Nothing here is sample data. How the site is read is folded away.
  */
 import React from 'react';
-import { Box, Button, Heading, Inline, LoadingButton, Stack, Text } from '@forge/react';
+import { Box, Button, Heading, Inline, LoadingButton, Stack, Text, Tooltip } from '@forge/react';
 import { age, wordFor } from '../../../shared/format';
 import { PROPOSALS } from '../../../shared/proposalWords';
-import { READING_SITE, reviewNewSoreSpots, scanLine } from '../../../shared/startWords';
+import {
+  READING_SITE,
+  reviewNewSoreSpots,
+  scanLine,
+  SORE_SPOT_IN_A_LINE,
+} from '../../../shared/startWords';
+import { STATE_TIP } from '../../../shared/words';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { Loading, Quiet } from '../../components/basics';
 import { Disclosure } from '../../components/Disclosure';
@@ -91,6 +97,7 @@ export const YourSite = ({
                 Your site
               </Heading>
               {reading ? <Loading label={READING_SITE.spinner} /> : <Text>{scanLine(scan)}</Text>}
+              {unfinished ? <Quiet>{SORE_SPOT_IN_A_LINE}</Quiet> : null}
             </Stack>
           </Box>
           <Inline space="space.100" shouldWrap>
@@ -100,9 +107,11 @@ export const YourSite = ({
               </Button>
             ) : null}
             {unfinished ? (
-              <Button appearance={proposals > 0 ? 'default' : 'primary'} onClick={onOpenBoard}>
-                {reviewNewSoreSpots(scan.withUnfinished)}
-              </Button>
+              <Tooltip content={STATE_TIP.proposed}>
+                <Button appearance={proposals > 0 ? 'default' : 'primary'} onClick={onOpenBoard}>
+                  {reviewNewSoreSpots(scan.withUnfinished)}
+                </Button>
+              </Tooltip>
             ) : null}
             {view.canScan ? (
               <LoadingButton isLoading={busy} onClick={onScan}>

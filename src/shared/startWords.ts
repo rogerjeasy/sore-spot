@@ -6,8 +6,12 @@ import type { ScanView } from './views/start';
 export const FIRST_LOOK = {
   spinner: 'Getting Sore Spot ready on this site',
   detail:
-    'The first visit sets up Sore Spot’s storage and looks at this site’s priorities, fields and incidents. It takes under a minute the first time. After that, this page opens at once.',
+    'The first visit sets up Sore Spot’s storage and reads this site’s priorities, fields and incidents: under a minute. After that, this page opens at once.',
 } as const;
+
+/** Under "Your site": the product's first word, defined where it first appears. */
+export const SORE_SPOT_IN_A_LINE =
+  'A sore spot is code an incident touched whose follow-up has not shipped. It warns anyone who changes that code until the follow-up is in production.';
 
 /** While the site's own incidents are read. */
 export const READING_SITE = {
