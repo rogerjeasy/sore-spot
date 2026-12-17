@@ -31,10 +31,11 @@ const change = (sha: string, days: number, author: string, paths: string[]): His
   author: author.repeat(64),
   paths,
 });
-const plan = (changes: HistoryChange[], places: HitPlace[]) =>
+const plan = (changes: HistoryChange[], places: HitPlace[], singleRepository = true) =>
   planHistoryHits({
     changes,
     repository: REPOSITORY,
+    singleRepository,
     soreSpots: [
       { id: 'payouts', occurredAt: daysAgo(200) },
       { id: 'ledger', occurredAt: daysAgo(200) },
@@ -77,6 +78,12 @@ describe('planHistoryHits', () => {
       ],
     );
     expect([hits, ignored]).toEqual([[], 1]);
+  });
+  it('a file whose place names its repository by name alone is hit only from a single-repository pairing', () => {
+    const bare = [place('e1', 'payouts', 'jobs/payouts.py', { repository: 'payments' })];
+    const commits = [change('a', 3, 'p', ['jobs/payouts.py'])];
+    expect(plan(commits, bare, true).hits).toHaveLength(1);
+    expect(plan(commits, bare, false).hits).toHaveLength(0);
   });
 });
 

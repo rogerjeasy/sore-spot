@@ -195,7 +195,11 @@ describe('receiveBackfillHits', () => {
         path: VCL,
       },
     ];
-    const reply = await receiveBackfillHits(request(CHANGES), { repository: REPOSITORY }, NOW);
+    const reply = await receiveBackfillHits(
+      request(CHANGES),
+      { repository: REPOSITORY, singleRepository: true },
+      NOW,
+    );
     expect(reply).toMatchObject({ hits: 1, soreSpots: 1 });
     expect(state.touches.map((touch) => touch.soreSpotId)).toEqual(['s1']);
   });

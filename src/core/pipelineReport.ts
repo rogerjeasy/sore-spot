@@ -29,27 +29,40 @@ export const sequenceOf = (request: BridgeDeploymentRequest): number =>
 export const isSameReport = (held: HeldReport | undefined, request: BridgeDeploymentRequest) =>
   held?.kind === 'E6' && held.state === request.state && held.deploymentSeq === sequenceOf(request);
 
-/** A place's repository names the one reported: in full, or by its name alone. */
-export function sameRepository(place: string, reported: string): boolean {
+/**
+ * A place's repository names the one reported: in full, or by its name alone. A name alone
+ * ("puppet") says nothing of its owner, so anyone's "puppet" would match it: it is taken only
+ * from a pairing scoped to that one repository, which an admin named in full. A workspace
+ * pairing or the site-wide secret speaks for many repositories, and never matches it.
+ */
+export function sameRepository(
+  place: string,
+  reported: string,
+  singleRepository: boolean,
+): boolean {
   const wanted = normalizeRepository(place);
   if (!wanted) return false;
-  // A place named by its name alone ("billing") is the repository of that name.
   if (wanted.includes('/')) return wanted === normalizeRepository(reported);
-  return repositoryKeysOf(reported).includes(wanted);
+  return singleRepository && repositoryKeysOf(reported).includes(wanted);
 }
 
 /**
  * Whose code a sore spot names. "other": its approved places name repositories, and not this
  * one, so this repository's pipeline cannot say the fix shipped. "none": it names no
  * repository, and the report is taken, with its repository kept in the history.
+ * singleRepository: the request was signed by a pairing for exactly the repository it names.
  */
 export function repositoryVerdict(
   places: readonly PlaceRepository[],
   reported: string,
+  singleRepository: boolean,
 ): 'same' | 'none' | 'other' {
   const named = places.filter((place) => place.status === 'approved' && place.repository);
   if (named.length === 0) return 'none';
-  return named.some((place) => sameRepository(place.repository ?? '', reported)) ? 'same' : 'other';
+  const same = named.some((place) =>
+    sameRepository(place.repository ?? '', reported, singleRepository),
+  );
+  return same ? 'same' : 'other';
 }
 
 export type RepositoryVerdict = ReturnType<typeof repositoryVerdict>;
@@ -58,6 +71,8 @@ export type RepositoryVerdict = ReturnType<typeof repositoryVerdict>;
 export interface Reach {
   /** A Jira admin let a pipeline heal sore spots whose places name no repository. */
   allowUnnamed: boolean;
+  /** Signed by a pairing for exactly the repository it names (sameRepository). */
+  singleRepository: boolean;
 }
 
 /**

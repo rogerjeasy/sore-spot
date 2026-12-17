@@ -176,11 +176,13 @@ describe('receiveBackfill', () => {
     state.places = [{ soreSpotId: 's1', repository: 'acme/other', status: 'approved' }];
     const reply = await receiveBackfill(request([{ key: 'WMF-1', paths: ['a.pp'], commits: 1 }]), {
       repository: REPOSITORY,
+      singleRepository: true,
     });
     expect(reply).toMatchObject({ matched: 0, ignored: 1 });
     state.places = [{ soreSpotId: 's1', repository: REPOSITORY, status: 'approved' }];
     const ours = await receiveBackfill(request([{ key: 'WMF-1', paths: ['a.pp'], commits: 1 }]), {
       repository: REPOSITORY,
+      singleRepository: true,
     });
     expect(ours).toMatchObject({ matched: 1, filesProposed: 1 });
   });
@@ -197,7 +199,9 @@ describe('receivePullRequestFiles, from a scoped pairing', () => {
   };
   it('proposes nothing to a sore spot whose places name another repository', async () => {
     state.places = [{ soreSpotId: 's1', repository: REPOSITORY, status: 'approved' }];
-    expect(await receivePullRequestFiles(merged, { repository: 'acme/api' })).toEqual({
+    expect(
+      await receivePullRequestFiles(merged, { repository: 'acme/api', singleRepository: true }),
+    ).toEqual({
       kind: 'fix_files',
       soreSpots: 0,
       proposed: 0,
@@ -245,6 +249,7 @@ describe('receiveBackfillKeys: the preflight', () => {
     state.places = [{ soreSpotId: 's1', repository: 'acme/other', status: 'approved' }];
     const reply = await receiveBackfillKeys(ask(['WMF-1'], ['T216140']), {
       repository: REPOSITORY,
+      singleRepository: true,
     });
     expect(reply).toMatchObject({ asked: 2, keys: [], refs: [] });
   });

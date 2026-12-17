@@ -14,8 +14,12 @@ import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import type { Signer } from './bridgePairing';
 
-/** The repository a request is bound to: the one it names. Undefined only for a ping. */
-export type ScopeBinding = { repository: string } | undefined;
+/**
+ * The repository a request is bound to: the one it names. Undefined only for a ping.
+ * singleRepository: the pairing that signed it is for exactly that repository, a GitHub one.
+ * Only then may a place that names a repository by its name alone be taken as this one.
+ */
+export type ScopeBinding = { repository: string; singleRepository: boolean } | undefined;
 
 const KIND_WORDS: Record<string, string> = {
   check: 'a check',
@@ -41,14 +45,15 @@ export function requireInScope(
 ): ScopeBinding {
   if (request.kind === 'ping') return undefined;
   // The site-wide secret may name any repository; what it says is held to the one it names.
-  if (signer.kind === 'shared') return { repository: request.repository };
+  if (signer.kind === 'shared') return { repository: request.repository, singleRepository: false };
   if (declaredHost && declaredHost !== signer.host)
     refuse(signer, `the request says it comes from ${declaredHost}`);
   if (!isKindOf(signer.host, request.kind))
     refuse(signer, `${SCOPE_WORDS[signer.host]} pairings do not send ${KIND_WORDS[request.kind]}`);
   if (!isInScope(signer, request.repository, declaredHost ?? signer.host))
     refuse(signer, `the request names ${request.repository}`);
-  return { repository: request.repository };
+  // A GitHub pairing is one repository; a Bitbucket workspace holds many.
+  return { repository: request.repository, singleRepository: signer.host === 'github' };
 }
 
 /**
@@ -72,6 +77,7 @@ export async function soreSpotsInScope<T extends { id: string }>(
       repositoryVerdict(
         places.filter((place) => place.soreSpotId === soreSpot.id),
         binding.repository,
+        binding.singleRepository,
       ) !== 'other',
   );
 }

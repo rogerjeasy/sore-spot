@@ -52,7 +52,6 @@ describe('repositoryVerdict: a pipeline speaks for its own repository', () => {
       [{ status: 'approved', repository: 'https://github.com/Acme/app.git' }],
       'same',
     ],
-    ['a place named by its name alone', [{ status: 'approved', repository: 'app' }], 'same'],
     ['another repository', [{ status: 'approved', repository: 'acme/billing' }], 'other'],
     [
       'another repository, only proposed: not yet a place',
@@ -68,7 +67,23 @@ describe('repositoryVerdict: a pipeline speaks for its own repository', () => {
       'same',
     ],
   ])('%s', (_label, places, verdict) => {
-    expect(repositoryVerdict(places, 'acme/app')).toBe(verdict);
+    expect(repositoryVerdict(places, 'acme/app', true)).toBe(verdict);
+  });
+});
+
+describe('repositoryVerdict: a place named by its name alone', () => {
+  const bare = [{ status: 'approved', repository: 'puppet' }];
+  it('is matched by a pairing scoped to that one repository', () => {
+    expect(repositoryVerdict(bare, 'wikimedia/puppet', true)).toBe('same');
+  });
+  it("is never matched by a workspace pairing or the shared secret: any owner's puppet", () => {
+    expect(repositoryVerdict(bare, 'someone-else/puppet', false)).toBe('other');
+    expect(repositoryVerdict(bare, 'wikimedia/puppet', false)).toBe('other');
+  });
+  it('a full name is matched the same way by every pairing', () => {
+    const full = [{ status: 'approved', repository: 'wikimedia/puppet' }];
+    expect(repositoryVerdict(full, 'wikimedia/puppet', false)).toBe('same');
+    expect(repositoryVerdict(full, 'someone-else/puppet', true)).toBe('other');
   });
 });
 
@@ -111,8 +126,8 @@ describe('the healing rule still decides', () => {
 });
 
 describe('repositoryRefusal: whose report may heal a sore spot that names no repository', () => {
-  const bound = { allowUnnamed: false };
-  const allowed = { allowUnnamed: true };
+  const bound = { allowUnnamed: false, singleRepository: true };
+  const allowed = { allowUnnamed: true, singleRepository: true };
   it.each([
     ['the same repository', ['same'], bound, false],
     // The site-wide secret is held to the same rule as a pairing for one repository.

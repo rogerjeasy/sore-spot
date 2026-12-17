@@ -59,6 +59,7 @@ export async function receiveBackfillHits(
   const plan = planHistoryHits({
     changes: request.changes,
     repository: request.repository,
+    singleRepository: binding?.singleRepository === true,
     soreSpots,
     places,
     firstLiveHit: new Map(live.map((touch) => [touch.soreSpotId, touch.firstAt])),

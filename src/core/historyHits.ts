@@ -46,6 +46,8 @@ export interface HitPlan {
 export interface HitInput {
   changes: readonly HistoryChange[];
   repository: string;
+  /** Signed by a pairing for exactly this repository: only then does a name alone match. */
+  singleRepository: boolean;
   soreSpots: readonly HitSoreSpot[];
   places: readonly HitPlace[];
   /** Per sore spot, the first time a change hit it live (not from history). */
@@ -59,11 +61,16 @@ export const historyChangeKey = (sha: string): string => `commit:${sha}`;
 const COUNTED = new Set(['approved', 'proposed']);
 
 /** The places a commit can hit, by path: files only, approved or proposed, in this repository. */
-function placesByPath(places: readonly HitPlace[], repository: string): Map<string, HitPlace[]> {
+function placesByPath(
+  places: readonly HitPlace[],
+  repository: string,
+  singleRepository: boolean,
+): Map<string, HitPlace[]> {
   const byPath = new Map<string, HitPlace[]>();
   for (const place of places) {
     if (place.kind !== 'file' || !COUNTED.has(place.status) || !place.path) continue;
-    if (place.repository && !sameRepository(place.repository, repository)) continue;
+    if (place.repository && !sameRepository(place.repository, repository, singleRepository))
+      continue;
     const path = normalizePath(place.path);
     byPath.set(path, [...(byPath.get(path) ?? []), place]);
   }
@@ -103,7 +110,7 @@ function hitsOf(
 }
 
 export function planHistoryHits(input: HitInput): HitPlan {
-  const byPath = placesByPath(input.places, input.repository);
+  const byPath = placesByPath(input.places, input.repository, input.singleRepository);
   const soreSpots = new Map(input.soreSpots.map((soreSpot) => [soreSpot.id, soreSpot]));
   const opened = (soreSpotId: string, at: string): boolean => {
     const soreSpot = soreSpots.get(soreSpotId);

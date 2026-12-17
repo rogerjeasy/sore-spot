@@ -26,6 +26,7 @@ import { listDecisions } from '../store/ledger/decisions';
 import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
+import type { ScopeBinding } from './bridgeScope';
 import { settleForWorkItem } from './lifecycle';
 import { submitToJira, writeDown } from './pipelineRecord';
 
@@ -85,6 +86,7 @@ async function refusalFor(
     repositoryVerdict(
       places.filter((place) => place.soreSpotId === soreSpot.id),
       request.repository,
+      reach.singleRepository,
     ),
   );
   const refused = repositoryRefusal(verdicts, reach, request.repository);
@@ -117,6 +119,7 @@ const noFollowUp = (request: BridgeDeploymentRequest): string =>
  */
 export async function receivePipelineDeployment(
   request: BridgeDeploymentRequest,
+  binding: ScopeBinding,
 ): Promise<BridgeDeploymentReply> {
   const reply: BridgeDeploymentReply = {
     kind: 'deployment',
@@ -125,7 +128,10 @@ export async function receivePipelineDeployment(
   };
   if (request.environment.type !== 'production')
     return { ...reply, notes: [notProduction(request)] };
-  const reach: Reach = { allowUnnamed: (await readSettings()).unnamedRepositoryReports };
+  const reach: Reach = {
+    allowUnnamed: (await readSettings()).unnamedRepositoryReports,
+    singleRepository: binding?.singleRepository === true,
+  };
   for (const key of request.keys) {
     const subject = await loadFollowUp(key);
     if (!subject) continue;

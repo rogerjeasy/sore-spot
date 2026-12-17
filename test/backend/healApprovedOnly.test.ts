@@ -129,7 +129,10 @@ beforeEach(() => {
 
 describe('a deployment heals only where the follow-up is approved', () => {
   it('heals s1, and leaves s2 open, now and at a later settle', async () => {
-    const reply = await receivePipelineDeployment(REPORT);
+    const reply = await receivePipelineDeployment(REPORT, {
+      repository: REPORT.repository,
+      singleRepository: true,
+    });
     expect(reply).toMatchObject({ followUps: 1, recorded: 1, refused: 0 });
     expect(db.states.get('s1')).toBe('healed');
     expect(db.states.get('s2')).toBe('open');
@@ -137,7 +140,10 @@ describe('a deployment heals only where the follow-up is approved', () => {
     expect(db.states.get('s2')).toBe('open');
   });
   it('s2 heals once its owner approves the follow-up', async () => {
-    await receivePipelineDeployment(REPORT);
+    await receivePipelineDeployment(REPORT, {
+      repository: REPORT.repository,
+      singleRepository: true,
+    });
     db.roles = db.roles.map((role) => ({ ...role, status: 'approved' }));
     await settleSoreSpots(['s2'], { cause: 'review' });
     expect(db.states.get('s2')).toBe('healed');

@@ -66,6 +66,8 @@ vi.mock('../../src/backend/services/lifecycle', () => ({
   },
 }));
 
+/** A pairing for exactly acme/app. */
+const SCOPED = { repository: 'acme/app', singleRepository: true };
 const { receivePipelineDeployment } = await import('../../src/backend/services/pipelineDeployment');
 const { reportLine, historyLine } = await import('../../src/backend/services/pipelineRecord');
 
@@ -138,7 +140,7 @@ describe('the words: the pipeline and its run, never a person', () => {
 
 describe('receivePipelineDeployment', () => {
   it('records a follow-up’s deployment as E6, in Jira under the pipeline’s name, then settles', async () => {
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toEqual({
       kind: 'deployment',
       followUps: 1,
@@ -177,17 +179,23 @@ describe('receivePipelineDeployment', () => {
     expect(state.settled).toEqual([{ id: '10015', cause: 'lifecycle' }]);
   });
   it('records nothing for an environment that is not production', async () => {
-    const reply = await receivePipelineDeployment({
-      ...REQUEST,
-      environment: { name: 'staging-eu', type: 'staging' },
-    });
+    const reply = await receivePipelineDeployment(
+      {
+        ...REQUEST,
+        environment: { name: 'staging-eu', type: 'staging' },
+      },
+      SCOPED,
+    );
     expect(reply.recorded).toBe(0);
     expect(reply.notes[0]).toMatch(/Only a deployment to production can heal/);
     expect(state.evidence).toHaveLength(0);
     expect(state.changes).toHaveLength(0);
   });
   it('records nothing for work items that are not follow-ups of a sore spot', async () => {
-    const reply = await receivePipelineDeployment({ ...REQUEST, keys: ['FERN-99', 'NOPE-1'] });
+    const reply = await receivePipelineDeployment(
+      { ...REQUEST, keys: ['FERN-99', 'NOPE-1'] },
+      SCOPED,
+    );
     expect(reply).toMatchObject({ followUps: 0, recorded: 0 });
     expect(reply.notes).toEqual([
       'None of FERN-99, NOPE-1 is an approved follow-up of a sore spot, so nothing was recorded.',
@@ -196,18 +204,24 @@ describe('receivePipelineDeployment', () => {
   });
   it('a possible follow-up, not yet confirmed by the owner, is not a pipeline’s to heal', async () => {
     state.roles.set('10015', [{ role: 'possible', soreSpotId: 's1', status: 'proposed' }]);
-    expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(await receivePipelineDeployment(REQUEST, SCOPED)).toMatchObject({
+      followUps: 0,
+      recorded: 0,
+    });
     expect(state.settled).toHaveLength(0);
   });
   it('a follow-up the marking rule proposed, and no owner approved, is not a pipeline’s to heal', async () => {
     state.roles.set('10015', [{ role: 'follow_up', soreSpotId: 's1', status: 'proposed' }]);
-    expect(await receivePipelineDeployment(REQUEST)).toMatchObject({ followUps: 0, recorded: 0 });
+    expect(await receivePipelineDeployment(REQUEST, SCOPED)).toMatchObject({
+      followUps: 0,
+      recorded: 0,
+    });
     expect(state.evidence).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
   it('refuses a report from another repository than the sore spot names, and settles nothing', async () => {
     state.places = [{ soreSpotId: 's1', repository: 'acme/billing', status: 'approved' }];
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
     expect(reply.notes).toEqual([
       "FERN-15: a sore spot it follows up names another repository than acme/app, so this pipeline's report was refused.",
@@ -219,18 +233,18 @@ describe('receivePipelineDeployment', () => {
   it('takes a report for a sore spot that names no repository where an admin allowed it, and keeps the repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
     state.allowUnnamed = true;
-    expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
+    expect((await receivePipelineDeployment(REQUEST, SCOPED)).recorded).toBe(1);
     expect(state.decisions[0]?.reason).toMatch(/acme\/app workflow Deploy/);
   });
   it('the site-wide secret may not heal a sore spot that names no repository either', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
     expect(state.settled).toHaveLength(0);
   });
   it('a scoped pairing may not heal a sore spot that names no repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
     expect(reply.notes[0]).toMatch(/names no repository, so acme\/app's pipeline cannot say/);
     expect(state.evidence).toHaveLength(0);
@@ -239,27 +253,34 @@ describe('receivePipelineDeployment', () => {
   it('unless a Jira admin allowed it', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
     state.allowUnnamed = true;
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply.recorded).toBe(1);
   });
+  it('a place naming its repository by name alone is healed only by a pairing for that one repository', async () => {
+    state.places = [{ soreSpotId: 's1', repository: 'app', status: 'approved' }];
+    const shared = await receivePipelineDeployment(REQUEST, { ...SCOPED, singleRepository: false });
+    expect(shared).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
+    expect(state.settled).toHaveLength(0);
+    expect((await receivePipelineDeployment(REQUEST, SCOPED)).recorded).toBe(1);
+  });
   it('a scoped pairing still heals a sore spot that names its repository', async () => {
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply.recorded).toBe(1);
   });
   it('records the same run once: a retry writes nothing', async () => {
     reportedBefore();
-    const reply = await receivePipelineDeployment(REQUEST);
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, already: 1 });
     expect(state.evidence).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
   it('a later run is a new deployment', async () => {
     state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 1 });
-    expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
+    expect((await receivePipelineDeployment(REQUEST, SCOPED)).recorded).toBe(1);
   });
   it('a rollback takes back its own report of that run, and settles as a rollback', async () => {
     reportedBefore();
-    const reply = await receivePipelineDeployment(ROLLBACK);
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
     expect(reply.recorded).toBe(1);
     expect(state.decisions[0]?.kind).toBe('pipeline_rollback');
     expect(state.evidence[0]).toMatchObject({
@@ -289,7 +310,7 @@ describe('receivePipelineDeployment', () => {
     ],
   ])('refuses a rollback of %s, and settles nothing', async (_label, arrange) => {
     arrange();
-    const reply = await receivePipelineDeployment(ROLLBACK);
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
     expect(reply).toMatchObject({ recorded: 0, refused: 1 });
     expect(reply.notes[0]).toMatch(/^FERN-15: .*so its rollback was refused\.$/);
     expect(state.evidence).toHaveLength(0);

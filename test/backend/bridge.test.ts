@@ -479,6 +479,13 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     expect(response.statusCode).toBe(200);
     expect(world.answers).toHaveLength(1);
   });
+  it('a Bitbucket answer is refused for a sore spot that names its repository by name alone', async () => {
+    const { made, secret } = await bitbucket();
+    world.places = [{ soreSpotId: 's1', repository: 'api', status: 'approved' }];
+    const response = await bridge(post({ ...ANSWER, host: 'bitbucket' }, secret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+    expect(world.answers).toHaveLength(0);
+  });
   it('a Bitbucket answer is refused for a sore spot whose places name another repository', async () => {
     const { made, secret } = await bitbucket();
     world.places = [{ soreSpotId: 's1', repository: 'other/payments', status: 'approved' }];
@@ -496,13 +503,16 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
       items: [{ key: 'FERN-15', paths: ['a.ts'], commits: 2 }],
     };
     expect((await bridge(post(backfill, secret, naming(made.id)))).statusCode).toBe(200);
-    expect(world.bindings).toEqual([{ repository: 'acme/api' }, { repository: 'acme/api' }]);
+    expect(world.bindings).toEqual([
+      { repository: 'acme/api', singleRepository: true },
+      { repository: 'acme/api', singleRepository: true },
+    ]);
   });
   it('the preflight of past commits’ keys is bound too, and is GitHub’s alone', async () => {
     const { made, secret } = await github();
     const preflight = { kind: 'backfill_keys', repository: 'acme/api', keys: ['FERN-15'] };
     expect((await bridge(post(preflight, secret, naming(made.id)))).statusCode).toBe(200);
-    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
+    expect(world.bindings).toEqual([{ repository: 'acme/api', singleRepository: true }]);
     const workspace = await bitbucket();
     const fromBitbucket = await bridge(
       post(preflight, workspace.secret, naming(workspace.made.id)),
@@ -525,7 +535,7 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
       ],
     };
     expect((await bridge(post(hits, secret, naming(made.id)))).statusCode).toBe(200);
-    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
+    expect(world.bindings).toEqual([{ repository: 'acme/api', singleRepository: true }]);
     const elsewhere = await bridge(
       post({ ...hits, repository: 'acme/web' }, secret, naming(made.id)),
     );
@@ -536,9 +546,9 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     expect(bodyOf(fromBitbucket).error).toMatch(/do not send past commits’ hits/);
     expect(world.bindings).toHaveLength(1);
   });
-  it('the shared secret is bound to the repository its request names', async () => {
+  it('the shared secret is bound to the repository its request names, and to no one repository', async () => {
     await bridge(post(FIX_FILES));
-    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
+    expect(world.bindings).toEqual([{ repository: 'acme/api', singleRepository: false }]);
   });
 });
 
