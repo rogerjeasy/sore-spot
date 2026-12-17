@@ -111,6 +111,11 @@ export interface AnswerView {
   covers?: string;
   /** The pull request it was given for, "owner/name#12": a confirmation keeps it. */
   pullRequest?: string;
+  /**
+   * A person confirmed it at an older head of that pull request, which waits now at this one:
+   * it may be confirmed again here, at this head.
+   */
+  confirmAgainAt?: string;
   /** On a restricted card, only that it is bound to one, so no choice is asked; never which. */
   boundToPullRequest?: boolean;
 }
@@ -200,4 +205,6 @@ export interface CheckResult {
    * a confirmation names the one it is for. The server takes only one of these.
    */
   pullRequestsWaiting?: string[];
+  /** On a screen: the head commit each waiting pull request is at, sent back with an answer. */
+  waitingHeads?: Record<string, string>;
 }

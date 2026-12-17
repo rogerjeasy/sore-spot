@@ -123,7 +123,10 @@ vi.mock('../../src/backend/jira/viewerReader', () => ({
   canEdit: async () => true,
   incidentAccess: async () => 'can_read',
 }));
-vi.mock('../../src/backend/services/cards', () => ({ buildCards: async () => [] }));
+vi.mock('../../src/backend/services/cards', () => ({
+  buildCards: async (requests: Array<{ soreSpot: { id: string }; answer?: unknown }>) =>
+    requests.map((request) => ({ soreSpotId: request.soreSpot.id, currentAnswer: request.answer })),
+}));
 vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: async () => [] }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/readers', () => ({
@@ -150,6 +153,8 @@ const answer = (kind: 'agent' | 'person', forPullRequest?: string) =>
     surface: kind === 'agent' ? 'tool' : 'panel',
     readers: ['app'],
     covers: kind === 'agent' ? undefined : [],
+    // A screen sends back the head commits it showed; an agent's tool has none.
+    ...(kind === 'agent' ? {} : { seenHeads: { ...db.heads } }),
   });
 
 const outcome = async () =>
@@ -204,14 +209,14 @@ describe('the head commit an answer and its confirmation are given at', () => {
     db.heads = { 'acme/app#12': 'aaaaaaa1' };
     await answer('agent');
     db.heads = { 'acme/app#12': 'bbbbbbb2' };
-    await confirmAnswer('a1', TOM);
+    await confirmAnswer('a1', TOM, undefined, { 'acme/app#12': 'bbbbbbb2' });
     expect(db.confirmations[0]).toMatchObject({ answerId: 'a1', headSha: 'bbbbbbb2' });
   });
   it('a confirmation that binds an answer keeps that pull request’s head commit', async () => {
     await answer('agent');
     db.waiting = ['acme/app#12'];
     db.heads = { 'acme/app#12': 'ccccccc3' };
-    await confirmAnswer('a1', TOM);
+    await confirmAnswer('a1', TOM, undefined, { 'acme/app#12': 'ccccccc3' });
     expect(db.confirmations[0]).toMatchObject({ headSha: 'ccccccc3' });
   });
 });
@@ -284,6 +289,20 @@ describe('the work item’s panel names the pull requests that wait', () => {
   it('not when one waits: the answer binds to it', async () => {
     db.waiting = ['acme/app#12'];
     expect((await onPanel()).pullRequestsWaiting).toBeUndefined();
+  });
+  it('with the head commit each waits at, which the screen sends back', async () => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    expect((await onPanel()).waitingHeads).toEqual({ 'acme/app#12': 'aaaaaaa1' });
+  });
+  it('offers to confirm again an answer confirmed at an older head of its pull request', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('agent');
+    await confirmAnswer('a1', TOM, undefined, { 'acme/app#12': 'aaaaaaa1' });
+    expect((await onPanel()).cards[0]?.currentAnswer?.confirmAgainAt).toBeUndefined();
+    db.heads = { 'acme/app#12': 'bbbbbbb2' };
+    expect((await onPanel()).cards[0]?.currentAnswer?.confirmAgainAt).toBe('bbbbbbb2');
   });
 });
 

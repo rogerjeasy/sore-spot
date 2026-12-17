@@ -15,7 +15,7 @@ import {
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
-import { chosenOf, mustChoose, PullRequestChoice } from '../PullRequestChoice';
+import { chosenOf, mustChoose, PullRequestChoice, WaitsAt } from '../PullRequestChoice';
 import { CurrentAnswer } from './CurrentAnswer';
 
 export interface AnswerProps {
@@ -30,6 +30,8 @@ export interface AnswerProps {
   confirmedTogether?: boolean;
   /** Several pull requests of the work item wait: the answer names the one it is for. */
   pullRequests?: readonly string[];
+  /** The head commit each waiting pull request is at, sent back with an answer. */
+  heads?: Readonly<Record<string, string>>;
 }
 
 interface FormProps extends AnswerProps {
@@ -59,7 +61,7 @@ const KindChoice = ({ card, kind, onChoose }: KindChoiceProps) => (
   </Inline>
 );
 
-const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: FormProps) => {
+const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests, heads }: FormProps) => {
   const [kind, setKind] = useState<AnswerKind>();
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState<string>();
@@ -75,6 +77,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: Fo
       line,
       covers,
       ...chosenOf(pullRequests, chosen),
+      seenHeads: { ...heads },
     };
     if (await run(() => call('giveAnswer', input))) onChanged();
   };
@@ -90,6 +93,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: Fo
             defaultValue={line}
             onChange={(event) => setLine(event.target.value)}
           />
+          <WaitsAt heads={heads} />
           <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
           <Inline space="space.100">
             <LoadingButton
@@ -146,6 +150,7 @@ export const AnswerSection = (props: AnswerProps) => {
           onChanged={onChanged}
           confirmedTogether={props.confirmedTogether}
           pullRequests={props.pullRequests}
+          heads={props.heads}
         />
         {workItemKey ? (
           <Inline>

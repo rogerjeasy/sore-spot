@@ -34,6 +34,8 @@ export interface GivenAnswer {
   pullRequest?: string;
   /** The head commit a person stood behind (confirmedHead); absent when none is known. */
   headSha?: string;
+  /** A person confirmed it, at the head its newest confirmation names, if any. */
+  confirmed?: { headSha?: string };
 }
 
 /** The pull request a check is of, and whether it binds the answers given with none waiting. */
@@ -91,13 +93,14 @@ export async function answersOf(
   }
   const [views, confirmations] = await Promise.all([
     toAnswerViews(rows),
-    at.pullRequest ? confirmationsOf(rows.map((row) => row.id)) : [],
+    confirmationsOf(rows.map((row) => row.id)),
   ]);
   const confirmedAt = new Map(confirmations.map((row) => [row.answerId, row]));
   return new Map(
     rows.flatMap((row) => {
       const view = views.get(row.id);
       const headSha = confirmedHead(row, confirmedAt);
+      const confirmation = confirmedAt.get(row.id);
       return view
         ? [
             [
@@ -107,6 +110,7 @@ export async function answersOf(
                 places: row.places,
                 pullRequest: row.pullRequest,
                 ...(headSha ? { headSha } : {}),
+                ...(confirmation ? { confirmed: { headSha: confirmation.headSha } } : {}),
               },
             ] as const,
           ]
@@ -161,6 +165,24 @@ export function standing(
   if (hasNewCommits(given, now)) return { askedAgain: { answerNewCommits: true } };
   if (!answerCovers(given, now.matched)) return { askedAgain: { answerOutgrown: true } };
   return { answer: given.view, askedAgain: {} };
+}
+
+/**
+ * On a screen: an answer a person confirmed at an older head of the pull request it is bound
+ * to, which waits now at another, offers to be confirmed again at the current head.
+ */
+export function offerConfirmAgain(
+  requests: readonly CardRequest[],
+  answers: ReadonlyMap<string, GivenAnswer>,
+  heads: Readonly<Record<string, string>> | undefined,
+): CardRequest[] {
+  return requests.map((request) => {
+    const given = answers.get(request.soreSpot.id);
+    const now = given?.pullRequest ? heads?.[given.pullRequest] : undefined;
+    if (!request.answer || !given?.confirmed || !now || given.confirmed.headSha === now)
+      return request;
+    return { ...request, answer: { ...request.answer, confirmAgainAt: now } };
+  });
 }
 
 /** The outcomes a pull request's check passes on. */

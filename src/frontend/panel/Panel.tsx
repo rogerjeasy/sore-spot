@@ -131,6 +131,7 @@ const Body = ({
       cards={view.check.cards}
       onChanged={reload}
       pullRequests={view.check.pullRequestsWaiting}
+      heads={view.check.waitingHeads}
     />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
@@ -146,6 +147,7 @@ const Body = ({
         onOpenReview={(id) => open(ROUTE.review(id))}
         confirmedTogether
         pullRequests={view.check.pullRequestsWaiting}
+        heads={view.check.waitingHeads}
       />
     ))}
     {view.check.moreCount > 0 ? (

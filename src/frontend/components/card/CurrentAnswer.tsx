@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Inline, LoadingButton, Lozenge, Stack, Text, useProductContext } from '@forge/react';
 import type { AnswerKind, World } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
-import { PULL_REQUEST_CHOICE } from '../../../shared/answerWords';
+import { ANSWER_NEW_COMMITS, PULL_REQUEST_CHOICE } from '../../../shared/answerWords';
 import { CONFIRM_WHO } from '../../../shared/verdictWords';
 import type { AnswerView } from '../../../shared/views/card';
 import { ANSWER_WORD, LABEL } from '../../../shared/words';
@@ -11,7 +11,7 @@ import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
 import { choicesFor } from '../../choosePullRequest';
-import { chosenOf, mustChoose, PullRequestChoice } from '../PullRequestChoice';
+import { chosenOf, mustChoose, PullRequestChoice, WaitsAt } from '../PullRequestChoice';
 
 /** Waiting wears yellow on every screen; the other two answers let the work go on. */
 const ANSWER_APPEARANCE = {
@@ -49,6 +49,8 @@ interface ConfirmationProps {
   onChanged: () => void;
   confirmedTogether?: boolean;
   pullRequests?: readonly string[];
+  /** The head commit each waiting pull request is at, sent back with a confirmation. */
+  heads?: Readonly<Record<string, string>>;
 }
 
 /** The button that confirms one answer, after the pull request it is for, if several wait. */
@@ -58,11 +60,16 @@ const ConfirmOne = ({ answer, onChanged, ...props }: ConfirmationProps) => {
   const { busy, error, run } = useRun();
   const [chosen, setChosen] = useState<string>();
   const confirm = async () => {
-    const payload = { answerId: answer.id, ...chosenOf(pullRequests, chosen) };
+    const payload = {
+      answerId: answer.id,
+      ...chosenOf(pullRequests, chosen),
+      seenHeads: { ...props.heads },
+    };
     if (await run(() => call('confirmAnswer', payload))) onChanged();
   };
   return (
     <Stack space="space.075">
+      <WaitsAt heads={props.heads} />
       <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
@@ -82,6 +89,32 @@ const ConfirmOne = ({ answer, onChanged, ...props }: ConfirmationProps) => {
 };
 
 /**
+ * An answer confirmed at an older head of its pull request, which has new commits: a person
+ * confirms it again at the head shown, under the same rights as the first confirmation.
+ */
+const ConfirmAgain = ({ answer, onChanged }: ConfirmationProps) => {
+  const { busy, error, run } = useRun();
+  const at = answer.confirmAgainAt;
+  if (!at || !answer.pullRequest) return null;
+  const pullRequest = answer.pullRequest;
+  const confirm = async () => {
+    const payload = { answerId: answer.id, seenHeads: { [pullRequest]: at } };
+    if (await run(() => call('confirmAgain', payload))) onChanged();
+  };
+  return (
+    <Stack space="space.075">
+      <Text>{ANSWER_NEW_COMMITS}</Text>
+      <Inline>
+        <LoadingButton appearance="primary" spacing="compact" isLoading={busy} onClick={confirm}>
+          {PULL_REQUEST_CHOICE.confirmAgain(at)}
+        </LoadingButton>
+      </Inline>
+      <Problem message={error} />
+    </Stack>
+  );
+};
+
+/**
  * An agent's answer after a severe incident stays unconfirmed until a person stands behind it.
  * On a site's own records that is someone other than the person the agent works for; the
  * backend refuses them too. On sample data they may, to try the loop alone, and are told so.
@@ -91,7 +124,12 @@ const Confirmation = (props: ConfirmationProps) => {
   const viewer = useProductContext()?.accountId;
   if (!answer.unconfirmed) {
     const line = confirmedLine(answer);
-    return line ? <Quiet>{line}</Quiet> : null;
+    return (
+      <Stack space="space.075">
+        {line ? <Quiet>{line}</Quiet> : null}
+        <ConfirmAgain {...props} />
+      </Stack>
+    );
   }
   const own = viewer !== undefined && answer.by.accountId === viewer;
   const blocked = own && world !== 'sample';

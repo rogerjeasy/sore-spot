@@ -27,19 +27,28 @@ describe('an answer from a screen', () => {
       line: 'docs only',
       followUpId: 'f1',
       covers: ['e1'],
+      // Always an object: a screen that sent none is refused where a head waits.
+      seenHeads: {},
     });
   });
   it('keeps the pull request a person chose, only as text, for the server to look up', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
+    const read = { ...payload, seenHeads: {} };
     expect(answerFromScreen({ ...payload, forPullRequest: 'acme/app#12' } as never)).toEqual({
-      ...payload,
+      ...read,
       forPullRequest: 'acme/app#12',
     });
-    expect(answerFromScreen({ ...payload, forPullRequest: 12 } as never)).toEqual(payload);
-    expect(answerFromScreen({ ...payload, forPullRequest: '' } as never)).toEqual(payload);
+    expect(answerFromScreen({ ...payload, forPullRequest: 12 } as never)).toEqual(read);
+    expect(answerFromScreen({ ...payload, forPullRequest: '' } as never)).toEqual(read);
   });
   it('leaves out what is not given', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
-    expect(answerFromScreen(payload as never)).toEqual(payload);
+    expect(answerFromScreen(payload as never)).toEqual({ ...payload, seenHeads: {} });
+  });
+  it('keeps the head commits the screen showed', () => {
+    const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
+    expect(
+      answerFromScreen({ ...payload, seenHeads: { 'acme/app#12': 'abcdef12' } } as never),
+    ).toMatchObject({ seenHeads: { 'acme/app#12': 'abcdef12' } });
   });
 });

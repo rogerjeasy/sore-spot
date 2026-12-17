@@ -130,6 +130,7 @@ export async function recordConfirmation(
 
 export async function confirmationsOf(answerIds: readonly string[]): Promise<ConfirmationRow[]> {
   if (answerIds.length === 0) return [];
-  const query = `SELECT * FROM confirmation WHERE answer_id IN (${placeholders(answerIds.length)})`;
+  // Oldest first: an answer confirmed again has several, and the newest is read last.
+  const query = `SELECT * FROM confirmation WHERE answer_id IN (${placeholders(answerIds.length)}) ORDER BY at, id`;
   return select(toConfirmation, query, [...answerIds]);
 }

@@ -12,6 +12,28 @@ export const chosenPullRequest = (payload: unknown): string | undefined => {
   return typeof chosen === 'string' && chosen ? chosen : undefined;
 };
 
+const HEAD_SHA = /^[0-9a-f]{7,64}$/;
+/** More waiting pull requests than this on one screen are not read. */
+const MAX_SEEN = 50;
+
+/**
+ * The head commits a screen showed, by pull request, as it sent them back: only text that
+ * reads as a commit is kept. Always an object, so a screen that sent none is refused wherever
+ * a waiting pull request has a head (services/pullRequestBinding.ts).
+ */
+export function seenHeadsOf(payload: unknown): Record<string, string> {
+  const raw = (payload as { seenHeads?: unknown } | undefined)?.seenHeads;
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>)
+      .slice(0, MAX_SEEN)
+      .filter(
+        (entry): entry is [string, string] =>
+          typeof entry[1] === 'string' && HEAD_SHA.test(entry[1]),
+      ),
+  );
+}
+
 export function answerFromScreen(payload: AnswerInput): AnswerInput {
   const { soreSpotId, workItemKey, kind, line, followUpId, covers } = payload;
   return {
@@ -22,5 +44,6 @@ export function answerFromScreen(payload: AnswerInput): AnswerInput {
     ...(followUpId !== undefined ? { followUpId } : {}),
     ...(covers !== undefined ? { covers } : {}),
     ...(chosenPullRequest(payload) ? { forPullRequest: chosenPullRequest(payload) } : {}),
+    seenHeads: seenHeadsOf(payload),
   };
 }

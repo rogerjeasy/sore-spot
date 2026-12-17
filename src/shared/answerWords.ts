@@ -34,6 +34,14 @@ export const PULL_REQUEST_CHOICE = {
   /** A confirmation never moves an answer to another pull request than it was given for. */
   boundElsewhere: (pullRequest: string): string =>
     `An answer here was given for ${pullRequest}, not the pull request you chose. Confirm it without choosing, and it stands for ${pullRequest}.`,
+  /** The waiting pull request moved on while the person read the card (pullRequestBinding.ts). */
+  newCommits: 'New commits arrived since you opened this; look again.',
+  /** On a screen: the head commit a waiting pull request is at, short. */
+  waitsAt: (pullRequest: string, headSha: string): string =>
+    `${pullRequest} is at commit ${headSha.slice(0, 7)}.`,
+  /** Confirming an answer again at the head its pull request is at now. */
+  confirmAgain: (headSha: string): string =>
+    `Confirm again at the current head (${headSha.slice(0, 7)})`,
   /** On the card: the pull request an answer was given for. */
   givenFor: (pullRequest: string): string => `Given for pull request ${pullRequest}.`,
   /** A pull request check whose wait could not be kept fails (checkAnswers.ts). */

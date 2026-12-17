@@ -16,7 +16,8 @@ import {
 } from '../store/ledger/answers';
 import type { AnswerRow } from '../store/rows';
 import { changeKeyOf } from './changes';
-import { confirmationBinding } from './pullRequestBinding';
+import type { SeenHeads } from './pullRequestBinding';
+import { confirmationBinding, requireSeen, waitingOn } from './pullRequestBinding';
 import { UserError } from './workItems';
 
 /** The head commit a confirmation is given at, when its pull request waits at one. */
@@ -63,8 +64,9 @@ export async function confirmAnswersOnWorkItem(
   workItemId: string,
   answerIds: readonly string[],
   by: Requester,
-  forPullRequest?: string,
+  screen: { forPullRequest?: string; seen?: SeenHeads } = {},
 ): Promise<ConfirmedAll> {
+  const { forPullRequest, seen = {} } = screen;
   const ids = [...new Set(answerIds)].slice(0, MAX_AT_ONCE);
   if (ids.length === 0) throw new UserError(CONFIRM_ALL.none);
   const current = await currentAnswersOfChange(changeKeyOf(workItemId));
@@ -83,6 +85,7 @@ export async function confirmAnswersOnWorkItem(
     workItemId,
     allowed,
     forPullRequest,
+    seen,
   );
   for (const answer of allowed)
     await recordConfirmation({
@@ -110,11 +113,11 @@ export const isOwnAnswerOnRealRecords = (
 ): boolean =>
   answer.world !== 'sample' && Boolean(answer.byAccountId) && answer.byAccountId === by.accountId;
 
-export async function confirmAnswer(
+/** The answer, if this person may confirm it: never their own agent's on a site's records. */
+async function mayConfirm(
   answerId: string,
   by: Requester,
-  forPullRequest?: string,
-): Promise<void> {
+): Promise<AnswerRow & { workItemId: string }> {
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
   if (isOwnAnswerOnRealRecords(answer, by))
@@ -122,12 +125,54 @@ export async function confirmAnswer(
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }
+  return { ...answer, workItemId: answer.workItemId };
+}
+
+/**
+ * An answer a person confirmed at an older head of its pull request, confirmed again at the head
+ * it waits at now, which the screen showed: a new confirmation, under the same rights as the
+ * first. Refused for an answer never confirmed, or already confirmed at this head.
+ */
+export async function confirmAgain(
+  answerId: string,
+  by: Requester,
+  seen: SeenHeads,
+): Promise<void> {
+  const answer = await mayConfirm(answerId, by);
+  const confirmations = await confirmationsOf([answerId]);
+  const latest = confirmations[confirmations.length - 1];
+  const waits = answer.pullRequest
+    ? (await waitingOn(answer.workItemId)).find((each) => each.pullRequest === answer.pullRequest)
+    : undefined;
+  if (!latest || !waits?.headSha || latest.headSha === waits.headSha)
+    throw new UserError(CONFIRM_AGAIN_NOTHING);
+  requireSeen(waits, seen);
+  await recordConfirmation({
+    answerId,
+    byAccountId: by.accountId,
+    byName: by.name,
+    headSha: waits.headSha,
+  });
+}
+
+/** Nothing to confirm again: never confirmed, or its pull request is at the confirmed head. */
+const CONFIRM_AGAIN_NOTHING =
+  'This answer has nothing new to confirm. Reload the work item and look again.';
+
+export async function confirmAnswer(
+  answerId: string,
+  by: Requester,
+  forPullRequest?: string,
+  seen: SeenHeads = {},
+): Promise<void> {
+  const answer = await mayConfirm(answerId, by);
   // Confirmed while a pull request's check waits: it stands for that pull request from now on,
   // unless it was given for one already. Read first, so it is never left unbound or re-bound.
   const { pullRequest, heads } = await confirmationBinding(
     answer.workItemId,
     [answer],
     forPullRequest,
+    seen,
   );
   await recordConfirmation({
     answerId,

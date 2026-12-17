@@ -22,7 +22,7 @@ vi.mock('../../src/backend/store/support/pullRequests', () => ({
   },
   waitingNotes: async () => {
     if (state.unreadable) throw new Error('storage is down');
-    return state.waiting.map((pullRequest) => ({ pullRequest, headSha: 'abcdef12' }));
+    return state.waiting.map((pullRequest) => ({ pullRequest }));
   },
 }));
 
@@ -84,16 +84,16 @@ describe('confirming every answer on a work item at once', () => {
       'Several pull requests wait on this work item: acme/app#12, acme/app#13. Choose the one this is for.',
     );
     expect(state.recorded).toEqual([]);
-    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, 'acme/app#13');
+    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, { forPullRequest: 'acme/app#13' });
     expect(state.bound).toEqual([[['a1', 'a2'], 'acme/app#13']]);
   });
 
   it('never re-binds an answer already given for another pull request: a different choice is refused', async () => {
     state.current = [agentAnswer('a1', { pullRequest: 'acme/app#12' }), agentAnswer('a2')];
     state.waiting = ['acme/app#12', 'acme/app#13'];
-    await expect(confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, 'acme/app#13')).rejects.toThrow(
-      'An answer here was given for acme/app#12, not the pull request you chose.',
-    );
+    await expect(
+      confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, { forPullRequest: 'acme/app#13' }),
+    ).rejects.toThrow('An answer here was given for acme/app#12, not the pull request you chose.');
     expect(state.recorded).toEqual([]);
     expect(state.bound).toEqual([]);
   });
@@ -112,15 +112,15 @@ describe('confirming every answer on a work item at once', () => {
   it('binds only the answers not yet bound, to the one chosen', async () => {
     state.current = [agentAnswer('a1', { pullRequest: 'acme/app#12' }), agentAnswer('a2')];
     state.waiting = ['acme/app#12', 'acme/app#13'];
-    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, 'acme/app#12');
+    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM, { forPullRequest: 'acme/app#12' });
     expect(state.bound).toEqual([[['a2'], 'acme/app#12']]);
   });
 
   it('refuses a pull request that does not wait, and records nothing', async () => {
     state.waiting = ['acme/app#12'];
-    await expect(confirmAnswersOnWorkItem('10', ['a1'], TOM, 'acme/app#99')).rejects.toThrow(
-      'The pull request you chose no longer waits for an answer.',
-    );
+    await expect(
+      confirmAnswersOnWorkItem('10', ['a1'], TOM, { forPullRequest: 'acme/app#99' }),
+    ).rejects.toThrow('The pull request you chose no longer waits for an answer.');
     expect(state.recorded).toEqual([]);
   });
 

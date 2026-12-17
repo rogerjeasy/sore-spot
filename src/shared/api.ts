@@ -44,6 +44,11 @@ export interface AnswerInput {
    * for. The server takes it only if it is one of them.
    */
   forPullRequest?: string;
+  /**
+   * The head commit each waiting pull request was at when the screen showed it
+   * (CheckResult.waitingHeads): the server refuses if one has moved on since.
+   */
+  seenHeads?: Record<string, string>;
 }
 
 export interface DeploymentInput {
@@ -80,9 +85,17 @@ export interface Api {
   getCheckOptions: { payload: undefined; result: CheckOptions };
   checkChange: { payload: ChangeInput; result: CheckScreenResult };
   giveAnswer: { payload: AnswerInput; result: Done };
-  confirmAnswer: { payload: { answerId: string; forPullRequest?: string }; result: Done };
+  confirmAnswer: {
+    payload: { answerId: string; forPullRequest?: string; seenHeads?: Record<string, string> };
+    result: Done;
+  };
+  /** An answer confirmed at an older head of its pull request, confirmed at the current one. */
+  confirmAgain: { payload: { answerId: string; seenHeads?: Record<string, string> }; result: Done };
   /** Every agent answer the panel shows on its work item, confirmed at once. */
-  confirmAnswers: { payload: { answerIds: string[]; forPullRequest?: string }; result: Done };
+  confirmAnswers: {
+    payload: { answerIds: string[]; forPullRequest?: string; seenHeads?: Record<string, string> };
+    result: Done;
+  };
   getReview: { payload: { soreSpotId: string }; result: ReviewView };
   approveReview: { payload: ReviewInput; result: ReviewView };
   getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };

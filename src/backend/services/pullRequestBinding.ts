@@ -7,7 +7,7 @@
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
 import type { AnswerRow } from '../store/rows';
 import type { WaitingPullRequest } from '../store/support/pullRequests';
-import { pullRequestsWaiting, waitingNotes } from '../store/support/pullRequests';
+import { waitingNotes } from '../store/support/pullRequests';
 import { UserError } from './workItems';
 
 /**
@@ -21,6 +21,19 @@ export async function waitingOn(workItemId: string): Promise<WaitingPullRequest[
     console.error('waiting pull requests not read', error instanceof Error ? error.message : error);
     throw new UserError(PULL_REQUEST_CHOICE.unread);
   }
+}
+
+/** The head commits a screen showed, by pull request. Absent: no screen, as an agent's tool. */
+export type SeenHeads = Readonly<Record<string, string>>;
+
+/**
+ * A screen stands behind the head commit it showed. A pull request that has moved on since, or
+ * one whose head the screen did not send, is refused: nobody saw what would be recorded.
+ */
+export function requireSeen(waiting: WaitingPullRequest, seen: SeenHeads | undefined): void {
+  if (seen === undefined || !waiting.headSha) return;
+  if (seen[waiting.pullRequest] !== waiting.headSha)
+    throw new UserError(PULL_REQUEST_CHOICE.newCommits);
 }
 
 /** The waiting pull request to bind to, of those read, or none. */
@@ -45,21 +58,25 @@ function chooseAmong(
 export async function bindingOf(
   workItemId: string,
   chosen: string | undefined,
+  seen: SeenHeads | undefined,
 ): Promise<WaitingPullRequest | undefined> {
-  return chooseAmong(await waitingOn(workItemId), chosen);
+  const bound = chooseAmong(await waitingOn(workItemId), chosen);
+  if (bound) requireSeen(bound, seen);
+  return bound;
 }
 
 /**
  * What a confirmation binds: the answers given with no pull request, to the one bound as for
  * an answer. An answer already given for a pull request keeps it: it is never re-bound, and a
  * choice of another is refused before anything is recorded. Each confirmation keeps the head
- * commit its pull request waits at, when it waits: on an agent's pull request a new commit
- * after it asks again.
+ * commit its pull request waits at, when it waits, and only if the screen showed that one: on
+ * an agent's pull request a new commit after it asks again.
  */
 export async function confirmationBinding(
   workItemId: string,
   answers: ReadonlyArray<Pick<AnswerRow, 'id' | 'pullRequest'>>,
   chosen: string | undefined,
+  seen: SeenHeads,
 ): Promise<{ pullRequest?: string; unbound: string[]; heads: Map<string, string> }> {
   const other = answers.find(
     (answer) => answer.pullRequest && chosen !== undefined && answer.pullRequest !== chosen,
@@ -69,22 +86,42 @@ export async function confirmationBinding(
   const waiting = await waitingOn(workItemId);
   const unbound = answers.filter((answer) => !answer.pullRequest).map((answer) => answer.id);
   const bound = unbound.length > 0 ? chooseAmong(waiting, chosen) : undefined;
-  const headOf = new Map(waiting.map((each) => [each.pullRequest, each.headSha]));
+  const byName = new Map(waiting.map((each) => [each.pullRequest, each]));
   const heads = new Map<string, string>();
   for (const answer of answers) {
-    const head = headOf.get(answer.pullRequest ?? bound?.pullRequest ?? '');
-    if (head) heads.set(answer.id, head);
+    const waits = byName.get(answer.pullRequest ?? bound?.pullRequest ?? '');
+    if (!waits) continue;
+    requireSeen(waits, seen);
+    if (waits.headSha) heads.set(answer.id, waits.headSha);
   }
   return { ...(bound ? { pullRequest: bound.pullRequest } : {}), unbound, heads };
 }
 
-/** For a card: the pull requests to choose among, when several wait. Unreadable: none shown. */
-export async function choicesOn(workItemId: string): Promise<string[] | undefined> {
+/**
+ * For a screen: the pull requests to choose among, when several wait, and the head commit each
+ * waits at, which the screen sends back with an answer or a confirmation. Unreadable: none.
+ */
+export async function choicesOn(
+  workItemId: string,
+): Promise<{ choices?: string[]; heads?: Record<string, string> }> {
   try {
-    const waiting = await pullRequestsWaiting(workItemId);
-    return waiting.length > 1 ? waiting.sort() : undefined;
+    const waiting = await waitingNotes(workItemId);
+    const names = waiting.map((each) => each.pullRequest).sort();
+    const heads = Object.fromEntries(
+      waiting.flatMap((each) => (each.headSha ? [[each.pullRequest, each.headSha]] : [])),
+    );
+    return {
+      ...(names.length > 1 ? { choices: names } : {}),
+      ...(Object.keys(heads).length ? { heads } : {}),
+    };
   } catch {
     // The answer itself reads them again, and is refused if they still cannot be read.
-    return undefined;
+    return {};
   }
 }
+
+/** What only a screen is told: the pull requests to choose among, and the heads they wait at. */
+export const screenFields = (choices?: string[], heads?: Record<string, string>) => ({
+  ...(choices ? { pullRequestsWaiting: choices } : {}),
+  ...(heads ? { waitingHeads: heads } : {}),
+});
