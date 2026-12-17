@@ -41,7 +41,15 @@ const pullRequestOf = (change: { repository: string; pullRequest?: number }) =>
 /** `externalId`: a code host's user who is not an Atlassian account, counted by a hash only. */
 type Change = Pick<
   BridgeCheckRequest,
-  'repository' | 'paths' | 'workItemKey' | 'accountId' | 'pullRequest' | 'byAgent' | 'batches'
+  | 'repository'
+  | 'paths'
+  | 'workItemKey'
+  | 'accountId'
+  | 'pullRequest'
+  | 'headSha'
+  | 'byAgent'
+  | 'batches'
+  | 'batch'
 > & {
   externalId?: string;
 };
@@ -72,7 +80,11 @@ async function checkChange(change: Change, where: Where): Promise<BridgeCheckRep
     publicOnly: true,
     publicRepository: where.publicRepository,
     ...(pullRequestOf(change) ? { pullRequest: pullRequestOf(change) } : {}),
+    ...(change.headSha ? { headSha: change.headSha } : {}),
     ...(change.batches === 1 ? { wholeChange: true } : {}),
+    ...(change.batches && change.batches > 1 && change.batch
+      ? { batch: { index: change.batch, count: change.batches } }
+      : {}),
     ...(change.byAgent === 'unknown' ? { maybeAgent: true } : {}),
   });
   const reply = toBridgeReply(result, where);
@@ -113,6 +125,7 @@ export async function answerPullRequest(
     // The card must have shown everything this pull request's files match.
     changePlaces: { repository: request.repository, paths: request.paths },
     ...(pullRequestOf(request) ? { pullRequest: pullRequestOf(request) } : {}),
+    ...(request.headSha ? { headSha: request.headSha } : {}),
   });
   return checkChange(request, where);
 }

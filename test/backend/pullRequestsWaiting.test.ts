@@ -57,7 +57,7 @@ vi.mock('@forge/kvs', () => {
   };
 });
 
-const { notePullRequest, pullRequestsWaiting } =
+const { notePullRequest, pullRequestsWaiting, waitingNotes } =
   await import('../../src/backend/store/support/pullRequests');
 
 beforeEach(() => {
@@ -104,6 +104,16 @@ describe('the pull requests waiting on a work item', () => {
     expect((await pullRequestsWaiting('10')).sort()).toEqual(['acme/app#12', 'acme/app#13']);
     await notePullRequest('10', 'acme/app#12', false);
     expect(await pullRequestsWaiting('10')).toEqual(['acme/app#13']);
+  });
+
+  it('keeps the head commit each pull request was last checked at', async () => {
+    await notePullRequest('10', 'acme/app#12', true, 'aaaaaaa1');
+    await notePullRequest('10', 'acme/app#12', true, 'bbbbbbb2');
+    await notePullRequest('10', 'acme/app#13', true);
+    expect(await waitingNotes('10')).toEqual([
+      { pullRequest: 'acme/app#12', headSha: 'bbbbbbb2' },
+      { pullRequest: 'acme/app#13' },
+    ]);
   });
 
   it('a note that cannot be read is an error, not "none waiting"', async () => {

@@ -80,6 +80,25 @@ export async function bindToPullRequest(
   );
 }
 
+/**
+ * At a pull request's check: an answer given with no pull request waiting is bound to this one,
+ * the first checked after it, at its head commit. One already bound to it with no head commit
+ * takes this one. One bound to another pull request is left as it is.
+ */
+export async function bindAtCheck(
+  answerIds: readonly string[],
+  pullRequest: string,
+  headSha: string | undefined,
+): Promise<void> {
+  if (answerIds.length === 0) return;
+  await execute(
+    `UPDATE answer SET pull_request = ?, head_sha = COALESCE(head_sha, ?)
+       WHERE id IN (${placeholders(answerIds.length)})
+         AND (pull_request IS NULL OR (pull_request = ? AND head_sha IS NULL))`,
+    [pullRequest, headSha ?? null, ...answerIds, pullRequest],
+  );
+}
+
 /** The current answers given for one work item, one per sore spot. */
 export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.work_item_id = ?'), [workItemId]);

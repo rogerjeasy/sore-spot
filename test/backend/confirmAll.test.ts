@@ -20,6 +20,10 @@ vi.mock('../../src/backend/store/support/pullRequests', () => ({
     if (state.unreadable) throw new Error('storage is down');
     return state.waiting;
   },
+  waitingNotes: async () => {
+    if (state.unreadable) throw new Error('storage is down');
+    return state.waiting.map((pullRequest) => ({ pullRequest, headSha: 'abcdef12' }));
+  },
 }));
 
 vi.mock('../../src/backend/store/ledger/answers', () => ({

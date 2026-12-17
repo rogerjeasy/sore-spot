@@ -23,6 +23,7 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => [],
+  waitingNotes: async () => [],
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => state.canEdit }));
 

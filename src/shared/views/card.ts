@@ -132,6 +132,8 @@ export interface CardView {
   answerOutgrown?: boolean;
   /** Its answer was given for another pull request of the same work item: asked again. */
   answerOtherPullRequest?: boolean;
+  /** An agent's pull request has new commits since its answer was confirmed: asked again. */
+  answerNewCommits?: boolean;
   /**
    * What this card matches, which an answer to it is given for: opaque ids, sent back with the
    * answer, and on the full card their names (file paths or services).

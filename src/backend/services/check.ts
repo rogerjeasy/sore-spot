@@ -66,6 +66,10 @@ export interface CheckInput {
   wholeChange?: boolean;
   /** Whether an agent made the change cannot be told: held as an agent's at hands off. */
   maybeAgent?: boolean;
+  /** The head commit. On an agent's pull request a new one after the confirmation asks again. */
+  headSha?: string;
+  /** Of a check sent in several batches: which this is, from 1, and how many there are. */
+  batch?: { index: number; count: number };
 }
 
 interface Context {
@@ -166,6 +170,8 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     planningOnly: found.planningOnly,
     matched: matched?.entryIds ?? [],
     pullRequest: input.pullRequest,
+    headSha: input.headSha,
+    byAgent: input.actor.kind === 'agent' || input.maybeAgent === true,
   });
   return {
     soreSpot,
@@ -249,7 +255,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     : undefined;
   const [touched, answers] = await Promise.all([
     findTouched(input, change, settings),
-    answersOf(change, input.pullRequest),
+    answersOf(change, { ...input, binds: input.preview !== true }),
   ]);
   const live = touched.found.map((found) => found.soreSpot);
   // Only a healing a check may still name is worth asking Jira about.

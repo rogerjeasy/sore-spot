@@ -74,9 +74,11 @@ export interface AnswerRow {
   /**
    * The pull request it was given for, "owner/name#12": one whose check was waiting when it
    * was given or confirmed. Another pull request of the same work item is asked again. Absent:
-   * given with no pull request waiting, it stands for any.
+   * given with no pull request waiting, it is bound to the first pull request checked after it.
    */
   pullRequest?: string;
+  /** The pull request's head commit when the answer was given for it, or first checked. */
+  headSha?: string;
 }
 
 export interface ConfirmationRow {
@@ -85,6 +87,8 @@ export interface ConfirmationRow {
   byAccountId?: string;
   byName?: string;
   at: string;
+  /** The head commit of the pull request it was confirmed for, when one waited. */
+  headSha?: string;
 }
 
 export interface WaitingEntryRow {

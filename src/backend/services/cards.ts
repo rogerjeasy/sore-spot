@@ -130,6 +130,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     ...(request.cure ? { cure: true } : {}),
     ...(request.answerOutgrown ? { answerOutgrown: true } : {}),
     ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true } : {}),
+    ...(request.answerNewCommits ? { answerNewCommits: true } : {}),
     // The ids go back with an answer; the names are file paths, shown only on the full card.
     ...(request.covers
       ? {

@@ -17,11 +17,17 @@ const db = vi.hoisted(() => ({
   /** The note of which pull requests wait cannot be read. */
   unreadable: false,
   bound: [] as Array<[string[], string]>,
+  /** The head commit each waiting pull request was last checked at. */
+  heads: {} as Record<string, string>,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => {
     if (db.unreadable) throw new Error('storage is down');
     return db.waiting;
+  },
+  waitingNotes: async () => {
+    if (db.unreadable) throw new Error('storage is down');
+    return db.waiting.map((pullRequest) => ({ pullRequest, headSha: db.heads[pullRequest] }));
   },
   notePullRequest: async () => undefined,
 }));
@@ -165,6 +171,7 @@ beforeEach(() => {
   db.waiting = [];
   db.unreadable = false;
   db.bound = [];
+  db.heads = {};
 });
 
 describe('an answer given while a pull request’s check waits', () => {
@@ -182,6 +189,30 @@ describe('an answer given while a pull request’s check waits', () => {
     db.waiting = ['acme/app#12'];
     await confirmAnswer('a1', { accountId: 'tom', name: 'Tom Okafor' });
     expect(db.bound).toEqual([[['a1'], 'acme/app#12']]);
+  });
+});
+
+describe('the head commit an answer and its confirmation are given at', () => {
+  it('an answer given while a pull request waits keeps the head commit it was checked at', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('person');
+    expect(db.answers[0]).toMatchObject({ pullRequest: 'acme/app#12', headSha: 'aaaaaaa1' });
+  });
+  it('a confirmation keeps the head commit its pull request waits at now', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('agent');
+    db.heads = { 'acme/app#12': 'bbbbbbb2' };
+    await confirmAnswer('a1', TOM);
+    expect(db.confirmations[0]).toMatchObject({ answerId: 'a1', headSha: 'bbbbbbb2' });
+  });
+  it('a confirmation that binds an answer keeps that pull request’s head commit', async () => {
+    await answer('agent');
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'ccccccc3' };
+    await confirmAnswer('a1', TOM);
+    expect(db.confirmations[0]).toMatchObject({ headSha: 'ccccccc3' });
   });
 });
 

@@ -19,6 +19,12 @@ import { changeKeyOf } from './changes';
 import { confirmationBinding } from './pullRequestBinding';
 import { UserError } from './workItems';
 
+/** The head commit a confirmation is given at, when its pull request waits at one. */
+const headOf = (heads: ReadonlyMap<string, string>, answerId: string): { headSha?: string } => {
+  const headSha = heads.get(answerId);
+  return headSha ? { headSha } : {};
+};
+
 /** At most this many answers in one confirmation: a panel shows three cards. */
 const MAX_AT_ONCE = 20;
 
@@ -73,9 +79,18 @@ export async function confirmAnswersOnWorkItem(
   if (!(await canEdit(workItemId))) throw new UserError(CONFIRM_ALL.noRight);
   // Confirmed while a pull request's check waits: those not yet bound stand for it from now
   // on; one already bound keeps its own. Read first, so none is left unbound or re-bound.
-  const { pullRequest, unbound } = await confirmationBinding(workItemId, allowed, forPullRequest);
+  const { pullRequest, unbound, heads } = await confirmationBinding(
+    workItemId,
+    allowed,
+    forPullRequest,
+  );
   for (const answer of allowed)
-    await recordConfirmation({ answerId: answer.id, byAccountId: by.accountId, byName: by.name });
+    await recordConfirmation({
+      answerId: answer.id,
+      byAccountId: by.accountId,
+      byName: by.name,
+      ...headOf(heads, answer.id),
+    });
   if (pullRequest) await bindToPullRequest(unbound, pullRequest);
   return { confirmed: allowed.length, leftForSomeoneElse: waiting.length - allowed.length };
 }
@@ -109,7 +124,16 @@ export async function confirmAnswer(
   }
   // Confirmed while a pull request's check waits: it stands for that pull request from now on,
   // unless it was given for one already. Read first, so it is never left unbound or re-bound.
-  const { pullRequest } = await confirmationBinding(answer.workItemId, [answer], forPullRequest);
-  await recordConfirmation({ answerId, byAccountId: by.accountId, byName: by.name });
+  const { pullRequest, heads } = await confirmationBinding(
+    answer.workItemId,
+    [answer],
+    forPullRequest,
+  );
+  await recordConfirmation({
+    answerId,
+    byAccountId: by.accountId,
+    byName: by.name,
+    ...headOf(heads, answerId),
+  });
   if (pullRequest) await bindToPullRequest([answerId], pullRequest);
 }

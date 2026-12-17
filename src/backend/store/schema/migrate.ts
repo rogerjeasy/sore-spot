@@ -39,6 +39,13 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   ],
   // An answer given while a pull request's check waited stands for that pull request alone.
   ['v007_add_answer_pull_request', 'ALTER TABLE answer ADD COLUMN pull_request VARCHAR(300) NULL'],
+  // The head commit an answer was given at, and the one its confirmation was given at: on an
+  // agent's pull request, a new commit after the confirmation asks again.
+  ['v008_add_answer_head_sha', 'ALTER TABLE answer ADD COLUMN head_sha VARCHAR(64) NULL'],
+  [
+    'v009_add_confirmation_head_sha',
+    'ALTER TABLE confirmation ADD COLUMN head_sha VARCHAR(64) NULL',
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -53,7 +60,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v012';
+const SCHEMA_FLAG = 'schema:v014';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

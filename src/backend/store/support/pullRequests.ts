@@ -23,8 +23,13 @@ const PAGE = 100;
 /** More pull requests than this waiting on one work item is not read as fewer. */
 const MAX_PAGES = 5;
 
-interface Note {
+/** A pull request whose check waits, and the head commit it was last checked at. */
+export interface WaitingPullRequest {
   pullRequest: string;
+  headSha?: string;
+}
+
+interface Note extends WaitingPullRequest {
   /** When the note lapses, should the store still list it. */
   until: string;
 }
@@ -38,11 +43,12 @@ export async function notePullRequest(
   workItemId: string,
   pullRequest: string,
   waiting: boolean,
+  headSha?: string,
 ): Promise<void> {
   const key = keyOf(workItemId, pullRequest);
   if (waiting) {
     const until = new Date(Date.now() + KEEP_SECONDS * 1000).toISOString();
-    const note: Note = { pullRequest, until };
+    const note: Note = { pullRequest, until, ...(headSha ? { headSha } : {}) };
     await kvs.set(key, note, { ttl: { value: KEEP_SECONDS, unit: 'SECONDS' } });
     return;
   }
@@ -75,16 +81,26 @@ async function notesOf(workItemId: string): Promise<Note[]> {
 }
 
 /**
- * Every pull request whose check waits on this work item, none twice. Throws when they cannot
- * be read.
+ * Every pull request whose check waits on this work item, none twice, each with the head commit
+ * it was last checked at when known. Throws when they cannot be read.
  */
-export async function pullRequestsWaiting(workItemId: string): Promise<string[]> {
+export async function waitingNotes(workItemId: string): Promise<WaitingPullRequest[]> {
   const [notes, old] = await Promise.all([
     notesOf(workItemId),
     kvs.get<unknown>(oldKeyOf(workItemId)),
   ]);
   const now = new Date().toISOString();
-  const waiting = notes.filter((note) => note.until > now).map((note) => note.pullRequest);
-  if (typeof old === 'string' && old) waiting.push(old);
-  return [...new Set(waiting)];
+  const waiting = new Map<string, WaitingPullRequest>();
+  if (typeof old === 'string' && old) waiting.set(old, { pullRequest: old });
+  for (const note of notes.filter((each) => each.until > now))
+    waiting.set(note.pullRequest, {
+      pullRequest: note.pullRequest,
+      ...(typeof note.headSha === 'string' ? { headSha: note.headSha } : {}),
+    });
+  return [...waiting.values()];
+}
+
+/** Every pull request whose check waits on this work item, none twice. Throws when unreadable. */
+export async function pullRequestsWaiting(workItemId: string): Promise<string[]> {
+  return (await waitingNotes(workItemId)).map((note) => note.pullRequest);
 }
