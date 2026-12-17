@@ -2,6 +2,7 @@
 import type { DeploymentEvidence, FollowUpEvaluation } from '../core/lifecycle';
 import { asSentence, formatDate, personName } from './format';
 import type { HealedBefore, HealedNote, ShippedFollowUp } from './views/card';
+import type { DeploymentStatus } from './views/pressure';
 import { LABEL, SENTENCE } from './words';
 
 export const healedBeforeLine = (before: HealedBefore): string =>
@@ -75,3 +76,15 @@ export function healedNoteLine(note: HealedNote): string {
     .filter(Boolean)
     .join(' ');
 }
+
+/** What "Record a production deployment" does, said beside the button. */
+export const deploymentButtonLine = (status: DeploymentStatus): string =>
+  `${
+    status.demo
+      ? 'No real pipeline deploys a record Sore Spot made.'
+      : 'This site has no pipeline that reports to Jira.'
+  } The button sends Jira one deployment record for this follow-up, as a pipeline would. ${
+    status.alsoMovesToDone
+      ? 'It also moves this follow-up to done, as merging its change would. '
+      : ''
+  }The history will say the deployment was recorded by hand, by you.`;

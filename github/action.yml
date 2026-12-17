@@ -76,7 +76,8 @@ inputs:
   ignore:
     description: >-
       For mode backfill, more files to leave out, as globs, one a line or separated by commas.
-      Lock files, vendored and built code, images and minified files are always left out.
+      Vendored and built code, images, minified files and the files the whole repository shares
+      (lock files, lint and CI settings, CONTRIBUTORS and the like) are always left out.
     required: false
     default: ''
   extra-key-pattern:

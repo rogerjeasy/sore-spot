@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pressureJql, pressureSearchUrl } from '../../src/shared/backlogSearch';
 
-describe("Jira's own search, sorted by pressure", () => {
+describe("Jira's own search, sorted by what follow-ups cost", () => {
   it('sorts by work waiting, then by times run into', () => {
     expect(pressureJql({ runInto: 'customfield_10050', workWaiting: 'customfield_10051' })).toBe(
       'cf[10050] is not EMPTY ORDER BY cf[10051] DESC, cf[10050] DESC',

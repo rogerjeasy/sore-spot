@@ -27,6 +27,7 @@ import type { AnswerProps } from './Answer';
 import { AnswerSection } from './Answer';
 import { HealedBeforeRow } from './HealedBefore';
 import {
+  CardHead,
   CardHeader,
   Divider,
   DoneFollowUp,
@@ -197,7 +198,13 @@ const FullCardDialog = ({ onClose, ...props }: CardProps & { onClose: () => void
 /** The card at the width of the panel: the mark, the incident, what to watch for, what is open. */
 export const CompactCard = (props: CardProps) => {
   const { card } = props;
-  const { story } = card;
+  // On the follow-up's own work item, the card neither lists it as open nor names it again.
+  const story = card.story && {
+    ...card.story,
+    stillOpen: props.isCure
+      ? card.story.stillOpen.filter((line) => line.key !== props.workItemKey)
+      : card.story.stillOpen,
+  };
   const [open, setOpen] = useState(false);
   return (
     <Box xcss={surface}>
@@ -205,20 +212,10 @@ export const CompactCard = (props: CardProps) => {
         <CardHeader card={card} />
         {story ? (
           <>
-            <IncidentLine story={story} short />
+            <CardHead story={story} openKeys={story.stillOpen.map((line) => line.key)} />
             <ServicesOnly story={story} />
             <Words story={story} compact />
-            <StillOpen
-              story={
-                props.isCure
-                  ? {
-                      ...story,
-                      stillOpen: story.stillOpen.filter((line) => line.key !== props.workItemKey),
-                    }
-                  : story
-              }
-              compact
-            />
+            <StillOpen story={story} compact />
             {props.isCure ? null : <AnswerSection {...props} />}
             <Inline>
               <Button spacing="compact" onClick={() => setOpen(true)}>

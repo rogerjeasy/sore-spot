@@ -40,7 +40,7 @@ export async function lookForPressureFields(): Promise<boolean> {
     if (!isTimeToLookForFields(site, new Date())) return false;
     return fieldsKnown((await lookAgain(site)).pressureFields);
   } catch (error) {
-    console.warn('pressure fields: look failed', error instanceof Error ? error.message : error);
+    console.warn('Sore Spot fields: look failed', error instanceof Error ? error.message : error);
     return false;
   }
 }

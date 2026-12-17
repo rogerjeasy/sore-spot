@@ -6,6 +6,7 @@ import {
   BOARD_NUMBER,
   compactLine,
   gadgetTotalsLine,
+  hitsLine,
   oneNumberLine,
   RANK_LINK,
   rankLine,
@@ -105,13 +106,46 @@ describe('why the first follow-up ranks first', () => {
   });
 });
 
+describe('a recurrence that may be one alert repeating never leads on its own', () => {
+  it('falls back to the next measure on which the first beats the second', () => {
+    const rows = [
+      row('MOBL-37', { cameBack: 161, cameBackAlertLike: true, workWaiting: 2 }),
+      row('MOBL-2', { cameBack: 3, workWaiting: 1 }),
+    ];
+    const why = whyFirst(rows);
+    expect(why.line).toBe(
+      '2 work items wait on it, more than any other follow-up. Its incident also came back 161 times (matched by title; may be one alert repeating).',
+    );
+    expect(why.measures).toEqual(['workWaiting', 'cameBack']);
+    expect(compactLine(rows[0] as FollowUpPressure, why.measures)).toBe('open 10 days');
+  });
+  it('says it with the doubt when no other measure puts the first ahead', () => {
+    const rows = [
+      row('MOBL-37', { cameBack: 161, cameBackAlertLike: true }),
+      row('MOBL-2', { runInto: 5 }),
+    ];
+    expect(whyFirstLine(rows)).toBe(
+      'Its incident came back 161 times since it opened (matched by title; may be one alert repeating), more than any other follow-up.',
+    );
+  });
+});
+
 describe('a follow-up’s pressure in one line', () => {
   it('leaves "0 waiting" out, as every number at zero is', () => {
     const quiet = row('T1', { runInto: 9, ageDays: 363, priorityName: 'Low' });
-    expect(compactLine(quiet)).toBe('Hit 9 times · open 12 months · labelled Low');
+    expect(compactLine(quiet)).toBe('Hit 9 times in 30 days · open 12 months · labelled Low');
     expect(compactLine({ ...quiet, workWaiting: 2 })).toBe(
-      'Hit 9 times · 2 waiting · open 12 months · labelled Low',
+      'Hit 9 times in 30 days · 2 waiting · open 12 months · labelled Low',
     );
+  });
+
+  it('always says a hit count with its window, and an age the one way', () => {
+    expect(hitsLine(1)).toBe('Hit 1 time in 30 days');
+    expect(hitsLine(9)).toBe('Hit 9 times in 30 days');
+    expect(compactLine(row('T1', { runInto: 2, ageDays: 59 }))).toBe(
+      'Hit 2 times in 30 days · open 59 days',
+    );
+    expect(compactLine(row('T1', { ageDays: 800 }))).toBe('open 2 years');
   });
 
   it('leaves "Hit 0 times" out too: a zero never undercuts the follow-up beside it', () => {
@@ -125,12 +159,22 @@ describe('a follow-up’s pressure in one line', () => {
       row('MOBL-2', { cameBack: 3 }),
     ];
     const why = whyFirst(rows);
-    expect(why.measure).toBe('cameBack');
+    expect(why.measures).toEqual(['cameBack']);
     expect(why.line).toBe(
-      'Its incident came back 161 times since it opened, more than any other follow-up.',
+      'Its incident came back 161 times since it opened (matched by title), more than any other follow-up.',
     );
-    expect(compactLine(rows[0] as FollowUpPressure, why.measure)).toBe(
+    expect(compactLine(rows[0] as FollowUpPressure, why.measures)).toBe(
       'open 3 years · labelled Highest',
+    );
+  });
+
+  it('says a recurrence was matched by title, and when it may be one alert repeating', () => {
+    const recurring = row('T1', { cameBack: 3, ageDays: 20 });
+    expect(compactLine(recurring)).toBe(
+      'Its incident came back 3 times (matched by title) · open 20 days',
+    );
+    expect(compactLine({ ...recurring, cameBack: 161, cameBackAlertLike: true })).toBe(
+      'Its incident came back 161 times (matched by title; may be one alert repeating) · open 20 days',
     );
   });
 

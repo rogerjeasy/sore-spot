@@ -16,6 +16,8 @@ export interface RecurrenceItem {
   firstAt: string;
   lastAt: string;
   latestKey: string;
+  /** More than 20 of its incidents within 30 days: may be one alert repeating. */
+  alertLike?: boolean;
   /**
    * The oldest unfinished follow-up that answers this kind of incident, if there is one.
    * Every other unfinished follow-up of the kind is credited on the board as well.
@@ -37,4 +39,6 @@ export interface RecurrenceView {
   withoutFollowUp?: number;
   /** For the board: per follow-up, how many incidents of its kind came back since it opened. */
   byFollowUp: Record<string, number>;
+  /** Follow-ups credited by a title group that may be one alert repeating. Absent before. */
+  alertLike?: string[];
 }

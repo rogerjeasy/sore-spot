@@ -3,23 +3,21 @@
  * The repository's own history, read for mode backfill: which files the commits naming each
  * work item key (or another tracker's id) changed. Pure, but for the text git prints.
  */
+import { FILES_PER_KEY, UMBRELLA_COMMITS } from './fixFileRules.mjs';
 import { keysIn, refsIn } from './keys.mjs';
 
-/** A key sends at most this many files: Sore Spot takes no more. */
-export const FILES_PER_KEY = 50;
+export { FILES_PER_KEY, UMBRELLA_COMMITS };
 /** A commit naming more keys than this is a release note or a merge of many: it says nothing. */
 export const MAX_KEYS_PER_COMMIT = 5;
 /** A commit changing more files than this is a sweep, such as a reformat: it says nothing. */
 export const MAX_FILES_PER_COMMIT = 200;
 
-/** Files that say nothing about where an incident sits. Patterns without a slash match a name. */
+/**
+ * Generated, vendored and binary files: they say nothing about where an incident sits. Files the
+ * whole repository shares (lock files, lint and CI settings) are in fixFileRules.mjs. Patterns
+ * without a slash match a name.
+ */
 export const DEFAULT_IGNORE = [
-  'package-lock.json',
-  'npm-shrinkwrap.json',
-  'yarn.lock',
-  'pnpm-lock.yaml',
-  '*.lock',
-  'go.sum',
   '*.min.js',
   '*.min.css',
   '*.map',
@@ -171,6 +169,8 @@ export function groupCommits(commits, { keep, extra }) {
  * @property {string} [ref]
  * @property {number} commits
  * @property {string[]} paths
+ * @property {number} [leftOut] Files its commits changed less often, past FILES_PER_KEY: said
+ *   in the summary, never sent.
  */
 
 /**
@@ -180,15 +180,37 @@ export function groupCommits(commits, { keep, extra }) {
 export const idOf = (item) => item.key ?? item.ref ?? '';
 
 /**
- * What one key sends: its most often changed files first, at most FILES_PER_KEY.
+ * A key named by more than UMBRELLA_COMMITS commits: a tracking task, not one fix.
+ * @param {{ commits: number }} group
+ */
+export const isUmbrella = (group) => group.commits > UMBRELLA_COMMITS;
+
+/**
+ * What one key sends: its most often changed files first, at most FILES_PER_KEY, and how many
+ * were left out.
  * @param {Group} group
  * @returns {Item}
  */
-export const toItem = (group) => ({
-  ...(group.key ? { key: group.key } : { ref: group.ref }),
-  commits: group.commits,
-  paths: [...group.files.entries()]
+export const toItem = (group) => {
+  const ranked = [...group.files.entries()]
     .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
-    .slice(0, FILES_PER_KEY)
-    .map(([path]) => path),
+    .map(([path]) => path);
+  const leftOut = ranked.length - FILES_PER_KEY;
+  return {
+    ...(group.key ? { key: group.key } : { ref: group.ref }),
+    commits: group.commits,
+    paths: ranked.slice(0, FILES_PER_KEY),
+    ...(leftOut > 0 ? { leftOut } : {}),
+  };
+};
+
+/**
+ * An item as the bridge takes it: what was left out stays in the summary.
+ * @param {Item} item
+ * @returns {Item}
+ */
+export const toSent = (item) => ({
+  ...(item.key ? { key: item.key } : { ref: item.ref }),
+  commits: item.commits,
+  paths: item.paths,
 });

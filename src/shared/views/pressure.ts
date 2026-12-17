@@ -48,6 +48,11 @@ export interface WaitingItem extends WorkItemRef {
 export interface FollowUpPressure extends PressureCounts {
   /** Incidents of the same kind that came back after the follow-up was opened. */
   cameBack: number;
+  /**
+   * Matched by title, and one title came more than 20 times in 30 days: it may be one alert
+   * repeating, so it never leads a reason on its own.
+   */
+  cameBackAlertLike?: boolean;
   followUp: WorkItemRef;
   world: World;
   ageDays: number;

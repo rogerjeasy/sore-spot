@@ -124,8 +124,8 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
         value={fields}
       />
       <Quiet>
-        Add the two fields to a screen, a board card or a filter to sort the backlog by pressure.
-        They are copies; the panel on the work item is the source.
+        Add the two fields to a screen, a board card or a filter to sort the backlog by what each
+        follow-up costs. They are copies; the panel on the work item is the source.
       </Quiet>
       {site.detectedAt ? (
         <Quiet>{`Looked at on ${formatDate(site.detectedAt)}. Sore Spot looks again every day.`}</Quiet>

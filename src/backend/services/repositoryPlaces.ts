@@ -23,7 +23,7 @@ export async function decideRepositoryPlace(
 ): Promise<string> {
   const soreSpot = await requireOwner(decision.soreSpotId);
   if (soreSpot.state === 'healed' || soreSpot.state === 'retired')
-    throw new UserError('This sore spot is silent. Its places can no longer change.');
+    throw new UserError('This sore spot is silent. Its files and services can no longer change.');
   const entry = (await listEntries(soreSpot.id)).find(
     (each) => each.id === decision.entryId && each.kind === 'repo',
   );

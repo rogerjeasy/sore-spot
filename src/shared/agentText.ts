@@ -51,7 +51,7 @@ function storyLines(card: CardView, options: StoryOptions = NAMED): string[] {
   ];
   if (story.whyHere) {
     lines.push(
-      `Same cause as this place. ${SENTENCE.noIncidentHere} ${asSentence(story.whyHere.reason)}`,
+      `Same cause as this code. ${SENTENCE.noIncidentHere} ${asSentence(story.whyHere.reason)}`,
     );
   }
   if (story.whatHappened) lines.push(`What happened: ${asSentence(story.whatHappened)}`);
@@ -77,7 +77,7 @@ function askedLines(card: CardView, workItemKey?: string): string[] {
   if (card.asked === 'person_only')
     return [
       ASKED_WORD.person_only,
-      'Do not edit these places. Tell the person you work for, and stop here.',
+      'Do not edit this code. Tell the person you work for, and stop here.',
     ];
   const answer = card.currentAnswer;
   if (answer) return answerLines(answer, card.team, workItemKey);

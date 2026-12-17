@@ -12,7 +12,7 @@ import type { DecisionRow, TransitionRow } from '../store/rows';
 import { toPerson } from './refs';
 
 const DECISION_TITLE: Record<string, string> = {
-  approve: 'Words, places and follow-ups approved',
+  approve: 'Words, files and follow-ups approved',
   record_deployment: 'Production deployment recorded by hand, through the test pipeline',
   record_rollback: 'Rollback recorded by hand, through the test pipeline',
   pipeline_deployment: 'Production deployment reported by a pipeline, through the paired bridge',
@@ -21,13 +21,13 @@ const DECISION_TITLE: Record<string, string> = {
   approve_files: 'Files from a merged pull request, approved by the owner',
   request_hunt: 'A hunt for the same cause was asked for',
   close_hunt: 'The hunt was closed before an agent reported',
-  report_hunt: 'A hunt proposed places with the same cause, for the owner to approve',
+  report_hunt: 'A hunt proposed files with the same cause, for the owner to approve',
   hand_to_agent: 'A follow-up was handed to an agent with its brief',
   open_cleanup: 'The stopgap may go: cleanup task opened',
   accept_risk: 'Risk accepted until a review date',
   retire: 'Sore spot retired',
   change_follow_ups: 'Which work counts as a follow-up was changed',
-  remove_places: 'Places were removed from the sore spot',
+  remove_places: 'Files or services were removed from the sore spot',
   report_rename: 'A renamed file was reported, for the owner to confirm',
   confirm_live:
     'A follow-up was confirmed live by a named person (no deployment record could be used)',

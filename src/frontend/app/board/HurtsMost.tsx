@@ -6,7 +6,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
-import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
+import { matchedByTitle, RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
@@ -36,11 +36,21 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
   </Stack>
 );
 
-/** The incidents a follow-up answers, and how often its kind came back since it opened. */
-const IncidentsCell = ({ count, cameBack }: { count: number; cameBack?: number }) => (
+/**
+ * The incidents a follow-up answers, and how often its kind came back since it opened, with
+ * how that was matched: by title, and with a doubt when it may be one alert repeating.
+ */
+const IncidentsCell = ({ pressure }: { pressure: FollowUpPressure }) => (
   <Stack space="space.025">
-    <Text weight="semibold">{String(count)}</Text>
-    {cameBack ? <Lozenge appearance="removed">{`came back ${cameBack}×`}</Lozenge> : null}
+    <Text weight="semibold">{String(pressure.incidents)}</Text>
+    {pressure.cameBack ? (
+      <>
+        <Inline>
+          <Lozenge appearance="removed">{`came back ${pressure.cameBack}×`}</Lozenge>
+        </Inline>
+        <Quiet>{matchedByTitle(pressure.cameBackAlertLike)}</Quiet>
+      </>
+    ) : null}
   </Stack>
 );
 
@@ -182,9 +192,7 @@ export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair }: Props) => {
       : [
           {
             title: 'Incidents',
-            cell: (p: FollowUpPressure) => (
-              <IncidentsCell count={p.incidents} cameBack={p.cameBack} />
-            ),
+            cell: (p: FollowUpPressure) => <IncidentsCell pressure={p} />,
           },
         ]),
     ...counts,

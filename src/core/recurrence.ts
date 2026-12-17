@@ -2,7 +2,8 @@
  * Incidents that keep coming back: resolved incidents with the same title, once the parts
  * that change every time are taken out (ticket numbers, ids, tool tags in brackets). A
  * repeat incident is the plainest sign that the follow-up of the first one never shipped.
- * Nothing is guessed: two incidents repeat only when their titles read the same.
+ * Nothing is guessed: two incidents repeat only when their titles read the same, and every
+ * count from here is said as "matched by title".
  */
 
 export interface Sighting {
@@ -23,6 +24,31 @@ export interface Recurrence {
   latestKey: string;
   /** Every incident of the group, newest first. */
   sightings: Sighting[];
+  /** More incidents within 30 days than people file: likely one alert opening tickets. */
+  alertLike: boolean;
+}
+
+/**
+ * A title group looks like one alert repeating when more than 20 of its incidents fall within
+ * any 30 days: about one every working day. People open an incident, and review it, a few times
+ * a month at most for the same thing; an alerting rule that opens a ticket each time it fires
+ * does it daily. The count is still shown, with that doubt beside it.
+ */
+export const ALERT_LIKE = { incidents: 20, days: 30 } as const;
+
+const DAY_MS = 86_400_000;
+
+/** The most incidents of a group within any 30 days. */
+export function busiestMonth(sightings: readonly Sighting[]): number {
+  const times = sightings.map((each) => Date.parse(each.occurredAt)).sort((a, b) => a - b);
+  const span = ALERT_LIKE.days * DAY_MS;
+  let most = 0;
+  let start = 0;
+  for (let end = 0; end < times.length; end += 1) {
+    while ((times[end] as number) - (times[start] as number) >= span) start += 1;
+    most = Math.max(most, end - start + 1);
+  }
+  return most;
 }
 
 const MIN_WORDS = 2;
@@ -51,6 +77,7 @@ function toRecurrence(titleKey: string, sightings: Sighting[]): Recurrence {
     lastAt: newest.occurredAt,
     latestKey: newest.key,
     sightings: ordered,
+    alertLike: busiestMonth(ordered) > ALERT_LIKE.incidents,
   };
 }
 

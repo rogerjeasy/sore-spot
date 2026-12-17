@@ -283,15 +283,39 @@ repository's reach.
   dash and a number: `FERN-15`, never `UTF-8`, `SHA-256`, `ISO-8601` or `CVE-2021-44228`. With
   `extra-key-pattern` (a regular expression with one capture group) it also takes another
   tracker's ids.
-- Keeps only files still in the repository, and leaves out lock files, vendored, built and
-  minified code, images, and anything matching `ignore`. A commit naming more than five keys,
-  or changing more than 200 files, says nothing about one incident and is left out.
+- Keeps only files still in the repository, and leaves out vendored, built and minified
+  code, images, and anything matching `ignore`. A commit naming more than five keys, or
+  changing more than 200 files, says nothing about one incident and is left out.
+- **Never the files the whole repository shares.** A fix's commit often touches them in
+  passing, and a sore spot on them would warn every change. They are listed in one place,
+  [`src/fixFileRules.mjs`](src/fixFileRules.mjs), which Sore Spot reads too, for merged pull
+  requests and past commits alike:
+  - at the root: `CONTRIBUTORS*`, `AUTHORS*`, `LICENSE*`, `COPYING*`, `NOTICE*`,
+    `CHANGELOG*`, `CHANGES*`, `HISTORY*`, release notes, `README*`, `CONTRIBUTING*`,
+    `CODE_OF_CONDUCT*`, `CODEOWNERS` (a component's own README, below the root, is kept);
+  - lock files anywhere: `*.lock` (`yarn.lock`, `Gemfile.lock`, `poetry.lock`, `Cargo.lock`
+    and the rest), `package-lock.json`, `pnpm-lock.yaml`, `go.sum`;
+  - lint and format settings anywhere: `.rubocop.yml`, `.eslintrc*`, `.prettierrc*`,
+    `.editorconfig`, `.pre-commit-config.yaml`, `tox.ini`, `setup.cfg`, `.gitignore` and
+    the like;
+  - CI: `.github/**`, `.gitlab-ci.yml`, `Jenkinsfile`, `.travis.yml`, `.circleci/**`,
+    `.pipeline/**`, `zuul.d/**` and the like;
+  - tooling folders at the root: `rake_modules/**` (operations/puppet's Rake tasks),
+    `.husky/**`, `.vscode/**`, `.idea/**`, `.devcontainer/**`.
+
+  An incident that really sits in one of them (a broken CI pipeline) is named at review by
+  a person; files an agent reports by name are taken as they are.
+- **No umbrella tasks.** A key named by more than 50 commits is a tracking task or an epic,
+  not one fix: its files are the repository's churn. Nothing is proposed for it, and the
+  summary says so: "T349619: 595 commits — an umbrella task, no files proposed."
+- **Ten files a key.** A key proposes at most the 10 files its commits changed most. The
+  summary says how many were left out, and the table shows "10 of 23".
 - **Keys first.** A long history names thousands of keys, and Sore Spot knows a few. So the
   action first sends the keys and ids alone, 2,000 a request, and Sore Spot answers which of
   them name a sore spot this pairing may speak of. The log and the job summary say "N of M
   keys are known to Sore Spot": counts only, since a workflow's log may be public. A Sore
   Spot too old to check keys first gets every key, as before, and the log says so.
-- Then sends each known key with its 50 most often changed files, 25 keys a request, signed.
+- Then sends each known key with its 10 most often changed files, 25 keys a request, signed.
   When Sore Spot cannot be reached it tries three times, waiting longer each time; when Sore
   Spot refuses, it stops, and the step fails.
 - **What Sore Spot does with it.** A key that is an incident Sore Spot knows, the incident's

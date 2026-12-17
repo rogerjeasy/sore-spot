@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { Box, Button, HorizontalBarChart, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { age, formatDate, plural, times } from '../../shared/format';
+import { matchedByTitle } from '../../shared/pressureWords';
 import type { RecurrenceItem, RecurrenceView } from '../../shared/views/recurrence';
 import { Quiet } from './basics';
 import { sunken } from './styles';
@@ -32,7 +33,7 @@ const ageOf = (iso: string): number =>
 const verdict = (item: RecurrenceItem): string => {
   const followUp = item.followUp;
   if (!followUp) return `${item.title}: ${times(item.count)}, last on ${formatDate(item.lastAt)}.`;
-  return `“${item.title}” came back ${times(followUp.cameBackSince)} after ${followUp.key} was opened to stop it. ${followUp.key} has been open ${age(ageOf(followUp.openedAt))}.`;
+  return `“${item.title}” came back ${times(followUp.cameBackSince)} after ${followUp.key} was opened to stop it (${matchedByTitle(item.alertLike)}). ${followUp.key} has been open ${age(ageOf(followUp.openedAt))}.`;
 };
 
 const Worst = ({ item, onOpen }: { item: RecurrenceItem; onOpen: (id: string) => void }) => (

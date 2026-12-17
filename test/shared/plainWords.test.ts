@@ -32,11 +32,11 @@ function screenText(source: string): string[] {
   return [...quoted, ...lines, ...inline];
 }
 
-function filesUnder(dir: URL): URL[] {
+function filesUnder(dir: URL, pattern = /\.tsx?$/): URL[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory()
-      ? filesUnder(new URL(`${entry.name}/`, dir))
-      : /\.tsx?$/.test(entry.name)
+      ? filesUnder(new URL(`${entry.name}/`, dir), pattern)
+      : pattern.test(entry.name)
         ? [new URL(entry.name, dir)]
         : [],
   );
@@ -57,5 +57,49 @@ describe('one family of words on screen: sore spot, heal, follow-up', () => {
         .map((text) => `${file.pathname.split('/src/')[1]}: ${text}`),
     );
     expect(found).toEqual([]);
+  });
+});
+
+/**
+ * "Pressure" and "places" are the app's own words for its counts and for the files and
+ * services a sore spot sits on. A user meets plain ones: why it ranks, what it costs, its files
+ * and services. Internal names may keep them; nothing a screen, the panel, the gadget, a pull
+ * request's card, a Jira comment or an agent's reply says may. "In place" is plain English.
+ */
+describe('no "pressure" and no "places" in what a user reads', () => {
+  const root = new URL('../../', import.meta.url);
+  const JARGON = /\b(pressures?|places?)\b/i;
+  // "In place" is plain English; list-pressure is an action's key, which nobody reads.
+  const plainUse = (text: string): string =>
+    text.replace(/\bin place\b/gi, '').replace(/\blist-pressure\b/g, '');
+
+  it('says neither on any screen, card, comment or agent reply', () => {
+    const files = [
+      ...filesUnder(new URL('src/frontend/', root)),
+      ...filesUnder(new URL('src/shared/', root)),
+      ...filesUnder(new URL('src/backend/surfaces/', root)),
+      ...filesUnder(new URL('src/backend/services/', root)),
+      ...filesUnder(new URL('github/src/', root), /\.mjs$/),
+      ...filesUnder(new URL('bitbucket/src/', root)),
+    ];
+    const found = files.flatMap((file) =>
+      screenText(readFileSync(file, 'utf8'))
+        .filter((text) => JARGON.test(plainUse(text)))
+        .map((text) => `${file.pathname.split('/ss-r4/').pop() ?? ''}: ${text}`),
+    );
+    const plurals = files.flatMap((file) =>
+      /plural\([^)]*'place'/.test(readFileSync(file, 'utf8')) ? [file.pathname] : [],
+    );
+    expect(found).toEqual([]);
+    expect(plurals).toEqual([]);
+  });
+
+  it('says neither in what the Rovo agent and its actions are told to say', () => {
+    const spoken = manifest
+      .split('\n')
+      .filter((line) => !/^\s*(-\s*)?(key|function|handler|resource|actions?):/.test(line))
+      .filter((line) => !/^\s*- [a-z-]+$/.test(line))
+      .filter((line) => !/^\s*#/.test(line));
+    expect(spoken.filter((line) => JARGON.test(plainUse(line)))).toEqual([]);
   });
 });

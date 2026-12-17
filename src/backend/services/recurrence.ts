@@ -112,6 +112,15 @@ function creditsOf(matched: readonly Matched[]): Record<string, number> {
   return credits;
 }
 
+/** Follow-ups credited by a title group that may be one alert repeating. */
+const alertLikeOf = (matched: readonly Matched[]): string[] => [
+  ...new Set(
+    matched
+      .filter(({ recurrence }) => recurrence.alertLike)
+      .flatMap(({ followUps }) => followUps.map((followUp) => followUp.item.id)),
+  ),
+];
+
 /** Kinds with an unfinished follow-up lead; kinds without one are kept for a collapsed line. */
 function shownItems(matched: readonly Matched[]): RecurrenceItem[] {
   const toItem = ({ recurrence, followUps }: Matched): RecurrenceItem => ({
@@ -120,6 +129,7 @@ function shownItems(matched: readonly Matched[]): RecurrenceItem[] {
     firstAt: recurrence.firstAt,
     lastAt: recurrence.lastAt,
     latestKey: recurrence.latestKey,
+    alertLike: recurrence.alertLike,
     followUp: followUps[0] ? toShown(recurrence, followUps[0]) : undefined,
   });
   const withFollowUp = matched.filter((each) => each.followUps.length > 0);
@@ -153,6 +163,7 @@ export async function measureRecurrence(
     items: shownItems(matched),
     withoutFollowUp: matched.filter((each) => each.followUps.length === 0).length,
     byFollowUp: creditsOf(matched),
+    alertLike: alertLikeOf(matched),
   };
   await writeSnapshot(SNAPSHOT, view);
 }
@@ -191,11 +202,19 @@ export async function readRecurrence(): Promise<RecurrenceView | undefined> {
   const byFollowUp = Object.fromEntries(
     Object.entries(view.byFollowUp).filter(([id]) => shownFollowUps.has(id)),
   );
-  return { ...view, items, byFollowUp };
+  const alertLike = (view.alertLike ?? []).filter((id) => shownFollowUps.has(id));
+  return { ...view, items, byFollowUp, alertLike };
+}
+
+export interface CameBack {
+  /** Per follow-up, the incidents of its kind that came back since it opened. */
+  counts: Record<string, number>;
+  /** Follow-ups whose count may be one alert repeating. */
+  alertLike: ReadonlySet<string>;
 }
 
 /** The came-back counts only, for ranking, which every viewer of the board already shares. */
-export async function readCameBack(): Promise<Record<string, number>> {
+export async function readCameBack(): Promise<CameBack> {
   const view = await readSnapshot<RecurrenceView>(SNAPSHOT);
-  return view?.byFollowUp ?? {};
+  return { counts: view?.byFollowUp ?? {}, alertLike: new Set(view?.alertLike ?? []) };
 }

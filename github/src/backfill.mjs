@@ -3,9 +3,11 @@
  * Mode "backfill": the places of past incidents, from the repository's own history, on day
  * one. It reads `git log` in a checkout with full history, takes the Jira keys (and, if asked,
  * another tracker's ids) each commit message names, and groups the files those commits changed
- * by key. Files no longer in the repository, lock files and vendored code are left out. Sore
- * Spot proposes them to the sore spots it knows, for each incident's owner to approve, and
- * ignores keys it does not know. Run it by hand, with workflow_dispatch.
+ * by key. Files no longer in the repository, vendored code and the files the whole repository
+ * shares (fixFileRules.mjs) are left out; an umbrella task proposes nothing, and a key at most
+ * the ten files it changed most. Sore Spot proposes them to the sore spots it knows, for each
+ * incident's owner to approve, and ignores keys it does not know. Run it by hand, with
+ * workflow_dispatch.
  */
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { knownRepository, repositoryLabel } from './context.mjs';
@@ -14,16 +16,19 @@ import {
   groupCommits,
   idOf,
   ignoreTest,
+  isUmbrella,
   logArgs,
   MAX_FILES_PER_COMMIT,
   MAX_KEYS_PER_COMMIT,
   parseLog,
   toItem,
+  toSent,
 } from './history.mjs';
+import { isRepositoryWide } from './fixFileRules.mjs';
 import { extraKeyPattern } from './keys.mjs';
 import { knownItems, knownLine } from './preflight.mjs';
 import { sendPastHits } from './pastHits.mjs';
-import { itemTable, sentLine, summaryOf } from './backfillSummary.mjs';
+import { itemTable, leftOutLine, sentLine, summaryOf, umbrellaLines } from './backfillSummary.mjs';
 import { sendWithRetry } from './retry.mjs';
 
 export { ATTEMPTS, sendWithRetry } from './retry.mjs';
@@ -46,7 +51,7 @@ export function batches(repository, items) {
     requests.push({
       kind: 'backfill',
       repository,
-      items: items.slice(start, start + ITEMS_PER_REQUEST),
+      items: items.slice(start, start + ITEMS_PER_REQUEST).map(toSent),
     });
   return requests;
 }
@@ -149,16 +154,22 @@ export async function backfill(deps) {
   const tracked = trackedFiles(deps);
   const noise = ignoreTest([...DEFAULT_IGNORE, ...inputs.ignore]);
   const commits = parseLog(deps.git(logArgs(inputs.since, inputs.maxCommits)));
-  const keep = (/** @type {string} */ path) => tracked.has(path) && !noise(path);
+  const keep = (/** @type {string} */ path) =>
+    tracked.has(path) && !noise(path) && !isRepositoryWide(path);
   const { groups, skipped } = groupCommits(commits, { keep, extra });
-  const items = groups.map(toItem).sort((a, b) => idOf(a).localeCompare(idOf(b)));
+  const umbrellas = groups.filter(isUmbrella);
+  const items = groups
+    .filter((group) => !isUmbrella(group))
+    .map(toItem)
+    .sort((a, b) => idOf(a).localeCompare(idOf(b)));
   const repository = knownRepository(deps);
   const read = `Read ${commits.length} commits since ${inputs.since} in ${repositoryLabel(deps)}: ${items.length} keys name files still in the repository.${skipped ? ` ${skipped} commits naming more than ${MAX_KEYS_PER_COMMIT} keys or changing more than ${MAX_FILES_PER_COMMIT} files were left out.` : ''}`;
+  const notes = [...umbrellaLines(umbrellas), leftOutLine(items)].filter(Boolean);
   const table = itemTable(items);
-  for (const line of [read, ...table]) log.info(line);
+  for (const line of [read, ...notes, ...table]) log.info(line);
   /** @type {SumUp} */
   const sumUp = (lines, first) =>
-    deps.summary(summaryOf({ first, read, lines, table, keys: items.length }));
+    deps.summary(summaryOf({ first, read: [read, ...notes], lines, table, keys: items.length }));
   if (inputs.dryRun || items.length === 0) {
     const why = inputs.dryRun
       ? 'Dry run: the keys were not checked against Sore Spot, and nothing was sent.'

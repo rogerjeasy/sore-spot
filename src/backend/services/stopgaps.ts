@@ -81,8 +81,7 @@ async function homeOf(soreSpot: SoreSpotWithState): Promise<WorkItemRow> {
     .filter((role) => role.role === 'follow_up')
     .map((role) => role.workItemId);
   const [home] = await findWorkItems(followUpIds);
-  if (!home)
-    throw new UserError('This sore spot has no follow-up to place the cleanup task beside.');
+  if (!home) throw new UserError('This sore spot has no follow-up to put the cleanup task beside.');
   return home;
 }
 

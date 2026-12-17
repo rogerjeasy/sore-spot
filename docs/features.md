@@ -8,12 +8,12 @@ the pull request check, how it is built and how to run it.
 
 | Place                         | Forge module                                     | What it is for                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, a follow-up's pressure, Settings                          |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, why a follow-up ranks, Settings                         |
 | A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why                                     |
-| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts                                                                |
+| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by cost. Empty on linked incidents and alerts                                                                |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below)                                                             |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it)                                            |
-| Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"                                                                |
+| Rovo                          | `rovo:agent`, `action` × 7                       | "Which unfinished follow-ups cost the most?", "I am about to change a file. What should I know?"                                                                |
 | Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first                                                                 |
 | Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now                                                                 |
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                                                                                       |
@@ -32,30 +32,41 @@ proposed grey. A proposed sore spot is called **To review** everywhere a person 
 
 The app's four pages are UI Kit tabs: **Start here**, **Follow-ups**, **Check a change** and
 **Settings**, with the promise in one quiet line under them. A sore spot's review and a
-follow-up's pressure open under Follow-ups.
+follow-up's "why it ranks" open under Follow-ups.
 
 The board (the Follow-ups page) opens with **Ship this next**: the first follow-up, one line
 saying why it ranks first, computed from the published rule ("Labelled Low, yet changes hit
 its code 9 times in 30 days, more than any other follow-up."), its facts in one line that
 leave out that measure and any count at zero, so each fact is said once ("3 years past its
 4-week target · open 3 years · labelled Highest"), and **Why it ranks first**,
-which opens its pressure, with **Assign** on the same line. The first tab, **Ranked**, lists
+which opens why it ranks and what it costs, with **Assign** on the same line. The first tab, **Ranked**, lists
 every unfinished follow-up; each row has **Why WMR-6 ranks here** and **Assign WMR-6**, named
 for its follow-up so a screen reader can tell the rows' buttons apart (UI Kit's Button takes no
 label of its own). **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
 drawn as a tile, and is said once in a sentence instead; a count column at zero on every row
 is simply not drawn. A count at zero is left out of every facts line, on the board, the
-gadget and the panel: never "Hit 0 times" or "0 waiting". One number left alone is a sentence too: "7 unfinished follow-ups; the
+gadget and the panel: never "Hit 0 times" or "0 waiting". A hit count always carries its
+window, on the board, the gadget, the panel and in agent text: "Hit 9 times in 30 days". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
-"Ranks 1 of 7, though labelled Low." Where agents must ask a person, the places are named:
+"Ranks 1 of 7, though labelled Low." Where agents must ask a person, its files and services are named:
 "Once it is in production, agents changing its 7 files no longer need a person's sign-off."
 The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board says
 where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
 Hits from history (backfill's past commits, below) count like any other hit within the 30
-days; where they make up part of a count, the follow-up's pressure and **Ship this next** say
+days; where they make up part of a count, the follow-up's "why it ranks" and **Ship this next** say
 so ("Includes 36 past changes read from git history by backfill."), and the rows behind the
 number show each as "A past commit, from git history".
+
+On a site's own records, "its incident came back" counts resolved incidents whose titles read
+the same once ticket numbers, ids and tool tags are taken out (`src/core/recurrence.ts`).
+Every surface that leads with that count says how it was matched: "came back 161 times
+(matched by title)". When more than 20 incidents of one title fall within any 30 days (about
+one every working day, which is what an alert opening a ticket each time it fires looks
+like, and more than people file and review by hand), it says "matched by title; may be one
+alert repeating", and that count never leads **Ship this next** on its own: the reason line
+falls back to the next measure of the rule on which the first follow-up beats the second, and
+adds the repeat count after it with the doubt beside it.
 
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
@@ -81,7 +92,10 @@ On a work item's panel, one button checks the files its work changes: **Check th
 work changes** opens a field in place (or, on a follow-up or an incident, the Check page).
 Each state of the panel has one primary button: open the sore spot on an incident, record a
 production deployment on a follow-up, record an answer, confirm the answers, or, when nothing
-else asks, check the files. On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
+else asks, check the files. Each card on the panel opens with one line saying what its facts
+are about, before any of them: the incident's key, its title shortened at a word, and its open
+follow-ups ("WMR-1 Varnish redirected every upload and maps request · follow-up WMR-6").
+On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
 spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
 beside a state's lozenge says what the change meant ("✓ Healed  Every follow-up is in
@@ -150,12 +164,12 @@ linked to the incident: an open work item linked to an incident would be propose
 its follow-ups, and reopen what just healed.
 
 An agent is told the same. For 180 days after a healing, the window in which the daily sweep
-still evaluates it again, a check of its places says "Result: nothing open here." and then
+still evaluates it again, a check of its files says "Result: nothing open here." and then
 the healing: which incident, on what day, which follow-up counted and the record it rests on
 ("recorded by hand by" a named person, a pipeline, a change record), the stopgap that may now
 go, and the cleanup task if one was opened. It asks nothing and still says that it does not
 mean the code is safe. A rollback on record takes the line away at once, and a later incident
-on the same places replaces it with its own card. A viewer who may not open the incident is
+on the same files replaces it with its own card. A viewer who may not open the incident is
 told only that a sore spot there healed, and whom to ask.
 
 ## Did the fix hold?
@@ -193,7 +207,8 @@ fix, its changed files are proposed the same way, renamed files under their new 
 follow-up is the cure, not the fix, so naming one proposes nothing, and a healed sore spot
 takes nothing. The review says "From pull request #12 in acme/payments", and the owner
 approves them like any reported file, or at once with "Approve all from pull request #12",
-under their own name. A
+under their own name. The files the whole repository shares (lock files, lint and CI
+settings, `CONTRIBUTORS` and the like; see backfill below) are never proposed. A
 pull request of more than 50 files proposes nothing; the comment says to name them at review.
 
 Where Jira Service Management mirrors Bitbucket Pipelines deployments as "[System] Change"
@@ -214,7 +229,7 @@ either way.
   again. A sore spot whose code is gone is retired, silent for good, kept in the history.
 - **Repeats.** A new incident on an earlier sore spot's footprint is listed with the earlier
   answers, on the board's Repeats tab.
-- **Needs a look.** Places every recent change answered "not affected" (noisy), files no
+- **Needs a look.** Files and services every recent change answered "not affected" (noisy), files no
   check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
   as a comment (the same brief the `get-cure-brief` tool returns). An agent assigned sore work is told once what it must not undo.
@@ -246,7 +261,7 @@ either way.
   and the panel says so: "Deployed to Test by ITO-179; not yet to Production". Done in Jira
   is not healed. A pipeline's or the graph's record is never overwritten by one, and where a
   change record was read, the owner's confirmation is not offered.
-- **Once approved,** changing which work counts as a follow-up, or removing a place, needs a
+- **Once approved,** changing which work counts as a follow-up, or removing a file or service, needs a
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
   list by itself, and waiting work older than 30 days is flagged stale. Two answers given on
   one work item at once leave it on the list only if the later one waits.
@@ -272,7 +287,7 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
   for that scope only: a request it signs is refused when it names another repository, comes
   from the other code host, or is a kind that code host never sends (GitHub never answers,
-  Bitbucket never reports deployments), and it acts only on sore spots whose approved places
+  Bitbucket never reports deployments), and it acts only on sore spots whose approved files
   name its repository, or none. A deployment it reports heals only a sore spot that names its
   repository, unless a Jira admin lets it heal those that name none (Settings, off by
   default). Each pairing is renewed or removed alone; two admins changing pairings at once
@@ -333,8 +348,14 @@ workflow.
 - **A merged pull request** sends the files it left in place, as on Bitbucket.
 - **Past commits, on day one.** `mode: backfill`, run by hand in a checkout with the whole
   history, reads `git log` (three years by default), groups the files each commit changed by
-  the Jira keys its message names, and leaves out files no longer there, lock files and
-  vendored code. With `extra-key-pattern` it also reads another tracker's ids, such as
+  the Jira keys its message names, and leaves out files no longer there, vendored code, and
+  the files the whole repository shares: lock files, lint, format and CI settings,
+  `CONTRIBUTORS`, `LICENSE`, the root `README` and tooling folders such as `rake_modules/`
+  (one list, `github/src/fixFileRules.mjs`, which Sore Spot also applies to merged pull
+  requests). A key named by more than 50 commits is an umbrella task, not one fix: it proposes
+  nothing, and the summary says so ("T349619: 595 commits — an umbrella task, no files
+  proposed"). A key proposes at most the 10 files it changed most, and the summary says how
+  many were left out. With `extra-key-pattern` it also reads another tracker's ids, such as
   Wikimedia's "Bug: T216140"; Sore Spot matches such an id only in the summary of an
   incident, fix or follow-up it already knows. A key that is an incident, its fix or its
   follow-up proposes its files to that sore spot, for the owner to approve. A preflight sends
@@ -351,7 +372,7 @@ workflow.
   of its author keyed with the pairing secret (HMAC-SHA256: a public repository's name is no
   key), and the known files it changed. Sore Spot
   hashes the author again with the site's secret and records one hit per commit on each open
-  sore spot of that repository whose approved or proposed places hold the file, marked
+  sore spot of that repository whose approved or proposed files hold the file, marked
   "history", never twice for the same commit. It makes no sore spot and approves nothing.
   Hits before the incident, or after Sore Spot first saw a live hit on that sore spot, are left
   out. The job summary gives counts only ("Counted 36 past changes to the files of 6 known
@@ -359,7 +380,7 @@ workflow.
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
-  for production, only for an approved follow-up, never when the sore spot's approved places
+  for production, only for an approved follow-up, never when the sore spot's approved files
   name another repository, and each run once. A rollback names the run it takes back, and is
   taken only when that run's report from this repository is the latest deployment on record.
   The card and the history say "Reported by GitHub Actions, acme/app workflow Deploy run 42",
@@ -414,7 +435,7 @@ A few choices worth knowing:
   its effect's id as a comment property and is not posted again, a deployment record is
   replaced by its own sequence number, and a notification may, rarely, go twice. An effect
   that fails is tried again from the queue after one minute, then four, then fifteen, and one
-  that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
+  that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
@@ -455,7 +476,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,236 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,301 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

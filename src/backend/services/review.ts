@@ -30,7 +30,7 @@ function validate(input: ReviewInput): void {
   if (unexplained)
     throw new UserError(`Say in one line why the same cause lives in ${unexplained.path}.`);
   const unnamed = [...input.files, ...input.rhymes].find((place) => !place.path.trim());
-  if (unnamed) throw new UserError('Every place needs a file path.');
+  if (unnamed) throw new UserError('Every file needs a path.');
 }
 
 const describe = (place: Place) => ({

@@ -20,7 +20,7 @@ export const HISTORY_ROW = 'A past commit, from git history';
  */
 export const STATE_TITLE: Record<SoreSpotState, string> = {
   proposed: 'Proposed from the incident’s records',
-  open: 'Changes to its places are warned from now on',
+  open: 'Changes to its files and services are warned from now on',
   healed: 'Every follow-up is in production: changes are no longer warned',
   accepted: 'The risk of a declined follow-up was accepted until a review date',
   retired: 'The code it named is gone or rewritten',
