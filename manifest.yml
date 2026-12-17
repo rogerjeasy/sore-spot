@@ -33,10 +33,11 @@ modules:
         function: resolver
       render: native
       title: Sore Spot
-      # Short, so the state in the lozenge beside it is never cut off in the narrow header.
-      label: Code status
+      # Required by Forge. One word: Jira draws the status lozenge over the end of a longer
+      # label in the narrow header ("Code s[Open sore spot]").
+      label: Code
       icon: resource:icons;sore-spot.svg
-      # The lozenge beside the label: open, to review, waiting or healed, read on each collapse.
+      # The lozenge beside the label: this work item's own state first, read on each collapse.
       dynamicProperties:
         function: panel-status
       # The panel stays out of the way unless Sore Spot has marked the work item.

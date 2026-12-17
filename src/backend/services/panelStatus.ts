@@ -5,16 +5,16 @@
  * status itself is chosen by a pure function (shared/panelStatus).
  */
 import { severityLevel } from '../../core/severity';
-import { isAnswerAsked } from '../../core/threshold';
-import type { PanelStatusFacts, StatusTone } from '../../shared/panelStatus';
+import { isAnswerAcceptable, isAnswerAsked } from '../../core/threshold';
+import type { OwnState, PanelStatusFacts, StatusTone } from '../../shared/panelStatus';
 import { panelStatus } from '../../shared/panelStatus';
 import type { EffectiveSettings } from '../../shared/settings';
 import { findSoreSpotByIncident, findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRolesOfWorkItems } from '../store/catalogue/workItems';
-import { currentAnswersOfChange } from '../store/ledger/answers';
+import { confirmationsOf, currentAnswersOfChange } from '../store/ledger/answers';
 import { touchesOfChange } from '../store/ledger/touches';
 import { listWaitingOf } from '../store/ledger/waiting';
-import type { SoreSpotWithState } from '../store/rows';
+import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { changeKeyOf } from './changes';
 import { loadFollowUps } from './followUps';
@@ -50,42 +50,84 @@ async function waitingKeys(issueId: string): Promise<string[]> {
   return [...new Set(keys)];
 }
 
-/** A change of this work touched an open sore spot that asks, and gave no answer to it. */
-function answerNeeded(
+/** Open sore spots of other incidents a change of this work touched, and where each answer stands. */
+async function othersOf(
   touched: readonly SoreSpotWithState[],
-  answered: ReadonlySet<string>,
+  answers: readonly AnswerRow[],
   settings: EffectiveSettings,
-): boolean {
-  return touched.some(
-    (soreSpot) =>
-      soreSpot.state === 'open' &&
-      !answered.has(soreSpot.id) &&
-      isAnswerAsked(severityLevel(soreSpot, settings.priorityOrder), settings),
+): Promise<PanelStatusFacts['others']> {
+  const open = touched.filter(isOpen);
+  const ids = new Set(open.map((soreSpot) => soreSpot.id));
+  const given = answers.filter((answer) => ids.has(answer.soreSpotId));
+  const confirmed = new Set(
+    (await confirmationsOf(given.map((answer) => answer.id))).map((row) => row.answerId),
   );
+  const stands = (answer: AnswerRow): boolean =>
+    isAnswerAcceptable({
+      actorKind: answer.actorKind,
+      neededConfirmation: answer.neededConfirmation,
+      confirmed: confirmed.has(answer.id),
+    });
+  const answered = new Set(given.map((answer) => answer.soreSpotId));
+  return {
+    open: open.length,
+    answerNeeded: open.some(
+      (soreSpot) =>
+        soreSpot.state === 'open' &&
+        !answered.has(soreSpot.id) &&
+        isAnswerAsked(severityLevel(soreSpot, settings.priorityOrder), settings),
+    ),
+    toConfirm: given.filter((answer) => !stands(answer)).length,
+    answered: given.filter(stands).length,
+  };
 }
 
-/** This work is a follow-up of an open sore spot, done in Jira, and its deployment does not count yet. */
-async function doneNotDeployed(
+/** A follow-up's own state, as its open panel says it: shipped, done but not deployed, or not deployed. */
+async function followUpState(
   issueId: string,
-  promised: readonly SoreSpotWithState[],
+  own: readonly SoreSpotWithState[],
   settings: EffectiveSettings,
-): Promise<boolean> {
-  const open = promised.filter(isOpen);
-  if (!open.length) return false;
-  const own = (await loadFollowUps(open, settings)).find((each) => each.item.id === issueId);
-  return Boolean(
-    own && !own.evaluation.counts && !own.item.declined && own.item.statusCategory === 'done',
-  );
+): Promise<OwnState | undefined> {
+  if (!own.length) return undefined;
+  const followUp = (await loadFollowUps(own, settings)).find((each) => each.item.id === issueId);
+  if (!followUp) return undefined;
+  if (followUp.evaluation.counts) return 'shipped';
+  if (!followUp.item.declined && followUp.item.statusCategory === 'done') return 'doneNotDeployed';
+  return 'notDeployed';
 }
 
-/** Every sore spot this work is the incident or a follow-up of has ended, and one healed. */
+/** Every sore spot this work is a follow-up of has ended, and one healed. */
 const allHealed = (soreSpots: readonly SoreSpotWithState[]): boolean =>
   soreSpots.some((soreSpot) => soreSpot.state === 'healed') &&
   soreSpots.every((soreSpot) => soreSpot.state === 'healed' || soreSpot.state === 'retired');
 
+/** An incident's own sore spot, in the open panel's words. */
+function incidentState(soreSpot: SoreSpotWithState | undefined): OwnState | undefined {
+  if (!soreSpot) return undefined;
+  if (soreSpot.state === 'proposed') return 'toReview';
+  if (soreSpot.state === 'healed') return 'healed';
+  return isOpen(soreSpot) ? 'soreSpot' : undefined;
+}
+
+/**
+ * This work item's own state, in the open panel's order: as a follow-up first, then as an
+ * incident. A follow-up the rule cannot read yet still says healed when its sore spots did.
+ */
+async function ownState(
+  issueId: string,
+  incident: SoreSpotWithState | undefined,
+  promised: readonly SoreSpotWithState[],
+  settings: EffectiveSettings,
+): Promise<OwnState | undefined> {
+  const asFollowUp = await followUpState(issueId, promised, settings);
+  if (asFollowUp) return asFollowUp;
+  if (incident) return incidentState(incident);
+  return allHealed(promised) ? 'healed' : undefined;
+}
+
 async function factsOf(issueId: string): Promise<PanelStatusFacts> {
   const changeKey = changeKeyOf(issueId);
-  const [settings, own, roles, touches, answers, waitingOn] = await Promise.all([
+  const [settings, incident, roles, touches, answers, waitingOn] = await Promise.all([
     readSettings(),
     findSoreSpotByIncident(issueId),
     listRolesOfWorkItems([issueId]),
@@ -93,26 +135,28 @@ async function factsOf(issueId: string): Promise<PanelStatusFacts> {
     currentAnswersOfChange(changeKey),
     waitingKeys(issueId),
   ]);
-  const promisedIds = roles
-    .filter((role) => role.role === 'follow_up' || role.role === 'possible')
-    .map((role) => role.soreSpotId);
-  const touchedIds = touches.map((touch) => touch.soreSpotId);
-  const ids = [...new Set([own?.id ?? [], promisedIds, touchedIds].flat())];
-  const soreSpots = await findSoreSpots(ids);
-  const inIds = (wanted: readonly string[]) =>
-    soreSpots.filter((soreSpot) => wanted.includes(soreSpot.id));
-  return {
-    waitingOn,
-    answerNeeded: answerNeeded(
-      inIds(touchedIds),
-      new Set(answers.map((answer) => answer.soreSpotId)),
+  const promisedIds = new Set(
+    roles
+      .filter((role) => role.role === 'follow_up' || role.role === 'possible')
+      .map((role) => role.soreSpotId),
+  );
+  const ownIds = new Set([...promisedIds, ...(incident ? [incident.id] : [])]);
+  const touchedIds = new Set(
+    touches.map((touch) => touch.soreSpotId).filter((id) => !ownIds.has(id)),
+  );
+  const soreSpots = await findSoreSpots([...new Set([...ownIds, ...touchedIds])]);
+  const inIds = (wanted: ReadonlySet<string>) =>
+    soreSpots.filter((soreSpot) => wanted.has(soreSpot.id));
+  const [own, others] = await Promise.all([
+    ownState(
+      issueId,
+      soreSpots.find((soreSpot) => soreSpot.id === incident?.id),
+      inIds(promisedIds),
       settings,
     ),
-    doneNotDeployed: await doneNotDeployed(issueId, inIds(promisedIds), settings),
-    open: soreSpots.filter(isOpen).length,
-    toReview: soreSpots.filter((soreSpot) => soreSpot.state === 'proposed').length,
-    healed: allHealed(inIds([own?.id ?? [], promisedIds].flat())),
-  };
+    othersOf(inIds(touchedIds), answers, settings),
+  ]);
+  return { waitingOn, own, others };
 }
 
 export async function panelStatusOf(issueId: string): Promise<PanelStatusReply> {
