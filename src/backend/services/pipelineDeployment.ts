@@ -20,6 +20,7 @@ import {
   rollbackRefusal,
 } from '../../core/pipelineReport';
 import { enqueue } from '../jobs/queue';
+import { normalizeRepository } from '../../core/paths';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -58,7 +59,10 @@ async function loadFollowUp(key: string): Promise<Subject | undefined> {
 interface ReportDetail {
   followUpId?: string;
   repository?: string;
-  pipeline?: { runId?: number };
+  pipeline?: Partial<BridgeDeploymentRequest['pipeline']>;
+  environment?: BridgeDeploymentRequest['environment'];
+  rollbackOf?: number;
+  commit?: string;
 }
 
 /** This pipeline's own report of the run a rollback names, as its decision kept it. */
@@ -76,8 +80,8 @@ async function earlierReport(
   return undefined;
 }
 
-/** Why this follow-up's report is refused, in one plain line; undefined when it is taken. */
-async function refusalFor(
+/** Why a report from this repository is refused for this follow-up; undefined when it may speak. */
+async function repositoryRefusalFor(
   subject: Subject,
   request: BridgeDeploymentRequest,
   reach: Reach,
@@ -90,11 +94,41 @@ async function refusalFor(
       reach.singleRepository,
     ),
   );
-  const refused = repositoryRefusal(verdicts, reach, request.repository);
-  if (refused) return refused;
-  if (request.state !== 'rolled_back') return undefined;
-  return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
+  return repositoryRefusal(verdicts, reach, request.repository);
 }
+
+/** What this pipeline wrote down when it first reported this very run, for this follow-up. */
+async function writtenDown(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+): Promise<ReportDetail | undefined> {
+  const kind = request.state === 'successful' ? 'pipeline_deployment' : 'pipeline_rollback';
+  for (const soreSpot of subject.soreSpots) {
+    const found = (await listDecisions(soreSpot.id))
+      .filter((decision) => decision.kind === kind)
+      .map((decision) => (decision.detail ?? {}) as ReportDetail)
+      .find(
+        (detail) =>
+          detail.followUpId === subject.item.id &&
+          detail.pipeline?.runId === request.pipeline.runId,
+      );
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The report as it was written down the first time: a retry's own words change nothing. */
+const asWrittenDown = (
+  detail: ReportDetail,
+  request: BridgeDeploymentRequest,
+): BridgeDeploymentRequest => ({
+  ...request,
+  repository: detail.repository ?? request.repository,
+  pipeline: { ...request.pipeline, ...detail.pipeline },
+  environment: detail.environment ?? request.environment,
+  rollbackOf: detail.rollbackOf ?? request.rollbackOf,
+  commit: detail.commit,
+});
 
 /** Records one follow-up's report and lets the rule decide. Returns the states it moved. */
 async function recordFor(subject: Subject, request: BridgeDeploymentRequest): Promise<number> {
@@ -110,15 +144,45 @@ async function recordFor(subject: Subject, request: BridgeDeploymentRequest): Pr
 /**
  * A run already on record: the first try may have died after writing it down, before Jira's
  * record or the settle. Both are safe to repeat, so they are asked for again rather than left
- * to the daily sweep: the record under the same key, the settle as a queued job.
+ * to the daily sweep: the record under the same key, rebuilt from what was written down, and the
+ * settle as a queued job. Only for a retry from the repository that first reported the run.
  */
-async function finishEarlier(subject: Subject, request: BridgeDeploymentRequest): Promise<void> {
-  await submitToJira(subject, request);
+async function finishEarlier(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+): Promise<string | undefined> {
+  const detail = await writtenDown(subject, request);
+  if (!detail) return undefined;
+  if (normalizeRepository(detail.repository) !== normalizeRepository(request.repository))
+    return 'this run was reported from another repository, so this report was refused';
+  await submitToJira(subject, asWrittenDown(detail, request));
   await enqueue({
     type: 'settle',
     cause: request.state === 'successful' ? 'lifecycle' : 'rollback',
     workItemIds: [subject.item.id],
   });
+  return undefined;
+}
+
+/** Said of a retry that was taken: the run was already on record. */
+const ALREADY = Symbol('already');
+
+/**
+ * Why this follow-up's report is refused, in one plain line; ALREADY for a retry of a run on
+ * record, finished again; undefined when it is taken. Its repository is checked first, for a
+ * retry too. A retried rollback is not held to the rollback rule: its own evidence is the latest.
+ */
+async function refusalOf(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+  reach: Reach,
+): Promise<string | typeof ALREADY | undefined> {
+  const refused = await repositoryRefusalFor(subject, request, reach);
+  if (refused) return refused;
+  if (isSameReport(subject.latest, request))
+    return (await finishEarlier(subject, request)) ?? ALREADY;
+  if (request.state !== 'rolled_back') return undefined;
+  return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
 }
 
 const notProduction = (request: BridgeDeploymentRequest): string =>
@@ -151,12 +215,11 @@ export async function receivePipelineDeployment(
     const subject = await loadFollowUp(key);
     if (!subject) continue;
     reply.followUps += 1;
-    if (isSameReport(subject.latest, request)) {
+    const refusal = await refusalOf(subject, request, reach);
+    if (refusal === ALREADY) {
       reply.already += 1;
-      await finishEarlier(subject, request);
       continue;
     }
-    const refusal = await refusalFor(subject, request, reach);
     if (refusal) {
       reply.refused += 1;
       reply.notes.push(`${key}: ${refusal}.`);

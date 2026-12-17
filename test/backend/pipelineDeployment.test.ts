@@ -288,6 +288,62 @@ describe('receivePipelineDeployment', () => {
     expect(state.queued).toEqual([{ type: 'settle', cause: 'lifecycle', workItemIds: ['10015'] }]);
     expect(state.changes.map((change) => change.cause)).toEqual(['pipeline:9876543210:successful']);
   });
+  it('the Jira record of a retry is rebuilt from what was written down, not from the retry', async () => {
+    reportedBefore();
+    state.ledger = [
+      {
+        kind: 'pipeline_deployment',
+        detail: {
+          followUpId: '10015',
+          repository: 'acme/app',
+          pipeline: REQUEST.pipeline,
+          environment: REQUEST.environment,
+        },
+      },
+    ];
+    const retry = {
+      ...REQUEST,
+      pipeline: { ...REQUEST.pipeline, name: 'workflow Something else' },
+    };
+    await receivePipelineDeployment(retry, SCOPED);
+    const record = state.changes[0]?.effect.record as { reported?: { pipeline?: string } };
+    expect(record.reported?.pipeline).toBe('acme/app workflow Deploy');
+  });
+  it('a retry of the same run from another repository is refused, and settles nothing', async () => {
+    reportedBefore('acme/app');
+    const reply = await receivePipelineDeployment(
+      { ...REQUEST, repository: 'acme/web' },
+      { repository: 'acme/web', singleRepository: true },
+    );
+    expect(reply).toMatchObject({ followUps: 1, already: 0, refused: 1 });
+    expect(state.queued).toEqual([]);
+    expect(state.changes).toEqual([]);
+  });
+  it('a retry from another repository is refused even where the sore spot names none', async () => {
+    reportedBefore('acme/app');
+    state.places = [];
+    state.allowUnnamed = true;
+    const reply = await receivePipelineDeployment(
+      { ...REQUEST, repository: 'acme/web' },
+      { repository: 'acme/web', singleRepository: true },
+    );
+    expect(reply).toMatchObject({ followUps: 1, already: 0, refused: 1 });
+    expect(reply.notes.join(' ')).toMatch(/reported from another repository/);
+    expect(state.queued).toEqual([]);
+    expect(state.changes).toEqual([]);
+  });
+  it('a retried rollback still settles, as a rollback', async () => {
+    state.latest.set('10015', { kind: 'E6', state: 'rolled_back', deploymentSeq: 9_876_543_210 });
+    state.ledger = [
+      {
+        kind: 'pipeline_rollback',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: ROLLBACK.pipeline },
+      },
+    ];
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
+    expect(reply).toMatchObject({ already: 1, refused: 0 });
+    expect(state.queued).toEqual([{ type: 'settle', cause: 'rollback', workItemIds: ['10015'] }]);
+  });
   it('a later run is a new deployment', async () => {
     state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 1 });
     expect((await receivePipelineDeployment(REQUEST, SCOPED)).recorded).toBe(1);
