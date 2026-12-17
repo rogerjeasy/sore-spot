@@ -197,8 +197,13 @@ either way.
   failed), the Teamwork Graph read as a person, a paired
   pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
   incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
-  record, and, as the last resort where no record can be written or read, an owner's
-  confirmation. A healing always says which of these it rests on.
+  record, and, as the last resort, an owner's confirmation: where no record can be written or
+  read, or where the search sees a production deployment and a success it cannot tell apart.
+  Then the panel says why the follow-up still waits, a rollback on record is named, and no
+  confirmation is offered when every deployment is to production and one was rolled back. The
+  pulse watches a confirmation like any search result: a rollback found later reopens it. A
+  healing always says which of these it rests on. A follow-up moved out of Done keeps the
+  time: a deployment before it no longer counts, so done again, it waits for a new one.
 - **Change records** (E5). A done follow-up linked through "Deployments" to a finished
   change whose environment is Production counts as deployed: "Deployed to Production by
   change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
@@ -229,7 +234,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   for that scope only: a request it signs is refused when it names another repository, comes
   from the other code host, or is a kind that code host never sends (GitHub never answers,
   Bitbucket never reports deployments), and it acts only on sore spots whose approved places
-  name its repository, or none. Each pairing is renewed or removed alone. The site-wide secret
+  name its repository, or none. A deployment it reports heals only a sore spot that names its
+  repository, unless a Jira admin lets it heal those that name none (Settings, off by
+  default). Each pairing is renewed or removed alone. The site-wide secret
   paired before scopes existed keeps working for every code host until an admin removes it;
   Settings shows it as "Shared secret (all code hosts)".
 - **Nobody is taken on a code host's word.** An account id from Bitbucket is kept only when
@@ -238,12 +245,15 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   says to answer in Jira. It is that person's own answer: a confirmation of an agent's answer
   is given only on a Jira screen. A GitHub pairing never names a person.
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
+  An answer still counts on a restricted card: the merge check reads its kind and whether a
+  person confirmed it; only its words, and what it waits for, stay out of the reply.
 - **A public repository hears only whom to ask.** By default every card on a pull request
   gives the incident's key and whom to ask, never the story. A pairing for one GitHub
   repository has "This repository is public", on by default and for pairings made before it
   existed; a Jira admin turns it off for a private repository, and then shared sore spots'
   cards are sent in full, to that repository only. A Bitbucket workspace and the site-wide
-  secret cover many repositories, so they always send the short form.
+  secret cover many repositories, so they always send the short form. A public repository's
+  comment names the work item by its key, without a link to the Jira site.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and
@@ -357,6 +367,7 @@ A few choices worth knowing:
   run at least once: a run can write and stop before it is marked done. So a comment carries
   its effect's id as a comment property and is not posted again, a deployment record is
   replaced by its own sequence number, and a notification may, rarely, go twice. An effect
+  that fails is tried again from the queue after one minute, then four, then fifteen, and one
   that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
@@ -365,7 +376,13 @@ A few choices worth knowing:
   ones whose follow-ups changed since, at most 200 a day. A follow-up reopened without an
   event still reopens its sore spot. It runs under a ten-minute budget per job: past it, the sore
   spots left go on in a new job, and failed writes, the two fields and the panel's flags are
-  handed to small jobs of their own.
+  handed to small jobs of their own. A sore spot that cannot be evaluated is logged and the
+  rest go on; the hand-on jobs run whatever failed. The five-minute pulse works 75 seconds of
+  its 120, and hands what it found and had no time for, and its watch for rollbacks, to jobs.
+- **One runtime, many sites.** Forge may reuse a warm runtime for another installation, so
+  what a module keeps between calls (settings, the schema check, the site's secret, a link
+  type) is kept per installation. The secret that salts people's hashes is written only if
+  absent, so two first uses at once agree on it.
 - **The layers are enforced.** ESLint forbids `core` from importing the platform, `shared`
   from importing `@forge/*`, and the frontend from importing the backend. It also caps file
   length (220 lines), function length (60), parameters (4) and complexity (12).
