@@ -14,5 +14,8 @@ export const chosenOf = (pullRequests: readonly string[] | undefined, chosen?: s
  */
 export const choicesFor = (
   pullRequests: readonly string[] | undefined,
-  answers: ReadonlyArray<{ pullRequest?: string }>,
-) => (answers.some((answer) => !answer.pullRequest) ? pullRequests : undefined);
+  answers: ReadonlyArray<{ pullRequest?: string; boundToPullRequest?: boolean }>,
+) =>
+  answers.some((answer) => !answer.pullRequest && !answer.boundToPullRequest)
+    ? pullRequests
+    : undefined;

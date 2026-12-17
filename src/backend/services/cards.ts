@@ -6,6 +6,7 @@ import { tidyWatchFor } from '../../shared/cardWords';
 import { ageInDays } from '../../core/pressure';
 import { evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
+import { restrictedAnswer } from '../../shared/restrictedAnswer';
 import type {
   CardStory,
   CardView,
@@ -142,7 +143,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     // What the viewer is asked, and their answer, belong on every form; a key does not.
     currentAnswer:
       request.form === 'restricted' && request.answer
-        ? { ...request.answer, waitingFor: undefined, covers: undefined }
+        ? restrictedAnswer(request.answer)
         : request.answer,
   };
 }

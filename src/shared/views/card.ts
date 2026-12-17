@@ -111,6 +111,8 @@ export interface AnswerView {
   covers?: string;
   /** The pull request it was given for, "owner/name#12": a confirmation keeps it. */
   pullRequest?: string;
+  /** On a restricted card, only that it is bound to one, so no choice is asked; never which. */
+  boundToPullRequest?: boolean;
 }
 
 export interface CardView {

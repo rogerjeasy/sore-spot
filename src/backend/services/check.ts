@@ -22,6 +22,7 @@ import { readSettings } from '../store/support/settings';
 import { browsableIncidents } from './readers';
 import type { CardRequest } from './cards';
 import { buildCards } from './cards';
+import { restrictedAnswer } from '../../shared/restrictedAnswer';
 import { changeKeyOf } from './changes';
 import type { GivenAnswer } from './checkAnswers';
 import { answersOf, noteCheck, standing } from './checkAnswers';
@@ -185,7 +186,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
  * confirmed it stay, so the answer still counts.
  */
 const withoutWords = (answer: AnswerView | undefined): AnswerView | undefined =>
-  answer && { ...answer, line: '', waitingFor: undefined, covers: undefined };
+  answer && { ...restrictedAnswer(answer), line: '', boundToPullRequest: undefined };
 
 function outcomeOf(requests: readonly CardRequest[], cured: ReadonlySet<string>): CheckOutcome {
   const cards = requests.map((request) => ({
