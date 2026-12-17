@@ -210,10 +210,6 @@ export const SENTENCE = {
     'Name the files a change will touch and see exactly what a coding agent is told before it edits them.',
 } as const;
 
-/** One sentence for count columns left out because every row is zero. */
-export const zeroColumnsLine = (names: readonly string[]): string =>
-  `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
-
 /**
  * The panel's one way to check a work item's files. Named here, they are checked in place;
  * the Check page also offers the files Sore Spot already knows.

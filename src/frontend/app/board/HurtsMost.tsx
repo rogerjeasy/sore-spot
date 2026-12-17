@@ -1,6 +1,6 @@
 /**
- * The ranked list of unfinished follow-ups. A count that is zero on every row is said once,
- * in a sentence, instead of filling a column of zeros.
+ * The ranked list of unfinished follow-ups. A count that is zero on every row is not drawn:
+ * no column of zeros, and no sentence about it either.
  */
 import React from 'react';
 import type { ReactNode } from 'react';
@@ -8,7 +8,7 @@ import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
 import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
-import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE, zeroColumnsLine } from '../../../shared/words';
+import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
@@ -113,21 +113,19 @@ interface ZeroLineProps {
   onPair?: () => void;
 }
 
-/** Times hit is zero everywhere: nothing has been checked yet. Otherwise, name what is left out. */
+/**
+ * Times hit is zero everywhere: nothing has been checked yet, which is worth saying. Any other
+ * column at zero on every row is simply not drawn.
+ */
 const ZeroLine = ({ rows, same, onPair }: ZeroLineProps) => {
-  const zero = COUNTS.filter((column) => isAllZero(column, rows));
   const runInto = COUNTS[1] as Column;
-  if (rows.length && zero.includes(runInto))
+  if (rows.length && isAllZero(runInto, rows))
     return rows[0]?.world === 'real' ? (
       <NothingHitOnSite onPair={onPair} />
     ) : (
       <Text>{SENTENCE.nobodyRanIntoYet}</Text>
     );
-  const said = [
-    rows.length && zero.length ? zeroColumnsLine(zero.map((column) => column.title)) : '',
-    same ?? '',
-  ].filter(Boolean);
-  return said.length ? <Quiet>{said.join(' ')}</Quiet> : null;
+  return same ? <Quiet>{same}</Quiet> : null;
 };
 
 interface Props {
