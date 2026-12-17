@@ -50,14 +50,6 @@ export const HOW_IT_WORKS = [
   },
 ] as const;
 
-/** The lozenge on the panel's collapsed header in a work item: the state, in two words. */
-export const PANEL_STATUS = {
-  open: 'Open sore spot',
-  review: 'To review',
-  waiting: 'Waiting',
-  healed: 'Healed',
-} as const;
-
 /** How far into its target a promise is, and how far past it once late. */
 export const LATE = {
   week: (week: number, of: number): string => `Week ${week} of ${of}`,
