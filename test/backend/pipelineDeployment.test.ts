@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   evidence: [] as Array<Record<string, unknown>>,
   changes: [] as Array<{ effect: { record: Record<string, unknown> }; cause: string }>,
   settled: [] as Array<{ id: string; cause: string }>,
+  allowUnnamed: false,
 }));
 
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
@@ -48,7 +49,10 @@ vi.mock('../../src/backend/store/ledger/evidence', () => ({
   },
 }));
 vi.mock('../../src/backend/store/support/settings', () => ({
-  readSettings: async () => ({ site: { baseUrl: 'https://acme.atlassian.net' } }),
+  readSettings: async () => ({
+    site: { baseUrl: 'https://acme.atlassian.net' },
+    unnamedRepositoryReports: state.allowUnnamed,
+  }),
 }));
 vi.mock('../../src/backend/writer/effects', () => ({
   requestChange: async (effect: { record: Record<string, unknown> }, cause: string) => {
@@ -112,6 +116,7 @@ beforeEach(() => {
   state.evidence = [];
   state.changes = [];
   state.settled = [];
+  state.allowUnnamed = false;
 });
 
 describe('the words: the pipeline and its run, never a person', () => {
@@ -209,6 +214,24 @@ describe('receivePipelineDeployment', () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
     expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
     expect(state.decisions[0]?.reason).toMatch(/acme\/app workflow Deploy/);
+  });
+  it('a scoped pairing may not heal a sore spot that names no repository', async () => {
+    state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
+    expect(reply.notes[0]).toMatch(/names no repository, so acme\/app's pipeline cannot say/);
+    expect(state.evidence).toHaveLength(0);
+    expect(state.settled).toHaveLength(0);
+  });
+  it('unless a Jira admin allowed it', async () => {
+    state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    state.allowUnnamed = true;
+    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    expect(reply.recorded).toBe(1);
+  });
+  it('a scoped pairing still heals a sore spot that names its repository', async () => {
+    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    expect(reply.recorded).toBe(1);
   });
   it('records the same run once: a retry writes nothing', async () => {
     reportedBefore();

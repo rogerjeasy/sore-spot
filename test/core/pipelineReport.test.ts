@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { BridgeDeploymentRequest } from '../../src/shared/bridge/deployment';
 import {
   isSameReport,
+  repositoryRefusal,
   repositoryVerdict,
   rollbackRefusal,
   sequenceOf,
@@ -106,5 +107,24 @@ describe('the healing rule still decides', () => {
       { hasCodeHost: true, hasDeploymentInfo: true, installedAt: '2026-01-01T00:00:00Z' },
     );
     expect(evaluation).toMatchObject({ verdict: 'not_done', counts: false });
+  });
+});
+
+describe('repositoryRefusal: whose report may heal a sore spot that names no repository', () => {
+  const scoped = { scoped: true, allowUnnamed: false };
+  it.each([
+    ['the same repository, scoped', ['same'], scoped, false],
+    ['none named, the site-wide secret', ['none'], { scoped: false, allowUnnamed: false }, false],
+    ['none named, scoped', ['none'], scoped, true],
+    [
+      'none named, scoped, allowed by an admin',
+      ['none'],
+      { scoped: true, allowUnnamed: true },
+      false,
+    ],
+    ['another repository, even allowed', ['other'], { scoped: true, allowUnnamed: true }, true],
+    ['one same, one none, scoped', ['same', 'none'], scoped, true],
+  ] as const)('%s', (_label, verdicts, reach, refused) => {
+    expect(repositoryRefusal(verdicts, reach, 'acme/app') !== undefined).toBe(refused);
   });
 });

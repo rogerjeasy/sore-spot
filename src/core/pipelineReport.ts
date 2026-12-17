@@ -52,6 +52,34 @@ export function repositoryVerdict(
   return named.some((place) => sameRepository(place.repository ?? '', reported)) ? 'same' : 'other';
 }
 
+export type RepositoryVerdict = ReturnType<typeof repositoryVerdict>;
+
+/** Who sent a report, as far as its reach goes. */
+export interface Reach {
+  /** A pairing bound to one repository (or a workspace), not the site-wide secret. */
+  scoped: boolean;
+  /** A Jira admin let such a pairing heal sore spots whose places name no repository. */
+  allowUnnamed: boolean;
+}
+
+/**
+ * Why a report is refused for the repositories its sore spots name; undefined when it is taken.
+ * A sore spot naming another repository refuses every report. One naming none is taken from the
+ * site-wide secret, as before scopes; from a scoped pairing only where an admin allowed it, or
+ * any paired repository could say the fix shipped.
+ */
+export function repositoryRefusal(
+  verdicts: readonly RepositoryVerdict[],
+  reach: Reach,
+  repository: string,
+): string | undefined {
+  if (verdicts.includes('other'))
+    return `a sore spot it follows up names another repository than ${repository}, so this pipeline's report was refused`;
+  if (verdicts.includes('none') && reach.scoped && !reach.allowUnnamed)
+    return `a sore spot it follows up names no repository, so ${repository}'s pipeline cannot say its fix shipped; a Jira admin can allow it in Sore Spot's settings, or the owner can name the repository at review`;
+  return undefined;
+}
+
 /** What this pipeline itself reported before: kept with its decision in the ledger. */
 export interface EarlierReport {
   repository: string;
