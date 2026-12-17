@@ -34,7 +34,17 @@ function summaryOf(result: CheckResult): string {
   }
 }
 
-function toBridgeCard(card: CardView, canAnswer: boolean, cure: boolean): BridgeCard {
+/** Where the reply is shown: a public repository's pull request is read by anyone. */
+export interface ReplyWhere {
+  publicRepository?: boolean;
+}
+
+function toBridgeCard(
+  card: CardView,
+  canAnswer: boolean,
+  cure: boolean,
+  publicRepository?: { workItemKey?: string },
+): BridgeCard {
   const answer = card.currentAnswer;
   const asks = card.asked === 'answer' || card.asked === 'answer_with_confirmation';
   // A cure card that asks nothing keeps an older answer as it is: there is nothing to change.
@@ -42,7 +52,7 @@ function toBridgeCard(card: CardView, canAnswer: boolean, cure: boolean): Bridge
   return {
     soreSpotId: card.soreSpotId,
     // No person's name crosses the bridge: a pull request may be public.
-    lines: cardStoryLines(card, { named: false }),
+    lines: cardStoryLines(card, { named: false, publicRepository }),
     answerable: canAnswer && asked,
     ...(cure ? { cure: true } : {}),
     ...(card.covers ? { covers: card.covers.entryIds } : {}),
@@ -61,7 +71,7 @@ function toBridgeCard(card: CardView, canAnswer: boolean, cure: boolean): Bridge
   };
 }
 
-export function toBridgeReply(result: CheckResult): BridgeCheckReply {
+export function toBridgeReply(result: CheckResult, where: ReplyWhere = {}): BridgeCheckReply {
   // The cure's own cards answer as any other at a level that asks, with "the follow-up's fix".
   const cured = new Set(result.curedSoreSpots ?? []);
   return {
@@ -70,7 +80,12 @@ export function toBridgeReply(result: CheckResult): BridgeCheckReply {
     passes: PASSING.has(result.outcome),
     summary: summaryOf(result),
     cards: result.cards.map((card) =>
-      toBridgeCard(card, !result.rehearsal, cured.has(card.soreSpotId)),
+      toBridgeCard(
+        card,
+        !result.rehearsal,
+        cured.has(card.soreSpotId),
+        where.publicRepository ? { workItemKey: result.workItem?.key } : undefined,
+      ),
     ),
     workItemKey: result.workItem?.key,
   };

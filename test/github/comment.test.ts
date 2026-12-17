@@ -9,7 +9,13 @@ import {
   worthAComment,
 } from '../../github/src/comment.mjs';
 import { withoutNames } from '../../github/src/cards.mjs';
-import { NAMED_CARD, RESTRICTED_CARD, WIKIMEDIA_CARD } from './cardFixtures';
+import {
+  NAMED_CARD,
+  PUBLIC_CARD,
+  PUBLIC_CARD_NO_ITEM,
+  RESTRICTED_CARD,
+  WIKIMEDIA_CARD,
+} from './cardFixtures';
 
 const CONTEXT = { repository: 'acme/app', sha: 'abcdef1234567890', fileCount: 3 };
 
@@ -312,5 +318,47 @@ describe('the follow-up’s own pull request', () => {
       { repository: 'wikimedia/puppet', sha: 'abcdef1234', fileCount: 1 },
     );
     expect(body).toContain('“The follow-up’s fix” is the quick answer');
+  });
+});
+
+describe('checkComment on a public repository: the details stay in Jira, and it says why', () => {
+  const comment = checkComment({ ...HELD, workItemLink: undefined, cards: [PUBLIC_CARD] }, CONTEXT);
+  it('says the repository is public, not that the incident is restricted', () => {
+    expect(comment).not.toContain('restricted');
+    expect(comment).toContain('This repository is public, so each sore spot names only');
+    expect(comment).toContain('Details are kept in Jira because this repository is public.');
+  });
+  it('names the work item to open, and whom to ask', () => {
+    expect(comment).toContain(
+      '<details><summary>Sore spot: details in Jira on FERN-22, ask SRE (answer needed)</summary>',
+    );
+    expect(comment).toContain('Open FERN-22 in Jira to read them.');
+    expect(comment).toContain('Ask: SRE.');
+  });
+  it('lets no incident text cross: no key, title, story or follow-up', () => {
+    expect(PUBLIC_CARD.lines).toEqual([
+      'Details are kept in Jira because this repository is public.',
+      'Open FERN-22 in Jira to read them.',
+      'Ask: SRE.',
+    ]);
+    expect(comment).not.toMatch(/WMR-4|Server errors|EventBus|Varnish|WMR-14|Matched/);
+  });
+  it('without a work item, says only whom to ask', () => {
+    expect(PUBLIC_CARD_NO_ITEM.lines).toEqual([
+      'Details are kept in Jira because this repository is public.',
+      'Ask: SRE.',
+    ]);
+    const shown = checkComment({ ...HELD, cards: [PUBLIC_CARD_NO_ITEM] }, CONTEXT);
+    expect(shown).toContain(
+      '<summary>Sore spot: details in Jira, ask SRE (answer needed)</summary>',
+    );
+  });
+  it('a truly restricted incident in a private repository keeps its own words', () => {
+    const shown = checkComment({ ...HELD, cards: [RESTRICTED_CARD] }, CONTEXT);
+    expect(shown).toContain('A sore spot of a restricted incident says only whom to ask.');
+    expect(shown).not.toContain('repository is public');
+    expect(RESTRICTED_CARD.lines).toContain(
+      'A restricted incident left an open sore spot on this code.',
+    );
   });
 });

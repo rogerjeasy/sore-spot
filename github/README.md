@@ -234,9 +234,11 @@ repository's reach.
   no markup, links or mentions. No person is named, since a pull request may be public: an
   owner is "has an owner", and a risk is accepted by "a person". The work item's link is
   shown only when it is on an `atlassian.net` site. A sore spot of a restricted incident
-  shows only whom to ask. So does every sore spot while the pairing's "This repository is
-  public" is on, as it is by default: turn it off in Jira, under Settings, for a private
-  repository to get the cards in full.
+  shows only whom to ask. While the pairing's "This repository is public" is on, as it is by
+  default, every sore spot says instead that its details are kept in Jira because the
+  repository is public, with the work item to open and whom to ask, and no word of the
+  incident: turn it off in Jira, under Settings, for a private repository to get the cards
+  in full.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
 - **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.

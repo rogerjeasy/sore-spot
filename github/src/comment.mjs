@@ -6,7 +6,7 @@
  * then one collapsed block a sore spot.
  */
 import { createHash } from 'node:crypto';
-import { cardBlock, isShownInFull } from './cards.mjs';
+import { cardBlock, isShownInFull, withheldWhy } from './cards.mjs';
 import { plain } from './plain.mjs';
 
 export { plain } from './plain.mjs';
@@ -143,9 +143,11 @@ function howToAnswer(reply, wait) {
 /**
  * @param {CommentContext} context
  * @param {boolean} [checked] False when nothing was checked: the files were only listed.
+ * @param {import('./types').BridgeCard[]} [cards] What was shown: the last words say why a
+ *   card held its details back, for the reason that applies.
  */
-const footer = ({ repository, sha, fileCount }, checked = true) =>
-  `<sub>${checked ? 'Checked' : 'Listed'} ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again. A sore spot of a restricted incident says only whom to ask.</sub>`;
+const footer = ({ repository, sha, fileCount }, checked = true, cards = []) =>
+  `<sub>${checked ? 'Checked' : 'Listed'} ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again.${withheldWhy(cards)}</sub>`;
 
 /** Every card answered, waiting only for a person to confirm it in Jira. */
 const WAITING_FOR_A_PERSON = /waiting for a person to confirm/;
@@ -200,7 +202,7 @@ export function checkComment(reply, context) {
     plain(withoutPrefix(leadOf(reply))),
     ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
-    footer(context),
+    footer(context, true, reply.cards),
     fullMarker(reply.cards),
   ].join('\n\n');
 }

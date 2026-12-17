@@ -94,3 +94,17 @@ export const [WIKIMEDIA_CARD, RESTRICTED_CARD] = toBridgeReply(result).cards as 
 
 /** The same card as a Sore Spot from before names were left out would send it. */
 export const NAMED_CARD = { ...WIKIMEDIA_CARD, lines: cardStoryLines(WIKIMEDIA_VIEW) };
+
+/** The same two cards as a public repository's check sends them: every one withheld. */
+const PUBLIC_RESULT: CheckResult = {
+  ...result,
+  cards: [{ ...WIKIMEDIA_VIEW, form: 'restricted', story: undefined, places: [] }, RESTRICTED_VIEW],
+};
+export const [PUBLIC_CARD] = toBridgeReply(PUBLIC_RESULT, { publicRepository: true }).cards as [
+  ReturnType<typeof toBridgeReply>['cards'][number],
+];
+/** A public repository's check that names no work item. */
+export const [PUBLIC_CARD_NO_ITEM] = toBridgeReply(
+  { ...PUBLIC_RESULT, workItem: undefined },
+  { publicRepository: true },
+).cards as [ReturnType<typeof toBridgeReply>['cards'][number]];

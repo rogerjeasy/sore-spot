@@ -23,6 +23,12 @@ const AGENT_KEEP_AND_DO =
 /** Lines for a pull request say no person's name: a repository may be public. */
 export interface StoryOptions {
   named: boolean;
+  /**
+   * The pull request is in a public repository, so every card arrives without its story:
+   * it says why, and which work item to open in Jira, rather than calling the incident
+   * restricted. No incident's words are added.
+   */
+  publicRepository?: { workItemKey?: string };
 }
 const NAMED: StoryOptions = { named: true };
 
@@ -43,9 +49,17 @@ function restrictedLines(card: CardView): string[] {
   return [asSentence(LABEL.restrictedTitle), `Ask: ${card.team}.`];
 }
 
+function keptInJiraLines(card: CardView, workItemKey?: string): string[] {
+  const open = workItemKey ? [`Open ${workItemKey} in Jira to read them.`] : [];
+  return [LABEL.keptInJira, ...open, `Ask: ${card.team}.`];
+}
+
 function storyLines(card: CardView, options: StoryOptions = NAMED): string[] {
   const story = card.story;
-  if (!story) return restrictedLines(card);
+  if (!story)
+    return options.publicRepository
+      ? keptInJiraLines(card, options.publicRepository.workItemKey)
+      : restrictedLines(card);
   const { incident } = story;
   const lines = [
     `Sore spot: ${incident.key}, ${incidentDate(incident)}. ${asSentence(incidentTitle(incident))}`,

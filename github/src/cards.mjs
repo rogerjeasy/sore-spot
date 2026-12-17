@@ -52,6 +52,10 @@ const HEAD = /^Sore spot: ([^,]+), ([^.]+)\. (.+)$/;
 const STILL_OPEN =
   /^Still open: (\S+) (.+), (open \d+ (?:days?|weeks?|months?|years?)|done in Jira but not yet deployed to production), (owner .+|no owner|has an owner)\. Hit (\d+ times?) in the last 30 days, (\d+ tasks? waiting)\.$/;
 const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
+/** On a public repository every card is withheld for that reason, and says so. */
+const KEPT_IN_JIRA = 'Details are kept in Jira because this repository is public.';
+/** "Open FERN-22 in Jira to read them." */
+const OPEN_IN_JIRA = /^Open (\S+) in Jira to read them\.$/;
 
 /**
  * The card tells the incident's story: its key, date and title, and what happened. A restricted
@@ -59,6 +63,20 @@ const RESTRICTED = 'A restricted incident left an open sore spot on this code.';
  * @param {import('./types').BridgeCard} card
  */
 export const isShownInFull = (card) => card.lines.some((line) => HEAD.test(line));
+
+/**
+ * Why a card held its details back, said once under the comment for the reason that applies:
+ * a public repository, or a restricted incident. Nothing when every card is shown in full.
+ * @param {import('./types').BridgeCard[]} cards
+ */
+export function withheldWhy(cards) {
+  const lines = cards.flatMap((card) => card.lines);
+  if (lines.includes(KEPT_IN_JIRA))
+    return ' This repository is public, so each sore spot names only the work item to open in Jira and whom to ask.';
+  if (lines.includes(RESTRICTED))
+    return ' A sore spot of a restricted incident says only whom to ask.';
+  return '';
+}
 
 /**
  * No person's name. Sore Spot already sends none to a pull request; this is a second layer, for
@@ -109,6 +127,11 @@ function titleOf(lines) {
   const head = lines.map((line) => HEAD.exec(line)).find(Boolean);
   if (head) return `${head[1]}, ${head[2]}, ${withoutStop(head[3] ?? '')}`;
   const ask = lines.find((line) => line.startsWith('Ask: '));
+  const askWords = ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : '';
+  if (lines.includes(KEPT_IN_JIRA)) {
+    const key = lines.map((line) => OPEN_IN_JIRA.exec(line)?.[1]).find(Boolean);
+    return `details in Jira${key ? ` on ${key}` : ''}${askWords}`;
+  }
   if (lines.includes(RESTRICTED))
     return `a restricted incident${ask ? `, ${withoutStop(ask).replace('Ask: ', 'ask ')}` : ''}`;
   return withoutStop(lines[0] ?? 'a sore spot');

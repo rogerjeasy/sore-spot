@@ -109,6 +109,8 @@ function accessFor(
 
 /** With a viewer, the incident's own audience decides, so a shared sore spot is asked too. */
 async function formOf(soreSpot: SoreSpotWithState, context: Context) {
+  // Withheld because anyone may read the pull request, not because the incident is
+  // restricted: the reply says so (toBridgeReply).
   if (context.input.publicRepository === true) return 'restricted';
   const access = await accessFor(soreSpot, context);
   const audience = context.browsable ? 'limited' : soreSpot.audience;

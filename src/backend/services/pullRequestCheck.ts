@@ -56,7 +56,7 @@ async function checkChange(change: Change, where: Where): Promise<BridgeCheckRep
     publicOnly: true,
     publicRepository: where.publicRepository,
   });
-  const reply = toBridgeReply(result);
+  const reply = toBridgeReply(result, where);
   return { ...reply, workItemLink: await workItemLink(reply.workItemKey, where) };
 }
 

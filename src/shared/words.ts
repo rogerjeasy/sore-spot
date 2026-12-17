@@ -151,6 +151,8 @@ export const LABEL = {
   noOwner: 'no owner',
   unconfirmed: 'Unconfirmed',
   restrictedTitle: 'A restricted incident left an open sore spot on this code.',
+  /** A public repository's pull request is read by anyone: no incident's words go there. */
+  keptInJira: 'Details are kept in Jira because this repository is public.',
   safeToRemove: 'Safe to remove',
   healed: 'Healed',
   stillOpenElsewhere: 'Still open',
