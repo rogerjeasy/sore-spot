@@ -56,7 +56,7 @@ export interface StaleFilesItem {
   count: number;
 }
 
-/** A change in Jira that Sore Spot asked for and could not yet make. It is retried daily, five tries in all. */
+/** A change in Jira that Sore Spot asked for and could not yet make. It is retried a few times, then given up. */
 export interface PendingEffectItem {
   id: string;
   what: string;
@@ -64,6 +64,7 @@ export interface PendingEffectItem {
   attempts: number;
   /** Tried as often as Sore Spot tries: it is no longer retried. */
   givenUp: boolean;
+  /** Jira's refusal in plain words: never its JSON. */
   lastError?: string;
   since: string;
 }
@@ -76,6 +77,8 @@ export interface AttentionView {
   pending: PendingEffectItem[];
   /** For anyone else: how many there are, so the board does not pretend all is written. */
   pendingHidden: number;
+  /** Jira refused the weekly digest because the site has outgoing email off: said once. */
+  emailOff?: boolean;
 }
 
 export interface WorldSummary {

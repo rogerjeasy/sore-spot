@@ -10,10 +10,14 @@ import { submitDeployment } from '../jira/deployments';
 import type { LinkRequest } from '../jira/writes';
 import { addCommentOnce } from '../jira/comments';
 import { linkBlockedBy, notifyAboutIssue, unlinkBlockedBy } from '../jira/writes';
+import { DAY_MS } from '../../shared/domain';
+import { isEmailOff } from '../../shared/jiraErrorWords';
 import { enqueue } from '../jobs/queue';
+import { readSnapshot, writeSnapshot } from '../store/support/settings';
 import {
   claimEffect,
   findEffect,
+  giveUpEffect,
   markEffectDone,
   markEffectFailed,
   MAX_EFFECT_ATTEMPTS,
@@ -77,6 +81,17 @@ const MAX_DELAY_SECONDS = 900;
 export const retryDelay = (tries: number): number =>
   Math.min(MAX_DELAY_SECONDS, 60 * 4 ** Math.max(0, tries - 1));
 
+/** Kept when Jira says the site's outgoing email is off: digest emails stop for a while. */
+export const EMAIL_OFF_SNAPSHOT = 'email-off';
+/** A little under a week, so the next weekly digest asks Jira once more. */
+const EMAIL_OFF_PAUSE_MS = 6 * DAY_MS;
+
+async function emailKnownOff(now = Date.now()): Promise<string | undefined> {
+  const seen = await readSnapshot<{ at?: string; error?: string }>(EMAIL_OFF_SNAPSHOT);
+  if (!seen?.at || now - new Date(seen.at).getTime() >= EMAIL_OFF_PAUSE_MS) return undefined;
+  return seen.error ?? 'Outgoing emails disabled.';
+}
+
 /**
  * Runs one requested effect, if this run can claim it. A finished, failed or claimed effect
  * is left alone, so a queued job and the sweep never both write it.
@@ -85,11 +100,24 @@ export async function runEffect(effectId: string): Promise<void> {
   const row = await findEffect(effectId);
   if (!row || row.status === 'done' || row.status === 'failed') return;
   if (!(await claimEffect(effectId))) return;
+  // Asking again will not turn the site's email on: the digest waits, and says so once.
+  const emailOff = row.kind === 'notify' ? await emailKnownOff() : undefined;
+  if (emailOff) {
+    await giveUpEffect(effectId, emailOff, false);
+    return;
+  }
   try {
     await run(row.detail as Effect, effectId);
     await markEffectDone(effectId);
   } catch (error) {
-    await markEffectFailed(effectId, describe(error));
+    const said = describe(error);
+    if (row.kind === 'notify' && isEmailOff(said)) {
+      await giveUpEffect(effectId, said);
+      await writeSnapshot(EMAIL_OFF_SNAPSHOT, { at: new Date().toISOString(), error: said });
+      console.warn(`effect notify given up: outgoing email is off: ${effectId}`);
+      return;
+    }
+    await markEffectFailed(effectId, said);
     const tries = row.attempts + 1;
     console.warn(`effect ${row.kind} failed (try ${tries}): ${effectId}`);
     // Tried again soon, not only by tomorrow's sweep, each time a little later.

@@ -170,7 +170,7 @@ export const SENTENCE = {
   staleRule:
     'No change has met these files for 90 days. They may have been renamed or moved; the owner can correct the path or remove the file.',
   pendingRule:
-    'Sore Spot asked Jira for these changes and Jira refused or did not answer. The record behind each one stands. Each change is tried again every day, five tries in all; after that it is given up and stays listed here.',
+    'Jira refused these changes or did not answer. Sore Spot’s own record stands. Each is tried again a few times, then given up and kept here.',
   repeatsRule:
     'A repeat is a later incident on a file that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
