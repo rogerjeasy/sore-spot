@@ -9,18 +9,26 @@ the pull request check, how it is built and how to run it.
 | Place                         | Forge module                                     | What it is for                                                                                        |
 | ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules       |
-| A work item's side panel      | `jira:issueContext`                              | The cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
+| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
-| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule, beside the team's other numbers     |
+| A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below) |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it) |
 | Rovo                          | `rovo:agent`, `action` × 7                       | "Which follow-ups are under the most pressure?", "I am about to change a file. What should I know?"   |
 | Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first    |
 | Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now    |
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                          |
-| Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy    |
+| Teamwork Graph                | `requestTeamworkGraph`, as the viewer            | The chain at review: pull requests and deployments of the fix and follow-ups, kept as a dated copy. Sample work items too: their deployments are real Jira records |
 | Settings → Apps               | `jira:adminPage`                                 | How this site marks incidents and follow-ups, when an answer is asked, how far an agent may go alone  |
 | The pull request check        | `webtrigger` (signed), plus the `bitbucket/` app | A Bitbucket merge check and pull request card that ask the same check, through a paired bridge        |
 | Background                    | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, an optional weekly summary, a job queue, Forge SQL        |
+
+The gadget's one setting, **Which records**: this site's own (the default, which shows the
+public sample until the site has records of its own), this site's only, or the public sample.
+Jira asks for it to be saved once, when the gadget is added. The ranking rule is the same
+either way.
+
+States have one set of colours on every screen: open red, waiting yellow, healed green,
+proposed grey.
 
 ## What a person sees, and what an agent is told
 
@@ -39,7 +47,20 @@ or "nothing recorded here". Each answer then says its status outright: "Confirme
 <key> before this change merges". On sample data it names the world the records belong to,
 Wikimedia's replayed record or Fernhill Tickets.
 
+`list-pressure` and `list-waiting` take an optional `records` input, `site` or `sample`.
+Left out, they read the site's own records, or the sample when the site has none yet. Every
+reply starts by naming whose records it read: "From this site's own records." or "From the
+loaded sample: Wikimedia's public record, replayed, not this site's own records." So Rovo
+never labels a site's follow-ups as the sample's.
+
+Once a person confirms an agent's answer, the work item's panel says "Confirmed by <name>,
+<date>." A pull request comment says only "(confirmed by a person in Jira, <day>, <HH:MM>
+UTC)": it never names the person, because a pull request may be public.
+
 ## When the follow-up ships
+
+Until it ships, a follow-up done in Jira opens its panel with "Done, not deployed": "Done in
+Jira, not yet deployed to production. The warnings stay until it is."
 
 The follow-up's panel says what its shipping changed: which sore spots healed, which work
 was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,
@@ -192,9 +213,10 @@ workflow.
   Wikimedia's "Bug: T216140"; Sore Spot matches such an id only in the summary of an
   incident, fix or follow-up it already knows. A key that is an incident, its fix or its
   follow-up proposes its files to that sore spot, for the owner to approve. A preflight sends
-  the keys alone first, 2,000 a request, and files go only for the keys Sore Spot knows: on
-  Wikimedia's real history, 60,000 commits name 11,828 keys. The log says "N of M keys are
-  known to Sore Spot", counts only. A dry run prints what would be sent, and asks nothing.
+  the keys alone first, 2,000 a request, and files go only for the keys Sore Spot knows. The
+  log says "N of M keys are known to Sore Spot", counts only. Run live on the demo fork of
+  Wikimedia's `operations/puppet`, it read 60,000 commits since 2019 with 11,829 keys, of
+  which 6 were known to Sore Spot, and proposed 19 files to their owners. A dry run prints what would be sent, and asks nothing.
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
@@ -281,7 +303,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 935 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 952 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

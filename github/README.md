@@ -12,7 +12,8 @@ A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does 
    commit history, groups the files changed by the commits that name each Jira key, and
    proposes them to the sore spots Sore Spot knows. A team gets files for incidents that
    happened before Sore Spot was installed, with nothing to type, still approved by each
-   incident's owner. Tested; not yet run on a live repository.
+   incident's owner. Run live once on a fork of Wikimedia's `operations/puppet`: it read
+   60,000 commits and proposed 19 files to their owners.
 4. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
    reached production. Sore Spot writes the deployment into Jira's own deployment records,
    under this workflow's name and with a link to the run. Then the ordinary healing rule

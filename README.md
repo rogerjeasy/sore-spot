@@ -102,10 +102,10 @@ fix's files, `backfill`, production deployments), and
 | Apps → Sore Spot | `jira:globalPage` | Start here, the board, Check a change, the review |
 | A work item | `jira:issueContext` | The card, the answer, what the work waits for |
 | Jira's backlog and JQL | `jira:customField` × 2 | "Times hit (30 days)" and "Work waiting" |
-| A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers |
+| A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers: the site's own records, or the public sample |
 | Jira's deployment records | `devops:deploymentInfoProvider` | Deployments a paired pipeline reports, or recorded by hand on sample data |
 | Rovo and coding agents | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, pressure, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
-| The Teamwork Graph | `requestTeamworkGraph`, as the viewer | The chain at review: the fix's pull requests and deployments |
+| The Teamwork Graph | `requestTeamworkGraph`, as the viewer | The chain at review: the fix's pull requests and deployments, sample work items included |
 | The pull request check | `webtrigger` (signed) | The bridge the GitHub Action and the Bitbucket app call |
 | Background | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (22 tables) |
 | Settings → Apps | `jira:adminPage` | What marks an incident and a follow-up; when an answer is asked |
@@ -124,7 +124,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 935 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 952 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go
@@ -150,10 +150,10 @@ Every number in these docs, with its source: [FACTS.md](FACTS.md).
 Seen live or only in tests: [docs/verification.md](docs/verification.md). Paid-plan
 features: [friction.md](friction.md).
 
-- **GitHub:** the pull request check, the answer given in Jira, a merged fix's files and a
-  production deployment that healed a sore spot were seen live on 16 December 2026, on a
-  fork of `wikimedia/operations-puppet` paired with a demo site. `backfill` mode is tested
-  but has not yet run on a live repository.
+- **GitHub:** the pull request check, an agent's answer confirmed in Jira, a merged fix and
+  a production deployment that healed a sore spot were seen live on 16 and 17 December 2026,
+  on a fork of `wikimedia/operations-puppet` paired with a demo site. One real `backfill` run
+  read 60,000 commits there and proposed 19 files to their incidents' owners.
 - **Recording a deployment by hand** is offered on sample data and on incidents made on Start
   here. On a site's own follow-ups it is off unless a Jira admin turns it on, so real
   deployment records stay the pipeline's.

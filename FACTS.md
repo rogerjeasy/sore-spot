@@ -11,8 +11,8 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| `tests` | 935 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
-| `test_files` | 56 | `npm test`, "Test Files N passed" |
+| `tests` | 952 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
+| `test_files` | 58 | `npm test`, "Test Files N passed" |
 | `jira_app_id` | 21bfc380-4a78-40a3-92ab-d1de3e5bd714 | `manifest.yml`, `app.id` |
 | `bitbucket_app_id` | 4c04f0eb-969b-41b8-a488-35d67202bde5 | `bitbucket/manifest.yml`, `app.id`; `docs/install-links.md` |
 | `action_modules` | 8 | `manifest.yml`, `action`: 7 agent tools and `deployment-hint` (Automation only) |
@@ -112,12 +112,17 @@ From `docs/verification.md`.
 | `demo_site_repeats` | 161 | Times the "duplicate bills" incident came back after its follow-up opened |
 | `demo_site_mobl37_days` | 1,269 | Days MOBL-37 had been open |
 
-## Live runs (16 December 2026, demo site `one-atlas-srwp`, fork `rogerjeasy/operations-puppet`)
+## Live runs (17 December 2026, demo site `one-atlas-srwp`, project WMR, fork `rogerjeasy/operations-puppet`)
 
 | Fact | Value | Source |
 | --- | --- | --- |
-| `github_check_run` | 49895486511 | PR #4: the check failed with both cards; passed after a person confirmed. `docs/verification.md` |
-| `github_deploy_run` | 49901445711 | Deploy run that healed the varnish sore spot (WIKIR-6 = T216140). `docs/verification.md` |
+| `github_check_run` | 49931670975 | PR #5 (WMR-109): the check failed with both cards; passed after a person confirmed both answers in Jira. `docs/verification.md` |
+| `github_deploy_run` | 49943265173 | Deploy run 5, after PR #6 (WMR-6 = T216140) merged: it healed WMR-1's sore spot. `docs/verification.md` |
+| `backfill_run` | 49944779281 | One real `backfill` run (not a dry run) on the fork |
+| `backfill_commits` | 60,000 | Commits that run read, since 2019-01-01 |
+| `backfill_keys` | 11,829 | Keys in those commits that name files still in the repository |
+| `backfill_known_keys` | 6 | Of those keys, the ones Sore Spot knew; files were sent for these only |
+| `backfill_files` | 19 | Files proposed to their incidents' owners to approve |
 
 ## Retired wording
 
@@ -131,3 +136,5 @@ The docs must not contain these (case does not matter). The test fails if one co
 | "ten tools" | There are 7 agent tools |
 | "ten actions" | There are 7 agent actions, and 8 `action` modules |
 | "808 tests" | Old count; see `tests` |
+| "WIKIR-" | The Wikimedia sample project's key is WMR |
+| "not yet run on a live repository" | `backfill` ran live on 17 December 2026 |
