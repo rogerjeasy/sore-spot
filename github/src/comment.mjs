@@ -98,6 +98,9 @@ function howToAnswer(reply, wait) {
 const footer = ({ repository, sha, fileCount }, checked = true) =>
   `<sub>${checked ? 'Checked' : 'Listed'} ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again. A sore spot of a restricted incident says only whom to ask.</sub>`;
 
+/** Every card answered, waiting only for a person to confirm it in Jira. */
+const WAITING_FOR_A_PERSON = /waiting for a person to confirm/;
+
 /**
  * The check's one line. Sore Spot's own line for a needed answer points to the Bitbucket card;
  * on GitHub the answer is given in Jira, so the line says that instead.
@@ -106,10 +109,35 @@ const footer = ({ repository, sha, fileCount }, checked = true) =>
 export function leadOf(reply) {
   if (reply.outcome !== 'answer_needed' || !reply.workItemKey) return reply.summary;
   // Every card answered, waiting only for a person to confirm: the summary already says so.
-  if (/waiting for a person to confirm/.test(reply.summary)) return reply.summary;
+  if (WAITING_FOR_A_PERSON.test(reply.summary)) return reply.summary;
   const count = reply.cards.length;
   return `Sore Spot: this change touches ${count} ${count === 1 ? 'sore spot' : 'sore spots'} and an answer is needed. Answer in Jira, on the Sore Spot panel of ${reply.workItemKey}.`;
 }
+
+/**
+ * The comment's title: the state, and the work item it is about. "Sore Spot: waiting for a
+ * person in Jira (WMR-109)". The title names the app, so the line under it does not again.
+ * @param {import('./types').CheckReply} reply
+ */
+export function titleOf(reply) {
+  // The key comes from the pull request: plain text, never a link or markup.
+  const on = reply.workItemKey ? ` (${plain(reply.workItemKey)})` : '';
+  if (reply.passes) return `Sore Spot: passes${on}`;
+  if (!reply.workItemKey) return 'Sore Spot: does not pass yet';
+  if (WAITING_FOR_A_PERSON.test(reply.summary))
+    return `Sore Spot: waiting for a person in Jira${on}`;
+  if (reply.outcome === 'answer_needed') return `Sore Spot: an answer is needed in Jira${on}`;
+  return `Sore Spot: does not pass yet${on}`;
+}
+
+/**
+ * The line under the title, without the app's name the title already gives.
+ * @param {string} line
+ */
+const withoutPrefix = (line) => {
+  const rest = line.replace(/^Sore Spot: /, '');
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+};
 
 /**
  * The comment for a check's reply.
@@ -117,11 +145,10 @@ export function leadOf(reply) {
  * @param {CommentContext} context
  */
 export function checkComment(reply, context) {
-  const title = reply.passes ? 'Sore Spot: passes' : 'Sore Spot: does not pass yet';
   return [
     MARKER,
-    `### ${title}`,
-    plain(leadOf(reply)),
+    `### ${titleOf(reply)}`,
+    plain(withoutPrefix(leadOf(reply))),
     ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
     footer(context),

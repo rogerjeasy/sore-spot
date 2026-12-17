@@ -36,9 +36,9 @@ describe('checkComment', () => {
     expect(comment.startsWith(MARKER)).toBe(true);
   });
   it('says it does not pass, and where to answer, not a Bitbucket card', () => {
-    expect(comment).toContain('### Sore Spot: does not pass yet');
+    expect(comment).toContain('### Sore Spot: an answer is needed in Jira (FERN-22)');
     expect(comment).toContain(
-      'Sore Spot: this change touches 1 sore spot and an answer is needed. Answer in Jira, on the Sore Spot panel of FERN-22.',
+      '\n\nThis change touches 1 sore spot and an answer is needed. Answer in Jira, on the Sore Spot panel of FERN-22.',
     );
     expect(comment).not.toContain('card of this pull request');
   });
@@ -56,11 +56,17 @@ describe('checkComment', () => {
   it('a change waiting only for a person to confirm says that, not that an answer is needed', () => {
     const summary = 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.';
     const waiting = checkComment({ ...HELD, summary }, CONTEXT);
-    expect(waiting).toContain(summary);
+    expect(waiting).toContain('### Sore Spot: waiting for a person in Jira (FERN-22)');
+    expect(waiting).toContain(
+      '\n\nWaiting for a person to confirm the answer in Jira, on FERN-22.',
+    );
     expect(waiting).not.toContain('an answer is needed');
+    // The app's name is in the title once, not again in the line under it.
+    expect(waiting.match(/Sore Spot: /g)).toHaveLength(1);
   });
   it('a check with no work item asks for one in the title or branch', () => {
     const named = checkComment({ ...HELD, workItemKey: undefined }, CONTEXT);
+    expect(named).toContain('### Sore Spot: does not pass yet');
     expect(named).toContain('Name the Jira work item in the pull request title or branch');
     expect(named).not.toContain('How to answer');
   });
@@ -79,7 +85,7 @@ describe('checkComment', () => {
       },
       CONTEXT,
     );
-    expect(passing).toContain('### Sore Spot: passes');
+    expect(passing).toContain('### Sore Spot: passes (FERN-22)');
     expect(passing).toContain(
       '**Answer given:** Waiting: “Waits for FERN-12” (not yet confirmed by a person)',
     );
@@ -93,7 +99,7 @@ describe('checkComment', () => {
 describe('checkComment: the result, how to answer, then one collapsed block a sore spot', () => {
   const comment = checkComment({ ...HELD, cards: [WIKIMEDIA_CARD, RESTRICTED_CARD] }, CONTEXT);
   it('reads in order: the result, how to answer, then the sore spots', () => {
-    const result = comment.indexOf('### Sore Spot: does not pass yet');
+    const result = comment.indexOf('### Sore Spot: an answer is needed in Jira');
     const answer = comment.indexOf('#### How to answer');
     const first = comment.indexOf('<details><summary>Sore spot 1:');
     const second = comment.indexOf('<details><summary>Sore spot 2:');
