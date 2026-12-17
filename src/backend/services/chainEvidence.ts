@@ -1,6 +1,6 @@
 /**
- * Evidence E2: a production deployment the graph showed for a follow-up, read as a person.
- * Recorded only when it says something new, then the lifecycle rule runs as for any evidence.
+ * Evidence E2: a production deployment the graph showed for a follow-up, read as a person, and
+ * only one it gives a date for. Recorded only when it says something new, then the lifecycle rule runs as for any evidence.
  */
 import type { GraphVerdict } from '../../core/chain';
 import { graphAddsEvidence, productionVerdict } from '../../core/chain';
@@ -34,7 +34,9 @@ export async function recordGraphEvidence(
   );
   const changed: string[] = [];
   for (const item of followUps) {
-    const verdict = productionVerdict(item.deployments);
+    // A deployment the graph gives no date for is skipped: stored as now, it would count after
+    // a follow-up was reopened, and heal it on a deployment from before.
+    const verdict = productionVerdict(item.deployments.filter((deployment) => deployment.at));
     if (!verdict || !graphAddsEvidence(verdict, latest.get(item.workItem.id))) continue;
     await recordEvidence({
       workItemId: item.workItem.id,

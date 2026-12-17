@@ -78,4 +78,12 @@ describe('recordGraphEvidence', () => {
     await recordGraphEvidence(soreSpot, [followUp(7)], viewer);
     expect(store.recorded).toEqual([expect.objectContaining({ kind: 'E2', deploymentSeq: 7 })]);
   });
+
+  it('skips a deployment the graph gives no date for: it would be stored as now', async () => {
+    const undated = followUp(7);
+    const [deployment] = undated.deployments;
+    undated.deployments = [{ ...deployment!, at: undefined }] as ChainItem['deployments'];
+    expect(await recordGraphEvidence(soreSpot, [undated], viewer)).toEqual([]);
+    expect(store.recorded).toEqual([]);
+  });
 });
