@@ -19,7 +19,7 @@ export const HeldMark = ({ receipt }: { receipt: HealingReceipt }) => {
     );
   if (receipt.heldDays !== undefined)
     return <Lozenge appearance="success">{`Held for ${days(receipt.heldDays)}`}</Lozenge>;
-  return <Lozenge>Healed recently: too soon to say it held</Lozenge>;
+  return <Lozenge>Too soon to tell if it held</Lozenge>;
 };
 
 export const TargetVerdict = ({ receipt }: { receipt: HealingReceipt }) => (

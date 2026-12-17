@@ -53,7 +53,7 @@ export const HOW_IT_WORKS = [
 /** The lozenge on the panel's collapsed header in a work item: the state, in two words. */
 export const PANEL_STATUS = {
   open: 'Open sore spot',
-  review: 'Sore spot to review',
+  review: 'To review',
   waiting: 'Waiting',
   healed: 'Healed',
 } as const;
@@ -65,7 +65,7 @@ export const LATE = {
 } as const;
 
 export const STATE_WORD: Record<SoreSpotState, string> = {
-  proposed: 'Proposed',
+  proposed: 'To review',
   open: 'Open',
   healed: 'Healed',
   accepted: 'Accepted',
@@ -152,7 +152,7 @@ export const LABEL = {
   safeToRemove: 'Safe to remove',
   healed: 'Healed',
   stillOpenElsewhere: 'Still open',
-  notYetReviewed: 'Not yet reviewed',
+  notYetReviewed: 'To review',
   toldToGoAhead: 'Told to go ahead',
   stopgapsThatCanGo: 'Stopgaps that can go',
   cleanupTask: 'Cleanup task',
@@ -177,7 +177,7 @@ export const SENTENCE = {
   historyEvidence: 'Done before Sore Spot was installed; deployment not checked.',
   stopgapMayGo:
     'The follow-up has shipped, so the stopgap is no longer the only protection. It can go.',
-  healedHeading: 'What its shipping changed',
+  healedHeading: 'What shipping it changed',
   stillOpenWhy: 'Another follow-up of this incident is unfinished, so its sore spot stays open.',
   notYetReviewedWhy:
     'Its incident’s owner has not reviewed it yet. Once approved, it heals by the same rule as any other.',

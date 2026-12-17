@@ -10,7 +10,7 @@ import { labelDisagrees, rankFollowUps } from '../../core/ranking';
 import { agentLineAt, agentMustAsk, isAnswerAsked } from '../../core/threshold';
 import type { World } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import type { FollowUpPressure } from '../../shared/views/pressure';
+import type { FollowUpPressure, PlaceKinds } from '../../shared/views/pressure';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { currentAnswers } from '../store/ledger/answers';
@@ -56,7 +56,7 @@ function placesAgentsMustAsk(
   soreSpots: readonly SoreSpotWithState[],
   entries: readonly FootprintEntryRow[],
   settings: EffectiveSettings,
-): number {
+): FootprintEntryRow[] {
   const confirming = soreSpots.filter((soreSpot) => {
     const level = severityLevel(soreSpot, settings.priorityOrder);
     const asks = soreSpot.state === 'open' && isAnswerAsked(level, settings);
@@ -66,8 +66,15 @@ function placesAgentsMustAsk(
   const places = entries.filter(
     (entry) => entry.status === 'approved' && ids.has(entry.soreSpotId),
   );
-  return new Set(places.map((entry) => entry.placeKey)).size;
+  return [...new Map(places.map((entry) => [entry.placeKey, entry])).values()];
 }
+
+/** The places by kind, so a line can name them: "5 files and 2 services". */
+export const placeKindsOf = (places: readonly FootprintEntryRow[]): PlaceKinds => ({
+  files: places.filter((place) => place.kind === 'file' || place.kind === 'rhyme').length,
+  services: places.filter((place) => place.kind === 'service').length,
+  repositories: places.filter((place) => place.kind === 'repo').length,
+});
 
 /** The target of a follow-up follows the most severe incident it would heal. */
 export function targetOf(
@@ -108,6 +115,7 @@ function measure(
     now: context.now,
   });
   const ageDays = ageInDays(item.createdAt, context.now);
+  const asking = placesAgentsMustAsk(mine, ledger.entries, context.settings);
   return {
     ...counts,
     cameBack: context.cameBack[item.id] ?? 0,
@@ -121,7 +129,8 @@ function measure(
     priorityName: item.priorityName,
     declined: item.declined,
     proposedOnly: mine.every((soreSpot) => soreSpot.state === 'proposed'),
-    agentsMustAskIn: placesAgentsMustAsk(mine, ledger.entries, context.settings),
+    agentsMustAskIn: asking.length,
+    agentsMustAskKinds: placeKindsOf(asking),
   };
 }
 
@@ -138,7 +147,9 @@ function labelCheckLine(
     priorityLevel: priorityLevel(row.priorityName, scale),
     scaleSize: scale.length,
   });
-  return disagrees && row.priorityName ? `Its label says ${row.priorityName}.` : undefined;
+  return disagrees && row.priorityName
+    ? `Ranks ${rank} of ${total}, though labelled ${row.priorityName}.`
+    : undefined;
 }
 
 function rank(rows: readonly Unranked[], settings: EffectiveSettings): FollowUpPressure[] {

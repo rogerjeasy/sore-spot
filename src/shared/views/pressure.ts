@@ -16,6 +16,13 @@ export interface PressureCounts {
   incidents: number;
 }
 
+/** Places counted by kind: a file includes a file where the same cause lives. */
+export interface PlaceKinds {
+  files: number;
+  services: number;
+  repositories: number;
+}
+
 /** How late a promise is, against the target from Atlassian's incident handbook. */
 export interface TargetStatus {
   /** The target in weeks. */
@@ -52,6 +59,8 @@ export interface FollowUpPressure extends PressureCounts {
   proposedOnly: boolean;
   /** Places on its sore spots where a person must confirm an agent's answer. */
   agentsMustAskIn: number;
+  /** The same places by kind, so they can be named: "5 files and 2 services". */
+  agentsMustAskKinds?: PlaceKinds;
   rank: number;
   of: number;
   /** One line when the follow-up's label disagrees with its rank. Never changes the label. */
@@ -68,7 +77,7 @@ export interface PressurePanel extends FollowUpPressure {
   /** Done in Jira and not yet deployed to production: the pressure stays. */
   doneInJira: boolean;
   deployment: DeploymentStatus;
-  /** Present once the follow-up counts: what its shipping changed. */
+  /** Present once the follow-up counts: what shipping it changed. */
   outcome?: HealingOutcome;
 }
 

@@ -3,9 +3,28 @@ import { age, byWhom, formatDate, personName, plural, times, wordFor } from './f
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
+/** The places where agents must ask, by kind: "7 files", "5 files and 2 services". */
+export function askedPlaces(pressure: FollowUpPressure): string {
+  const kinds = pressure.agentsMustAskKinds;
+  if (!kinds) return plural(pressure.agentsMustAskIn, 'place');
+  const parts = [
+    kinds.files ? plural(kinds.files, 'file') : '',
+    kinds.services ? plural(kinds.services, 'service') : '',
+    kinds.repositories ? plural(kinds.repositories, 'repository', 'repositories') : '',
+  ].filter(Boolean);
+  return parts.length ? parts.join(' and ') : plural(pressure.agentsMustAskIn, 'place');
+}
+
+/** What shipping it changes for agents, said where it is ranked. */
 export const asksLine = (pressure: FollowUpPressure): string =>
   pressure.agentsMustAskIn > 0
-    ? `Deploy it and agents no longer need to ask in ${plural(pressure.agentsMustAskIn, 'place')}.`
+    ? `Once it is in production, agents changing its ${askedPlaces(pressure)} no longer need a person’s sign-off.`
+    : '';
+
+/** The same, said on the follow-up itself while it is unfinished. */
+export const asksUntilLine = (pressure: FollowUpPressure): string =>
+  pressure.agentsMustAskIn > 0
+    ? `Until it is in production, agents changing its ${askedPlaces(pressure)} need a person’s sign-off.`
     : '';
 
 export const runIntoLine = (pressure: FollowUpPressure): string =>
@@ -13,15 +32,16 @@ export const runIntoLine = (pressure: FollowUpPressure): string =>
     ? '0'
     : `${pressure.runInto}, ${byWhom(pressure.byPeople, pressure.byAgents)}`;
 
+/** "Ranks 1 of 7, though labelled Low." when the label disagrees; the plain rank otherwise. */
 export const rankLine = (pressure: FollowUpPressure): string =>
-  pressure.labelCheck ? `Ranked ${pressure.rank} of ${pressure.of}. ${pressure.labelCheck}` : '';
+  pressure.labelCheck ?? `Ranks ${pressure.rank} of ${pressure.of} among unfinished follow-ups.`;
 
-/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. */
+/** "Hit 15 times · 3 waiting · open 173 days · labelled Low", for a narrow place. A zero is left out. */
 export const compactLine = (pressure: FollowUpPressure): string =>
   [
     pressure.cameBack ? `Its incident came back ${pressure.cameBack} times` : '',
     `Hit ${times(pressure.runInto)}`,
-    `${pressure.workWaiting} waiting`,
+    pressure.workWaiting ? `${pressure.workWaiting} waiting` : '',
     `open ${age(pressure.ageDays)}`,
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',
   ]

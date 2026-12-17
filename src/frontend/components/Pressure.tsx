@@ -7,7 +7,7 @@ import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressur
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
-import { compactLine } from '../../shared/pressureWords';
+import { asksUntilLine, compactLine, rankLine } from '../../shared/pressureWords';
 import { historyNote } from '../../shared/historyWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
 import { Disclosure } from './Disclosure';
@@ -75,16 +75,12 @@ const Ahead = ({ panel }: { panel: PressurePanel }) => (
           .join(' · ')}`}
       </Text>
     ) : null}
-    {panel.agentsMustAskIn > 0 ? (
-      <Text>{`Until this is deployed, agents must ask a person in ${plural(panel.agentsMustAskIn, 'place')}.`}</Text>
-    ) : null}
+    {asksUntilLine(panel) ? <Text>{asksUntilLine(panel)}</Text> : null}
   </Stack>
 );
 
 const Rank = ({ panel }: { panel: PressurePanel }) =>
-  panel.rank > 0 ? (
-    <Text weight="medium">{`Rank among unfinished follow-ups: ${panel.rank} of ${panel.of}. ${panel.labelCheck ?? ''}`}</Text>
-  ) : null;
+  panel.rank > 0 ? <Text weight="medium">{rankLine(panel)}</Text> : null;
 
 const explain = (status: DeploymentStatus): string =>
   `${
