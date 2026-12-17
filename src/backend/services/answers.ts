@@ -8,23 +8,17 @@ import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import type { Actor, AnswerKind, Surface } from '../../shared/domain';
 import { ANSWER_KINDS, DAY_MS } from '../../shared/domain';
-import { CONFIRM_WHO } from '../../shared/verdictWords';
 import { ANSWER_STALE, FOLLOW_UP_FIX_LINE } from '../../shared/answerWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { As } from '../jira/client';
-import { canEdit } from '../jira/viewerReader';
 import { enqueue } from '../jobs/queue';
 import { actorHash } from '../requester';
 import type { Requester } from '../requester';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
-import {
-  agentAnsweredFor,
-  findAnswer,
-  recordAnswer,
-  recordConfirmation,
-} from '../store/ledger/answers';
+import { agentAnsweredFor, recordAnswer } from '../store/ledger/answers';
 import { placesTouched, recordTouch } from '../store/ledger/touches';
+import { pullRequestWaiting } from '../store/support/pullRequests';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { followCurrentAnswer } from './answerWaiting';
@@ -56,6 +50,8 @@ export interface AnswerInput {
   covers?: readonly string[];
   /** A pull request's files, as its code host lists them: the card must show all they match. */
   changePlaces?: { repository?: string; paths: readonly string[] };
+  /** The pull request it is given on, "owner/name#12"; else the one whose check waits, if any. */
+  pullRequest?: string;
 }
 
 function validate(input: AnswerInput): string {
@@ -207,6 +203,18 @@ export interface GivenAnswer extends AnswerRow {
   waitingForKey?: string;
 }
 
+/**
+ * The pull request an answer stands for: the one it is given on, else the one whose check is
+ * waiting on the work item. None waiting: it stands for any, as before.
+ */
+async function boundTo(
+  input: AnswerInput,
+  change: NamedWorkItem,
+): Promise<{ pullRequest?: string }> {
+  const pullRequest = input.pullRequest ?? (await pullRequestWaiting(change.item.id));
+  return pullRequest ? { pullRequest } : {};
+}
+
 export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const line = validate(input);
   const settings = await readSettings();
@@ -237,6 +245,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     surface: input.surface,
     world: soreSpot.world,
     places,
+    ...(await boundTo(input, change)),
   });
   await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);
@@ -253,30 +262,4 @@ async function refreshCopies(
   const followUpIds = [...new Set(followUps.map((followUp) => followUp.item.id))];
   await enqueue({ type: 'fields', followUpIds });
   await enqueue({ type: 'mark', issueIds: [change.item.id] });
-}
-
-/**
- * A person stands behind an agent's answer. A confirmation exists only on a screen, where
- * the actor is a person by construction, and needs the right to edit the change's work item.
- */
-/**
- * True when this person may not confirm this answer: on a site's own records, the person an
- * agent works for cannot stand behind its answer alone. On sample data they may, so one
- * person can try the whole loop.
- */
-export const isOwnAnswerOnRealRecords = (
-  answer: Pick<AnswerRow, 'world' | 'byAccountId'>,
-  by: Requester,
-): boolean =>
-  answer.world !== 'sample' && Boolean(answer.byAccountId) && answer.byAccountId === by.accountId;
-
-export async function confirmAnswer(answerId: string, by: Requester): Promise<void> {
-  const answer = await findAnswer(answerId);
-  if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
-  if (isOwnAnswerOnRealRecords(answer, by))
-    throw new UserError(CONFIRM_WHO.notTheirs(answer.actorKind, answer.byName));
-  if (!(await canEdit(answer.workItemId))) {
-    throw new UserError('Confirming an answer needs the right to edit its work item.');
-  }
-  await recordConfirmation({ answerId, byAccountId: by.accountId, byName: by.name });
 }

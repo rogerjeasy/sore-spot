@@ -11,6 +11,7 @@
  * With `wait-for-confirmation`, a check whose answers are given and wait only for a person to
  * confirm them in Jira keeps asking for a while, and passes by itself once one does (wait.mjs).
  */
+import { byAgent } from './agent.mjs';
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import {
   checkComment,
@@ -203,6 +204,7 @@ export async function check(deps) {
     pullRequest,
     change: changeOf(files),
     workItemKey: inputs.keys[0],
+    byAgent: await byAgent(deps, run.repository, pullRequest),
   });
   // One request after another: a large pull request is a few, never a burst.
   const askBridge = async () => {

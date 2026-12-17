@@ -5,20 +5,30 @@ vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async 
 vi.mock('../../src/backend/store/support/settings', () => ({
   readSettings: async () => ({ site: { baseUrl: 'https://acme.atlassian.net' } }),
 }));
-vi.mock('../../src/backend/services/check', () => ({
-  check: async () => ({
-    outcome: 'answer_needed',
-    cards: [],
-    rehearsal: false,
-    matchedByPathOnly: false,
-    moreCount: 0,
-    workItem: { key: 'FERN-22', title: 'Faster payouts' },
-  }),
+const seen = vi.hoisted(() => ({
+  inputs: [] as Array<Record<string, unknown>>,
+  answers: [] as Array<Record<string, unknown>>,
 }));
-vi.mock('../../src/backend/services/answers', () => ({ giveAnswer: async () => undefined }));
+vi.mock('../../src/backend/services/check', () => ({
+  check: async (input: Record<string, unknown>) => (
+    seen.inputs.push(input),
+    {
+      outcome: 'answer_needed',
+      cards: [],
+      rehearsal: false,
+      matchedByPathOnly: false,
+      moreCount: 0,
+      workItem: { key: 'FERN-22', title: 'Faster payouts' },
+    }
+  ),
+}));
+vi.mock('../../src/backend/services/answers', () => ({
+  giveAnswer: async (input: Record<string, unknown>) => void seen.answers.push(input),
+}));
 vi.mock('../../src/backend/services/renames', () => ({ reportRename: async () => undefined }));
 
-const { checkPullRequest } = await import('../../src/backend/services/pullRequestCheck');
+const { answerPullRequest, checkPullRequest } =
+  await import('../../src/backend/services/pullRequestCheck');
 
 const request = {
   kind: 'check' as const,
@@ -39,5 +49,40 @@ describe('the work item link on a pull request', () => {
     expect(reply.workItemKey).toBe('FERN-22');
     expect(reply.workItemLink).toBeUndefined();
     expect(JSON.stringify(reply)).not.toContain('atlassian.net');
+  });
+});
+
+describe('which pull request, and who made it', () => {
+  it('the check knows its pull request as owner/name#number, and an older Action’s as none', async () => {
+    seen.inputs = [];
+    await checkPullRequest({ ...request, pullRequest: 12 }, {}, { publicRepository: false });
+    await checkPullRequest(request, {}, { publicRepository: false });
+    expect(seen.inputs[0]?.pullRequest).toBe('acme/app#12');
+    expect(seen.inputs[1]?.pullRequest).toBeUndefined();
+  });
+  it('a pull request an agent made is checked as an agent’s change, so hands off holds', async () => {
+    seen.inputs = [];
+    await checkPullRequest({ ...request, byAgent: true }, {}, { publicRepository: false });
+    await checkPullRequest(request, {}, { publicRepository: false });
+    expect(seen.inputs[0]?.actor).toMatchObject({ kind: 'agent' });
+    expect(seen.inputs[1]?.actor).toMatchObject({ kind: 'person' });
+  });
+  it('an answer on a pull request is given for that pull request', async () => {
+    seen.answers = [];
+    await answerPullRequest(
+      {
+        kind: 'answer',
+        repository: 'acme/app',
+        paths: ['a.py'],
+        workItemKey: 'FERN-22',
+        soreSpotId: 's1',
+        answer: 'not_affected',
+        reason: 'docs',
+        pullRequest: 7,
+      },
+      {},
+      { publicRepository: false },
+    );
+    expect(seen.answers[0]?.pullRequest).toBe('acme/app#7');
   });
 });

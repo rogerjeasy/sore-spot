@@ -15,16 +15,16 @@ import type { AnswerView, CheckResult } from '../../shared/views/card';
 import type { As } from '../jira/client';
 import { incidentAccess } from '../jira/viewerReader';
 import { loadedSampleWorld } from '../sample/status';
-import { currentAnswersOfChange } from '../store/ledger/answers';
 import { entriesByIds } from '../store/catalogue/footprint';
 import { placesTouched } from '../store/ledger/touches';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
-import { toAnswerViews } from './answerViews';
 import { browsableIncidents } from './readers';
 import type { CardRequest } from './cards';
 import { buildCards } from './cards';
 import { changeKeyOf } from './changes';
+import type { GivenAnswer } from './checkAnswers';
+import { answersOf, noteCheck, standing } from './checkAnswers';
 import type { Found } from './checkMatch';
 import { findTouched } from './checkMatch';
 import { readHealedNotes } from './healedNotes';
@@ -55,13 +55,11 @@ export interface CheckInput {
    * is for the people who may open the incident, and a shared one is shared within the site.
    */
   publicRepository?: boolean;
-}
-
-/** The change's current answer for a sore spot, with the places it was given for. */
-interface GivenAnswer {
-  view: AnswerView;
-  /** Absent on an answer from before places were kept. */
-  places?: readonly string[];
+  /**
+   * The pull request the change is, "owner/name#12", when its check says so. An answer given
+   * for another pull request of the same work item is asked again.
+   */
+  pullRequest?: string;
 }
 
 interface Context {
@@ -117,29 +115,6 @@ async function formOf(soreSpot: SoreSpotWithState, context: Context) {
   return cardFormFor({ audience, state: soreSpot.state, access });
 }
 
-/** The current answer this change has given, per sore spot. */
-async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string, GivenAnswer>> {
-  if (!change) return new Map();
-  const rows = await currentAnswersOfChange(changeKeyOf(change.item.id));
-  const views = await toAnswerViews(rows);
-  return new Map(
-    rows.flatMap((row) => {
-      const view = views.get(row.id);
-      return view ? [[row.soreSpotId, { view, places: row.places }] as const] : [];
-    }),
-  );
-}
-
-/**
- * An answer belongs to the footprint entries its card showed, not to the work item: a push that
- * reaches more of the sore code, or another pull request named after the same work item, is
- * asked again. It stands while every entry the card matches now was among them.
- */
-export function answerCovers(given: GivenAnswer, matched: readonly string[]): boolean {
-  const places = new Set(given.places ?? []);
-  return matched.every((entryId) => places.has(entryId));
-}
-
 /**
  * What this card matches, and what an answer to it is given for. A check with files, as a pull
  * request's or an agent's, matches by its own file list and nothing else: that is the merge
@@ -175,10 +150,11 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
   const form = await formOf(soreSpot, context);
   const given = context.answers.get(soreSpot.id);
   const matched = await coversOf(found, context);
-  // A note at the planning moment asks nothing, so there is nothing to ask again.
-  const covers =
-    given === undefined || found.planningOnly || answerCovers(given, matched?.entryIds ?? []);
-  const answer = covers ? given?.view : undefined;
+  const { answer, askedAgain } = standing(given, {
+    planningOnly: found.planningOnly,
+    matched: matched?.entryIds ?? [],
+    pullRequest: input.pullRequest,
+  });
   return {
     soreSpot,
     entries: found.entries,
@@ -186,7 +162,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     form,
     asked,
     ...(found.isCure ? { cure: true } : {}),
-    ...(covers ? {} : { answerOutgrown: true }),
+    ...askedAgain,
     covers: matched,
     answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
   };
@@ -232,6 +208,18 @@ async function sampleOf(soreSpots: readonly SoreSpotWithState[]) {
 const keyOf = (change: NamedWorkItem | undefined): string | undefined =>
   change && changeKeyOf(change.item.id);
 
+/** What a check of a named change records: the places it touched, and a waiting pull request. */
+async function recordCheck(
+  change: NamedWorkItem | undefined,
+  requests: CardRequest[],
+  input: CheckInput,
+  outcome: CheckOutcome,
+): Promise<void> {
+  if (!change) return;
+  await recordTouches(requests, change, input);
+  await noteCheck(change, input.pullRequest, outcome);
+}
+
 export async function check(input: CheckInput): Promise<CheckResult> {
   const settings = await readSettings();
   const change = input.workItemKey
@@ -239,7 +227,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     : undefined;
   const [touched, answers] = await Promise.all([
     findTouched(input, change, settings),
-    answersOf(change),
+    answersOf(change, input.pullRequest),
   ]);
   const live = touched.found.map((found) => found.soreSpot);
   // Only a healing a check may still name is worth asking Jira about.
@@ -248,10 +236,12 @@ export async function check(input: CheckInput): Promise<CheckResult> {
   const context: Context = { input, settings, answers, browsable, changeKey: keyOf(change) };
   const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
   const rehearsal = input.preview === true || change === undefined;
-  if (!rehearsal && change) await recordTouches(requests, change, input);
   // The sore spots this change is a follow-up of. Only their cards are exempt.
   const cured = new Set(touched.found.filter((found) => found.isCure).map((f) => f.soreSpot.id));
   const isCure = cured.size > 0;
+  const outcome = outcomeOf(requests, cured);
+  // A rehearsal records nothing.
+  if (!rehearsal) await recordCheck(change, requests, input, outcome);
   const { shown, more } = choose(requests, settings);
   const ref = change ? toWorkItemRef(change.item) : undefined;
   const notes = await readHealedNotes({
@@ -261,7 +251,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     formOf: (soreSpot) => formOf(soreSpot, context),
   });
   return {
-    outcome: outcomeOf(requests, cured),
+    outcome,
     cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
     moreCount: more,
     rehearsal,

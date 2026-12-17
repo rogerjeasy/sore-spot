@@ -1,0 +1,160 @@
+/**
+ * An answer is bound to the pull request it was given for: another pull request named after the
+ * same work item is asked again, and says why. An answer given with no pull request waiting
+ * stands for any, as before. A failing pull request check is noted, so that an answer given in
+ * Jira meanwhile is bound to it.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SoreSpotWithState } from '../../src/backend/store/rows';
+import { DEFAULT_SETTINGS } from '../../src/shared/settings';
+
+const state = vi.hoisted(() => ({
+  /** The answer rows: id, pull request. */
+  rows: [] as Array<{ id: string; pullRequest?: string; at: string }>,
+  found: [] as unknown[],
+  noted: [] as Array<[string, string, boolean]>,
+}));
+
+vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
+vi.mock('../../src/backend/jira/issues', () => ({ searchIssues: async () => [] }));
+vi.mock('../../src/backend/jira/viewerReader', () => ({ incidentAccess: async () => 'unknown' }));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => DEFAULT_SETTINGS,
+}));
+const latest = (rows: typeof state.rows) =>
+  [...rows].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 1);
+vi.mock('../../src/backend/store/ledger/answers', () => ({
+  currentAnswersOfChange: async () =>
+    latest(state.rows).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
+  currentAnswersOfChangeFor: async (_key: string, pullRequest: string) =>
+    latest(state.rows.filter((row) => row.pullRequest === pullRequest)).map((row) => ({
+      ...row,
+      soreSpotId: 'a',
+      changeKey: 'w1',
+    })),
+}));
+vi.mock('../../src/backend/store/support/pullRequests', () => ({
+  notePullRequest: async (workItemId: string, pullRequest: string, waiting: boolean) =>
+    void state.noted.push([workItemId, pullRequest, waiting]),
+}));
+vi.mock('../../src/backend/services/answerViews', () => ({
+  toAnswerViews: async (rows: Array<{ id: string }>) =>
+    new Map(
+      rows.map((row) => [
+        row.id,
+        {
+          id: row.id,
+          kind: 'not_affected',
+          line: 'only tests change',
+          by: { accountId: 'p1', name: 'Pat' },
+          actorKind: 'person',
+          at: '2026-10-04T00:00:00.000Z',
+          unconfirmed: false,
+        },
+      ]),
+    ),
+}));
+vi.mock('../../src/backend/services/changes', () => ({ changeKeyOf: (id: string) => id }));
+vi.mock('../../src/backend/services/checkMatch', () => ({
+  findTouched: async () => ({ found: state.found, healed: [], matchedByPathOnly: false }),
+}));
+vi.mock('../../src/backend/services/refs', () => ({
+  toWorkItemRef: () => ({ key: 'WMR-109', title: 't' }),
+}));
+vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: async () => [] }));
+vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'wikimedia' }));
+vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
+vi.mock('../../src/backend/services/workItems', () => ({
+  nameWorkItem: async () => ({ item: { id: 'w1', itemKey: 'WMR-109', title: 't' }, services: [] }),
+}));
+vi.mock('../../src/backend/services/cards', () => ({
+  buildCards: async (requests: { soreSpot: { id: string }; form: string; answer?: unknown }[]) =>
+    requests.map((request) => ({
+      soreSpotId: request.soreSpot.id,
+      form: request.form,
+      currentAnswer: request.answer,
+      ...((request as { answerOtherPullRequest?: boolean }).answerOtherPullRequest
+        ? { answerOtherPullRequest: true }
+        : {}),
+    })),
+}));
+
+const { check } = await import('../../src/backend/services/check');
+
+const soreSpot: SoreSpotWithState = {
+  id: 'a',
+  incidentId: '1',
+  incidentKey: 'INC-1',
+  incidentTitle: 'Bills sent twice',
+  projectKey: 'INC',
+  priorityName: 'Highest',
+  isMajor: true,
+  hasSecurityLevel: false,
+  occurredAt: '2026-10-01T00:00:00.000Z',
+  team: 'Payments',
+  audience: 'shared',
+  world: 'real',
+  origin: 'scan',
+  createdAt: '2026-10-02T00:00:00.000Z',
+  state: 'open',
+  stateAt: '2026-10-03T00:00:00.000Z',
+};
+
+const fromPullRequest = (pullRequest?: string) =>
+  check({
+    actor: { kind: 'person' },
+    surface: 'pull_request',
+    workItemKey: 'WMR-109',
+    repository: 'acme/app',
+    paths: ['a.py'],
+    readers: ['app'],
+    publicOnly: true,
+    publicRepository: false,
+    ...(pullRequest ? { pullRequest } : {}),
+  });
+
+beforeEach(() => {
+  state.rows = [];
+  state.noted = [];
+  state.found = [{ soreSpot, entries: [], isCure: false, planningOnly: false }];
+});
+
+describe('an answer and the pull request it was given for', () => {
+  it('stands for the pull request it was given for', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' }];
+    expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
+  });
+  it('another pull request named after the same work item is asked again, and told why', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' }];
+    const result = await fromPullRequest('acme/app#13');
+    expect(result.outcome).toBe('answer_needed');
+    expect(result.cards[0]).toMatchObject({ answerOtherPullRequest: true });
+    expect(result.cards[0]?.currentAnswer).toBeUndefined();
+  });
+  it('each pull request keeps its own answer', async () => {
+    state.rows = [
+      { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
+      { id: 'r2', pullRequest: 'acme/app#13', at: '2026-10-05T00:00:00.000Z' },
+    ];
+    expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
+    expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
+  });
+  it('an answer given with no pull request waiting stands for any, as before', async () => {
+    state.rows = [{ id: 'r1', at: '2026-10-04T00:00:00.000Z' }];
+    expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
+    expect((await fromPullRequest()).outcome).toBe('note');
+  });
+  it('a check that names no pull request, as an older Action’s, is not asked again', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' }];
+    expect((await fromPullRequest()).outcome).toBe('note');
+  });
+  it('a pull request check that does not pass is noted for its work item; one that passes is cleared', async () => {
+    await fromPullRequest('acme/app#13');
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#13', at: '2026-10-04T00:00:00.000Z' }];
+    await fromPullRequest('acme/app#13');
+    expect(state.noted).toEqual([
+      ['w1', 'acme/app#13', true],
+      ['w1', 'acme/app#13', false],
+    ]);
+  });
+});

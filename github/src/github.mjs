@@ -122,5 +122,16 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
      * @returns {Promise<import('./types').PullRequest[]>}
      */
     pullsOfCommit: (repository, sha) => call('GET', `/repos/${repository}/commits/${sha}/pulls`),
+
+    /**
+     * A commit's message: its trailers say whether a coding agent made it.
+     * @param {string} repository
+     * @param {string} sha
+     * @returns {Promise<string>}
+     */
+    commitMessage: async (repository, sha) => {
+      const commit = await call('GET', `/repos/${repository}/commits/${sha}`);
+      return String(commit?.commit?.message ?? '');
+    },
   };
 }

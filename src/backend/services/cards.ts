@@ -128,6 +128,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     asked: request.asked,
     ...(request.cure ? { cure: true } : {}),
     ...(request.answerOutgrown ? { answerOutgrown: true } : {}),
+    ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true } : {}),
     // The ids go back with an answer; the names are file paths, shown only on the full card.
     ...(request.covers
       ? {

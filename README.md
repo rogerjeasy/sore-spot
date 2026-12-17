@@ -210,9 +210,12 @@ features: [friction.md](friction.md).
   sore file its own checks of the work item matched; whoever confirms it sees what it covers.
   Answers given before this rule cover nothing, and are asked once more where a sore file is
   matched.
-- **"Hands off" does not apply on a pull request.** The bridge does not say whether an agent
-  or a person made the change, so the pull request check treats its author as a person. An
-  agent's answer is still refused at "hands off" wherever it answers through Sore Spot.
+- **"Hands off" on a pull request needs a sign of the agent.** The GitHub Action counts a pull
+  request as an agent's when it has the label `agent`, or its head commit has a
+  `Co-authored-by:` trailer naming a known coding agent. An agent that writes no trailer, on
+  an unlabelled pull request, is checked as a person's. Bitbucket's merge check always checks
+  the author as a person. An agent's answer is still refused at "hands off" wherever it
+  answers through Sore Spot.
 - The GitHub Action reports every work item a deployment names, ten a request, but reads
   keys only from the event, the `keys` input, or the deployed commit's pull requests, never
   the commits between two deployments. A release built from many merges lists its keys.

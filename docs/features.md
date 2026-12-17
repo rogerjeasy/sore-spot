@@ -137,10 +137,20 @@ it matched; the answer sends that back and only that is kept with it. Sore Spot 
 answer if the card named code no check of the change matched, or if the pull request's files
 now reach code the card did not show ("Look at the card again"). On the next check the answer
 stands only while every sore file the pull request touches was among what it was given for:
-a push that reaches another sore file, or another pull request renamed to the same work item,
-is asked again ("The change now touches more of this code than when it was answered"). The
-pull request check judges this by its own file list; the work item's panel, which names no
-file, shows what every check of the work item matched. Whoever confirms an answer sees one
+a push that reaches another sore file is asked again ("The change now touches more of this
+code than when it was answered"). An answer given, or an agent's answer confirmed, while a
+pull request's check waits is kept for that pull request: another pull request named after
+the same work item is asked again ("This is a different pull request from the one
+answered"), while a new commit on the same pull request is not. An answer given with no pull
+request waiting, and a check from an older Action that names no pull request, stand as
+before. The pull request check judges this by its own file list; the work item's panel,
+which names no file, shows what every check of the work item matched.
+
+A pull request a coding agent made is checked as an agent's change. The GitHub Action counts
+it so when the pull request has the label `agent`, or its head commit has a
+`Co-authored-by:` trailer naming a known coding agent (Claude, Copilot, Cursor, Devin, Codex
+and a few more). Then "hands off" holds at the merge: only a person's change may merge
+there. An agent that writes no trailer, and an unlabelled pull request, count as a person's. Whoever confirms an answer sees one
 line, such as "Covers: modules/varnish/manifests/instance.pp".
 
 A person confirms once per work item, not once per answer. Where an agent answered several

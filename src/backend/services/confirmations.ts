@@ -8,12 +8,14 @@ import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import {
+  bindToPullRequest,
   confirmationsOf,
+  findAnswer,
   currentAnswersOfChange,
   recordConfirmation,
 } from '../store/ledger/answers';
 import type { AnswerRow } from '../store/rows';
-import { isOwnAnswerOnRealRecords } from './answers';
+import { pullRequestWaiting } from '../store/support/pullRequests';
 import { changeKeyOf } from './changes';
 import { UserError } from './workItems';
 
@@ -70,5 +72,41 @@ export async function confirmAnswersOnWorkItem(
   if (!(await canEdit(workItemId))) throw new UserError(CONFIRM_ALL.noRight);
   for (const answer of allowed)
     await recordConfirmation({ answerId: answer.id, byAccountId: by.accountId, byName: by.name });
+  // Confirmed while a pull request's check waits: they stand for that pull request from now on.
+  const pullRequest = await pullRequestWaiting(workItemId);
+  if (pullRequest && allowed.length)
+    await bindToPullRequest(
+      allowed.map((answer) => answer.id),
+      pullRequest,
+    );
   return { confirmed: allowed.length, leftForSomeoneElse: waiting.length - allowed.length };
+}
+
+/**
+ * A person stands behind an agent's answer. A confirmation exists only on a screen, where
+ * the actor is a person by construction, and needs the right to edit the change's work item.
+ */
+/**
+ * True when this person may not confirm this answer: on a site's own records, the person an
+ * agent works for cannot stand behind its answer alone. On sample data they may, so one
+ * person can try the whole loop.
+ */
+export const isOwnAnswerOnRealRecords = (
+  answer: Pick<AnswerRow, 'world' | 'byAccountId'>,
+  by: Requester,
+): boolean =>
+  answer.world !== 'sample' && Boolean(answer.byAccountId) && answer.byAccountId === by.accountId;
+
+export async function confirmAnswer(answerId: string, by: Requester): Promise<void> {
+  const answer = await findAnswer(answerId);
+  if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
+  if (isOwnAnswerOnRealRecords(answer, by))
+    throw new UserError(CONFIRM_WHO.notTheirs(answer.actorKind, answer.byName));
+  if (!(await canEdit(answer.workItemId))) {
+    throw new UserError('Confirming an answer needs the right to edit its work item.');
+  }
+  await recordConfirmation({ answerId, byAccountId: by.accountId, byName: by.name });
+  // Confirmed while a pull request's check waits: it stands for that pull request from now on.
+  const waiting = await pullRequestWaiting(answer.workItemId);
+  if (waiting) await bindToPullRequest([answerId], waiting);
 }

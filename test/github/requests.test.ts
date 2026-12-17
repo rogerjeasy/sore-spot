@@ -135,6 +135,8 @@ describe('requests, as the bridge reads them', () => {
       paths: ['src/payouts.py', 'src/old_name.py', 'src/new_name.py', 'src/gone.py'],
       renames: [{ from: 'src/old_name.py', to: 'src/new_name.py' }],
       workItemKey: 'FERN-22',
+      pullRequest: 12,
+      headSha: 'abcdef1234567890',
     });
     expect(JSON.stringify(request)).not.toMatch(/accountId/);
   });

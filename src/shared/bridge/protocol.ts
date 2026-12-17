@@ -57,16 +57,32 @@ interface Signed {
   accountId?: string;
 }
 
-export interface BridgeCheckRequest extends Signed {
+/**
+ * The pull request a check or an answer is about, when the companion says so: its number in
+ * its repository, and the commit it was checked at. Optional: an older companion sends neither.
+ * An answer given while a pull request's check waits stands for that pull request alone.
+ */
+interface OnPullRequest {
+  pullRequest?: number;
+  /** Kept for the record; a new commit of the same pull request is not asked again for it. */
+  headSha?: string;
+}
+
+export interface BridgeCheckRequest extends Signed, OnPullRequest {
   kind: 'check';
   repository: string;
   paths: string[];
   /** Renamed in the pull request: reported as proposals, which the owner confirms. */
   renames: BridgeRename[];
   workItemKey?: string;
+  /**
+   * The pull request was made by a coding agent: a Co-authored-by trailer naming one on its head
+   * commit, or the label "agent". Then the check is an agent's, and "hands off" holds.
+   */
+  byAgent?: boolean;
 }
 
-export interface BridgeAnswerRequest extends Signed {
+export interface BridgeAnswerRequest extends Signed, OnPullRequest {
   kind: 'answer';
   repository: string;
   paths: string[];
@@ -200,11 +216,25 @@ function requireWhole(raw: Record<string, unknown>): void {
     );
 }
 
+const HEAD_SHA = /^[0-9a-f]{7,64}$/;
+
+/** The pull request and its head commit, each only when it is one. */
+function onPullRequest(raw: Record<string, unknown>): OnPullRequest {
+  const pullRequest = asCount(raw.pullRequest);
+  const headSha = asText(raw.headSha, 64).toLowerCase();
+  return {
+    ...(pullRequest ? { pullRequest } : {}),
+    ...(HEAD_SHA.test(headSha) ? { headSha } : {}),
+  };
+}
+
 const toCheck = (raw: Record<string, unknown>, shared: Shared): BridgeCheckRequest => ({
   kind: 'check',
   ...shared,
   renames: asRenames(raw.renames),
   workItemKey: asText(raw.workItemKey, 64) || undefined,
+  ...onPullRequest(raw),
+  ...(raw.byAgent === true ? { byAgent: true } : {}),
 });
 
 const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerRequest => ({
@@ -215,6 +245,7 @@ const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerReq
   answer: asAnswer(raw.answer),
   reason: required(asText(raw.reason), 'reason'),
   covers: Array.isArray(raw.covers) ? asPaths(raw.covers).map((id) => id.slice(0, 64)) : undefined,
+  ...onPullRequest(raw),
 });
 
 type Shared = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'accountId'>;

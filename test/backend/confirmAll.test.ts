@@ -11,6 +11,11 @@ const state = vi.hoisted(() => ({
   canEdit: true,
   recorded: [] as unknown[],
   askedFor: '' as string,
+  waiting: undefined as string | undefined,
+  bound: [] as Array<[string[], string]>,
+}));
+vi.mock('../../src/backend/store/support/pullRequests', () => ({
+  pullRequestWaiting: async () => state.waiting,
 }));
 
 vi.mock('../../src/backend/store/ledger/answers', () => ({
@@ -26,6 +31,8 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   },
   findAnswer: async () => undefined,
   recordAnswer: async () => ({}),
+  bindToPullRequest: async (ids: string[], pullRequest: string) =>
+    void state.bound.push([ids, pullRequest]),
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => state.canEdit }));
 
@@ -52,6 +59,14 @@ describe('confirming every answer on a work item at once', () => {
     state.confirmations = [];
     state.canEdit = true;
     state.recorded = [];
+    state.waiting = undefined;
+    state.bound = [];
+  });
+
+  it('binds the answers it confirms to the pull request whose check waits', async () => {
+    state.waiting = 'acme/app#12';
+    await confirmAnswersOnWorkItem('10', ['a1', 'a2'], TOM);
+    expect(state.bound).toEqual([[['a1', 'a2'], 'acme/app#12']]);
   });
 
   it('records one confirmation per answer, by the one person, for a comment-only change on two sore spots', async () => {

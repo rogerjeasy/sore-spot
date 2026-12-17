@@ -23,7 +23,7 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => state.canEdit }));
 
-const { confirmAnswer } = await import('../../src/backend/services/answers');
+const { confirmAnswer } = await import('../../src/backend/services/confirmations');
 
 const AGENT_ANSWER: Partial<AnswerRow> = {
   id: 'a1',

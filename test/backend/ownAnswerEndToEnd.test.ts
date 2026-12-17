@@ -12,6 +12,13 @@ const db = vi.hoisted(() => ({
   world: 'real' as 'real' | 'sample',
   answers: [] as AnswerRow[],
   confirmations: [] as ConfirmationRow[],
+  /** The pull request whose check waits on the work item. */
+  waiting: undefined as string | undefined,
+  bound: [] as Array<[string[], string]>,
+}));
+vi.mock('../../src/backend/store/support/pullRequests', () => ({
+  pullRequestWaiting: async () => db.waiting,
+  notePullRequest: async () => undefined,
 }));
 
 const soreSpot = () => ({
@@ -82,6 +89,8 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   },
   confirmationsOf: async (ids: string[]) =>
     db.confirmations.filter((row) => ids.includes(row.answerId)),
+  bindToPullRequest: async (ids: string[], pullRequest: string) =>
+    void db.bound.push([ids, pullRequest]),
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({ findWorkItems: async () => [] }));
 vi.mock('../../src/backend/store/ledger/touches', () => ({
@@ -111,7 +120,8 @@ vi.mock('../../src/backend/services/readers', () => ({
 }));
 vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'fernhill' }));
 
-const { giveAnswer, confirmAnswer } = await import('../../src/backend/services/answers');
+const { giveAnswer } = await import('../../src/backend/services/answers');
+const { confirmAnswer } = await import('../../src/backend/services/confirmations');
 const { check } = await import('../../src/backend/services/check');
 
 const INES = { accountId: 'ines', name: 'Inès Duarte' };
@@ -146,6 +156,26 @@ beforeEach(() => {
   db.world = 'real';
   db.answers = [];
   db.confirmations = [];
+  db.waiting = undefined;
+  db.bound = [];
+});
+
+describe('an answer given while a pull request’s check waits', () => {
+  it('is bound to that pull request', async () => {
+    db.waiting = 'acme/app#12';
+    await answer('person');
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
+  });
+  it('stands for any pull request when none waits', async () => {
+    await answer('person');
+    expect(db.answers[0]?.pullRequest).toBeUndefined();
+  });
+  it('an agent’s answer confirmed while one waits is bound to it then', async () => {
+    await answer('agent');
+    db.waiting = 'acme/app#12';
+    await confirmAnswer('a1', { accountId: 'tom', name: 'Tom Okafor' });
+    expect(db.bound).toEqual([[['a1'], 'acme/app#12']]);
+  });
 });
 
 describe('a person answering behind their own agent, on the site’s records', () => {

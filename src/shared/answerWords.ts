@@ -4,6 +4,9 @@
 export const ANSWER_OUTGROWN =
   'The change now touches more of this code than when it was answered.';
 
+/** An answer given for another pull request of the same work item asks again (check.ts). */
+export const ANSWER_OTHER_PULL_REQUEST = 'This is a different pull request from the one answered.';
+
 /** An answer whose card no longer shows what the change touches now is refused. */
 export const ANSWER_STALE =
   'The change touches other code than the card you answered showed. Look at the card again and answer it.';

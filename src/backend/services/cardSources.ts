@@ -38,6 +38,8 @@ export interface CardRequest {
   cure?: boolean;
   /** The change's answer was given for fewer places than it touches now: it is asked again. */
   answerOutgrown?: boolean;
+  /** The change's answer was given for another pull request of the same work item. */
+  answerOtherPullRequest?: boolean;
   /** The footprint entries this card matches: what an answer to it is given for. */
   covers?: { entryIds: string[]; names: string[] };
   answer?: AnswerView;

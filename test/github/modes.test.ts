@@ -39,6 +39,8 @@ const world = {
   /** A fake clock: sleeping moves it on. */
   clock: 0,
   slept: [] as number[],
+  /** The head commit's message, as GitHub gives it; an Error: GitHub refused. */
+  headMessage: '' as string | Error,
 };
 
 function deps(env: Record<string, string>, event: object) {
@@ -77,6 +79,10 @@ function deps(env: Record<string, string>, event: object) {
         world.comments = world.comments.filter((comment) => comment.id !== id);
       },
       pullsOfCommit: async () => world.pulls,
+      commitMessage: async () => {
+        if (world.headMessage instanceof Error) throw world.headMessage;
+        return world.headMessage;
+      },
     },
     bridge: async (request: Record<string, unknown>) => {
       world.sent.push(request);
@@ -124,6 +130,7 @@ beforeEach(() => {
   world.files = [];
   world.clock = 1_000_000;
   world.slept = [];
+  world.headMessage = 'Faster payouts';
 });
 
 describe('mode check', () => {
@@ -214,6 +221,50 @@ describe('mode check', () => {
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
+  });
+});
+
+describe('mode check: which pull request, and whether an agent made it', () => {
+  const PASSING = { ...HELD, outcome: 'nothing', passes: true, cards: [] };
+  it('sends the pull request’s number and head commit, so an answer is bound to it', async () => {
+    world.reply = PASSING;
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent[0]).toMatchObject({ pullRequest: 12, headSha: 'abcdef1234567890' });
+    expect(world.sent[0]?.byAgent).toBeUndefined();
+  });
+  for (const trailer of [
+    'Co-Authored-By: Claude <noreply@anthropic.com>',
+    'Co-authored-by: Copilot <198982749+Copilot@users.noreply.github.com>',
+    'Co-authored-by: Cursor Agent <cursoragent@cursor.com>',
+    'Co-authored-by: devin-ai-integration[bot] <158243242+devin-ai-integration[bot]@users.noreply.github.com>',
+    'Co-authored-by: Codex <codex@openai.com>',
+  ]) {
+    it(`a head commit with "${trailer.slice(0, 40)}…" is an agent’s`, async () => {
+      world.reply = PASSING;
+      world.headMessage = `Faster payouts\n\n${trailer}`;
+      await runMode(deps({}, { pull_request: PULL_REQUEST }));
+      expect(world.sent[0]).toMatchObject({ byAgent: true });
+    });
+  }
+  it('a person as co-author, or a name only mentioned in the message, is not an agent', async () => {
+    world.reply = PASSING;
+    world.headMessage =
+      'Ask Claude later about the Cursor position\n\nCo-authored-by: Ada Lovelace <ada@example.com>';
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent[0]?.byAgent).toBeUndefined();
+  });
+  it('the label "agent" makes it an agent’s, whatever the commit says', async () => {
+    world.reply = PASSING;
+    await runMode(
+      deps({}, { pull_request: { ...PULL_REQUEST, labels: [{ name: 'bug' }, { name: 'Agent' }] } }),
+    );
+    expect(world.sent[0]).toMatchObject({ byAgent: true });
+  });
+  it('a head commit GitHub will not give is read as a person’s, and the check goes on', async () => {
+    world.reply = PASSING;
+    world.headMessage = new Error('403');
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(0);
+    expect(world.sent[0]?.byAgent).toBeUndefined();
   });
 });
 

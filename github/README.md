@@ -259,6 +259,20 @@ repository's reach.
   repository is public, with the work item to open and whom to ask, and no word of the
   incident: turn it off in Jira, under Settings, for a private repository to get the cards
   in full.
+- **An agent's pull request is checked as an agent's.** When the pull request has the label
+  `agent`, or its head commit has a `Co-authored-by:` trailer naming a known coding agent
+  (Claude, Copilot, Cursor, Devin, Codex, Aider, Gemini, Jules, OpenHands or Sweep), the
+  check is an agent's: at a "hands off" level only a person's change may merge, and an
+  agent's answer still needs a person to confirm it. A name only mentioned in the message, or
+  a person as co-author, does not count. Reading the commit needs `contents: read`, which the
+  workflow above gives; if GitHub refuses, the log says so and the check counts the pull
+  request as a person's. An agent that writes no trailer is not recognised: label its pull
+  requests `agent`.
+- **Sends the pull request's number and head commit.** An answer given in Jira while this
+  pull request's check waits is kept for this pull request: another pull request named after
+  the same work item is asked again, and its card says "This is a different pull request from
+  the one answered". A new commit on the same pull request is not asked again for that
+  reason.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
 - **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.
@@ -330,6 +344,7 @@ repository's reach.
 
   An incident that really sits in one of them (a broken CI pipeline) is named at review by
   a person; files an agent reports by name are taken as they are.
+
 - **No umbrella tasks.** A key named by more than 50 commits is a tracking task or an epic,
   not one fix: its files are the repository's churn. Nothing is proposed for it, and the
   summary says so: "T349619: 595 commits — an umbrella task, no files proposed."
@@ -380,7 +395,7 @@ repository's reach.
   manual trigger names only its own commit's pull requests, so list the release's keys in
   `keys` there.
 - **Reverts are not deployments.** A revert takes the fix out of production, so with `state:
-  successful` a key whose last mention is a revert is not reported. A revert is a commit whose
+successful` a key whose last mention is a revert is not reported. A revert is a commit whose
   subject starts `Revert "` or whose body says "This reverts commit", a pull request GitHub
   made to revert another (title `Revert "..."`, branch `revert-12-...`), and the merge commit
   of such a pull request. The pushed commits are read oldest first, the head commit last: a

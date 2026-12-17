@@ -12,6 +12,8 @@ export interface PullRequest {
   head?: { ref?: string; sha?: string };
   /** The author. Sent with a check only to count distinct people: Sore Spot keeps a hash. */
   user?: { login?: string };
+  /** The label "agent" says a coding agent made it. */
+  labels?: Array<{ name?: string } | null>;
 }
 
 export interface GitHubEvent {

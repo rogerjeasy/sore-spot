@@ -31,8 +31,9 @@ export function environmentType(name, type) {
  * @param {import('./types').PullRequest} what.pullRequest
  * @param {import('./types').Change} what.change
  * @param {string} [what.workItemKey] The key to use instead of the one in the title or branch.
+ * @param {boolean} [what.byAgent] A coding agent made it (agent.mjs): "hands off" holds.
  */
-export const checkRequest = ({ repository, pullRequest, change, workItemKey }) => ({
+export const checkRequest = ({ repository, pullRequest, change, workItemKey, byAgent }) => ({
   kind: 'check',
   repository,
   paths: change.paths,
@@ -40,6 +41,10 @@ export const checkRequest = ({ repository, pullRequest, change, workItemKey }) =
   workItemKey: workItemKey ?? workItemKeyOf(pullRequest.title, pullRequest.head?.ref),
   // The author's login, so pressure counts distinct people; Sore Spot keeps only a hash of it.
   ...(pullRequest.user?.login ? { login: pullRequest.user.login } : {}),
+  // Which pull request: an answer given while it waits stands for it alone.
+  pullRequest: pullRequest.number,
+  ...(pullRequest.head?.sha ? { headSha: pullRequest.head.sha } : {}),
+  ...(byAgent ? { byAgent: true } : {}),
 });
 
 /**

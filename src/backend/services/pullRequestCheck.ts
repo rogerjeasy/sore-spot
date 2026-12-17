@@ -25,8 +25,24 @@ const personOf = (accountId?: string, externalId?: string): Actor => ({
   externalId,
 });
 
+/**
+ * Who made the change: a coding agent when the companion says so (a Co-authored-by trailer
+ * naming one, or the label "agent"), so that "hands off" holds at the merge; else a person.
+ */
+const actorOf = (change: Change): Actor => ({
+  ...personOf(change.accountId, change.externalId),
+  ...(change.byAgent ? { kind: 'agent' as const } : {}),
+});
+
+/** "acme/app#12": the pull request an answer is given for, and a check is from. */
+const pullRequestOf = (change: { repository: string; pullRequest?: number }) =>
+  change.pullRequest ? `${change.repository}#${change.pullRequest}` : undefined;
+
 /** `externalId`: a code host's user who is not an Atlassian account, counted by a hash only. */
-type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'> & {
+type Change = Pick<
+  BridgeCheckRequest,
+  'repository' | 'paths' | 'workItemKey' | 'accountId' | 'pullRequest' | 'byAgent'
+> & {
   externalId?: string;
 };
 
@@ -47,7 +63,7 @@ async function workItemLink(key: string | undefined, where: Where): Promise<stri
 
 async function checkChange(change: Change, where: Where): Promise<BridgeCheckReply> {
   const result = await check({
-    actor: personOf(change.accountId, change.externalId),
+    actor: actorOf(change),
     surface: 'pull_request',
     workItemKey: change.workItemKey,
     repository: change.repository,
@@ -55,6 +71,7 @@ async function checkChange(change: Change, where: Where): Promise<BridgeCheckRep
     readers: READERS,
     publicOnly: true,
     publicRepository: where.publicRepository,
+    ...(pullRequestOf(change) ? { pullRequest: pullRequestOf(change) } : {}),
   });
   const reply = toBridgeReply(result, where);
   return { ...reply, workItemLink: await workItemLink(reply.workItemKey, where) };
@@ -93,6 +110,7 @@ export async function answerPullRequest(
     covers: request.covers,
     // The card must have shown everything this pull request's files match.
     changePlaces: { repository: request.repository, paths: request.paths },
+    ...(pullRequestOf(request) ? { pullRequest: pullRequestOf(request) } : {}),
   });
   return checkChange(request, where);
 }

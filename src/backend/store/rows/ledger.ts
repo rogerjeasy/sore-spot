@@ -71,6 +71,12 @@ export interface AnswerRow {
    * an answer from before they were kept: it stands only where no sore file is matched.
    */
   places?: string[];
+  /**
+   * The pull request it was given for, "owner/name#12": one whose check was waiting when it
+   * was given or confirmed. Another pull request of the same work item is asked again. Absent:
+   * given with no pull request waiting, it stands for any.
+   */
+  pullRequest?: string;
 }
 
 export interface ConfirmationRow {

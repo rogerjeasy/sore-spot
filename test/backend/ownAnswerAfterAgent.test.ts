@@ -99,7 +99,8 @@ vi.mock('../../src/backend/services/followUps', () => ({
 vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
 
-const { giveAnswer, confirmAnswer } = await import('../../src/backend/services/answers');
+const { giveAnswer } = await import('../../src/backend/services/answers');
+const { confirmAnswer } = await import('../../src/backend/services/confirmations');
 
 const INES = { accountId: 'ines', name: 'Inès Duarte' };
 const answerBy = (kind: 'agent' | 'person') =>

@@ -37,6 +37,8 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'v006_add_work_item_deployment_looked_at',
     'ALTER TABLE work_item ADD COLUMN deployment_looked_at VARCHAR(24) NULL',
   ],
+  // An answer given while a pull request's check waited stands for that pull request alone.
+  ['v007_add_answer_pull_request', 'ALTER TABLE answer ADD COLUMN pull_request VARCHAR(300) NULL'],
 ];
 
 const migrations = CHANGES.reduce(

@@ -80,6 +80,36 @@ describe('replay guard keys', () => {
 });
 
 describe('parseBridgeRequest: keeps only what a request may hold', () => {
+  it('keeps the pull request, its head commit and whether an agent made it, all optional', () => {
+    const base = { kind: 'check', repository: 'acme/app', paths: ['a.pp'], renames: [] };
+    const read = (extra: object) =>
+      parseBridgeRequest(JSON.stringify({ ...base, ...extra })) as Record<string, unknown>;
+    expect(read({ pullRequest: 9, headSha: 'DEADBEEF1', byAgent: true })).toMatchObject({
+      pullRequest: 9,
+      headSha: 'deadbeef1',
+      byAgent: true,
+    });
+    const older = read({});
+    expect(older.pullRequest).toBeUndefined();
+    expect(older.headSha).toBeUndefined();
+    expect(older.byAgent).toBeUndefined();
+    const odd = read({ pullRequest: -1, headSha: 'not a sha', byAgent: 'yes' });
+    expect(odd.pullRequest).toBeUndefined();
+    expect(odd.headSha).toBeUndefined();
+    expect(odd.byAgent).toBeUndefined();
+    const answer = parseBridgeRequest(
+      JSON.stringify({
+        ...base,
+        kind: 'answer',
+        workItemKey: 'OPS-1',
+        soreSpotId: 's1',
+        answer: 'not_affected',
+        reason: 'docs',
+        pullRequest: 4,
+      }),
+    );
+    expect(answer).toMatchObject({ pullRequest: 4 });
+  });
   it('reads every repository in one canonical spelling, owner/name in lower case', () => {
     for (const repository of [
       'Acme/API.git',

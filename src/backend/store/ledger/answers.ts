@@ -2,7 +2,16 @@
  * Answers and confirmations. A changed answer is a new row; the current answer for a
  * change and a sore spot is the latest row, and earlier rows stay.
  */
-import { createMapper, insert, newId, nowIso, placeholders, select, selectOne } from '../db';
+import {
+  createMapper,
+  execute,
+  insert,
+  newId,
+  nowIso,
+  placeholders,
+  select,
+  selectOne,
+} from '../db';
 import type { AnswerRow, ConfirmationRow } from '../rows';
 
 const toAnswer = createMapper<AnswerRow>({
@@ -43,6 +52,28 @@ export async function currentAnswers(soreSpotIds: readonly string[]): Promise<An
 /** The current answers one change has given, one per sore spot. */
 export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.change_key = ?'), [changeKey]);
+
+/** The current answers of a change given for one pull request, one per sore spot. */
+export const currentAnswersOfChangeFor = (
+  changeKey: string,
+  pullRequest: string,
+): Promise<AnswerRow[]> =>
+  select(toAnswer, latestWhere('a.change_key = ? AND a.pull_request = ?'), [
+    changeKey,
+    pullRequest,
+  ]);
+
+/** Binds answers given with no pull request to the one whose check is waiting. */
+export async function bindToPullRequest(
+  answerIds: readonly string[],
+  pullRequest: string,
+): Promise<void> {
+  if (answerIds.length === 0) return;
+  await execute(
+    `UPDATE answer SET pull_request = ? WHERE id IN (${placeholders(answerIds.length)}) AND pull_request IS NULL`,
+    [pullRequest, ...answerIds],
+  );
+}
 
 /** The current answers given for one work item, one per sore spot. */
 export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
