@@ -150,10 +150,13 @@ const Save = ({ saved, canEdit, busy, onSave }: SaveProps) => (
       </Notice>
     ) : null}
     {canEdit ? (
-      <Inline>
+      <Inline space="space.150" alignBlock="center" shouldWrap>
         <LoadingButton appearance="primary" isLoading={busy} onClick={onSave}>
           Save settings
         </LoadingButton>
+        <Quiet>
+          Saves the five sections above. The pull request check below applies each change at once.
+        </Quiet>
       </Inline>
     ) : null}
   </>

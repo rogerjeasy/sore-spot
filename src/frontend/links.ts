@@ -32,12 +32,22 @@ export const PAGES = [
 const BOARD_TAB = 1;
 
 /**
+ * Paths a person may type for a page, beside its route id: each page's own name. Without
+ * them, /settings silently opened Start here.
+ */
+export const ALIASES: Readonly<Record<string, string>> = {
+  '/settings': ROUTE.rules,
+  '/follow-ups': ROUTE.board,
+};
+
+/**
  * The tab a path belongs to. A sore spot's review and a follow-up's page are reached from
  * Follow-ups, so they sit under it; anything unknown opens at Start here, as the router does.
  */
 export function tabOf(pathname: string): number {
   if (pathname.startsWith('/review/') || pathname.startsWith('/follow-up/')) return BOARD_TAB;
-  const index = PAGES.findIndex((page) => pathname === page.route);
+  const route = ALIASES[pathname] ?? pathname;
+  const index = PAGES.findIndex((page) => route === page.route);
   return index === -1 ? 0 : index;
 }
 

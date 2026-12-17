@@ -26,6 +26,9 @@ const Pages = () => (
         <Route path="/board">
           <BoardPage />
         </Route>
+        <Route path="/follow-ups">
+          <BoardPage />
+        </Route>
         <Route path="/check">
           <CheckPage />
         </Route>
@@ -36,6 +39,9 @@ const Pages = () => (
           <FollowUpPage />
         </Route>
         <Route path="/rules">
+          <SettingsRoute />
+        </Route>
+        <Route path="/settings">
           <SettingsRoute />
         </Route>
       </Nav>
