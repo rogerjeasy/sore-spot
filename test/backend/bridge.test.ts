@@ -764,6 +764,26 @@ describe('a deployment secret of its own', () => {
     const elsewhere = { ...DEPLOYMENT, repository: 'acme/web' };
     expect((await bridge(post(elsewhere))).statusCode).toBe(200);
   });
+  it.each([
+    'acme/api.git',
+    'acme/api/',
+    'acme//api',
+    'https://github.com/acme/api',
+    'git@github.com:acme/api.git',
+    'Acme/API',
+  ])('the shared secret cannot pass it by spelling the repository %s', async (repository) => {
+    const { made } = await pairAcme();
+    await issueDeploySecret(made.id, {});
+    const response = await bridge(post({ ...DEPLOYMENT, repository }));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/has a deployment secret of its own/);
+  });
+  it('the deployment secret reports its repository however it is spelled', async () => {
+    const { made } = await pairAcme();
+    const { deploySecret } = await issueDeploySecret(made.id, {});
+    const spelled = { ...DEPLOYMENT, repository: 'https://github.com/acme/api.git' };
+    expect((await bridge(post(spelled, deploySecret, naming(made.id)))).statusCode).toBe(200);
+  });
   it('a deployment secret that cannot be read refuses deployments, never falls back', async () => {
     const { made, secret } = await pairAcme();
     await issueDeploySecret(made.id, {});

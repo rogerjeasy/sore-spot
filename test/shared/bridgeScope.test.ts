@@ -54,6 +54,21 @@ describe('isInScope', () => {
     expect(isInScope(pairing, 'acmecorp/payments')).toBe(false);
     expect(isInScope(pairing, 'acme')).toBe(false);
   });
+  it('reads a repository however it is spelled, as the rest of Sore Spot reads it', () => {
+    const github = { host: 'github', scope: 'acme/api' } as const;
+    for (const spelled of [
+      'acme/api.git',
+      'acme/api/',
+      'acme//api',
+      'https://github.com/acme/api',
+      'git@github.com:acme/api.git',
+    ])
+      expect(isInScope(github, spelled)).toBe(true);
+    expect(isInScope(github, 'https://github.com/acme/web')).toBe(false);
+    const workspace = { host: 'bitbucket', scope: 'acme' } as const;
+    expect(isInScope(workspace, 'https://bitbucket.org/acme/payments.git')).toBe(true);
+    expect(isInScope(workspace, 'git@bitbucket.org:other/acme.git')).toBe(false);
+  });
 });
 
 describe('the code host is part of the scope', () => {

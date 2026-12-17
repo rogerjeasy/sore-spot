@@ -5,6 +5,8 @@
  * speaks for every code host, until an admin removes it. Pure, so every side can share it.
  */
 
+import { normalizeRepository } from '../../core/paths';
+
 export type CodeHost = 'github' | 'bitbucket';
 
 export const CODE_HOSTS: readonly CodeHost[] = ['github', 'bitbucket'];
@@ -84,11 +86,13 @@ export const isKindOf = (host: CodeHost, kind: string): boolean => KINDS_OF[host
  * True when a request naming this repository, from this code host, may be signed by this
  * scope's secret. The code host is part of the scope: a Bitbucket workspace "acme" never
  * speaks for the GitHub repository acme/api. A GitHub repository is itself; a Bitbucket
- * workspace holds every repository named "workspace/...".
+ * workspace holds every repository named "workspace/...". The repository is read in its
+ * canonical spelling (core/paths.ts, normalizeRepository), the same one every later check reads.
  */
 export function isInScope(pairing: Scope, repository: string, host?: CodeHost): boolean {
   if (host !== undefined && host !== pairing.host) return false;
-  const named = repository.trim().toLowerCase();
+  // Read as the rest of Sore Spot reads a repository: "https://github.com/Acme/api.git" is acme/api.
+  const named = normalizeRepository(repository) ?? '';
   if (pairing.host === 'github') return named === pairing.scope;
   return named.startsWith(`${pairing.scope}/`);
 }

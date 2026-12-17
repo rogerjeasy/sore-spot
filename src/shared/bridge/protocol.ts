@@ -4,6 +4,7 @@
  * check, an answer, the files a merged pull request changed, the keys and files past commits
  * named and changed, the past commits that hit those files, and a deployment a pipeline finished. Pure types and parsing, so every companion can share them.
  */
+import { normalizeRepository } from '../../core/paths';
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
 import type {
@@ -175,6 +176,8 @@ function asAnswer(value: unknown): AnswerKind {
   return kind;
 }
 
+const asRepository = (value: unknown): string => normalizeRepository(asText(value)) ?? '';
+
 function readJson(body: string): Record<string, unknown> {
   try {
     const raw = JSON.parse(body) as unknown;
@@ -251,7 +254,9 @@ export function parseBridgeRequest(body: string): BridgeRequest {
       'The bridge accepts a ping, a check, an answer, a merged pull request’s files, past commits’ files and a deployment only.',
     );
   const shared: Shared = {
-    repository: required(asText(raw.repository), 'repository'),
+    // One canonical spelling, owner/name in lower case, so every check and every reader after
+    // this one sees the same repository: "https://github.com/Acme/api.git" is acme/api.
+    repository: required(asRepository(raw.repository), 'repository'),
     paths: asPaths(raw.paths),
     accountId: asAccountId(raw.accountId),
   };

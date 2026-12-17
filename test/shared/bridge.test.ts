@@ -80,6 +80,31 @@ describe('replay guard keys', () => {
 });
 
 describe('parseBridgeRequest: keeps only what a request may hold', () => {
+  it('reads every repository in one canonical spelling, owner/name in lower case', () => {
+    for (const repository of [
+      'Acme/API.git',
+      'https://github.com/acme/api/',
+      'git@github.com:acme/api.git',
+    ])
+      for (const kind of ['check', 'fix_files', 'deployment'])
+        expect(
+          (
+            parseBridgeRequest(
+              JSON.stringify({
+                kind,
+                repository,
+                paths: ['a.ts'],
+                renames: [],
+                pullRequestId: 4,
+                keys: ['OPS-1'],
+                state: 'successful',
+                environment: { name: 'production', type: 'production' },
+                pipeline: { provider: 'GitHub Actions', name: 'Deploy', runId: 3 },
+              }),
+            ) as { repository: string }
+          ).repository,
+        ).toBe('acme/api');
+  });
   it('reads a check', () => {
     const request = parseBridgeRequest(
       JSON.stringify({

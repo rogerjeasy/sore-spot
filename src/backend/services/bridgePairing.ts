@@ -34,6 +34,7 @@ import type {
 import { isJiraAdmin } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { changePairings } from './bridgePairingLock';
+export { hasDeploySecretFor } from './bridgePairingStore';
 import {
   deploySecretKeyOf,
   readScoped,
@@ -109,17 +110,6 @@ export async function candidateSigners(named: {
   const found = (await Promise.all(picked.map(scopedCandidates))).flat();
   const shared = await kvs.getSecret<string>(SHARED_SECRET_KEY);
   return [...found, ...(shared ? [{ signer: { kind: 'shared' } as const, secret: shared }] : [])];
-}
-
-/**
- * True when a GitHub pairing for this repository has a deployment secret: then only that secret
- * reports its deployments, whichever secret signed the request, the old shared one included.
- */
-export async function hasDeploySecretFor(repository: string): Promise<boolean> {
-  const pairings = await readScoped();
-  return pairings.some(
-    (pairing) => pairing.deploySecretAt !== undefined && isInScope(pairing, repository, 'github'),
-  );
 }
 
 /** A pairing made before the setting existed is taken as public: the safe default. */
