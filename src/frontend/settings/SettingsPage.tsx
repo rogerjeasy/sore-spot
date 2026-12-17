@@ -147,13 +147,13 @@ const Save = ({ saved, canEdit, busy, onSave }: SaveProps) => (
   <>
     {saved ? (
       <Notice>
-        <Text>Saved. The new settings apply from the next check.</Text>
+        <Text>Rules saved. They apply from the next check.</Text>
       </Notice>
     ) : null}
     {canEdit ? (
       <Inline space="space.150" alignBlock="center" shouldWrap>
         <LoadingButton appearance="primary" isLoading={busy} onClick={onSave}>
-          Save settings
+          {SETTINGS_CARDS.rules.button}
         </LoadingButton>
         <Quiet>{SETTINGS_CARDS.rules.save}</Quiet>
       </Inline>

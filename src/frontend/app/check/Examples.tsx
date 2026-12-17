@@ -66,7 +66,7 @@ export const Examples = ({ examples, shipped, busy, onTry }: Props) =>
     <Box xcss={sunken}>
       <Stack space="space.150">
         <Inline space="space.100" alignBlock="center">
-          <Heading size="xsmall" as="h3">
+          <Heading size="xsmall" as="h2">
             Try one from the sample world
           </Heading>
           <SampleTag world="sample" />
@@ -75,7 +75,7 @@ export const Examples = ({ examples, shipped, busy, onTry }: Props) =>
           <ExampleRow
             key={`${example.workItem?.key ?? ''}|${example.path}`}
             example={example}
-            label={exampleButtons(examples)[index] ?? 'Try it'}
+            label={exampleButtons(examples)[index] ?? 'Check it'}
             shipped={shipped}
             busy={busy}
             onTry={onTry}

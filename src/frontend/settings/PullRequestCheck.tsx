@@ -192,7 +192,6 @@ export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolea
       defaultOpen={defaultOpen}
     >
       <Text>{bridgeStatusLine(data)}</Text>
-      <Quiet>Each change here applies at once: “Save settings” does not cover it.</Quiet>
       <About />
       <Pairings
         view={data}

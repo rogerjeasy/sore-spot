@@ -21,9 +21,9 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
     <Box xcss={sunken}>
       <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>
         <Stack space="space.075">
-          <Text size="small" color="color.text">
+          <Heading size="xxsmall" as="h2">
             Ship this next
-          </Text>
+          </Heading>
           <Heading size="medium" as="h3">{`${first.followUp.key} ${first.followUp.title}`}</Heading>
           <Text weight="medium">{why.line}</Text>
           {first.fromHistory ? (

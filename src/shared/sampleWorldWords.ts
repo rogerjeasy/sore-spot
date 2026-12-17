@@ -169,28 +169,27 @@ export function exampleNote(example: CheckExample, shipped: boolean): string {
 /** The file's own name, without the folders above it. */
 const fileName = (path: string): string => path.split('/').pop() ?? path;
 
-/** Longer than this, a file name on a button is cut at its first dot, so it is never cut off. */
-const BUTTON_NAME = 18;
-
-const shortName = (path: string): string => {
+/**
+ * A file name's leading parts, shortest first: "wikimedia_vcl.pp" gives "wikimedia",
+ * "wikimedia_vcl", then "wikimedia_vcl.pp".
+ */
+const leadingParts = (path: string): string[] => {
   const name = fileName(path);
-  return name.length > BUTTON_NAME ? (name.split('.')[0] ?? name) : name;
+  const cuts = [...name.matchAll(/[._-]/g)].map((match) => match.index ?? 0).filter(Boolean);
+  return [...cuts.map((cut) => name.slice(0, cut)), name];
 };
 
 /**
- * The button on each ready-made check, each a different label: one change offered for two
- * files names the file only ("Check instance.pp"), and so does each of two trial checks. The
- * work item's key is beside it already.
+ * The button on each ready-made check: one verb, "Check", and the shortest leading part of its
+ * file that no other example shares ("Check wikimedia", "Check instance"). The whole file
+ * name, the change and whether it is counted are beside the button, so the label stays short
+ * enough never to be cut off in its column.
  */
 export function exampleButtons(examples: readonly CheckExample[]): string[] {
-  const plain = examples.map((example) =>
-    example.workItem ? `Check ${example.workItem.key}` : 'Try it',
-  );
-  const count = (label: string) => plain.filter((other) => other === label).length;
-  return examples.map((example, index) => {
-    const label = plain[index] ?? 'Try it';
-    if (count(label) === 1) return label;
-    const file = shortName(example.path);
-    return example.workItem ? `Check ${file}` : `Try ${file}`;
+  const parts = examples.map((example) => leadingParts(example.path));
+  return parts.map((mine, index) => {
+    const others = parts.filter((_, other) => other !== index);
+    const unique = mine.find((part) => others.every((theirs) => !theirs.includes(part)));
+    return `Check ${unique ?? mine[mine.length - 1] ?? 'it'}`;
   });
 }

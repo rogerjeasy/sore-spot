@@ -20,7 +20,7 @@ import { Stopgaps } from './Stopgaps';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <Stack space="space.100">
-    <Heading size="xsmall" as="h3">
+    <Heading size="xsmall" as="h2">
       {title}
     </Heading>
     {children}
@@ -62,7 +62,15 @@ export const More = ({ board, onOpenReview, onOpenFollowUp, onChanged }: Props) 
     ) : null}
     {board.debt.length >= 4 ? (
       <Part title="Sore spots not yet healed, and fixes that held">
-        <Debt points={board.debt} held={board.held} />
+        <Debt
+          points={board.debt}
+          held={board.held}
+          install={{
+            installedAt: board.sinceInstall?.since,
+            closedBeforeInstall: board.history.filter((item) => item.ended === 'beforeInstall')
+              .length,
+          }}
+        />
       </Part>
     ) : null}
     <Stopgaps notes={board.stopgaps} onChanged={onChanged} />

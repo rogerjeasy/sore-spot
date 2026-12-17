@@ -35,6 +35,9 @@ import { readStopgapNotes } from './stopgaps';
 import { splitNoise } from './linkedNoise';
 import type { Healing } from './receipts';
 import { debtOf, heldCount, readHealing, receiptsFor } from './receipts';
+import { preferredWorld } from '../../shared/worldChoice';
+
+export { preferredWorld };
 
 const HISTORY_LIMIT = 50;
 
@@ -112,13 +115,6 @@ export async function worldSummaries(): Promise<WorldSummary[]> {
     world,
     soreSpots: all.filter((soreSpot) => soreSpot.world === world).length,
   }));
-}
-
-/** A site that holds nothing of its own, and has the sample world loaded, opens on the sample. */
-export function preferredWorld(worlds: readonly WorldSummary[], asked?: World): World {
-  if (asked) return asked;
-  const count = (world: World) => worlds.find((summary) => summary.world === world)?.soreSpots ?? 0;
-  return count('real') === 0 && count('sample') > 0 ? 'sample' : 'real';
 }
 
 /** A repeat whose earlier sore spot had healed before the later incident: it did not hold. */

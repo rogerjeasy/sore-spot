@@ -15,7 +15,7 @@ export const Stopgaps = ({ notes, onChanged }: Props) =>
   notes.length === 0 ? null : (
     <Box xcss={sunken}>
       <Stack space="space.150">
-        <Heading size="xsmall" as="h3">
+        <Heading size="xsmall" as="h2">
           {`${LABEL.stopgapsThatCanGo} (${notes.length})`}
         </Heading>
         <Text size="small">{WORD_TIP.stopgap}</Text>

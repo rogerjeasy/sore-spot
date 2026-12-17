@@ -11,6 +11,7 @@ const state = {
   answers: [] as Array<Record<string, unknown>>,
   waiting: [] as Array<Record<string, unknown>>,
   followUps: [] as Array<Record<string, unknown>>,
+  confirmations: [] as Array<Record<string, unknown>>,
 };
 
 const spot = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -46,6 +47,8 @@ vi.mock('../../src/backend/store/ledger/touches', () => ({
 }));
 vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () => state.answers,
+  confirmationsOf: async (ids: string[]) =>
+    state.confirmations.filter((row) => ids.includes(row.answerId as string)),
 }));
 vi.mock('../../src/backend/store/ledger/waiting', () => ({
   listWaitingOf: async () => state.waiting,
@@ -71,8 +74,52 @@ describe('the collapsed panel’s lozenge', () => {
     state.soreSpots.push(spot('s1'), spot('s2'));
     state.touches.push({ soreSpotId: 's1' }, { soreSpotId: 's2' });
     expect(await label()).toBe('Answer needed');
-    state.answers.push({ soreSpotId: 's1' }, { soreSpotId: 's2' });
-    expect(await label()).toBe('Open: 2 sore spots');
+    state.answers.push({ id: 'a1', soreSpotId: 's1' }, { id: 'a2', soreSpotId: 's2' });
+    expect(await label()).toBe('Answered · 2 open');
+  });
+
+  it('waits for a person where an agent’s answer needs confirming', async () => {
+    state.soreSpots.push(spot('s1'));
+    state.touches.push({ soreSpotId: 's1' });
+    state.answers.push({
+      id: 'a1',
+      soreSpotId: 's1',
+      actorKind: 'agent',
+      neededConfirmation: true,
+    });
+    expect(await label()).toBe('To confirm');
+    state.confirmations.push({ answerId: 'a1' });
+    expect(await label()).toBe('Answered · 1 open');
+  });
+
+  it('leads with a shipped follow-up, then counts other incidents’ open sore spots (WMR-6)', async () => {
+    state.soreSpots.push(spot('own', { state: 'healed' }), spot('other'));
+    state.roles.push({ role: 'follow_up', soreSpotId: 'own', workItemId: '27' });
+    state.followUps.push({
+      item: { id: '27', statusCategory: 'done', declined: false },
+      evaluation: { counts: true },
+    });
+    state.touches.push({ soreSpotId: 'own' }, { soreSpotId: 'other' });
+    state.answers.push({ id: 'a1', soreSpotId: 'other' });
+    expect(await label()).toBe('Shipped · 1 other open');
+  });
+
+  it('says not deployed on a follow-up still to ship, whatever else it touched', async () => {
+    state.soreSpots.push(spot('own'), spot('other'));
+    state.roles.push({ role: 'follow_up', soreSpotId: 'own', workItemId: '27' });
+    state.followUps.push({
+      item: { id: '27', statusCategory: 'indeterminate', declined: false },
+      evaluation: { counts: false },
+    });
+    state.touches.push({ soreSpotId: 'other' });
+    expect(await label()).toBe('Not deployed');
+  });
+
+  it('leads with an incident’s own sore spot', async () => {
+    state.soreSpots.push(spot('own', { incidentId: '27', state: 'proposed' }));
+    expect(await label()).toBe('To review');
+    state.soreSpots[0] = spot('own', { incidentId: '27', state: 'open' });
+    expect(await label()).toBe('Sore spot');
   });
 
   it('names the follow-up waited on, unless its sore spot is limited', async () => {
@@ -99,5 +146,10 @@ describe('the collapsed panel’s lozenge', () => {
     expect(await label()).toBeUndefined();
     state.roles.push({ role: 'follow_up', soreSpotId: 's1', workItemId: '27' });
     expect(await label()).toBe('Healed');
+    state.followUps.push({
+      item: { id: '27', statusCategory: 'done', declined: false },
+      evaluation: { counts: true },
+    });
+    expect(await label()).toBe('Shipped');
   });
 });

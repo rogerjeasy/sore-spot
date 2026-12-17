@@ -5,12 +5,10 @@
  */
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Button, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Inline, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { age } from '../../../shared/format';
 import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
 import { runIntoLine } from '../../../shared/pressureWords';
-import { TO_REVIEW } from '../../../shared/reviewWords';
-import { reviewNewSoreSpots } from '../../../shared/startWords';
 import {
   aheadByAgeLine,
   aheadByAgeOnly,
@@ -19,13 +17,13 @@ import {
   sameTitleLine,
 } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
-import { EMPTY, LABEL, SENTENCE } from '../../../shared/words';
+import { EMPTY, LABEL, RANKED_CAPTION } from '../../../shared/words';
 import { Person, Quiet } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
 import { row } from './cells';
 import type { WaitingProps } from './NothingHit';
-import { nothingHit, ProposalsWaiting, ZeroLine } from './NothingHit';
+import { InJira, RankedLead } from './RankedLead';
 
 /** A line of text that acts, wrapping in its column where a button would widen the table. */
 const textAction = xcss({
@@ -112,7 +110,7 @@ const OpenCell = ({
   <Stack space="space.050">
     <Text>{age(pressure.ageDays)}</Text>
     <Inline>
-      <TargetMark target={pressure.target} short />
+      <TargetMark target={pressure.target} short rank={pressure.rank} />
     </Inline>
     {aboveByAge ? <Quiet>{aheadByAgeLine(aboveByAge)}</Quiet> : null}
   </Stack>
@@ -158,39 +156,6 @@ interface Props {
   onReview?: () => void;
 }
 
-/** What waits for review, counted, with one button to the list; nothing when none waits. */
-const ToReview = ({
-  count = 0,
-  allProposed,
-  onReview,
-}: {
-  count?: number;
-  allProposed: boolean;
-  onReview?: () => void;
-}) => {
-  if (count === 0) return allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null;
-  return (
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Text>{allProposed ? SENTENCE.noneReviewedYet : TO_REVIEW.line(count)}</Text>
-      {onReview ? (
-        <Button spacing="compact" onClick={onReview}>
-          {reviewNewSoreSpots(count)}
-        </Button>
-      ) : null}
-    </Inline>
-  );
-};
-
-/** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
-const InJira = ({ href }: { href?: string }) =>
-  href ? (
-    <Text>
-      <Link href={href} openNewTab>
-        {SENTENCE.sortedInJira}
-      </Link>
-    </Text>
-  ) : null;
-
 export const HurtsMost = ({
   rows,
   onOpen,
@@ -229,18 +194,15 @@ export const HurtsMost = ({
   };
   return (
     <Stack space="space.100">
-      <ToReview count={toReview} allProposed={allProposed} onReview={onReview} />
-      {allProposed && !nothingHit(rows) ? (
-        <ProposalsWaiting count={proposals} onOpen={onProposals} />
-      ) : null}
-      <ZeroLine
+      <RankedLead
         rows={rows}
-        onPair={onPair}
-        proposals={proposals}
-        onProposals={onProposals}
-        codeHost={codeHost}
+        allProposed={allProposed}
+        toReview={toReview}
+        onReview={onReview}
+        waiting={{ onPair, proposals, onProposals, codeHost }}
       />
       <Table
+        caption={RANKED_CAPTION}
         columns={columns}
         widths={columns.map((column) => WIDTHS[column])}
         rows={rows.map((pressure) => row(pressure.followUp.id, ...cellsOf(pressure)))}

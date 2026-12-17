@@ -7,7 +7,6 @@ import { soreSpotsTab } from '../../../shared/tableWords';
 import { EMPTY, SENTENCE, TAB_LEAD } from '../../../shared/words';
 import { call } from '../../api';
 import { Loading, Problem, Quiet } from '../../components/basics';
-import { Disclosure } from '../../components/Disclosure';
 import { Section } from '../../components/Section';
 import { useLoad } from '../../hooks/useLoad';
 import { ROUTE } from '../../links';
@@ -35,7 +34,7 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
     <Quiet>{SENTENCE.soreSpotsLead}</Quiet>
     {board.toReview.length ? (
       <Stack space="space.100">
-        <Heading size="xsmall" as="h3">{`To review (${board.toReview.length})`}</Heading>
+        <Heading size="xsmall" as="h2">{`To review (${board.toReview.length})`}</Heading>
         <SoreSpotList
           items={board.toReview}
           empty={EMPTY.toReview}
@@ -49,7 +48,7 @@ const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: stri
       <Quiet>{EMPTY.open}</Quiet>
     ) : (
       <Stack space="space.100">
-        <Heading size="xsmall" as="h3">{`Open (${board.open.length})`}</Heading>
+        <Heading size="xsmall" as="h2">{`Open (${board.open.length})`}</Heading>
         <SoreSpotList items={board.open} empty={EMPTY.open} action="Open" onOpen={onOpen} />
       </Stack>
     )}
@@ -81,7 +80,6 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
       <TabPanel>
         <Stack space="space.100">
           <Box paddingBlockStart="space.100" />
-          <Quiet>{TAB_LEAD.ranked}</Quiet>
           <HurtsMost
             rows={board.hurtsMost}
             onOpen={followUp}
@@ -94,9 +92,6 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
             toReview={board.toReview.length}
             onReview={() => onTab(SORE_SPOTS_TAB)}
           />
-          <Disclosure what="how this is ranked">
-            <Quiet>{SENTENCE.rankingRule}</Quiet>
-          </Disclosure>
         </Stack>
       </TabPanel>
       <TabPanel>

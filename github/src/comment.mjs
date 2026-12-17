@@ -24,12 +24,22 @@ const FULL = /<!-- sore-spot-full: ([0-9a-f,]*) -->/;
 /** @param {string} id */
 const shortHash = (id) => createHash('sha256').update(id).digest('hex').slice(0, 12);
 
-/** @param {readonly import('./types').BridgeCard[]} cards */
+/**
+ * Written only where the comment holds a card. A comment with cards and no marker is read as
+ * one from before the hashes were kept, so a card held back (a public repository, a restricted
+ * incident) still needs the marker, empty; a comment with no card needs none.
+ * @param {readonly import('./types').BridgeCard[]} cards
+ * @returns {string[]}
+ */
 const fullMarker = (cards) =>
-  `<!-- sore-spot-full: ${cards
-    .filter(isShownInFull)
-    .map((card) => shortHash(card.soreSpotId))
-    .join(',')} -->`;
+  cards.length
+    ? [
+        `<!-- sore-spot-full: ${cards
+          .filter(isShownInFull)
+          .map((card) => shortHash(card.soreSpotId))
+          .join(',')} -->`,
+      ]
+    : [];
 
 /**
  * The hashes a comment says it shows in full; undefined for a comment from before they were
@@ -165,51 +175,80 @@ export function leadOf(reply) {
   return `Sore Spot: this change touches ${count} ${count === 1 ? 'sore spot' : 'sore spots'} and an answer is needed. Answer in Jira, on the Sore Spot panel of ${reply.workItemKey}.`;
 }
 
+/** The answer kinds, as Jira's panel names them. */
+const ANSWER_WORD = {
+  not_affected: 'Not affected',
+  plan_changed: 'Plan changed',
+  waiting: 'Waiting',
+  follow_up_fix: 'The follow-up’s fix',
+};
+
 /**
- * The verdict, in a few words: "Sore Spot: waiting for a person in Jira".
+ * The verdict, in one of four fixed words: passes, held, answer needed, to confirm in Jira.
  * @param {import('./types').CheckReply} reply
  */
 export function titleOf(reply) {
   if (reply.passes) return 'Sore Spot: passes';
-  if (!reply.workItemKey) return 'Sore Spot: does not pass yet';
-  if (WAITING_FOR_A_PERSON.test(reply.summary)) return 'Sore Spot: waiting for a person in Jira';
-  if (reply.outcome === 'answer_needed') return 'Sore Spot: an answer is needed in Jira';
-  return 'Sore Spot: does not pass yet';
+  if (!reply.workItemKey) return 'Sore Spot: held';
+  if (WAITING_FOR_A_PERSON.test(reply.summary)) return 'Sore Spot: to confirm in Jira';
+  if (reply.outcome === 'answer_needed') return 'Sore Spot: answer needed';
+  return 'Sore Spot: held';
 }
 
+/** @param {number} count */
+const soreSpots = (count) => `${count} ${count === 1 ? 'sore spot' : 'sore spots'}`;
+
 /**
- * Why, in a few words: Sore Spot's own first sentence, without the app's name the verdict
- * already gives, where it does not repeat the verdict.
+ * Where the answers stand, in a few words: "not answered", "2 not answered", "answered Not
+ * affected" where every answer is the same kind, "answered" where they differ, or "no answer
+ * asked".
+ * @param {readonly import('./types').BridgeCard[]} cards
+ */
+function answersOf(cards) {
+  const unanswered = cards.filter((card) => card.answerable && !card.answer).length;
+  if (unanswered)
+    return unanswered === cards.length ? 'not answered' : `${unanswered} not answered`;
+  const kinds = [...new Set(cards.flatMap((card) => (card.answer ? [card.answer.kind] : [])))];
+  if (kinds.length === 0) return 'no answer asked';
+  const word =
+    kinds.length === 1
+      ? ANSWER_WORD[/** @type {keyof typeof ANSWER_WORD} */ (kinds[0])]
+      : undefined;
+  return word ? `answered ${word}` : 'answered';
+}
+
+/** "waits for FERN-12": the key Sore Spot's own line names. */
+const WAITS_FOR = /waits for ([A-Z][A-Z0-9_]{0,9}-[1-9]\d*)/;
+
+/**
+ * What the verdict is about, from a fixed set: the sore spots and their answers, the follow-up
+ * waited for, or what is missing.
  * @param {import('./types').CheckReply} reply
  */
-function reasonOf(reply) {
-  if (!reply.passes && !reply.workItemKey) return 'no Jira work item is named';
-  if (!reply.passes && WAITING_FOR_A_PERSON.test(reply.summary))
-    return 'every sore spot is answered, and a person confirms the answer';
-  if (!reply.passes && reply.outcome === 'answer_needed') {
-    const count = reply.cards.length;
-    return `this change touches ${count} ${count === 1 ? 'sore spot' : 'sore spots'}`;
+function detailOf(reply) {
+  if (!reply.passes && !reply.workItemKey) return 'no Jira work item named';
+  if (reply.outcome === 'cure') return 'this is the follow-up';
+  if (reply.outcome === 'hands_off') return 'only a person may change this code';
+  if (reply.outcome === 'waiting') {
+    const key = WAITS_FOR.exec(reply.summary)?.[1];
+    return `waits for ${key ?? 'a follow-up'} to ship`;
   }
-  const [first = '', ...rest] = reply.summary.replace(/^Sore Spot: /, '').split('. ');
-  // "go ahead. Nothing more is asked of this change." reads as one clause.
-  const next = rest[0] ?? '';
-  const said =
-    first.length < 20 && next ? `${first}; ${next.charAt(0).toLowerCase()}${next.slice(1)}` : first;
-  return (said.charAt(0).toLowerCase() + said.slice(1)).replace(/\.$/, '');
+  if (reply.cards.length === 0) return 'no sore spot';
+  return `${soreSpots(reply.cards.length)}, ${answersOf(reply.cards)}`;
 }
 
 /**
- * The comment's one leading line: the verdict, why, and the work item, linked to Jira where
- * the link is plainly the Jira site's. "Sore Spot: passes — go ahead; nothing more is asked of
- * this change · [WMR-109](https://…/browse/WMR-109)". The key comes from the pull request: it
- * is shown as text unless it is plainly a key.
+ * The comment's one leading line, always the same three parts: the verdict, what it is about,
+ * and the work item, linked to Jira where the link is plainly the Jira site's. "Sore Spot:
+ * passes · 1 sore spot, answered Not affected · [WMR-110](https://…/browse/WMR-110)". The key
+ * comes from the pull request: it is shown as text unless it is plainly a key.
  * @param {import('./types').CheckReply} reply
  */
 export function leadLine(reply) {
   const key = reply.workItemKey;
   const link = key ? jiraLink(reply.workItemLink, key) : undefined;
   const where = key ? ` · ${link ? `[${plain(key)}](${link})` : plain(key)}` : '';
-  return `${titleOf(reply)} — ${plain(reasonOf(reply))}${where}`;
+  return `${titleOf(reply)} · ${detailOf(reply)}${where}`;
 }
 
 /**
@@ -224,7 +263,7 @@ export function checkComment(reply, context) {
     ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
     footer(context, true, reply.cards),
-    fullMarker(reply.cards),
+    ...fullMarker(reply.cards),
   ].join('\n\n');
 }
 
@@ -241,7 +280,6 @@ export const notCheckedComment = (why, passes, context) =>
     '### Sore Spot: not checked',
     `${plain(why)} Nothing was checked in this pull request, ${passes ? 'and the check passes because this workflow sets fail-open' : 'so the check does not pass'}. Re-running this job tries again.`,
     footer(context, false),
-    fullMarker([]),
   ].join('\n\n');
 
 /**

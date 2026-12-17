@@ -26,7 +26,7 @@ export const PressureRow = ({
       <WorkItemLink item={pressure.followUp} withTitle />
       <Inline space="space.075" alignBlock="center" shouldWrap>
         {pressure.proposedOnly ? <Lozenge>{LABEL.notYetReviewed}</Lozenge> : null}
-        {pressure.declined ? null : <TargetMark target={pressure.target} />}
+        {pressure.declined ? null : <TargetMark target={pressure.target} rank={pressure.rank} />}
         <Quiet>{compactLine(pressure)}</Quiet>
       </Inline>
       {reason ? <Text size="small">{reason}</Text> : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, lateBy, lateness, span, targetBarLabel } from '../../src/shared/format';
+import { age, lateBy, lateness, span, targetBarLabel, targetTone } from '../../src/shared/format';
 import { targetStatus } from '../../src/core/target';
 
 describe('lateness: weeks within the target, how far past it once late', () => {
@@ -62,5 +62,20 @@ describe('the target bar says its value', () => {
     expect(targetBarLabel({ weeks: 4, week: 157, past: true, overDays: 1070 })).toBe(
       'Week 157 of a 4-week target',
     );
+  });
+});
+
+describe('the late lozenge keeps red for what to ship first', () => {
+  it('is red only when late and ranked in the top three', () => {
+    const late = targetStatus(83, 4);
+    expect(targetTone(late, 1)).toBe('removed');
+    expect(targetTone(late, 3)).toBe('removed');
+    expect(targetTone(late, 4)).toBe('default');
+  });
+  it('is red on a follow-up’s own page, where no rank is shown beside it', () => {
+    expect(targetTone(targetStatus(83, 4))).toBe('removed');
+  });
+  it('stays calm within the target, at any rank', () => {
+    expect(targetTone(targetStatus(10, 4), 1)).toBe('inprogress');
   });
 });

@@ -55,9 +55,9 @@ The app's four pages are UI Kit tabs: **Start here**, **Follow-ups**, **Check a 
 open straight on their card, with no title that repeats the tab, each card the page's full
 width. A sore spot's review and a follow-up's "why it ranks" open under Follow-ups.
 
-Settings is two cards, because it saves two ways: **Rules (Save below)**, five sections saved
-together by one button, and **Pull request check (each change applies at once)**, the pairings
-and each repository's choices. A page that sends the reader to pairing opens Settings with the
+Settings is two cards, because it saves two ways: **Rules**, five sections saved together by
+one button, **Save rules**, and **Pull request check**, the pairings and each repository's
+choices, where each change saves as it is made. Each card's lead says which. A page that sends the reader to pairing opens Settings with the
 second card first.
 
 Small text inside a grey (sunken) box, such as **Ship this next** or a ready-made check, takes
@@ -307,11 +307,16 @@ beside a red card.
 
 The panel's collapsed header carries one lozenge, so a sore spot is noticed before anyone opens
 it (the issue context's `dynamicProperties`; Forge's `jira:issueGlance` is deprecated in favour
-of this module). It says, in order, "Waiting on WMR-6" (or "Waiting on a follow-up" where the
-sore spot is limited: the lozenge is read as the app), "Answer needed", "Done, not deployed",
-"Open: 2 sore spots" ("Open sore spot" for one), "To review" or "Healed", and nothing when
-none applies: the state first, in two to four words, beside the short label "Code status". The status is
-chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
+of this module). It leads with what the open panel leads with: this work item's own state. In
+order: "Waiting on WMR-6" (or "Waiting on a follow-up" where the sore spot is limited: the
+lozenge is read as the app); a follow-up's "Shipped", "Done, not deployed" or "Not deployed"; an
+incident's "To review", "Sore spot" or "Healed"; then, on work that only touched sore spots,
+"Answer needed", "To confirm", "Answered · 1 open", or "Sore spot" ("2 sore spots"). Sore spots
+other incidents left on the same files never outrank this work item's own state: after
+"Shipped", "Healed" or "To review" they are counted, as in "Shipped · 1 other open" or "Shipped ·
+answer needed". Nothing shows when none applies. Two to four words, beside the one-word label
+"Code" (Forge requires a label, and Jira draws the lozenge over the end of a longer one). The
+status is chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
 for it on the first render and each time the panel is collapsed. Done alone
 counts only when the incident's owner said at review that the follow-up has no code to
 deploy, such as a runbook; the panel says so. Commits that do not name its key never make it
@@ -352,7 +357,9 @@ which tells a person and an agent alike that the last fix did not hold here. A f
 30 days with no new incident on its code counts as **held**. The board charts the sore spots
 not yet healed, week by week for the last year, and counts how many fixes held. All of it is read from
 incident dates and healings, so a site sees its own history on the day it installs. Nothing
-is estimated.
+is estimated. The line under the chart counts as the Healed tab does: a sore spot found already
+closed is "closed before Sore Spot was installed", never healed, and the dates carry the year
+whenever the chart crosses one or is not this year.
 
 The sample world includes one re-injury: the search index rebuild healed in April and was
 hurt again in September.
@@ -610,9 +617,11 @@ workflow.
   comment gives the result first, then how to answer, then one collapsed block a sore spot
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
-  public. Its one leading line carries the verdict, the reason and the work item, linked to
-  Jira where the repository is private: "Sore Spot: an answer is needed in Jira — this change
-  touches 2 sore spots · WMR-109". When a card narrows (an incident restricted later, a pairing
+  public. Its one leading line is a fixed template: the verdict (passes, held, answer needed,
+  or to confirm in Jira), the sore spots and where their answers stand, and the work item,
+  linked to Jira: "Sore Spot: passes · 1 sore spot, answered Not affected · WMR-110", "Sore
+  Spot: answer needed · 2 sore spots, not answered · WMR-109", "Sore Spot: held · waits for
+  WMR-6 to ship · WMR-27", or, where nothing is asked, "… 1 sore spot, no answer asked". When a card narrows (an incident restricted later, a pairing
   made public), the old comment is deleted, with its edit history, and a new one written, so
   the story does not stay in GitHub's history of edits; otherwise the comment is edited. The
   answer is given in Jira, on the work item's Sore Spot panel,
