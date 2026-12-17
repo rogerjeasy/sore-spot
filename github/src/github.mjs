@@ -126,11 +126,11 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
     pullsOfCommit: (repository, sha) => call('GET', `/repos/${repository}/commits/${sha}/pulls`),
 
     /**
-     * The pull request's commits, oldest first: their trailers say whether a coding agent made
+     * The pull request's commits, oldest first: their authors and trailers say whether an agent made
      * it. GitHub lists at most 250.
      * @param {string} repository
      * @param {number} number
-     * @returns {Promise<Array<{ commit?: { message?: string } }>>}
+     * @returns {Promise<Array<import('./types').PullCommit>>}
      */
     pullCommits: (repository, number) =>
       pages(`/repos/${repository}/pulls/${number}/commits`, MAX_COMMIT_PAGES),

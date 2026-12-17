@@ -10,12 +10,29 @@ export interface PullRequest {
   /** How many files the pull request changes, as the event says: GitHub lists at most 3,000. */
   changed_files?: number;
   head?: { ref?: string; sha?: string };
-  /** The author. Sent with a check only to count distinct people: Sore Spot keeps a hash. */
-  user?: { login?: string };
+  /**
+   * The author. Sent with a check only to count distinct people: Sore Spot keeps a hash. A
+   * known agent's account, or a bot it does not know, says whether an agent made it.
+   */
+  user?: { login?: string; type?: string };
   /** The label "agent" says a coding agent made it. */
   labels?: Array<{ name?: string } | null>;
   /** How many commits it has, as the event says: GitHub lists at most 250. */
   commits?: number;
+}
+
+/** A person or bot's name and address, as a commit records them. */
+export interface Signature {
+  name?: string;
+  email?: string;
+}
+
+/** One commit of a pull request, as GitHub lists them: who wrote it, who pushed it. */
+export interface PullCommit {
+  commit?: { message?: string; author?: Signature | null; committer?: Signature | null };
+  /** The GitHub accounts behind the signatures, when GitHub can tell. */
+  author?: { login?: string; type?: string } | null;
+  committer?: { login?: string; type?: string } | null;
 }
 
 export interface GitHubEvent {

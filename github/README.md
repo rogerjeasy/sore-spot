@@ -259,17 +259,31 @@ repository's reach.
   repository is public, with the work item to open and whom to ask, and no word of the
   incident: turn it off in Jira, under Settings, for a private repository to get the cards
   in full.
-- **An agent's pull request is checked as an agent's.** When the pull request has the label
-  `agent`, or any of its commits has a `Co-authored-by:` trailer naming a known coding agent
-  (Claude, Copilot, Cursor, Devin, Codex, Aider, Gemini, Jules, OpenHands or Sweep), the
-  check is an agent's: at a "hands off" level only a person's change may merge, and an
-  agent's answer still needs a person to confirm it. A name only mentioned in a message, or
-  a person as co-author, does not count. Reading the commits needs `contents: read`, which
+- **An agent's pull request is checked as an agent's.** The check is an agent's when the
+  pull request has the label `agent`, or when any of these names a known coding agent:
+  - the account that opened it: `Copilot`, `copilot-swe-agent[bot]`,
+    `devin-ai-integration[bot]`, `claude[bot]`, `chatgpt-codex-connector[bot]`, `cursor[bot]`,
+    `openhands-agent`, `google-labs-jules[bot]`, `sweep-ai[bot]` and a few more;
+  - on any of its commits, the author's or committer's account, or the name and address
+    they signed with (such as `Cursor Agent <cursoragent@cursor.com>`, `noreply@anthropic.com`,
+    a bot's `@users.noreply.github.com` address, or a name ending in `(aider)`);
+  - on any of its commits, a `Co-authored-by:` trailer (Claude, Copilot, Cursor, Devin,
+    Codex, Aider, Gemini, Jules, OpenHands or Sweep).
+
+  Then at a "hands off" level only a person's change may merge, and an agent's answer still
+  needs a person to confirm it. Names are matched whole: a person called Jules, a name only
+  mentioned in a message, or a person as co-author, does not count. **Known automation, not
+  agents:** `dependabot[bot]`, `renovate[bot]` and `github-actions[bot]`; their pull requests
+  count as a person's unless a commit names an agent. Any other bot that opens a pull request
+  is one Sore Spot does not know, so the log says so and, at a "hands off" level, only a
+  person may merge it; label its pull requests `agent`, or ask for the bot to be added to the
+  lists in `src/agentNames.mjs`. Reading the commits needs `contents: read`, which
   the workflow above gives. It fails closed: if GitHub refuses, or the pull request has more
   than the 250 commits GitHub lists, the log says so and, at a "hands off" level, only a
   person may merge it. Adding or taking off the label checks again (`labeled`,
-  `unlabeled`). An agent that writes no trailer is not recognised: label its pull requests
-  `agent`.
+  `unlabeled`). An agent that works under a person's own account and leaves no trace in its
+  commits is not recognised: label its pull requests `agent`.
+
 - **Sends the pull request's number and head commit.** An answer given in Jira while this
   pull request's check waits is kept for this pull request: another pull request named after
   the same work item is asked again, and its card says "This is a different pull request from

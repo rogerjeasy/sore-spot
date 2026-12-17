@@ -172,13 +172,16 @@ Whoever confirms an answer sees one line, such as
 "Covers: modules/varnish/manifests/instance.pp".
 
 A pull request a coding agent made is checked as an agent's change. The GitHub Action counts
-it so when the pull request has the label `agent`, or any of its commits has a
-`Co-authored-by:` trailer naming a known coding agent (Claude, Copilot, Cursor, Devin, Codex
-and a few more). Then "hands off" holds at the merge: only a person's change may merge
-there. It fails closed: when GitHub will not list the commits, or the pull request has more
-than the 250 it lists, the change is held as an agent's wherever the level is hands off.
-Adding or taking off the label checks again. An agent that writes no trailer, on an
-unlabelled pull request, counts as a person's.
+it so when the pull request has the label `agent`; when a known coding agent's account opened
+it (Copilot, Devin, Claude, Codex, Cursor, OpenHands, Jules or Sweep); or when any of its
+commits has such an account, or an agent's signing name or address, as author or committer,
+or a `Co-authored-by:` trailer naming a known coding agent. Then "hands off" holds at the
+merge: only a person's change may merge there. It fails closed: when GitHub will not list
+the commits, the pull request has more than the 250 it lists, or a bot Sore Spot does not
+know opened it, the change is held as an agent's wherever the level is hands off.
+Dependabot, Renovate and GitHub Actions are known automation, not agents. Adding or taking
+off the label checks again. An agent that works under a person's own account and leaves no
+trace in its commits, on an unlabelled pull request, counts as a person's.
 
 A person confirms once per work item, not once per answer. Where an agent answered several
 sore spots on one work item (a comment-only change that touches two of them), the panel says

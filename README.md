@@ -214,10 +214,12 @@ features: [friction.md](friction.md).
   Answers given before this rule cover nothing, and are asked once more where a sore file is
   matched.
 - **"Hands off" on a pull request needs a sign of the agent.** The GitHub Action counts a pull
-  request as an agent's when it has the label `agent`, or any of its commits has a
-  `Co-authored-by:` trailer naming a known coding agent; when its commits cannot be read, it
-  is held as an agent's at "hands off". An agent that writes no trailer, on an unlabelled pull
-  request, is checked as a person's. Bitbucket's merge check always checks
+  request as an agent's when it has the label `agent`, a known coding agent's account opened
+  it, or any of its commits was written or pushed by one or has a `Co-authored-by:` trailer
+  naming one; when its commits cannot be read, or a bot it does not know opened it, it is held
+  as an agent's at "hands off". An agent that works under a person's own account and leaves
+  no trace in its commits, on an unlabelled pull request, is checked as a person's.
+  Bitbucket's merge check always checks
   the author as a person. An agent's answer is still refused at "hands off" wherever it
   answers through Sore Spot.
 - The GitHub Action reports every work item a deployment names, ten a request, but reads
