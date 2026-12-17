@@ -80,7 +80,6 @@ async function keep(soreSpotId: string, items: ChainItem[], viewer: Requester): 
 
 const UNAVAILABLE =
   'The Teamwork Graph could not be read just now. This is Sore Spot’s last copy of the chain.';
-const SAMPLE = 'The sample world’s records are not in the Teamwork Graph.';
 
 const CHANGES_UNREAD = 'Jira Service Management’s change records could not be read just now.';
 
@@ -105,7 +104,8 @@ export async function readChain(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot || !(await mayRead(soreSpot)))
     throw new UserError('This sore spot cannot be read.');
-  if (soreSpot.world === 'sample') return fromSnapshot(soreSpotId, SAMPLE, viewer);
+  // Sample work items are real Jira work items, and their deployments real Jira records: the graph
+  // links them like any other.
   const changes = await readChanges(soreSpot);
   return { ...(await readGraph(soreSpot, viewer, cloudId)), ...changes };
 }
