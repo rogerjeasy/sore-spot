@@ -1,11 +1,13 @@
 /** The board's top: which records it shows, and its three numbers in one compact row. */
 import React from 'react';
-import { Button, ButtonGroup } from '@forge/react';
+import { Button, ButtonGroup, Stack } from '@forge/react';
 import type { World } from '../../../shared/domain';
-import { age, wordFor } from '../../../shared/format';
+import { age } from '../../../shared/format';
+import type { BoardNumberName } from '../../../shared/pressureWords';
+import { BOARD_NUMBER, zeroNumbersLine } from '../../../shared/pressureWords';
 import { wordsOfWorld } from '../../../shared/sampleWorldWords';
 import type { BoardView } from '../../../shared/views/board';
-import { SampleTag } from '../../components/basics';
+import { Quiet, SampleTag } from '../../components/basics';
 import { Stat, StatRow } from '../../components/Stat';
 import type { NumberQuestion } from './NumberRowsDialog';
 
@@ -49,31 +51,54 @@ interface Props {
   onTab: (tab: number) => void;
 }
 
+interface Tile {
+  name: BoardNumberName;
+  value: number;
+  note?: string;
+  onOpen: () => void;
+}
+
+/**
+ * A number at zero is not drawn as a tile, the same rule the ranked table follows: the zeros
+ * are said once, in a sentence, under the tiles that remain.
+ */
 export const Numbers = ({ board, onAsk, onTab }: Props) => {
   const { numbers, world } = board;
   const oldest =
     numbers.oldestDays === undefined ? undefined : `The oldest: ${age(numbers.oldestDays)}.`;
+  const tiles: Tile[] = [
+    {
+      name: 'unfinished',
+      value: numbers.unfinishedFollowUps,
+      note: oldest,
+      onOpen: () => onTab(TAB.hurtsMost),
+    },
+    { name: 'waiting', value: numbers.workWaiting, onOpen: () => onTab(TAB.waiting) },
+    {
+      name: 'plansChanged',
+      value: numbers.plansChanged,
+      onOpen: () => onAsk({ kind: 'plans_changed', world }),
+    },
+  ];
+  const shown = tiles.filter((tile) => tile.value > 0);
+  const zeros = zeroNumbersLine(tiles.filter((tile) => tile.value === 0).map((tile) => tile.name));
   return (
-    <StatRow>
-      <Stat
-        compact
-        value={numbers.unfinishedFollowUps}
-        label={`unfinished ${wordFor(numbers.unfinishedFollowUps, 'follow-up')}`}
-        note={oldest}
-        onOpen={() => onTab(TAB.hurtsMost)}
-      />
-      <Stat
-        compact
-        value={numbers.workWaiting}
-        label={`${wordFor(numbers.workWaiting, 'piece')} of work waiting for one`}
-        onOpen={() => onTab(TAB.waiting)}
-      />
-      <Stat
-        compact
-        value={numbers.plansChanged}
-        label={`${wordFor(numbers.plansChanged, 'plan')} changed after a warning, 30 days`}
-        onOpen={() => onAsk({ kind: 'plans_changed', world })}
-      />
-    </StatRow>
+    <Stack space="space.100">
+      {shown.length ? (
+        <StatRow>
+          {shown.map((tile) => (
+            <Stat
+              key={tile.name}
+              compact
+              value={tile.value}
+              label={BOARD_NUMBER[tile.name](tile.value)}
+              note={tile.note}
+              onOpen={tile.onOpen}
+            />
+          ))}
+        </StatRow>
+      ) : null}
+      {zeros ? <Quiet>{zeros}</Quiet> : null}
+    </Stack>
   );
 };
