@@ -5,6 +5,7 @@
 import React from 'react';
 import { Box, Button, Heading, Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { age, plural, wordFor } from '../../../shared/format';
+import { PROPOSALS } from '../../../shared/proposalWords';
 import { READING_SITE, scanLine } from '../../../shared/startWords';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { Loading, Quiet } from '../../components/basics';
@@ -18,6 +19,8 @@ interface Props {
   busy: boolean;
   onScan: () => void;
   onOpenBoard: () => void;
+  /** Opens every proposed file waiting for this person. */
+  onOpenProposals: () => void;
   onOpenFollowUp: (followUpId: string) => void;
 }
 
@@ -65,9 +68,18 @@ const HowRead = ({ view }: { view: StartView }) => (
   </Disclosure>
 );
 
-export const YourSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }: Props) => {
+export const YourSite = ({
+  view,
+  busy,
+  onScan,
+  onOpenBoard,
+  onOpenProposals,
+  onOpenFollowUp,
+}: Props) => {
   const { scan } = view;
   const unfinished = scan.withUnfinished > 0;
+  // Files waiting for this person come first: until they are approved, nothing is hit.
+  const proposals = view.proposalsWaiting ?? 0;
   const reading = scan.status === 'running' || scan.status === 'never';
   return (
     <Box xcss={surface}>
@@ -82,8 +94,13 @@ export const YourSite = ({ view, busy, onScan, onOpenBoard, onOpenFollowUp }: Pr
             </Stack>
           </Box>
           <Inline space="space.100" shouldWrap>
+            {proposals > 0 ? (
+              <Button appearance="primary" onClick={onOpenProposals}>
+                {PROPOSALS.action(proposals)}
+              </Button>
+            ) : null}
             {unfinished ? (
-              <Button appearance="primary" onClick={onOpenBoard}>
+              <Button appearance={proposals > 0 ? 'default' : 'primary'} onClick={onOpenBoard}>
                 {`Review the ${plural(scan.withUnfinished, 'proposed sore spot')}`}
               </Button>
             ) : null}

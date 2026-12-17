@@ -94,7 +94,9 @@ has the commands. One button removes a sample world.
   groups each commit's files by the Jira keys its message names (or another tracker's ids,
   such as Wikimedia's `Bug: T216140`), and proposes them to each incident's owner. Merged
   pull requests and coding agents propose files the same way. Proposed files warn nobody
-  until the owner approves them.
+  until the owner approves them, and one page gathers every proposal waiting for a person
+  across their incidents: "7 proposals wait for you: review them", approved one incident at a
+  time or all at once, each under the same Jira right as its own review.
 - **Times hit, from day one.** The same run counts the past commits that changed those files
   (400 days by default) as hits, so the ranking means something before the first pull request
   is checked. Only each commit's id, time, hashed author and the known files it changed

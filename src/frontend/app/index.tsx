@@ -9,6 +9,7 @@ import { BoardPage } from './board/BoardPage';
 import { CheckPage } from './check/CheckPage';
 import { FollowUpPage } from './followUp/FollowUpPage';
 import { ReviewPage } from './review/ReviewPage';
+import { ProposalsPage } from './proposals/ProposalsPage';
 import { StartPage } from './start/StartPage';
 
 /** Settings, opened at pairing when a page sent the reader there for it. */
@@ -34,6 +35,9 @@ const Pages = () => (
         </Route>
         <Route path="/review/:soreSpotId">
           <ReviewPage />
+        </Route>
+        <Route path="/proposals">
+          <ProposalsPage />
         </Route>
         <Route path="/follow-up/:followUpId">
           <FollowUpPage />

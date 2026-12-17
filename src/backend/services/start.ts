@@ -24,6 +24,7 @@ import { readSettings } from '../store/support/settings';
 import { readableIds } from './readers';
 import { scanSummary } from './siteScan';
 import { readRecurrence } from './recurrence';
+import { countProposals } from './proposals';
 import { UserError } from './workItems';
 
 const MAX_TEXT = 200;
@@ -44,20 +45,31 @@ async function scanView(): Promise<ScanView> {
 }
 
 export async function readStart(): Promise<StartView> {
-  const [scan, sample, own, settings, projects, pullRequestCheckPaired, recurrence, admin] =
-    await Promise.all([
-      scanView(),
-      readDemoStatus('sample'),
-      readDemoStatus('own'),
-      readSettings(),
-      listProjects('user').catch(() => []),
-      isBridgePaired(),
-      readRecurrence(),
-      isJiraAdmin(),
-    ]);
+  const [
+    scan,
+    sample,
+    own,
+    settings,
+    projects,
+    pullRequestCheckPaired,
+    recurrence,
+    admin,
+    waiting,
+  ] = await Promise.all([
+    scanView(),
+    readDemoStatus('sample'),
+    readDemoStatus('own'),
+    readSettings(),
+    listProjects('user').catch(() => []),
+    isBridgePaired(),
+    readRecurrence(),
+    isJiraAdmin(),
+    countProposals('real').catch(() => 0),
+  ]);
   const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
     scan,
+    proposalsWaiting: waiting,
     recurrence,
     sample,
     own,

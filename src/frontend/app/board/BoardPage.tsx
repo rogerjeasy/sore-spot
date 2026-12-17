@@ -81,6 +81,8 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
             backlogSearch={board.backlogSearch}
             onPair={() => navigate(ROUTE.pairing)}
             onCameBack={onCameBack}
+            proposals={board.proposalsWaiting}
+            onProposals={() => navigate(ROUTE.proposals)}
           />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>

@@ -20,6 +20,7 @@ describe('the page tabs', () => {
     expect(tabOf(ROUTE.rules)).toBe(3);
     expect(tabOf(ROUTE.review('s1'))).toBe(1);
     expect(tabOf(ROUTE.followUp('f1'))).toBe(1);
+    expect(tabOf(ROUTE.proposals)).toBe(1);
     expect(tabOf('/')).toBe(0);
     expect(tabOf('')).toBe(0);
   });

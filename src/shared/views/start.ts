@@ -83,6 +83,8 @@ export interface LoopProgress {
 
 export interface StartView {
   scan: ScanView;
+  /** Proposals of files waiting for this viewer, on incidents they may edit. */
+  proposalsWaiting: number;
   /** The site's incidents that keep coming back, read at the last scan. */
   recurrence?: RecurrenceView;
   sample: DemoStatus;

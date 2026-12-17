@@ -18,6 +18,8 @@ export const ROUTE = {
   /** Settings, opened at pairing a code host. */
   pairing: '/rules?open=pairing',
   review: (soreSpotId: string) => `/review/${soreSpotId}`,
+  /** Every proposed file waiting for the viewer, in one pass. */
+  proposals: '/proposals',
   followUp: (followUpId: string) => `/follow-up/${followUpId}`,
 } as const;
 
@@ -45,7 +47,12 @@ export const ALIASES: Readonly<Record<string, string>> = {
  * Follow-ups, so they sit under it; anything unknown opens at Start here, as the router does.
  */
 export function tabOf(pathname: string): number {
-  if (pathname.startsWith('/review/') || pathname.startsWith('/follow-up/')) return BOARD_TAB;
+  if (
+    pathname.startsWith('/review/') ||
+    pathname.startsWith('/follow-up/') ||
+    pathname === ROUTE.proposals
+  )
+    return BOARD_TAB;
   const route = ALIASES[pathname] ?? pathname;
   const index = PAGES.findIndex((page) => route === page.route);
   return index === -1 ? 0 : index;

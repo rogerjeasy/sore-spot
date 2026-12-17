@@ -1,4 +1,5 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
+import { countProposals } from './proposals';
 import { readRecurrence } from './recurrence';
 import { readDemoStatus, replayDatesFor } from '../sample/status';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
@@ -134,11 +135,12 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const world = preferredWorld(worlds, asked);
   // Set before any line is put into words: the history's lines name dates too.
   const clock = await replayDatesFor(world);
-  const [book, healing, changed, recurrence] = await Promise.all([
+  const [book, healing, changed, recurrence, proposalsWaiting] = await Promise.all([
     loadPressure(world, settings, new Date(), 'viewer'),
     readHealing(world),
     readNumberRows({ kind: 'plans_changed', world }),
     world === 'real' ? readRecurrence() : Promise.resolve(undefined),
+    world === 'real' ? countProposals('real').catch(() => 0) : Promise.resolve(undefined),
   ]);
   const { ranked, linked } = splitNoise(book, settings);
   const all = healing.soreSpots;
@@ -180,6 +182,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
       debt: debtOf(healing),
       held: heldCount(healing),
       recurrence,
+      proposalsWaiting,
       backlogSearch: pressureSearchUrl(
         settings.site.pressureFields,
         ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),

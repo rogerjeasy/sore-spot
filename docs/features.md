@@ -256,6 +256,22 @@ under their own name. The files the whole repository shares (lock files, lint an
 settings, `CONTRIBUTORS` and the like; see backfill below) are never proposed. A
 pull request of more than 50 files proposes nothing; the comment says to name them at review.
 
+Reviewing them one sore spot at a time left a new site's board silent for weeks, so every
+proposed file waiting for a person is also gathered on one page, **Proposed files waiting for
+you** (`/proposals`, `src/core/proposals.ts`). Start here, and the board while nothing has been
+hit or reviewed, offer it as one action: "7 proposals wait for you: review them". Each
+proposal is one incident: its key and date, its unfinished follow-ups (an incident or an alert
+linked as work is not one), each file with where it came from ("From the merged pull request
+#12 in acme/payments", "From past commits naming T216140 in operations/puppet", "Reported by a
+coding agent, for Inès Duarte"), and the card's words, approved or drafted, or none yet. The
+person approves one incident's files, or all of them at once, under their own name. The rights
+do not change: only incidents the person may edit in Jira are listed (asked of Jira as them,
+at most 50 in one look), and each is asked again when they approve. Only the files they saw that
+still wait are approved: a file turned down since stays out, and a file that arrived since is
+not approved unseen. Lock files and other files the whole repository shares, the site's silent
+files, and healed or retired sore spots are left out. Turning one file down is still done in
+the incident's review.
+
 Where Jira Service Management mirrors Bitbucket Pipelines deployments as "[System] Change"
 work items, linked to the work they deployed through the "Deployments" link type, the
 repository each one names is proposed too: `repository: Billing`, a whole repository with no

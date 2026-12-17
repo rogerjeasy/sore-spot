@@ -10,6 +10,7 @@ import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
 import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import { countCell, RANKED_COLUMNS } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
+import { PROPOSALS } from '../../../shared/proposalWords';
 import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Table } from '../../components/Table';
@@ -111,11 +112,28 @@ const WIDTHS = [5, 30, undefined, undefined, undefined, undefined, undefined, un
 const nothingHit = (rows: readonly FollowUpPressure[]): boolean =>
   rows.every((pressure) => pressure.runInto === 0);
 
+/** The one action when files wait for this person: nothing is hit until they are approved. */
+const ProposalsWaiting = ({ count, onOpen }: { count?: number; onOpen?: () => void }) =>
+  count && onOpen ? (
+    <Inline>
+      <Button appearance="primary" onClick={onOpen}>
+        {PROPOSALS.action(count)}
+      </Button>
+    </Inline>
+  ) : null;
+
+interface WaitingProps {
+  onPair?: () => void;
+  proposals?: number;
+  onProposals?: () => void;
+}
+
 /** On a site's own records, nothing hit yet: hits come from a paired code host. */
-const NothingHitOnSite = ({ onPair }: { onPair?: () => void }) => (
+const NothingHitOnSite = ({ onPair, proposals, onProposals }: WaitingProps) => (
   <Stack space="space.075">
     <Text>{SENTENCE.nobodyHitYetOnSite}</Text>
-    {onPair ? (
+    <ProposalsWaiting count={proposals} onOpen={onProposals} />
+    {onPair && !proposals ? (
       <Inline>
         <Button appearance="primary" onClick={onPair}>
           {PAIR_BUTTON}
@@ -125,16 +143,15 @@ const NothingHitOnSite = ({ onPair }: { onPair?: () => void }) => (
   </Stack>
 );
 
-interface ZeroLineProps {
+interface ZeroLineProps extends WaitingProps {
   rows: FollowUpPressure[];
-  onPair?: () => void;
 }
 
 /** Times hit is zero everywhere: nothing has been checked yet, which is worth saying. */
-const ZeroLine = ({ rows, onPair }: ZeroLineProps) => {
+const ZeroLine = ({ rows, ...waiting }: ZeroLineProps) => {
   if (rows.length === 0 || !nothingHit(rows)) return null;
   return rows[0]?.world === 'real' ? (
-    <NothingHitOnSite onPair={onPair} />
+    <NothingHitOnSite {...waiting} />
   ) : (
     <Text>{SENTENCE.nobodyRanIntoYet}</Text>
   );
@@ -149,6 +166,9 @@ interface Props {
   onPair?: () => void;
   /** Opens the incidents behind a follow-up's came-back count. */
   onCameBack?: (followUpId: string) => void;
+  /** Proposals of files waiting for the viewer, and the page that approves them. */
+  proposals?: number;
+  onProposals?: () => void;
 }
 
 /** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
@@ -161,7 +181,15 @@ const InJira = ({ href }: { href?: string }) =>
     </Text>
   ) : null;
 
-export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair, onCameBack }: Props) => {
+export const HurtsMost = ({
+  rows,
+  onOpen,
+  backlogSearch,
+  onPair,
+  onCameBack,
+  proposals,
+  onProposals,
+}: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const cells = (p: FollowUpPressure): ReactNode[] => [
     <Text key="rank" weight="bold">
@@ -179,7 +207,10 @@ export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair, onCameBack }: P
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
-      <ZeroLine rows={rows} onPair={onPair} />
+      {allProposed && !nothingHit(rows) ? (
+        <ProposalsWaiting count={proposals} onOpen={onProposals} />
+      ) : null}
+      <ZeroLine rows={rows} onPair={onPair} proposals={proposals} onProposals={onProposals} />
       <Table
         columns={[...RANKED_COLUMNS]}
         widths={WIDTHS}
