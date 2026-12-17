@@ -17,11 +17,19 @@ const db = vi.hoisted(() => ({
   /** The note of which pull requests wait cannot be read. */
   unreadable: false,
   bound: [] as Array<[string[], string]>,
+  /** The head commit each waiting pull request was last checked at. */
+  heads: {} as Record<string, string>,
+  /** The viewer may open the incident: its cards are shown in full. */
+  browsable: true,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => {
     if (db.unreadable) throw new Error('storage is down');
     return db.waiting;
+  },
+  waitingNotes: async () => {
+    if (db.unreadable) throw new Error('storage is down');
+    return db.waiting.map((pullRequest) => ({ pullRequest, headSha: db.heads[pullRequest] }));
   },
   notePullRequest: async () => undefined,
 }));
@@ -117,11 +125,25 @@ vi.mock('../../src/backend/jira/viewerReader', () => ({
   canEdit: async () => true,
   incidentAccess: async () => 'can_read',
 }));
-vi.mock('../../src/backend/services/cards', () => ({ buildCards: async () => [] }));
+vi.mock('../../src/backend/services/cards', () => ({
+  buildCards: async (
+    requests: Array<{ soreSpot: { id: string }; answer?: unknown; form?: string }>,
+  ) =>
+    requests.map((request) => ({
+      soreSpotId: request.soreSpot.id,
+      form: request.form,
+      currentAnswer: request.answer,
+    })),
+}));
 vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: async () => [] }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/readers', () => ({
-  browsableIncidents: async () => new Set(),
+  browsableIncidents: async () => new Set(db.browsable ? ['i1'] : []),
+}));
+// A token names its pull request and head here, so the tests can read what was sent back.
+vi.mock('../../src/backend/services/seenTokens', () => ({
+  tokenOf: async (pullRequest: string, headSha: string) => `${pullRequest}@${headSha}`,
+  choiceTokenOf: async (pullRequest: string) => `choice:${pullRequest}`,
 }));
 vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'fernhill' }));
 
@@ -131,6 +153,9 @@ const { check } = await import('../../src/backend/services/check');
 
 const INES = { accountId: 'ines', name: 'Inès Duarte' };
 const TOM = { accountId: 'tom', name: 'Tom Okafor' };
+
+/** What a screen opened now sends back. */
+const seenNow = () => Object.entries(db.heads).map(([pr, head]) => `${pr}@${head}`);
 
 const answer = (kind: 'agent' | 'person', forPullRequest?: string) =>
   giveAnswer({
@@ -144,6 +169,8 @@ const answer = (kind: 'agent' | 'person', forPullRequest?: string) =>
     surface: kind === 'agent' ? 'tool' : 'panel',
     readers: ['app'],
     covers: kind === 'agent' ? undefined : [],
+    // A screen sends back the head commits it showed; an agent's tool has none.
+    ...(kind === 'agent' ? {} : { seen: seenNow() }),
   });
 
 const outcome = async () =>
@@ -165,6 +192,8 @@ beforeEach(() => {
   db.waiting = [];
   db.unreadable = false;
   db.bound = [];
+  db.heads = {};
+  db.browsable = true;
 });
 
 describe('an answer given while a pull request’s check waits', () => {
@@ -185,6 +214,30 @@ describe('an answer given while a pull request’s check waits', () => {
   });
 });
 
+describe('the head commit an answer and its confirmation are given at', () => {
+  it('an answer given while a pull request waits keeps the head commit it was checked at', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('person');
+    expect(db.answers[0]).toMatchObject({ pullRequest: 'acme/app#12', headSha: 'aaaaaaa1' });
+  });
+  it('a confirmation keeps the head commit its pull request waits at now', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('agent');
+    db.heads = { 'acme/app#12': 'bbbbbbb2' };
+    await confirmAnswer('a1', TOM, undefined, ['acme/app#12@bbbbbbb2']);
+    expect(db.confirmations[0]).toMatchObject({ answerId: 'a1', headSha: 'bbbbbbb2' });
+  });
+  it('a confirmation that binds an answer keeps that pull request’s head commit', async () => {
+    await answer('agent');
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'ccccccc3' };
+    await confirmAnswer('a1', TOM, undefined, ['acme/app#12@ccccccc3']);
+    expect(db.confirmations[0]).toMatchObject({ headSha: 'ccccccc3' });
+  });
+});
+
 describe('an answer while several pull requests of the work item wait', () => {
   beforeEach(() => {
     db.waiting = ['acme/app#12', 'acme/app#13'];
@@ -193,9 +246,9 @@ describe('an answer while several pull requests of the work item wait', () => {
     await answer('person', 'acme/app#12');
     expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
   });
-  it('is refused, in plain words naming them, when none was chosen', async () => {
+  it('is refused, in plain words naming none of them, when none was chosen', async () => {
     await expect(answer('person')).rejects.toThrow(
-      'Several pull requests wait on this work item: acme/app#12, acme/app#13. Choose the one this is for.',
+      'Several pull requests wait on this work item. Choose the one this is for.',
     );
     expect(db.answers).toEqual([]);
   });
@@ -224,7 +277,7 @@ describe('confirming an answer already given for a pull request', () => {
   });
   it('is refused when the person chose another pull request, and nothing is recorded', async () => {
     await expect(confirmAnswer('a1', TOM, 'acme/app#13')).rejects.toThrow(
-      'An answer here was given for acme/app#12, not the pull request you chose.',
+      'An answer here was given for another pull request than the one you chose.',
     );
     expect(db.confirmations).toEqual([]);
     expect(db.bound).toEqual([]);
@@ -248,11 +301,49 @@ describe('the work item’s panel names the pull requests that wait', () => {
     });
   it('when several wait, so the person can choose', async () => {
     db.waiting = ['acme/app#12', 'acme/app#13'];
-    expect((await onPanel()).pullRequestsWaiting).toEqual(['acme/app#12', 'acme/app#13']);
+    expect((await onPanel()).pullRequestChoices).toEqual([
+      { value: 'choice:acme/app#12', label: 'acme/app#12' },
+      { value: 'choice:acme/app#13', label: 'acme/app#13' },
+    ]);
+  });
+  it('to a viewer shown only restricted cards, by number, with no name or head', async () => {
+    db.browsable = false;
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    const panel = await onPanel();
+    expect(panel.pullRequestChoices).toEqual([
+      { value: 'choice:acme/app#12', label: 'Pull request 1' },
+      { value: 'choice:acme/app#13', label: 'Pull request 2' },
+    ]);
+    expect(panel.waitingHeads).toBeUndefined();
+    expect(panel.waitingTokens).toEqual(['acme/app#12@aaaaaaa1']);
+    expect(panel.cards.length).toBeGreaterThan(0);
+    expect(panel.cards.map((card) => card.form)).toEqual(['restricted']);
+  });
+  it('an answer given for the choice a screen sent is bound to its pull request', async () => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    await answer('person', 'choice:acme/app#13');
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#13');
   });
   it('not when one waits: the answer binds to it', async () => {
     db.waiting = ['acme/app#12'];
-    expect((await onPanel()).pullRequestsWaiting).toBeUndefined();
+    expect((await onPanel()).pullRequestChoices).toBeUndefined();
+  });
+  it('with the head commit each waits at, which the screen sends back', async () => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    const panel = await onPanel();
+    expect(panel.waitingHeads).toEqual({ 'acme/app#12': 'aaaaaaa1' });
+    expect(panel.waitingTokens).toEqual(['acme/app#12@aaaaaaa1']);
+  });
+  it('offers to confirm again an answer confirmed at an older head of its pull request', async () => {
+    db.waiting = ['acme/app#12'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    await answer('agent');
+    await confirmAnswer('a1', TOM, undefined, ['acme/app#12@aaaaaaa1']);
+    expect((await onPanel()).cards[0]?.currentAnswer?.confirmAgainAt).toBeUndefined();
+    db.heads = { 'acme/app#12': 'bbbbbbb2' };
+    expect((await onPanel()).cards[0]?.currentAnswer?.confirmAgainAt).toBe('bbbbbbb2');
   });
 });
 

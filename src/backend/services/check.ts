@@ -25,10 +25,10 @@ import { buildCards } from './cards';
 import { restrictedAnswer } from '../../shared/restrictedAnswer';
 import { changeKeyOf } from './changes';
 import type { GivenAnswer } from './checkAnswers';
-import { answersOf, noteCheck, standing } from './checkAnswers';
+import { answersOf, noteCheck, offerConfirmAgain, standing } from './checkAnswers';
 import type { Found } from './checkMatch';
 import { findTouched } from './checkMatch';
-import { choicesOn } from './pullRequestBinding';
+import { screenFields, screenWaitingFor } from './pullRequestBinding';
 import { readHealedNotes } from './healedNotes';
 import { toWorkItemRef } from './refs';
 import { recordTouches } from './touches';
@@ -66,6 +66,10 @@ export interface CheckInput {
   wholeChange?: boolean;
   /** Whether an agent made the change cannot be told: held as an agent's at hands off. */
   maybeAgent?: boolean;
+  /** The head commit. On an agent's pull request a new one after the confirmation asks again. */
+  headSha?: string;
+  /** Of a check sent in several batches: which this is, from 1, and how many there are. */
+  batch?: { index: number; count: number };
 }
 
 interface Context {
@@ -172,6 +176,8 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     planningOnly: found.planningOnly,
     matched: matched?.entryIds ?? [],
     pullRequest: input.pullRequest,
+    headSha: input.headSha,
+    byAgent: input.actor.kind === 'agent' || input.maybeAgent === true,
   });
   return {
     soreSpot,
@@ -239,16 +245,6 @@ async function recordCheck(
   await noteCheck(change, input, outcome);
 }
 
-/** A screen showing cards names the pull requests to choose among, when several wait. */
-const choicesFor = (
-  change: NamedWorkItem | undefined,
-  input: CheckInput,
-  cards: number,
-): Promise<string[] | undefined> =>
-  change && cards > 0 && (input.surface === 'panel' || input.surface === 'check_screen')
-    ? choicesOn(change.item.id)
-    : Promise.resolve(undefined);
-
 export async function check(input: CheckInput): Promise<CheckResult> {
   const settings = await readSettings();
   const change = input.workItemKey
@@ -256,7 +252,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     : undefined;
   const [touched, answers] = await Promise.all([
     findTouched(input, change, settings),
-    answersOf(change, input.pullRequest),
+    answersOf(change, { ...input, binds: input.preview !== true }),
   ]);
   const live = touched.found.map((found) => found.soreSpot);
   // Only a healing a check may still name is worth asking Jira about.
@@ -279,10 +275,11 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     settings,
     formOf: async (soreSpot) => (await formOf(soreSpot, context)).form,
   });
-  const choices = await choicesFor(change, input, shown.length);
+  const waiting = await screenWaitingFor(change?.item.id, input.surface, shown.length);
+  const cards = offerConfirmAgain(shown, answers, waiting.heads);
   return {
     outcome,
-    cards: await buildCards(shown, settings, { viewer: browsable !== undefined }),
+    cards: await buildCards(cards, settings, { viewer: browsable !== undefined }),
     moreCount: more,
     rehearsal,
     matchedByPathOnly: touched.matchedByPathOnly,
@@ -292,6 +289,9 @@ export async function check(input: CheckInput): Promise<CheckResult> {
     waitingFor: shown.find((request) => request.answer?.kind === 'waiting')?.answer?.waitingFor,
     healed: notes.length > 0 ? notes : undefined,
     sample: await sampleOf([...live, ...healed]),
-    ...(choices ? { pullRequestsWaiting: choices } : {}),
+    ...screenFields(
+      waiting,
+      shown.every((request) => request.form === 'restricted'),
+    ),
   };
 }

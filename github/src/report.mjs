@@ -7,6 +7,7 @@
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { knownRepository } from './context.mjs';
 import { changeOf } from './files.mjs';
+import { deployedKeys, deploymentSources } from './deployed.mjs';
 import { keysIn, MAX_KEYS } from './keys.mjs';
 import { deploymentRequest, environmentType, fixFilesRequest } from './requests.mjs';
 
@@ -70,100 +71,6 @@ export async function fixFiles(deps) {
 }
 
 /**
- * Whether a title undoes a change: git's `Revert "..."`, once or an odd number of times (a
- * revert of a revert puts the change back, as git's `Reapply "..."` does). Undefined when the
- * title says neither.
- * @param {string} title
- * @returns {boolean | undefined}
- */
-function titleReverts(title) {
-  if (/^Reapply "/.test(title)) return false;
-  const depth = (title.match(/^(?:Revert ")+/)?.[0].length ?? 0) / 'Revert "'.length;
-  return depth > 0 ? depth % 2 === 1 : undefined;
-}
-
-/**
- * Whether a branch is one GitHub's Revert button made: `revert-12-...`, an odd number of times.
- * @param {string | undefined} branch
- * @returns {boolean}
- */
-function isRevertBranch(branch) {
-  const prefixes = (branch ?? '').match(/^(?:revert-\d+-)+/)?.[0].match(/revert-\d+-/g) ?? [];
-  return prefixes.length % 2 === 1;
-}
-
-/** GitHub's merge commit: "Merge pull request #13 from acme/revert-12-fix", then its title. */
-const MERGE = /^Merge pull request #\d+ from [^/\s]+\/(\S+)/;
-
-/**
- * True when a text undoes a change: a commit whose subject is git's `Revert "..."`, or whose
- * body says "This reverts commit"; the merge commit of a pull request that reverts (its title,
- * the line after the subject, else its branch `revert-12-...`); and that pull request's own
- * title. A revert of a revert, or git's `Reapply "..."`, puts the change back: not a revert.
- * @param {string | undefined | null} text
- * @returns {boolean}
- */
-export function isRevert(text) {
-  const [subject = '', ...body] = (text ?? '').split('\n').map((line) => line.trim());
-  const merge = MERGE.exec(subject);
-  if (merge) return titleReverts(body.find(Boolean) ?? '') ?? isRevertBranch(merge[1]);
-  return titleReverts(subject) ?? /^This reverts commit [0-9a-f]{7,40}/m.test(text ?? '');
-}
-
-/**
- * A text that undoes a change when it reads as one.
- * @param {string | undefined} text
- */
-const said = (text) => ({ text, revert: isRevert(text) });
-
-/**
- * A branch that undoes a change when GitHub named it so.
- * @param {string | undefined} branch
- */
-const onBranch = (branch) => ({ text: branch, revert: isRevertBranch(branch) });
-
-/**
- * A pull request's title and branch.
- * @param {{ title?: string; head?: { ref?: string } } | undefined} pull
- */
-const pullTexts = (pull) => [said(pull?.title), onBranch(pull?.head?.ref)];
-
-/**
- * Where a deployment's work items are named, oldest first: the pull request or the workflow
- * run, then the pushed commits as GitHub lists them (oldest first), and the newest, the head
- * commit, last. Each text says whether it undoes a change.
- * @param {import('./types').GitHubEvent} event
- * @returns {Array<{ text: string | undefined; revert: boolean }>}
- */
-export const eventTexts = (event) => [
-  ...pullTexts(event.pull_request),
-  said(event.workflow_run?.display_title),
-  onBranch(event.workflow_run?.head_branch),
-  ...(event.commits ?? []).map((commit) => said(commit.message)),
-  said(event.head_commit?.message),
-];
-
-/**
- * The keys these texts name, split by their last mention: deployed, or reverted. A key named,
- * then reverted, is out of production; reverted, then named again or reapplied, is back in.
- * @param {ReadonlyArray<{ text: string | undefined; revert: boolean }>} texts In order, oldest first.
- */
-export function deployedKeys(texts) {
-  /** @type {Map<string, boolean>} */
-  const reverted = new Map();
-  for (const { text, revert } of texts)
-    for (const key of keysIn([text])) {
-      reverted.delete(key);
-      reverted.set(key, revert);
-    }
-  const keys = [...reverted.keys()];
-  return {
-    keys: keys.filter((key) => !reverted.get(key)),
-    revertedOnly: keys.filter((key) => reverted.get(key)),
-  };
-}
-
-/**
  * The keys to report. A rollback reports the keys its revert names too: undoing them is what
  * it says.
  * @param {{ keys: string[]; revertedOnly: string[] }} named
@@ -179,16 +86,9 @@ const forState = (named, state) =>
  * @returns {Promise<{ keys: string[]; revertedOnly: string[] }>}
  */
 async function deploymentKeys(deps) {
-  const { inputs, event, gh, run } = deps;
+  const { inputs } = deps;
   if (inputs.keys.length) return { keys: inputs.keys, revertedOnly: [] };
-  const named = forState(deployedKeys(eventTexts(event)), inputs.state);
-  if (named.keys.length || named.revertedOnly.length) return named;
-  try {
-    const pulls = await gh.pullsOfCommit(run.repository, run.sha);
-    return forState(deployedKeys(pulls.flatMap(pullTexts)), inputs.state);
-  } catch {
-    return { keys: [], revertedOnly: [] };
-  }
+  return forState(deployedKeys(await deploymentSources(deps)), inputs.state);
 }
 
 /**
@@ -196,7 +96,7 @@ async function deploymentKeys(deps) {
  * @param {number} count
  */
 const revertedLine = (count) =>
-  `Sore Spot: ${plural(count, 'work item')} ${count === 1 ? 'is' : 'are'} named only in revert commits, so ${count === 1 ? 'it was' : 'they were'} not reported as deployed. If a revert takes back a deployment Sore Spot healed on, report a rollback: state rolled_back, with rollback-of-run.`;
+  `Sore Spot: ${plural(count, 'work item')} ${count === 1 ? 'is' : 'are'} named only in revert commits: reported as rolled back, so a sore spot healed on ${count === 1 ? 'its' : 'their'} deployment opens again.`;
 
 /**
  * What came back, in plain lines for the log and the job summary.
@@ -211,9 +111,32 @@ export const deploymentLines = (reply) => [
 function stateProblem(inputs) {
   if (inputs.state !== 'successful' && inputs.state !== 'rolled_back')
     return 'The input "state" is successful or rolled_back.';
-  if (inputs.state === 'rolled_back' && !inputs.rollbackOf)
-    return 'A rollback names the run whose deployment it takes back: set "rollback-of-run".';
   return undefined;
+}
+
+/**
+ * The requests for these keys in one state, ten keys each. A rollback names the run it takes
+ * back only when the workflow said so; else Sore Spot takes back this repository's latest
+ * report for each key.
+ * @param {Deps} deps
+ * @param {string[]} keys
+ * @param {string} state
+ */
+function requestsFor(deps, keys, state) {
+  const { inputs, run } = deps;
+  return keyBatches(keys).map((batch) =>
+    deploymentRequest({
+      run,
+      repository: knownRepository(deps),
+      keys: batch,
+      state,
+      environment: {
+        name: inputs.environment,
+        type: environmentType(inputs.environment, inputs.environmentType),
+      },
+      rollbackOf: inputs.rollbackOf,
+    }),
+  );
 }
 
 /**
@@ -221,7 +144,7 @@ function stateProblem(inputs) {
  * @returns {Promise<number>}
  */
 export async function deployment(deps) {
-  const { inputs, run, log } = deps;
+  const { inputs, log } = deps;
   const problem = stateProblem(inputs);
   if (problem) {
     log.error(problem);
@@ -229,36 +152,29 @@ export async function deployment(deps) {
   }
   const { keys, revertedOnly } = await deploymentKeys(deps);
   if (revertedOnly.length) log.notice(revertedLine(revertedOnly.length));
-  if (keys.length === 0) {
-    if (revertedOnly.length) return 0;
+  if (keys.length === 0 && revertedOnly.length === 0) {
     log.warning(
       'No Jira work item key was found for this deployment. Set "keys". Nothing was sent.',
     );
     return 0;
   }
-  const batches = keyBatches(keys);
-  if (batches.length > 1)
-    log.info(`Sore Spot: ${plural(keys.length, 'work item')} sent in ${batches.length} requests.`);
+  // A key named only by reverts was taken back: reported so, its sore spot opens again.
+  const requests = [
+    ...requestsFor(deps, keys, inputs.state),
+    ...requestsFor(deps, revertedOnly, 'rolled_back'),
+  ];
+  if (requests.length > 1)
+    log.info(
+      `Sore Spot: ${plural(keys.length + revertedOnly.length, 'work item')} sent in ${requests.length} requests.`,
+    );
   /** @type {import('./types').DeploymentReply[]} */
   const replies = [];
-  for (const batch of batches) {
-    const request = deploymentRequest({
-      run,
-      repository: knownRepository(deps),
-      keys: batch,
-      state: inputs.state,
-      environment: {
-        name: inputs.environment,
-        type: environmentType(inputs.environment, inputs.environmentType),
-      },
-      rollbackOf: inputs.rollbackOf,
-    });
-    // Each batch is its own signed request: one refused or lost batch leaves the others sent.
+  for (const request of requests)
+    // Each request is signed on its own: one refused or lost leaves the others sent.
     await send(deps, request, (reply) => {
       replies.push(reply);
       return [];
     });
-  }
   if (replies.length === 0) return 0;
   const lines = deploymentLines(sumOf(replies));
   for (const line of lines) log.info(line);

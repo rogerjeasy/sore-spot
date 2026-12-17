@@ -39,6 +39,42 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   ],
   // An answer given while a pull request's check waited stands for that pull request alone.
   ['v007_add_answer_pull_request', 'ALTER TABLE answer ADD COLUMN pull_request VARCHAR(300) NULL'],
+  // The head commit an answer was given at, and the one its confirmation was given at: on an
+  // agent's pull request, a new commit after the confirmation asks again.
+  ['v008_add_answer_head_sha', 'ALTER TABLE answer ADD COLUMN head_sha VARCHAR(64) NULL'],
+  [
+    'v009_add_confirmation_head_sha',
+    'ALTER TABLE confirmation ADD COLUMN head_sha VARCHAR(64) NULL',
+  ],
+  // An answer confirmed at an older head may be confirmed again at the current one: a new row
+  // per answer and head commit, so the unique key moves from the answer to the pair.
+  [
+    'v010_add_confirmation_head_key',
+    'ALTER TABLE confirmation ADD UNIQUE KEY uq_confirmation_head (answer_id, head_sha)',
+  ],
+  ['v011_drop_confirmation_once', 'ALTER TABLE confirmation DROP INDEX uq_confirmation'],
+  // No head commit is an empty one, never NULL: the key then holds one confirmation per answer
+  // with none, as the old key did. Existing rows first: rows with no head kept while the old key
+  // was gone (NULLs never clash in a key) are cut to the oldest per answer, and one beside an
+  // empty head goes, or filling them in would break the key and fail here on every run.
+  [
+    'v012_drop_repeated_headless_confirmations',
+    'DELETE later FROM confirmation AS later JOIN confirmation AS earlier' +
+      ' ON earlier.answer_id = later.answer_id' +
+      ' WHERE later.head_sha IS NULL AND earlier.head_sha IS NULL' +
+      ' AND (earlier.at < later.at OR (earlier.at = later.at AND earlier.id < later.id))',
+  ],
+  [
+    'v013_drop_headless_beside_empty',
+    'DELETE headless FROM confirmation AS headless JOIN confirmation AS kept' +
+      " ON kept.answer_id = headless.answer_id AND kept.head_sha = ''" +
+      ' WHERE headless.head_sha IS NULL',
+  ],
+  ['v014_fill_confirmation_head', "UPDATE confirmation SET head_sha = '' WHERE head_sha IS NULL"],
+  [
+    'v015_confirmation_head_not_null',
+    "ALTER TABLE confirmation MODIFY COLUMN head_sha VARCHAR(64) NOT NULL DEFAULT ''",
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -53,7 +89,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v012';
+const SCHEMA_FLAG = 'schema:v020';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

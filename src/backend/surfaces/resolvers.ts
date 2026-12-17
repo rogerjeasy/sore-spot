@@ -187,7 +187,15 @@ const handlers: Handlers = {
   getSettings: () => readSettingsView(),
   saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),
   getBridge: () => readBridge(),
-  pairBridge: async (payload, caller) => pairBridge(payload, await caller.named()),
+  pairBridge: async (payload, caller) =>
+    pairBridge(
+      {
+        host: payload?.host,
+        scope: payload?.scope,
+        allowCheckSecretDeploys: payload?.allowCheckSecretDeploys === true,
+      },
+      await caller.named(),
+    ),
   issueDeploySecret: async (payload, caller) =>
     issueDeploySecret(String(payload?.id ?? ''), await caller.named()),
   unpairBridge: (payload) => unpairBridge(String(payload?.id ?? '')),

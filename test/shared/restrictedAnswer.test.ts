@@ -23,6 +23,11 @@ describe('restrictedAnswer: a restricted card never names the pull request', () 
     expect(shown.boundToPullRequest).toBe(true);
   });
 
+  it('never says the head commit to confirm again at', () => {
+    const shown = restrictedAnswer({ ...bound, confirmAgainAt: 'abcdef12' });
+    expect(shown.confirmAgainAt).toBeUndefined();
+  });
+
   it('an unbound answer is not marked bound', () => {
     const shown = restrictedAnswer({ ...bound, pullRequest: undefined });
     expect(shown.boundToPullRequest).toBeUndefined();

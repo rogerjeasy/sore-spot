@@ -29,8 +29,9 @@ export const writeScoped = (pairings: ScopedPairingView[]): Promise<void> =>
   kvs.set(PAIRINGS_KEY, { pairings } satisfies Pairings);
 
 /**
- * True when a GitHub pairing for this repository has a deployment secret: then only that secret
- * reports its deployments, whichever secret signed the request, the old shared one included.
+ * True when a GitHub pairing for this repository has a deployment secret, or was made since
+ * deployments needed one: then only that secret reports its deployments, whichever secret
+ * signed the request, the old shared one included.
  */
 export async function hasDeploySecretFor(repository: string): Promise<boolean> {
   const pairings = await readScoped();
@@ -38,7 +39,7 @@ export async function hasDeploySecretFor(repository: string): Promise<boolean> {
   return pairings.some(
     (pairing) =>
       pairing.host === 'github' &&
-      pairing.deploySecretAt !== undefined &&
+      (pairing.deploySecretAt !== undefined || pairing.checkSecretDeploys === false) &&
       wanted !== undefined &&
       normalizeRepository(pairing.scope) === wanted,
   );

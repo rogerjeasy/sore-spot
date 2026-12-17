@@ -21,7 +21,6 @@ import {
   CODE_HOSTS,
   isInScope,
   normaliseScope,
-  PAIRING_ID,
   SCOPE_HINT,
 } from '../../shared/bridge/scope';
 import { newBridgeSecret } from '../../shared/bridge/signature';
@@ -51,66 +50,12 @@ export const BRIDGE_TRIGGER = 'sore-spot-bridge';
 export const MAX_PAIRINGS = 100;
 export const SHARED_PAIRING = 'shared';
 
-/**
- * Which pairing signed a request: the site-wide one, or a scoped one with what it may name.
- * deploySecret, for a scoped pairing that has a deployment secret: "signed" when that secret
- * signed this request, "kept" when the pairing's other secret did.
- */
-export type Signer =
-  { kind: 'shared' } | ({ kind: 'scoped'; id: string; deploySecret?: 'signed' | 'kept' } & Scope);
-
-export interface Candidate {
-  signer: Signer;
-  secret: string;
-}
-
 export const isBridgePaired = async (): Promise<boolean> =>
   Boolean(await readShared()) || (await readScoped()).length > 0;
 
-async function scopedCandidates(pairing: ScopedPairingView): Promise<Candidate[]> {
-  const { id, host, scope } = pairing;
-  const [secret, deploySecret] = await Promise.all([
-    kvs.getSecret<string>(secretKeyOf(id)),
-    pairing.deploySecretAt ? kvs.getSecret<string>(deploySecretKeyOf(id)) : undefined,
-  ]);
-  // The recorded policy decides, not whether the secret could be read: a deployment secret
-  // that is missing refuses deployments, and never lets the check's secret report one.
-  const held = pairing.deploySecretAt ? { deploySecret: 'kept' as const } : {};
-  return [
-    ...(secret ? [{ signer: { kind: 'scoped' as const, id, host, scope, ...held }, secret }] : []),
-    ...(deploySecret
-      ? [
-          {
-            signer: { kind: 'scoped' as const, id, host, scope, deploySecret: 'signed' as const },
-            secret: deploySecret,
-          },
-        ]
-      : []),
-  ];
-}
-
-/**
- * The secrets a request may have been signed with, most specific first: the pairing it names,
- * else the pairings whose scope holds the repository its body names, then the site-wide one.
- * What a request says only picks which secrets to try: the signature still decides.
- */
-export async function candidateSigners(named: {
-  pairingId?: string;
-  repository?: string;
-  host?: CodeHost;
-}): Promise<Candidate[]> {
-  const scoped = await readScoped();
-  const { pairingId, repository, host } = named;
-  const picked =
-    pairingId && PAIRING_ID.test(pairingId)
-      ? scoped.filter((pairing) => pairing.id === pairingId)
-      : scoped.filter(
-          (pairing) => repository !== undefined && isInScope(pairing, repository, host),
-        );
-  const found = (await Promise.all(picked.map(scopedCandidates))).flat();
-  const shared = await kvs.getSecret<string>(SHARED_SECRET_KEY);
-  return [...found, ...(shared ? [{ signer: { kind: 'shared' } as const, secret: shared }] : [])];
-}
+import type { Signer } from './bridgeSigners';
+export type { Candidate, Signer } from './bridgeSigners';
+export { candidateSigners } from './bridgeSigners';
 
 /** A pairing made before the setting existed is taken as public: the safe default. */
 const isPublic = (pairing: { publicRepository?: boolean }): boolean =>
@@ -180,17 +125,38 @@ const newPairingId = (): string => randomBytes(8).toString('hex');
  * secret and keeps its address, so only the secret changes where it is kept.
  */
 export async function pairBridge(
-  wanted: { host: CodeHost; scope: string },
+  wanted: { host: CodeHost; scope: string; allowCheckSecretDeploys?: boolean },
   by: Requester,
 ): Promise<BridgePairing> {
   await requireAdmin();
   const { host, scope } = readScope(wanted.host, wanted.scope);
-  const { made, secret } = await changePairings(() => savePairing(host, scope, by));
+  const allow = wanted.allowCheckSecretDeploys === true;
+  const { made, secret } = await changePairings(() => savePairing({ host, scope, allow }, by));
   const url = addressFor(await webTrigger.getUrl(BRIDGE_TRIGGER), made.id);
   return { ...(await readBridge()), made, url, secret };
 }
 
-async function savePairing(host: CodeHost, scope: string, by: Requester) {
+/**
+ * Whether the check's secret may report deployments: a renewal keeps what the pairing had (a
+ * pairing made before the rule keeps having none). A new GitHub pairing may not, unless the
+ * admin allowed it. Bitbucket reports no deployments.
+ */
+const deployRuleOf = (
+  host: CodeHost,
+  allow: boolean,
+  earlier: ScopedPairingView | undefined,
+): { checkSecretDeploys?: boolean } => {
+  if (earlier)
+    return 'checkSecretDeploys' in earlier
+      ? { checkSecretDeploys: earlier.checkSecretDeploys }
+      : {};
+  return host === 'github' ? { checkSecretDeploys: allow } : {};
+};
+
+async function savePairing(
+  { host, scope, allow }: { host: CodeHost; scope: string; allow: boolean },
+  by: Requester,
+) {
   const pairings = await readScoped();
   const earlier = pairings.find((each) => each.host === host && each.scope === scope);
   if (!earlier && pairings.length >= MAX_PAIRINGS)
@@ -205,6 +171,7 @@ async function savePairing(host: CodeHost, scope: string, by: Requester) {
     pairedBy: by.name,
     // A new pairing is taken to be public until an admin says otherwise; a renewal keeps it.
     publicRepository: earlier ? shownPublic(earlier) : true,
+    ...deployRuleOf(host, allow, earlier),
     // Renewing the check's secret leaves the deployment secret where it is kept.
     ...(earlier?.deploySecretAt
       ? { deploySecretAt: earlier.deploySecretAt, deploySecretBy: earlier.deploySecretBy }

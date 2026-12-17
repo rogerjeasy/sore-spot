@@ -6,15 +6,34 @@
 import api, { route, routeFromAbsolute } from '@forge/api';
 import type { Route } from '@forge/api';
 import type { BridgeRename } from '../../../src/shared/bridge/protocol';
+import type { CommitPage } from './agent';
+import { agentOf } from './agent';
 
 export interface PullRequestRef {
   workspaceId: string;
   repositoryId: string;
   pullRequestId: number;
+  /** The head commit the merge check event names, when it names one. */
+  headSha?: string;
 }
+
+/**
+ * Bitbucket's REST API gives a pull request's head commit in 12 characters; an event may give
+ * all 40. Both are cut to 12, so the card and the merge check always name the same commit.
+ */
+export const shortSha = (hash: unknown): string | undefined =>
+  typeof hash === 'string' && /^[0-9a-f]{12,64}$/i.test(hash)
+    ? hash.slice(0, 12).toLowerCase()
+    : undefined;
 
 export interface PullRequestChange {
   repository: string;
+  /** The pull request's number in its repository. */
+  pullRequestId: number;
+  /** The commit checked: an agent's answer stands only for the commit a person confirmed. */
+  headSha?: string;
+  /** A coding agent made it; "unknown" when its commits could not all be read. */
+  byAgent?: true | 'unknown';
   paths: string[];
   renames: BridgeRename[];
   workItemKey?: string;
@@ -32,8 +51,8 @@ export interface PullRequestChange {
 interface PullRequest {
   title?: string;
   links?: { html?: { href?: string } };
-  author?: { account_id?: string };
-  source?: { branch?: { name?: string } };
+  author?: { account_id?: string; nickname?: string; type?: string };
+  source?: { branch?: { name?: string }; commit?: { hash?: string } };
   destination?: { repository?: { full_name?: string } };
 }
 
@@ -127,15 +146,38 @@ const workItemKeysOf = (pullRequest: PullRequest): string[] => [
   ...new Set(namedIn(pullRequest).flatMap((text) => text.match(WORK_ITEM_KEYS) ?? [])),
 ];
 
+/** Whether an agent made it: true, "unknown", or nothing for a person (agent.ts). */
+async function agentFlag(
+  ref: PullRequestRef,
+  pullRequest: Promise<PullRequest>,
+): Promise<{ byAgent?: true | 'unknown' }> {
+  const commits = () =>
+    getJson<CommitPage>(
+      route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}/commits`,
+    );
+  const next = (url: string) => getJson<CommitPage>(routeFromAbsolute(url));
+  const made = await agentOf(await pullRequest, commits, next);
+  return made === false ? {} : { byAgent: made };
+}
+
 export async function readChange(ref: PullRequestRef): Promise<PullRequestChange> {
-  const [pullRequest, { entries, cut }] = await Promise.all([
-    getJson<PullRequest>(
-      route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}`,
-    ),
+  const read = getJson<PullRequest>(
+    route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}`,
+  );
+  const [pullRequest, { entries, cut }, agent] = await Promise.all([
+    read,
     readDiff(ref),
+    agentFlag(
+      ref,
+      read.catch(() => ({})),
+    ),
   ]);
+  const headSha = ref.headSha ?? shortSha(pullRequest.source?.commit?.hash);
   return {
     repository: pullRequest.destination?.repository?.full_name ?? ref.repositoryId,
+    pullRequestId: ref.pullRequestId,
+    ...(headSha ? { headSha } : {}),
+    ...agent,
     paths: pathsOf(entries),
     renames: renamesOf(entries),
     workItemKey: workItemKeyOf(pullRequest),

@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button, Inline, LoadingButton, Stack, Textfield } from '@forge/react';
 import type { AnswerKind } from '../../../shared/domain';
 import { answerChoices } from '../../../shared/domain';
-import type { CardView } from '../../../shared/views/card';
+import type { CardView, PullRequestOption } from '../../../shared/views/card';
 import {
   ANSWER_MEANING,
   ANSWER_WORD,
@@ -15,7 +15,8 @@ import {
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
-import { chosenOf, mustChoose, PullRequestChoice } from '../PullRequestChoice';
+import { forCard } from '../../choosePullRequest';
+import { chosenOf, mustChoose, PullRequestChoice, WaitsAt } from '../PullRequestChoice';
 import { CurrentAnswer } from './CurrentAnswer';
 
 export interface AnswerProps {
@@ -29,7 +30,11 @@ export interface AnswerProps {
    */
   confirmedTogether?: boolean;
   /** Several pull requests of the work item wait: the answer names the one it is for. */
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
+  /** The head commit each waiting pull request is at, sent back with an answer. */
+  heads?: Readonly<Record<string, string>>;
+  /** A token per waiting pull request and head, sent back so the server knows what was seen. */
+  tokens?: readonly string[];
 }
 
 interface FormProps extends AnswerProps {
@@ -59,7 +64,8 @@ const KindChoice = ({ card, kind, onChoose }: KindChoiceProps) => (
   </Inline>
 );
 
-const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: FormProps) => {
+const AnswerForm = (props: FormProps) => {
+  const { card, workItemKey, onChanged, onCancel, pullRequests, heads } = props;
   const [kind, setKind] = useState<AnswerKind>();
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState<string>();
@@ -75,6 +81,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: Fo
       line,
       covers,
       ...chosenOf(pullRequests, chosen),
+      seen: [...(props.tokens ?? [])],
     };
     if (await run(() => call('giveAnswer', input))) onChanged();
   };
@@ -90,6 +97,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: Fo
             defaultValue={line}
             onChange={(event) => setLine(event.target.value)}
           />
+          <WaitsAt heads={heads} />
           <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
           <Inline space="space.100">
             <LoadingButton
@@ -129,7 +137,8 @@ const planningLine = (card: CardView): string =>
     ? REPOSITORY_PLACE.planningNote
     : SENTENCE.planningNote;
 
-export const AnswerSection = (props: AnswerProps) => {
+export const AnswerSection = (given: AnswerProps) => {
+  const props = forCard(given.card, given);
   const { card, workItemKey, onChanged } = props;
   const [changing, setChanging] = useState(false);
   // A restricted card still says what is asked, and takes the answer (architecture, 15.2).
@@ -146,6 +155,8 @@ export const AnswerSection = (props: AnswerProps) => {
           onChanged={onChanged}
           confirmedTogether={props.confirmedTogether}
           pullRequests={props.pullRequests}
+          heads={props.heads}
+          tokens={props.tokens}
         />
         {workItemKey ? (
           <Inline>

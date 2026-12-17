@@ -1,7 +1,7 @@
 /**
  * An answer is bound to the pull request it was given for: another pull request named after the
  * same work item is asked again, and says why. An answer given with no pull request waiting
- * stands for any, as before. A failing pull request check is noted, so that an answer given in
+ * binds to the first pull request checked after it. A failing pull request check is noted, so that an answer given in
  * Jira meanwhile is bound to it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   found: [] as unknown[],
   noted: [] as Array<[string, string, boolean]>,
   noteFails: false,
+  batches: [] as Array<[string, string, number, number]>,
 }));
 
 vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
@@ -31,12 +32,23 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
     latest(
       state.rows.filter((row) => row.pullRequest === undefined || row.pullRequest === pullRequest),
     ).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
+  confirmationsOf: async () => [],
+  bindAtCheck: async (ids: readonly string[], pullRequest: string) => {
+    for (const row of state.rows)
+      if (ids.includes(row.id) && row.pullRequest === undefined) row.pullRequest = pullRequest;
+  },
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   notePullRequest: async (workItemId: string, pullRequest: string, waiting: boolean) => {
     if (state.noteFails) throw new Error('storage is down');
     state.noted.push([workItemId, pullRequest, waiting]);
   },
+  notePassingBatch: async (
+    _workItemId: string,
+    pullRequest: string,
+    headSha: string,
+    batch: { index: number; count: number },
+  ) => void state.batches.push([pullRequest, headSha, batch.index, batch.count]),
 }));
 vi.mock('../../src/backend/services/answerViews', () => ({
   toAnswerViews: async (rows: Array<{ id: string }>) =>
@@ -119,6 +131,7 @@ beforeEach(() => {
   state.rows = [];
   state.noted = [];
   state.noteFails = false;
+  state.batches = [];
   state.found = [{ soreSpot, entries: [], isCure: false, planningOnly: false }];
 });
 
@@ -162,10 +175,30 @@ describe('an answer and the pull request it was given for', () => {
     await fromPullRequest('acme/app#13', false);
     expect(state.noted).toEqual([]);
   });
-  it('an answer given with no pull request waiting stands for any, as before', async () => {
+  it('a passing batch of a head commit is told to the waiting list, which keeps count', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#13', at: '2026-10-04T00:00:00.000Z' }];
+    await check({
+      actor: { kind: 'person' },
+      surface: 'pull_request',
+      workItemKey: 'WMR-109',
+      repository: 'acme/app',
+      paths: ['a.py'],
+      readers: ['app'],
+      publicOnly: true,
+      pullRequest: 'acme/app#13',
+      headSha: 'aaaaaaa1',
+      batch: { index: 2, count: 2 },
+    });
+    expect(state.batches).toEqual([['acme/app#13', 'aaaaaaa1', 2, 2]]);
+    expect(state.noted).toEqual([]);
+  });
+  it('an answer given with no pull request waiting binds to the first pull request checked', async () => {
     state.rows = [{ id: 'r1', at: '2026-10-04T00:00:00.000Z' }];
     expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
     expect((await fromPullRequest()).outcome).toBe('note');
+    const other = await fromPullRequest('acme/app#14');
+    expect(other.outcome).toBe('answer_needed');
+    expect(other.cards[0]).toMatchObject({ answerOtherPullRequest: true });
   });
   it('a check that names no pull request, as an older Action’s, is not asked again', async () => {
     state.rows = [{ id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' }];

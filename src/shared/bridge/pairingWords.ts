@@ -47,9 +47,19 @@ export function pastingSteps(pairing: BridgePairing): string[] {
 }
 
 /** Whether a GitHub pairing's deployments are reported with a secret of their own. */
+/** The tick box on a new GitHub pairing: off unless an admin chooses it. */
+export const ALLOW_CHECK_SECRET_DEPLOYS =
+  'Allow the check’s secret to report deployments (not recommended)';
+
+/** On a pairing whose check's secret may report deployments: any branch holds that secret. */
+export const ANY_BRANCH_DEPLOYS =
+  'Any branch’s workflow can report a deployment for this repository. Make a deployment secret.';
+
 export function deploySecretLine(pairing: ScopedPairingView): string {
+  if (!pairing.deploySecretAt && pairing.checkSecretDeploys === false)
+    return 'Deployments are refused until a deployment secret is made, kept in the protected production environment.';
   if (!pairing.deploySecretAt)
-    return 'Deployments are reported with the same secret as the checks: any branch could report one. Make a deployment secret, kept in the protected production environment.';
+    return `${ANY_BRANCH_DEPLOYS} Keep it in the protected production environment.`;
   return `Deployments are reported with a deployment secret of its own, ${whenAndWho(pairing.deploySecretAt, pairing.deploySecretBy).replace('Paired on', 'made on')}`;
 }
 

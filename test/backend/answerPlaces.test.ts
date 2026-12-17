@@ -31,6 +31,7 @@ vi.mock('../../src/backend/store/support/settings', () => ({
   readSettings: async () => DEFAULT_SETTINGS,
 }));
 vi.mock('../../src/backend/store/ledger/answers', () => ({
+  confirmationsOf: async () => [],
   currentAnswersOfChange: async () =>
     state.answer ? [{ id: 'ans1', soreSpotId: 'a', changeKey: 'w1', places: state.places }] : [],
 }));

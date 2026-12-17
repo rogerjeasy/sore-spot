@@ -59,6 +59,7 @@ vi.mock('../../src/backend/services/changes', () => ({
   changeKeyOf: (id: string) => `jira:${id}`,
 }));
 vi.mock('../../src/backend/store/ledger/answers', () => ({
+  confirmationsOf: async () => [],
   currentAnswersOfChange: async () => [],
   agentAnsweredFor: async (asked: {
     changeKey: string;
@@ -100,6 +101,7 @@ vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
 // No pull request's check waits on the work item: answers stand for any.
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => [],
+  waitingNotes: async () => [],
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
 

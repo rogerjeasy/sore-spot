@@ -111,6 +111,11 @@ export interface AnswerView {
   covers?: string;
   /** The pull request it was given for, "owner/name#12": a confirmation keeps it. */
   pullRequest?: string;
+  /**
+   * A person confirmed it at an older head of that pull request, which waits now at this one:
+   * it may be confirmed again here, at this head.
+   */
+  confirmAgainAt?: string;
   /** On a restricted card, only that it is bound to one, so no choice is asked; never which. */
   boundToPullRequest?: boolean;
 }
@@ -132,6 +137,8 @@ export interface CardView {
   answerOutgrown?: boolean;
   /** Its answer was given for another pull request of the same work item: asked again. */
   answerOtherPullRequest?: boolean;
+  /** An agent's pull request has new commits since its answer was confirmed: asked again. */
+  answerNewCommits?: boolean;
   /**
    * What this card matches, which an answer to it is given for: opaque ids, sent back with the
    * answer, and on the full card their names (file paths or services).
@@ -182,6 +189,15 @@ export interface HealedNote {
   };
 }
 
+/**
+ * A waiting pull request to choose: the value is a token only the server reads, the label its
+ * name, or "Pull request 1" for a viewer shown only restricted cards.
+ */
+export interface PullRequestOption {
+  value: string;
+  label: string;
+}
+
 export interface CheckResult {
   outcome: CheckOutcome;
   cards: CardView[];
@@ -207,5 +223,9 @@ export interface CheckResult {
    * On a screen, when several pull requests of the work item wait for an answer: an answer or
    * a confirmation names the one it is for. The server takes only one of these.
    */
-  pullRequestsWaiting?: string[];
+  pullRequestChoices?: PullRequestOption[];
+  /** On a screen with a full card: the head commit each waiting pull request is at, to show. */
+  waitingHeads?: Record<string, string>;
+  /** On a screen: a token per waiting pull request and head, sent back with an answer. */
+  waitingTokens?: string[];
 }

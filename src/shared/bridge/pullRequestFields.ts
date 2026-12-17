@@ -8,7 +8,10 @@ import { asCount, asText } from './read';
  */
 export interface OnPullRequest {
   pullRequest?: number;
-  /** Kept for the record; a new commit of the same pull request is not asked again for it. */
+  /**
+   * Kept with an answer and its confirmation. On an agent's pull request, or one whose maker
+   * cannot be told, a new head commit after the confirmation asks again.
+   */
   headSha?: string;
 }
 

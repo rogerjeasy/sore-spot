@@ -130,6 +130,16 @@ function publicFactsOf(request: CardRequest, sources: Sources): PublicCardFacts 
   };
 }
 
+/** The yes-or-no facts a card carries only when they hold. */
+function flagsOf(request: CardRequest) {
+  return {
+    ...(request.cure ? { cure: true as const } : {}),
+    ...(request.answerOutgrown ? { answerOutgrown: true as const } : {}),
+    ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true as const } : {}),
+    ...(request.answerNewCommits ? { answerNewCommits: true as const } : {}),
+  };
+}
+
 function toCard(request: CardRequest, sources: Sources): CardView {
   const { soreSpot, entries } = request;
   return {
@@ -142,9 +152,7 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     places: request.form === 'restricted' ? [] : entries.map(toPlace),
     team: soreSpot.team,
     asked: request.asked,
-    ...(request.cure ? { cure: true } : {}),
-    ...(request.answerOutgrown ? { answerOutgrown: true } : {}),
-    ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true } : {}),
+    ...flagsOf(request),
     // The ids go back with an answer; the names are file paths, shown only on the full card.
     ...(request.covers
       ? {

@@ -80,6 +80,42 @@ async function earlierReport(
   return undefined;
 }
 
+/**
+ * The run a rollback that names none takes back: this repository's latest successful report
+ * for this follow-up, as its decisions kept it. Undefined when there is none.
+ */
+async function latestReportedRun(
+  subject: Subject,
+  repository: string,
+): Promise<number | undefined> {
+  const wanted = normalizeRepository(repository);
+  const runs = (await Promise.all(subject.soreSpots.map((soreSpot) => listDecisions(soreSpot.id))))
+    .flat()
+    .filter((decision) => decision.kind === 'pipeline_deployment')
+    .sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''))
+    .map((decision) => (decision.detail ?? {}) as ReportDetail)
+    .filter(
+      (detail) =>
+        detail.followUpId === subject.item.id &&
+        normalizeRepository(detail.repository) === wanted &&
+        detail.pipeline?.runId,
+    );
+  return runs.at(-1)?.pipeline?.runId;
+}
+
+/**
+ * The report as it is for this follow-up: a rollback that names no run, as for a revert the
+ * GitHub Action found, takes back the latest one this repository reported for it.
+ */
+async function requestFor(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+): Promise<BridgeDeploymentRequest> {
+  if (request.state !== 'rolled_back' || request.rollbackOf) return request;
+  const rollbackOf = await latestReportedRun(subject, request.repository);
+  return rollbackOf ? { ...request, rollbackOf } : request;
+}
+
 /** Why a report from this repository is refused for this follow-up; undefined when it may speak. */
 async function repositoryRefusalFor(
   subject: Subject,
@@ -182,6 +218,8 @@ async function refusalOf(
   if (isSameReport(subject.latest, request))
     return (await finishEarlier(subject, request)) ?? ALREADY;
   if (request.state !== 'rolled_back') return undefined;
+  if (!request.rollbackOf)
+    return `no deployment from ${request.repository} is on record for it, so its rollback was refused`;
   return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
 }
 
@@ -215,7 +253,8 @@ export async function receivePipelineDeployment(
     const subject = await loadFollowUp(key);
     if (!subject) continue;
     reply.followUps += 1;
-    const refusal = await refusalOf(subject, request, reach);
+    const own = await requestFor(subject, request);
+    const refusal = await refusalOf(subject, own, reach);
     if (refusal === ALREADY) {
       reply.already += 1;
       continue;
@@ -225,7 +264,7 @@ export async function receivePipelineDeployment(
       reply.notes.push(`${key}: ${refusal}.`);
       continue;
     }
-    reply.changed += await recordFor(subject, request);
+    reply.changed += await recordFor(subject, own);
     reply.recorded += 1;
   }
   if (reply.followUps === 0) reply.notes.push(noFollowUp(request));

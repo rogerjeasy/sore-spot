@@ -138,8 +138,15 @@ describe('pairing words', () => {
   it('recommends a deployment secret for a GitHub repository, kept in its production environment', () => {
     const made = { made: PAIRING, url: 'u', secret: 's' } as BridgePairing;
     expect(pastingSteps(made).join(' ')).toMatch(/Make a deployment secret/);
-    expect(deploySecretLine(PAIRING)).toMatch(
-      /^Deployments are reported with the same secret as the checks: any branch could report one/,
+    // A pairing made before deployments needed a secret of their own: a warning on it.
+    expect(deploySecretLine(PAIRING)).toContain(
+      'Any branch’s workflow can report a deployment for this repository. Make a deployment secret.',
+    );
+    expect(deploySecretLine({ ...PAIRING, checkSecretDeploys: false })).toMatch(
+      /^Deployments are refused until a deployment secret is made/,
+    );
+    expect(deploySecretLine({ ...PAIRING, checkSecretDeploys: true })).toContain(
+      'Any branch’s workflow can report a deployment for this repository.',
     );
     const kept = { ...PAIRING, deploySecretAt: '2026-12-17T10:00:00.000Z', deploySecretBy: 'Dana' };
     expect(deploySecretLine(kept)).toMatch(

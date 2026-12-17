@@ -52,6 +52,10 @@ export interface AnswerInput {
   changePlaces?: { repository?: string; paths: readonly string[] };
   /** The pull request it is given on, "owner/name#12"; else the one whose check waits, if any. */
   pullRequest?: string;
+  /** The head commit of the pull request it is given on, when the bridge says so. */
+  headSha?: string;
+  /** The tokens of the head commits the screen showed (AnswerInput); absent from a tool. */
+  seen?: readonly string[];
   /**
    * A screen's choice, when several pull requests wait: only taken if it is one of them.
    * Never the same as `pullRequest`, which only the bridge sets.
@@ -209,15 +213,19 @@ export interface GivenAnswer extends AnswerRow {
 }
 
 /**
- * The pull request an answer stands for: the one it is given on, else the one whose check is
- * waiting on the work item, or of several the one chosen. None waiting: it stands for any.
+ * The pull request an answer stands for, with its head commit: the one it is given on, else the
+ * one whose check is waiting on the work item, or of several the one chosen. None waiting: it
+ * is bound to the first pull request checked after it (checkAnswers.ts).
  */
 async function boundTo(
   input: AnswerInput,
   change: NamedWorkItem,
-): Promise<{ pullRequest?: string }> {
-  const pullRequest = input.pullRequest ?? (await bindingOf(change.item.id, input.forPullRequest));
-  return pullRequest ? { pullRequest } : {};
+): Promise<{ pullRequest?: string; headSha?: string }> {
+  const bound = input.pullRequest
+    ? { pullRequest: input.pullRequest, headSha: input.headSha }
+    : await bindingOf(change.item.id, input.forPullRequest, input.seen);
+  if (!bound) return {};
+  return { pullRequest: bound.pullRequest, ...(bound.headSha ? { headSha: bound.headSha } : {}) };
 }
 
 export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {

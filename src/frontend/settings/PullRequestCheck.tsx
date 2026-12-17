@@ -4,8 +4,18 @@
  * Jira admin pairs each GitHub repository or Bitbucket workspace, with a secret of its own.
  */
 import React, { useState } from 'react';
-import { Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
 import {
+  Checkbox,
+  Inline,
+  Label,
+  LoadingButton,
+  Select,
+  Stack,
+  Text,
+  Textfield,
+} from '@forge/react';
+import {
+  ALLOW_CHECK_SECRET_DEPLOYS,
   bridgeStatusLine,
   deploySecretLine,
   pairingName,
@@ -42,11 +52,12 @@ const PairForm = ({
   onPair,
 }: {
   busy: boolean;
-  onPair: (host: CodeHost, scope: string) => void;
+  onPair: (host: CodeHost, scope: string, allow: boolean) => void;
 }) => {
   // Uncontrolled fields: what is typed is kept here, and never sent until "Pair".
   const [host, setHost] = useState<CodeHost>('github');
   const [scope, setScope] = useState('');
+  const [allow, setAllow] = useState(false);
   return (
     <Stack space="space.100">
       <Label labelFor="pair-host">Code host</Label>
@@ -63,12 +74,20 @@ const PairForm = ({
         defaultValue=""
         onChange={(event) => setScope(event.target.value)}
       />
+      {host === 'github' ? (
+        <Checkbox
+          name="allow-check-secret-deploys"
+          label={ALLOW_CHECK_SECRET_DEPLOYS}
+          isChecked={allow}
+          onChange={(event) => setAllow(event.target.checked === true)}
+        />
+      ) : null}
       <Inline>
         <LoadingButton
           appearance="primary"
           isLoading={busy}
           isDisabled={!scope.trim()}
-          onClick={() => onPair(host, scope)}
+          onClick={() => onPair(host, scope, host === 'github' && allow)}
         >
           Pair a code host
         </LoadingButton>
@@ -92,6 +111,8 @@ const deployOf = (pairing: ScopedPairingView, onDeploySecret: (id: string) => vo
         line: deploySecretLine(pairing),
         made: Boolean(pairing.deploySecretAt),
         onMake: () => onDeploySecret(pairing.id),
+        // Any branch's workflow can report a deployment: said as a warning, not in passing.
+        warn: !pairing.deploySecretAt && pairing.checkSecretDeploys !== false,
       }
     : undefined;
 
@@ -146,9 +167,9 @@ export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolea
   const { busy, error: failed, run } = useRun();
   if (loading && !data) return <Loading label="Reading the pairing" />;
   if (!data) return <Problem message={error} />;
-  const pair = (host: CodeHost, scope: string) =>
+  const pair = (host: CodeHost, scope: string, allowCheckSecretDeploys = false) =>
     void run(async () => {
-      const made = await call('pairBridge', { host, scope });
+      const made = await call('pairBridge', { host, scope, allowCheckSecretDeploys });
       setShown({ pairing: made });
       setData(made);
     });

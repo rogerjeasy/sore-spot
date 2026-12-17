@@ -5,7 +5,7 @@
  */
 import { age, asSentence, incidentDate, incidentTitle, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
-import { ANSWER_OTHER_PULL_REQUEST, ANSWER_OUTGROWN } from './answerWords';
+import { ANSWER_NEW_COMMITS, ANSWER_OTHER_PULL_REQUEST, ANSWER_OUTGROWN } from './answerWords';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, awaitingConfirmation, CONFIRM_ALL, verdictLine } from './verdictWords';
 import { matchedLine } from './placeWords';
@@ -119,7 +119,9 @@ export function cardStoryLines(card: CardView, options: StoryOptions = NAMED): s
     ? ANSWER_OUTGROWN
     : card.answerOtherPullRequest
       ? ANSWER_OTHER_PULL_REQUEST
-      : '';
+      : card.answerNewCommits
+        ? ANSWER_NEW_COMMITS
+        : '';
   return [...[state, places].filter(Boolean), ...storyLines(card, options), outgrown].filter(
     Boolean,
   );

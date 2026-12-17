@@ -44,6 +44,11 @@ export interface AnswerInput {
    * for. The server takes it only if it is one of them.
    */
   forPullRequest?: string;
+  /**
+   * The tokens of the head commits the screen showed (CheckResult.waitingTokens): the server
+   * refuses if a waiting pull request has moved on since.
+   */
+  seen?: string[];
 }
 
 export interface DeploymentInput {
@@ -80,9 +85,17 @@ export interface Api {
   getCheckOptions: { payload: undefined; result: CheckOptions };
   checkChange: { payload: ChangeInput; result: CheckScreenResult };
   giveAnswer: { payload: AnswerInput; result: Done };
-  confirmAnswer: { payload: { answerId: string; forPullRequest?: string }; result: Done };
+  confirmAnswer: {
+    payload: { answerId: string; forPullRequest?: string; seen?: string[] };
+    result: Done;
+  };
+  /** An answer confirmed at an older head of its pull request, confirmed at the current one. */
+  confirmAgain: { payload: { answerId: string; seen?: string[] }; result: Done };
   /** Every agent answer the panel shows on its work item, confirmed at once. */
-  confirmAnswers: { payload: { answerIds: string[]; forPullRequest?: string }; result: Done };
+  confirmAnswers: {
+    payload: { answerIds: string[]; forPullRequest?: string; seen?: string[] };
+    result: Done;
+  };
   getReview: { payload: { soreSpotId: string }; result: ReviewView };
   approveReview: { payload: ReviewInput; result: ReviewView };
   getPanel: { payload: { paths?: string[]; repository?: string }; result: PanelView };
@@ -123,7 +136,10 @@ export interface Api {
   saveSettings: { payload: TeamSettings; result: SettingsView };
   getBridge: { payload: undefined; result: BridgeView };
   /** Pairs one GitHub repository or Bitbucket workspace, or renews its secret. */
-  pairBridge: { payload: { host: CodeHost; scope: string }; result: BridgePairing };
+  pairBridge: {
+    payload: { host: CodeHost; scope: string; allowCheckSecretDeploys?: boolean };
+    result: BridgePairing;
+  };
   /** Makes a GitHub pairing's deployment secret, or a new one: shown once. */
   issueDeploySecret: { payload: { id: string }; result: BridgeDeployPairing };
   /** Removes one pairing; "shared" removes the site-wide secret. */

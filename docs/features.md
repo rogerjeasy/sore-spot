@@ -196,13 +196,31 @@ now reach code the card did not show ("Look at the card again"). On the next che
 stands only while every sore file the pull request touches was among what it was given for:
 a push that reaches another sore file is asked again ("The change now touches more of this
 code than when it was answered"). An answer given, or an agent's answer confirmed, while a
-pull request's check waits is kept for that pull request: another pull request named after
+pull request's check waits is kept for that pull request; an answer given with no pull request
+waiting is bound to the first pull request checked after it. Another pull request named after
 the same work item is asked again ("This is a different pull request from the one
-answered"), while a new commit on the same pull request is not. An answer given with no pull
-request waiting, and a check from an older Action that names no pull request, stand as
-before. Every pull request of the work item whose check waits is kept, each for up to a
-month; one leaves when its check passes whole (a pull request sent in several batches stays,
-since one passing batch says nothing of the others). When several wait, the panel names them
+answered"). A check from an older Action that names no pull request is not asked again.
+
+An answer is also bound to the code it was given for. An answer and its confirmation keep the
+pull request's head commit. On a pull request an agent made, or one whose maker cannot be
+told, the answer stands only at the head commit a person stood behind: the one a confirmation
+was given at, or the one a person's own answer was given at. A new commit after it, or a head
+nobody confirmed, asks again: "New commits since this answer was confirmed: a person confirms
+again." On the panel the answer then offers **Confirm again at the current head**, which
+records a new confirmation at that head, under the same rights as the first. On a person's
+pull request a new commit is not asked again; only a push that reaches another sore file is.
+A screen shows the head commit each waiting pull request is at, short ("acme/app#12 is at
+commit 3f9c2a1."), and sends back an opaque token of each head it showed; when a pull request
+has moved on since, the answer or confirmation is refused ("New commits arrived since you
+opened this; look again.") and nothing is recorded. The screen chooses among waiting pull
+requests by a token too, which only the server reads. A restricted card names no pull request:
+its choices are "Pull request 1", "Pull request 2", it shows no heads, and a viewer shown only
+restricted cards is sent neither names nor heads. Refusals of a choice name no pull request.
+
+Every pull request of the work item whose check waits is kept, each for up to a month; one
+leaves when its check passes whole. A pull request sent in several batches leaves when the
+final batch of a head commit passes and every batch of that head passed; otherwise it stays
+until its month is out. When several wait, the panel names them
 and asks which one the answer, or the confirmation, is for; Sore Spot takes only one of them,
 and refuses an answer that names none ("Several pull requests wait on this work item"). When
 it cannot read which pull requests wait, it records nothing and says "Could not read which
@@ -221,8 +239,16 @@ merge: only a person's change may merge there. It fails closed: when GitHub will
 the commits, the pull request has more than the 250 it lists, or a bot Sore Spot does not
 know opened it, the change is held as an agent's wherever the level is hands off.
 Dependabot, Renovate and GitHub Actions are known automation, not agents. Adding or taking
-off the label checks again. An agent that works under a person's own account and leaves no
-trace in its commits, on an unlabelled pull request, counts as a person's.
+off the label checks again. An agent that commits without a trailer, a label or an agent
+account is treated as a person: one that works under a person's own account and leaves no
+trace in its commits counts as a person's change.
+
+The Bitbucket app applies the same rules, from the Action's own list in
+`github/src/agentNames.mjs`: the pull request's author or any commit's author is a known agent
+account, a commit is signed with an agent's name or address, or a `Co-authored-by:` trailer
+names one. When the commits cannot all be read, or an app or team account Sore Spot does not
+know opened or committed to the pull request, the change is held as an agent's at hands off.
+Bitbucket has no `agent` label.
 
 A person confirms once per work item, not once per answer. Where an agent answered several
 sore spots on one work item (a comment-only change that touches two of them), the panel says
@@ -368,7 +394,8 @@ either way.
 - **Evidence.** Jira's deployment search (its clauses may each be met by a different
   deployment, so a hit is only a candidate: it heals when the work item's records cannot
   mean anything but a production success, such as staging successful beside production
-  failed), the Teamwork Graph read as a person, a paired
+  failed), the Teamwork Graph read as a person (only a deployment it gives a date for: an
+  undated one would be stored as now and heal a reopened follow-up), a paired
   pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
   incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
   record, and, as the last resort, an owner's confirmation: where no record can be written or
@@ -458,8 +485,13 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   deployment signed with the check's secret is refused, and the deployment secret signs
   deployments only; the bridge tries both and keeps the one that signed. The old shared
   secret cannot report a deployment for that repository either, and a deployment secret that
-  cannot be read refuses deployments rather than falling back to the check's. A pairing without
-  one reports deployments as before, and Settings recommends making one. Two admins changing
+  cannot be read refuses deployments rather than falling back to the check's. A GitHub pairing
+  made now refuses a deployment signed with the check's secret even before a deployment secret
+  is made ("reports deployments only with a deployment secret of its own"), and the shared
+  secret cannot report one past it, unless the admin ticked "Allow the check's secret to report
+  deployments (not recommended)" when pairing. A pairing made before that rule still reports
+  deployments with its one secret, and Settings warns on it: "Any branch's workflow can report
+  a deployment for this repository. Make a deployment secret." Two admins changing
   pairings at once each keep their change (a short lock,
   freed by its holder only well inside its 30 seconds, so it never frees another change's). The site-wide secret paired before scopes existed keeps working for
   every code host until an admin removes it; Settings shows it as "Shared secret (all code
@@ -488,8 +520,18 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production." No
   title, story or name crosses; a limited incident's card says only whom to ask. Answers use
   the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
-- **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
-  and the check says nothing was checked.
+- **It fails open only when Sore Spot cannot be reached, and says so.** The Bitbucket merge
+  check passes unchecked, and says so, only when it cannot connect to Sore Spot at all. If
+  Sore Spot connects but is too slow (15 seconds) or answers with a 5xx, the check pings it;
+  if the ping is answered, the merge is held ("Sore Spot is up but did not finish checking
+  this pull request in time"). It also holds the merge when Sore Spot refuses the check (any
+  4xx, including a pairing it no longer accepts, which says "Pair again"), when the reply
+  cannot be read, when Bitbucket will not give the pull request's files, and on any other
+  error. In a pull request checked in batches, a later batch that cannot reach Sore Spot never
+  passes a merge an earlier batch held.
+- **It names the pull request and its head commit.** Each check sends the pull request, its
+  head commit (12 characters), whether an agent made it, and which batch of how many it is;
+  an answer on the card sends the pull request and head commit too.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and
   refuses more, so the paths go 500 a request and the replies are put back together: every
   card, and the worst result wins. A pull request with more files than the app reads from
@@ -558,8 +600,17 @@ workflow.
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
   for production, only for an approved follow-up, never when the sore spot's approved files
-  name another repository, and each run once. A rollback names the run it takes back, and is
-  taken only when that run's report from this repository is the latest deployment on record.
+  name another repository, and each run once. A deployment names a work item only through
+  the merged pull request of each shipped commit (its title and branch); for a commit with
+  no pull request, only the keys its subject starts with count ("KEY-1 …", "[KEY-1] …",
+  "KEY-1: …"). A key mentioned later in a message, such as "(see WMR-6)", is not reported. A
+  change whose title or subject starts with Revert, Back out, Undo or Roll back, git's "This
+  reverts commit" line, or GitHub's `revert-N-` branch is a revert; the newest mention of a
+  key decides. A key named only by reverts is reported as rolled back: Sore Spot takes back
+  that repository's latest reported deployment of the follow-up, and the sore spot opens
+  again. A rollback may name the run it takes back (`rollback-of-run`, optional); either way
+  it is taken only when that run's report from this repository is the latest deployment on
+  record, and refused otherwise, leaving the sore spot healed.
   The card and the history say "Reported by GitHub Actions, acme/app workflow Deploy run 42",
   never a person and never "by hand". The test pipeline's setting does not apply.
 
@@ -654,7 +705,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,628 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,762 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

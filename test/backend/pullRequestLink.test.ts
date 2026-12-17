@@ -100,10 +100,21 @@ describe('which pull request, and who made it', () => {
         answer: 'not_affected',
         reason: 'docs',
         pullRequest: 7,
+        headSha: 'abcdef12',
       },
       {},
       { publicRepository: false },
     );
     expect(seen.answers[0]?.pullRequest).toBe('acme/app#7');
+    expect(seen.answers[0]?.headSha).toBe('abcdef12');
+  });
+  it('the check carries the head commit, so a new one on an agent’s pull request asks again', async () => {
+    seen.inputs = [];
+    await checkPullRequest(
+      { ...request, pullRequest: 12, headSha: 'abcdef12', byAgent: true },
+      {},
+      { publicRepository: false },
+    );
+    expect(seen.inputs[0]?.headSha).toBe('abcdef12');
   });
 });

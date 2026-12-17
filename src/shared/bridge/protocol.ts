@@ -77,6 +77,11 @@ export interface BridgeCheckRequest extends Signed, OnPullRequest {
    * request being the one an answer binds to: one passing batch never stands for the rest.
    */
   batches?: number;
+  /**
+   * Which of `batches` this request is, from 1: the waiting note is cleared only when the final
+   * batch of a head commit passes and every batch of that head passed.
+   */
+  batch?: number;
 }
 
 export interface BridgeAnswerRequest extends Signed, OnPullRequest {
@@ -221,7 +226,15 @@ const toCheck = (raw: Record<string, unknown>, shared: Shared): BridgeCheckReque
   ...onPullRequest(raw),
   ...byAgentOf(raw.byAgent),
   ...(asCount(raw.batches) ? { batches: asCount(raw.batches) } : {}),
+  ...batchOf(raw),
 });
+
+/** The batch's place, from 1, only when it is one of `batches`. */
+function batchOf(raw: Record<string, unknown>): { batch?: number } {
+  const batch = asCount(raw.batch);
+  const batches = asCount(raw.batches);
+  return batch && batches && batch <= batches ? { batch } : {};
+}
 
 const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerRequest => ({
   kind: 'answer',

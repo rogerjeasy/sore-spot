@@ -72,9 +72,15 @@ which a branch cannot do, never sees it.
 From then on Sore Spot refuses a deployment signed with `SORE_SPOT_BRIDGE_SECRET` (or with
 the old shared secret), and refuses
 anything but a deployment signed with the deployment secret. The address is the same; the
-deploy job only sets `bridge-secret` to the deployment secret (below). A pairing with no
-deployment secret reports deployments with its one secret, as before. **New deployment
+deploy job only sets `bridge-secret` to the deployment secret (below). **New deployment
 secret** retires the old one.
+
+A GitHub pairing made now refuses every deployment until it has a deployment secret: the
+check's secret never reports one. Only if the admin ticks **Allow the check's secret to report
+deployments (not recommended)** when pairing does `SORE_SPOT_BRIDGE_SECRET` report deployments
+too. A pairing made before this rule still reports deployments with its one secret, and
+Settings warns on its row: "Any branch's workflow can report a deployment for this repository.
+Make a deployment secret."
 
 ### 3. Add the workflow
 
@@ -221,8 +227,9 @@ the plan allows:
 - make the pairing's **deployment secret** and keep it only as an environment secret of the
   protected `production` environment (Settings → Environments, deployment branches): once a
   pairing has one, Sore Spot refuses a deployment signed with the repository secret that every
-  branch's workflow holds, so a branch cannot report a deployment. Without one, any branch
-  that can edit its workflow can;
+  branch's workflow holds, so a branch cannot report a deployment. A pairing made now refuses
+  deployments until it has one; on an older pairing without one, or one where an admin allowed
+  the check's secret, any branch that can edit its workflow can;
 - give each repository its own pairing, never the shared secret, so a leaked secret speaks
   for one repository only.
 
@@ -282,14 +289,19 @@ repository's reach.
   than the 250 commits GitHub lists, the log says so and, at a "hands off" level, only a
   person may merge it. Adding or taking off the label checks again (`labeled`,
   `unlabeled`). An agent that works under a person's own account and leaves no trace in its
-  commits is not recognised: label its pull requests `agent`.
+  commits is not recognised: label its pull requests `agent`. An agent that commits without a
+  trailer, a label or an agent account is treated as a person.
 
 - **Sends the pull request's number and head commit.** An answer given in Jira while this
   pull request's check waits is kept for this pull request: another pull request named after
   the same work item is asked again, and its card says "This is a different pull request from
-  the one answered". A new commit on the same pull request is not asked again for that
-  reason. When two pull requests of one work item wait at once, the Jira panel names both
-  and asks which one the answer is for. If Sore Spot cannot note that this pull request
+  the one answered". On an agent's pull request, or one whose maker cannot be told, the answer
+  stands only at the head commit a person stood behind: a new commit after the confirmation
+  asks again ("New commits since this answer was confirmed: a person confirms again."), and
+  the person confirms again at the current head in Jira. On a person's pull request a new
+  commit is not asked again for that reason. When two pull requests of one work item wait at
+  once, the Jira panel asks which one the answer is for. A large pull request sent in batches
+  stops waiting only once every batch of its head commit has passed. If Sore Spot cannot note that this pull request
   waits, it refuses the check, which fails even with `fail-open`: run it again.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
@@ -405,22 +417,29 @@ repository's reach.
 
 - Reports that this run deployed to an environment. Use it after the deploy, with
   `if: success()`.
-- **Which work items:** the `keys` input, else the keys in the event (the pushed commits'
-  messages, or the pull request's title and branch), else the pull requests the deployed commit
-  came from. A merge commit "Merge pull request #12 from acme/FERN-15-fix" names FERN-15.
-  Every key is sent, ten to a signed request. The action does not read the commits between
-  this deployment and the last one: a release built from many merges on a `workflow_run` or
-  manual trigger names only its own commit's pull requests, so list the release's keys in
-  `keys` there.
-- **Reverts are not deployments.** A revert takes the fix out of production, so with `state:
-successful` a key whose last mention is a revert is not reported. A revert is a commit whose
-  subject starts `Revert "` or whose body says "This reverts commit", a pull request GitHub
-  made to revert another (title `Revert "..."`, branch `revert-12-...`), and the merge commit
-  of such a pull request. The pushed commits are read oldest first, the head commit last: a
-  key named and then reverted is left out; reverted and then named again, or put back by a
-  revert of the revert or git's `Reapply "..."`, is reported. The log says how many keys were
-  left out, never which. With `state: rolled_back`, the keys a revert names are reported, as
-  the rollback they are. The `keys` input is taken as it is.
+- **Which work items:** the `keys` input, else, for each shipped commit (the pushed ones, or
+  the head commit), the merged pull requests GitHub says it came from (one `GET
+commits/{sha}/pulls` a commit; a push lists at most 20 commits): every key of their title
+  and branch. A commit with no merged pull request names only the keys its subject starts
+  with ("FERN-15 ...", "[FERN-15] ...", "FERN-15: ..."): "FERN-16: raise the pool (see
+  FERN-15)" shipped FERN-16 alone, and a key in the body names nothing. A merge commit "Merge
+  pull request #12 from acme/FERN-15-fix" names its pull request. On a `pull_request` event
+  the pull request's own title and branch count. Every key is sent, ten to a signed request.
+  The action does not read the commits between this deployment and the last one: a release
+  built from many merges on a `workflow_run` or manual trigger names only its own commit's
+  pull requests, so list the release's keys in `keys` there.
+- **Reverts take a fix back.** A change is a revert when its title or subject starts with
+  Revert, Back out, Undo or Roll back, when its body says "This reverts commit", or when it is
+  a pull request GitHub's Revert button made (branch `revert-12-...`) or that pull request's
+  merge commit. The shipped commits are read oldest first, the head commit last, and the
+  newest mention of a key decides: a key named and then reverted is not reported as deployed;
+  reverted and then named again, or put back by a revert of the revert or git's `Reapply
+"..."`, is. A key named only by reverts is reported as **rolled back**, even with `state:
+successful`, and the log says how many, never which. Sore Spot then takes back that
+  repository's latest reported deployment of the follow-up, and its sore spot opens again. It
+  refuses the rollback when none is on record, or when a later deployment came from another
+  source. With `state: rolled_back`, every key is reported as rolled back. The `keys` input
+  is taken as it is.
 - **Environment:** `environment` is its name (default `production`). Its type is
   `environment-type`; left out, an environment named `production`, `prod` or `live` is
   production, and any other name is unmapped. **Only production heals**: for anything else,
@@ -432,10 +451,11 @@ successful` a key whose last mention is a revert is not reported. A revert is a 
 - **How it is labelled.** Jira's deployment record, the card and the sore spot's history say
   "Reported by GitHub Actions, acme/app workflow Deploy run 42", with the run's link. Never a
   person's name, and never "by hand".
-- **Rollbacks.** Set `state: rolled_back` and `rollback-of-run` to the id of the run whose
-  deployment it takes back (the number in that run's address, `.../actions/runs/<id>`). Sore
-  Spot takes it only when the latest deployment on record is this repository's report of that
-  run. A rolled-back follow-up no longer counts, and its sore spot opens again.
+- **Rollbacks.** Set `state: rolled_back`, and, if you know it, `rollback-of-run` to the id of
+  the run whose deployment it takes back (the number in that run's address,
+  `.../actions/runs/<id>`). With it, Sore Spot takes the rollback only when the latest
+  deployment on record is this repository's report of that run; without it, only when the
+  latest is a report from this repository. A rolled-back follow-up no longer counts, and its sore spot opens again.
 - It never fails the deploy. What Sore Spot refused, or could not hear, is a warning.
 
 ## Inputs
@@ -448,7 +468,7 @@ successful` a key whose last mention is a revert is not reported. A revert is a 
 | `environment`           | `production`          | For `deployment`: the environment's name                      |
 | `environment-type`      | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
 | `state`                 | `successful`          | For `deployment`: `successful` or `rolled_back`               |
-| `rollback-of-run`       |                       | For a rollback: the id of the run whose deployment it undoes  |
+| `rollback-of-run`       |                       | Optional, for a rollback: the id of the run it undoes         |
 | `keys`                  |                       | Jira keys to use instead of the ones read from GitHub         |
 | `fail-open`             | `false`               | For `check`: pass when Sore Spot cannot be reached            |
 | `wait-for-confirmation` | `0`                   | For `check`: minutes (at most 30) to wait for a confirmation  |

@@ -7,11 +7,11 @@
 import React, { useState } from 'react';
 import { Inline, LoadingButton, Stack, Text, useProductContext } from '@forge/react';
 import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
-import type { AnswerView, CardView } from '../../shared/views/card';
+import type { AnswerView, CardView, PullRequestOption } from '../../shared/views/card';
 import { call } from '../api';
 import { Notice, Problem, Quiet } from '../components/basics';
 import { choicesFor } from '../choosePullRequest';
-import { chosenOf, mustChoose, PullRequestChoice } from '../components/PullRequestChoice';
+import { chosenOf, mustChoose, PullRequestChoice, WaitsAt } from '../components/PullRequestChoice';
 import { useRun } from '../hooks/useRun';
 
 interface Waiting {
@@ -49,7 +49,11 @@ interface Props {
   cards: CardView[];
   onChanged: () => void;
   /** Several pull requests of the work item wait: the confirmation names the one it is for. */
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
+  /** The head commit each waiting pull request is at, sent back with the confirmation. */
+  heads?: Readonly<Record<string, string>>;
+  /** A token per waiting pull request and head, sent back so the server knows what was seen. */
+  tokens?: readonly string[];
 }
 
 export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
@@ -69,7 +73,11 @@ export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
   const confirm = async () => {
     const done = await run(async () => {
       const answerIds = waiting.map((each) => each.answer.id);
-      const payload = { answerIds, ...chosenOf(pullRequests, chosen) };
+      const payload = {
+        answerIds,
+        ...chosenOf(pullRequests, chosen),
+        seen: [...(props.tokens ?? [])],
+      };
       setSaid((await call('confirmAnswers', payload)).message);
     });
     if (done) onChanged();
@@ -77,6 +85,7 @@ export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
   const blocked = waiting.find((each) => each.blocked);
   return (
     <Stack space="space.075">
+      {mine.length ? <WaitsAt heads={props.heads} /> : null}
       {mine.length ? (
         <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
       ) : null}

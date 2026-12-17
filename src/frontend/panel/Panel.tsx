@@ -145,7 +145,9 @@ const OtherCards = ({
           onChanged={reload}
           onOpenReview={(id) => open(ROUTE.review(id))}
           confirmedTogether
-          pullRequests={view.check.pullRequestsWaiting}
+          pullRequests={view.check.pullRequestChoices}
+          heads={view.check.waitingHeads}
+          tokens={view.check.waitingTokens}
           calm={calm}
         />
       ))}
@@ -169,7 +171,9 @@ const Body = ({
     <ConfirmAll
       cards={view.check.cards}
       onChanged={reload}
-      pullRequests={view.check.pullRequestsWaiting}
+      pullRequests={view.check.pullRequestChoices}
+      heads={view.check.waitingHeads}
+      tokens={view.check.waitingTokens}
     />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}

@@ -5,12 +5,15 @@
  */
 import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import { giveAnswer } from '../services/answers';
-import { confirmAnswer, confirmAnswersOnWorkItem } from '../services/confirmations';
+import { confirmAgain, confirmAnswer, confirmAnswersOnWorkItem } from '../services/confirmations';
 import { UserError } from '../services/workItems';
-import { answerFromScreen, chosenPullRequest } from './answerPayload';
+import { answerFromScreen, chosenPullRequest, seenOf } from './answerPayload';
 import type { Handlers } from './resolverKit';
 
-export const answerHandlers: Pick<Handlers, 'giveAnswer' | 'confirmAnswer' | 'confirmAnswers'> = {
+export const answerHandlers: Pick<
+  Handlers,
+  'giveAnswer' | 'confirmAnswer' | 'confirmAnswers' | 'confirmAgain'
+> = {
   giveAnswer: async (payload, caller) => {
     const by = await caller.named();
     const given = await giveAnswer({
@@ -30,8 +33,17 @@ export const answerHandlers: Pick<Handlers, 'giveAnswer' | 'confirmAnswer' | 'co
     };
   },
   confirmAnswer: async (payload, caller) => {
-    await confirmAnswer(payload.answerId, await caller.named(), chosenPullRequest(payload));
+    await confirmAnswer(
+      payload.answerId,
+      await caller.named(),
+      chosenPullRequest(payload),
+      seenOf(payload),
+    );
     return { message: 'Confirmed. The answer now stands with your name behind it.' };
+  },
+  confirmAgain: async (payload, caller) => {
+    await confirmAgain(payload.answerId, await caller.named(), seenOf(payload));
+    return { message: 'Confirmed again, at the commit you saw.' };
   },
   confirmAnswers: async (payload, caller) => {
     // The work item comes from where the panel runs, never from the payload.
@@ -40,7 +52,7 @@ export const answerHandlers: Pick<Handlers, 'giveAnswer' | 'confirmAnswer' | 'co
       caller.issue.id,
       payload?.answerIds ?? [],
       await caller.named(),
-      chosenPullRequest(payload),
+      { forPullRequest: chosenPullRequest(payload), seen: seenOf(payload) },
     );
     return { message: CONFIRM_ALL.done(done.confirmed, caller.issue.key, done.leftForSomeoneElse) };
   },

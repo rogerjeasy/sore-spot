@@ -38,7 +38,9 @@ inputs:
     required: false
     default: successful
   rollback-of-run:
-    description: For a rollback, the id of the run whose deployment it takes back.
+    description: >-
+      For a rollback, the id of the run whose deployment it takes back. Left out, Sore Spot
+      takes back this repository's latest reported deployment of each work item.
     required: false
     default: ''
   keys:
