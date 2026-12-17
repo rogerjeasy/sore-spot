@@ -39,6 +39,9 @@ export const rankLine = (pressure: FollowUpPressure): string =>
 /** The measures of the published rule, by name: what a line may leave out when said elsewhere. */
 export type RankMeasure = 'incidents' | 'cameBack' | 'workWaiting' | 'runInto' | 'ageDays';
 
+/** A hit count is always said with its window: "Hit 9 times in 30 days". */
+export const hitsLine = (count: number): string => `Hit ${times(count)} in 30 days`;
+
 /**
  * How a recurrence was counted: by title, always, and with a doubt when one title came more
  * than 20 times in 30 days (core/recurrence, ALERT_LIKE).
@@ -50,7 +53,7 @@ const cameBackWords = (pressure: FollowUpPressure): string =>
   `Its incident came back ${times(pressure.cameBack)} (${matchedByTitle(pressure.cameBackAlertLike)})`;
 
 /**
- * "Hit 15 times · 3 waiting · open 4 months · labelled Low", for a narrow place. A count at
+ * "Hit 15 times in 30 days · 3 waiting · open 4 months · labelled Low", for a narrow place. A count at
  * zero is left out, and so are the measures a line beside it already says ("came back 161
  * times" once, not twice).
  */
@@ -62,7 +65,7 @@ export const compactLine = (
     count > 0 && !saidAlready.includes(measure) ? words : '';
   return [
     say('cameBack', pressure.cameBack, cameBackWords(pressure)),
-    say('runInto', pressure.runInto, `Hit ${times(pressure.runInto)}`),
+    say('runInto', pressure.runInto, hitsLine(pressure.runInto)),
     say('workWaiting', pressure.workWaiting, `${pressure.workWaiting} waiting`),
     say('ageDays', 1, `open ${age(pressure.ageDays)}`),
     pressure.priorityName ? `labelled ${pressure.priorityName}` : '',

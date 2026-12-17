@@ -6,6 +6,7 @@ import {
   BOARD_NUMBER,
   compactLine,
   gadgetTotalsLine,
+  hitsLine,
   oneNumberLine,
   RANK_LINK,
   rankLine,
@@ -132,10 +133,19 @@ describe('a recurrence that may be one alert repeating never leads on its own', 
 describe('a follow-up’s pressure in one line', () => {
   it('leaves "0 waiting" out, as every number at zero is', () => {
     const quiet = row('T1', { runInto: 9, ageDays: 363, priorityName: 'Low' });
-    expect(compactLine(quiet)).toBe('Hit 9 times · open 12 months · labelled Low');
+    expect(compactLine(quiet)).toBe('Hit 9 times in 30 days · open 12 months · labelled Low');
     expect(compactLine({ ...quiet, workWaiting: 2 })).toBe(
-      'Hit 9 times · 2 waiting · open 12 months · labelled Low',
+      'Hit 9 times in 30 days · 2 waiting · open 12 months · labelled Low',
     );
+  });
+
+  it('always says a hit count with its window, and an age the one way', () => {
+    expect(hitsLine(1)).toBe('Hit 1 time in 30 days');
+    expect(hitsLine(9)).toBe('Hit 9 times in 30 days');
+    expect(compactLine(row('T1', { runInto: 2, ageDays: 59 }))).toBe(
+      'Hit 2 times in 30 days · open 59 days',
+    );
+    expect(compactLine(row('T1', { ageDays: 800 }))).toBe('open 2 years');
   });
 
   it('leaves "Hit 0 times" out too: a zero never undercuts the follow-up beside it', () => {

@@ -46,7 +46,8 @@ label of its own). **Assign** is a person picker that assigns the follow-up in J
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
 drawn as a tile, and is said once in a sentence instead; a count column at zero on every row
 is simply not drawn. A count at zero is left out of every facts line, on the board, the
-gadget and the panel: never "Hit 0 times" or "0 waiting". One number left alone is a sentence too: "7 unfinished follow-ups; the
+gadget and the panel: never "Hit 0 times" or "0 waiting". A hit count always carries its
+window, on the board, the gadget, the panel and in agent text: "Hit 9 times in 30 days". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
 "Ranks 1 of 7, though labelled Low." Where agents must ask a person, the places are named:
 "Once it is in production, agents changing its 7 files no longer need a person's sign-off."
