@@ -82,14 +82,15 @@ const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
 
 /**
  * Jira's search says only that a production deployment exists, not when. One deployed long
- * before Done would be found again and dated now, so it is not asked: its owner confirms it is
- * live, or a pipeline reports a new deployment.
+ * before Done, or before the follow-up was reopened, would be found again and dated now, so it
+ * is not asked: its owner confirms it is live, or a pipeline reports a new deployment.
  */
 async function findDeployments(followUps: readonly FollowUp[]): Promise<string[]> {
   const awaiting = followUps.filter(
-    ({ evaluation }) =>
+    ({ item, evaluation }) =>
       evaluation.verdict === 'awaiting_deployment' &&
-      evaluation.deployedBeforeDoneDays === undefined,
+      evaluation.deployedBeforeDoneDays === undefined &&
+      !item.reopenedAt,
   );
   const deployed = await findDeployed(awaiting.map((followUp) => followUp.item.id));
   for (const { item } of awaiting.filter((followUp) => deployed.has(followUp.item.id))) {

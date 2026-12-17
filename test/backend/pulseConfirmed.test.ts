@@ -116,3 +116,21 @@ describe('the pulse does not search Jira for a follow-up deployed long before Do
     expect(world.evidence.map((row) => row.workItemId)).toEqual(['21']);
   });
 });
+
+describe('the pulse does not search Jira for a follow-up reopened since it was done', () => {
+  it('the deployment from before the reopening would be found and stamped now, and heal it', async () => {
+    world.waiting = [
+      {
+        item: { id: '30', world: 'sample', reopenedAt: '2026-12-17T05:10:00.000Z' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment' },
+      },
+      {
+        item: { id: '31', world: 'sample' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment' },
+      },
+    ];
+    await pulse();
+    expect(world.searched[0]).toEqual(['31']);
+    expect(world.evidence.map((row) => row.workItemId)).toEqual(['31']);
+  });
+});

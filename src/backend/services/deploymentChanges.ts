@@ -43,6 +43,14 @@ async function readParsed(workItemIds: readonly string[], as: As): Promise<Chang
 }
 
 /**
+ * The evidence is dated when read, so a change finished before the follow-up was reopened would
+ * count as new. After a reopening only a change known to have finished since then counts.
+ */
+const finishedSinceReopening = (change: { resolvedAt?: string }, reopenedAt?: string): boolean =>
+  !reopenedAt ||
+  (change.resolvedAt !== undefined && Date.parse(change.resolvedAt) > Date.parse(reopenedAt));
+
+/**
  * Records evidence E5 for each done follow-up whose change records say something new, and
  * returns their ids. Evidence a pipeline or a person wrote keeps its precedence.
  */
@@ -55,6 +63,7 @@ async function recordChangeEvidence(followUpIds: readonly string[], changes: Cha
   for (const item of items.filter((each) => each.statusCategory === 'done' && !each.declined)) {
     const verdict = changeVerdict(changes.get(item.id) ?? []);
     if (!verdict || !recordsChangeEvidence(heldById.get(item.id), verdict)) continue;
+    if (!finishedSinceReopening(verdict.change, item.reopenedAt)) continue;
     // Dated when read, like the pulse's evidence, so the newest reading is always the current one.
     await recordEvidence({
       workItemId: item.id,

@@ -10,7 +10,13 @@ const state = vi.hoisted(() => ({
   readAs: [] as string[],
   failRead: false,
   roles: [] as Array<{ soreSpotId: string; workItemId: string; role: string }>,
-  items: [] as Array<{ id: string; itemKey: string; statusCategory: string; declined: boolean }>,
+  items: [] as Array<{
+    id: string;
+    itemKey: string;
+    statusCategory: string;
+    declined: boolean;
+    reopenedAt?: string;
+  }>,
   held: [] as Array<{ workItemId: string; kind: string; state: string; deploymentSeq?: number }>,
   soreSpots: [] as Array<{ id: string; state: string; world: string }>,
   evidence: [] as Array<Record<string, unknown>>,
@@ -128,6 +134,27 @@ describe('noteChangeRecords: evidence E5', () => {
   it('a follow-up not done in Jira gets no evidence, whatever was deployed', async () => {
     state.changes.set('f1', [PRODUCTION]);
     state.items[1] = { ...state.items[1]!, statusCategory: 'in_progress' };
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('a reopened follow-up takes no change finished before its reopening', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolvedAt: '2026-12-17T01:00:00.000Z' }]);
+    state.items[1] = { ...state.items[1]!, reopenedAt: '2026-12-17T05:10:00.000Z' };
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([]);
+  });
+
+  it('a reopened follow-up takes a change finished after its reopening', async () => {
+    state.changes.set('f1', [{ ...PRODUCTION, resolvedAt: '2026-12-17T07:00:00.000Z' }]);
+    state.items[1] = { ...state.items[1]!, reopenedAt: '2026-12-17T05:10:00.000Z' };
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'successful' })]);
+  });
+
+  it('a reopened follow-up takes no change whose finishing time is unknown', async () => {
+    state.changes.set('f1', [PRODUCTION]);
+    state.items[1] = { ...state.items[1]!, reopenedAt: '2026-12-17T05:10:00.000Z' };
     await noteChangeRecords(['s1'], 'app');
     expect(state.evidence).toEqual([]);
   });

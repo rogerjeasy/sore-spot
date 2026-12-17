@@ -261,7 +261,9 @@ either way.
   confirmation is offered when every deployment is to production and one was rolled back. The
   pulse watches a confirmation like any search result: a rollback found later reopens it. A
   healing always says which of these it rests on. A follow-up moved out of Done keeps the
-  time: a deployment before it no longer counts, so done again, it waits for a new one. A
+  time: a deployment before it no longer counts, so done again, it waits for a new one. Jira's
+  deployment search says only that a deployment exists, not when, so it is not asked for a
+  reopened follow-up; a change record counts only if it finished after the reopening. A
   deployment more than 7 days before the follow-up was marked Done (such as a first pull
   request naming its key) does not heal on its own: the panel says "Its last production
   deployment was N days before it was marked Done; its owner confirms the fix is live", and

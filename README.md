@@ -196,7 +196,8 @@ features: [friction.md](friction.md).
   follow-up was marked Done waits for its owner to confirm the fix is live, but within that
   week a deployment of scaffolding naming the follow-up heals it once it is Done. Sore Spot
   does not compare a deployment with the follow-up's merges. Jira's search is not asked again
-  for a follow-up deployed long before Done: its owner confirms, or a pipeline reports anew.
+  for a follow-up deployed long before Done, or reopened since it was done: its owner
+  confirms, or a pipeline reports anew.
 - **An agent's answer through the tool** has no card to send back, so it is given for every
   sore file its own checks of the work item matched; whoever confirms it sees what it covers.
   Answers given before this rule cover nothing, and are asked once more where a sore file is
