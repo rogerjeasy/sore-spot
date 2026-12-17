@@ -10,6 +10,7 @@ import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import type { AnswerView, CardView } from '../../shared/views/card';
 import { call } from '../api';
 import { Notice, Problem, Quiet } from '../components/basics';
+import { chosenOf, mustChoose, PullRequestChoice } from '../components/PullRequestChoice';
 import { useRun } from '../hooks/useRun';
 
 interface Waiting {
@@ -43,10 +44,18 @@ export function answersToConfirm(
 export const confirmsTogether = (cards: readonly CardView[]): boolean =>
   cards.some((card) => card.currentAnswer?.unconfirmed);
 
-export const ConfirmAll = ({ cards, onChanged }: { cards: CardView[]; onChanged: () => void }) => {
+interface Props {
+  cards: CardView[];
+  onChanged: () => void;
+  /** Several pull requests of the work item wait: the confirmation names the one it is for. */
+  pullRequests?: readonly string[];
+}
+
+export const ConfirmAll = ({ cards, onChanged, pullRequests }: Props) => {
   const viewer = useProductContext()?.accountId;
   const { busy, error, run } = useRun();
   const [said, setSaid] = useState<string>();
+  const [chosen, setChosen] = useState<string>();
   const waiting = answersToConfirm(cards, viewer);
   const mine = waiting.filter((each) => !each.blocked);
   // Once confirmed, the cards reload with nothing waiting; what was confirmed stays said.
@@ -54,7 +63,8 @@ export const ConfirmAll = ({ cards, onChanged }: { cards: CardView[]; onChanged:
   const confirm = async () => {
     const done = await run(async () => {
       const answerIds = waiting.map((each) => each.answer.id);
-      setSaid((await call('confirmAnswers', { answerIds })).message);
+      const payload = { answerIds, ...chosenOf(pullRequests, chosen) };
+      setSaid((await call('confirmAnswers', payload)).message);
     });
     if (done) onChanged();
   };
@@ -62,8 +72,16 @@ export const ConfirmAll = ({ cards, onChanged }: { cards: CardView[]; onChanged:
   return (
     <Stack space="space.075">
       {mine.length ? (
+        <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
+      ) : null}
+      {mine.length ? (
         <Inline>
-          <LoadingButton appearance="primary" isLoading={busy} onClick={confirm}>
+          <LoadingButton
+            appearance="primary"
+            isLoading={busy}
+            isDisabled={mustChoose(pullRequests, chosen)}
+            onClick={confirm}
+          >
             {CONFIRM_ALL.button(mine.length)}
           </LoadingButton>
         </Inline>

@@ -127,7 +127,11 @@ const Body = ({
 }) => (
   <Stack space="space.200">
     <Verdict view={view} />
-    <ConfirmAll cards={view.check.cards} onChanged={reload} />
+    <ConfirmAll
+      cards={view.check.cards}
+      onChanged={reload}
+      pullRequests={view.check.pullRequestsWaiting}
+    />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
     {view.pressure ? <Pressure panel={view.pressure} onChanged={reload} narrow /> : null}
@@ -141,6 +145,7 @@ const Body = ({
         onChanged={reload}
         onOpenReview={(id) => open(ROUTE.review(id))}
         confirmedTogether
+        pullRequests={view.check.pullRequestsWaiting}
       />
     ))}
     {view.check.moreCount > 0 ? (

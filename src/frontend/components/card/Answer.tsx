@@ -1,25 +1,13 @@
-/** The three answers, and the answer a change has already given. */
+/** The three answers, and the answer a change has already given (CurrentAnswer.tsx). */
 import React, { useState } from 'react';
-import {
-  Button,
-  Inline,
-  LoadingButton,
-  Lozenge,
-  Stack,
-  Text,
-  Textfield,
-  useProductContext,
-} from '@forge/react';
-import type { AnswerKind, World } from '../../../shared/domain';
+import { Button, Inline, LoadingButton, Stack, Textfield } from '@forge/react';
+import type { AnswerKind } from '../../../shared/domain';
 import { answerChoices } from '../../../shared/domain';
-import { formatDate } from '../../../shared/format';
-import { CONFIRM_WHO } from '../../../shared/verdictWords';
-import type { AnswerView, CardView } from '../../../shared/views/card';
+import type { CardView } from '../../../shared/views/card';
 import {
   ANSWER_MEANING,
   ANSWER_WORD,
   ASKED_WORD,
-  LABEL,
   rehearsalAskLine,
   REPOSITORY_PLACE,
   SENTENCE,
@@ -27,14 +15,8 @@ import {
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
-
-/** Waiting wears yellow on every screen; the other two answers let the work go on. */
-const ANSWER_APPEARANCE = {
-  not_affected: 'default',
-  plan_changed: 'inprogress',
-  waiting: 'moved',
-  follow_up_fix: 'success',
-} as const satisfies Record<AnswerKind, string>;
+import { chosenOf, mustChoose, PullRequestChoice } from '../PullRequestChoice';
+import { CurrentAnswer } from './CurrentAnswer';
 
 export interface AnswerProps {
   card: CardView;
@@ -46,119 +28,59 @@ export interface AnswerProps {
    * then shows only that its answer is not confirmed yet, with no button of its own.
    */
   confirmedTogether?: boolean;
+  /** Several pull requests of the work item wait: the answer names the one it is for. */
+  pullRequests?: readonly string[];
 }
-
-const byLine = (answer: AnswerView): string => {
-  const who = answer.by.name ?? 'a person';
-  const actor = answer.actorKind === 'agent' ? `An agent, for ${who}` : who;
-  return `${actor} · ${formatDate(answer.at)}`;
-};
-
-const confirmedLine = (answer: AnswerView): string | undefined =>
-  answer.confirmedBy?.name
-    ? `Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`
-    : undefined;
-
-/** What the answer was given for, so whoever confirms it knows what they stand behind. */
-const Covers = ({ answer }: { answer: AnswerView }) =>
-  answer.covers ? <Quiet>{answer.covers}</Quiet> : null;
-
-interface ConfirmationProps {
-  answer: AnswerView;
-  world: World;
-  onChanged: () => void;
-  confirmedTogether?: boolean;
-}
-
-/**
- * An agent's answer after a severe incident stays unconfirmed until a person stands behind it.
- * On a site's own records that is someone other than the person the agent works for; the
- * backend refuses them too. On sample data they may, to try the loop alone, and are told so.
- */
-const Confirmation = ({ answer, world, onChanged, confirmedTogether }: ConfirmationProps) => {
-  const { busy, error, run } = useRun();
-  const viewer = useProductContext()?.accountId;
-  const confirm = async () => {
-    if (await run(() => call('confirmAnswer', { answerId: answer.id }))) onChanged();
-  };
-  if (!answer.unconfirmed) {
-    const line = confirmedLine(answer);
-    return line ? <Quiet>{line}</Quiet> : null;
-  }
-  const own = viewer !== undefined && answer.by.accountId === viewer;
-  const blocked = own && world !== 'sample';
-  if (confirmedTogether && !blocked)
-    return (
-      <Inline>
-        <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
-      </Inline>
-    );
-  return (
-    <Stack space="space.075">
-      <Covers answer={answer} />
-      <Inline space="space.100" alignBlock="center" shouldWrap>
-        <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
-        {blocked ? null : (
-          <LoadingButton appearance="primary" spacing="compact" isLoading={busy} onClick={confirm}>
-            Confirm this answer
-          </LoadingButton>
-        )}
-      </Inline>
-      {blocked ? (
-        <Text>{CONFIRM_WHO.notTheirs(answer.actorKind, answer.by.name)}</Text>
-      ) : (
-        <Quiet>A named person must confirm an agent’s answer before the change is merged.</Quiet>
-      )}
-      {own && !blocked ? <Quiet>{CONFIRM_WHO.sampleAlone}</Quiet> : null}
-      <Problem message={error} />
-    </Stack>
-  );
-};
-
-export const CurrentAnswer = (props: ConfirmationProps) => (
-  <Stack space="space.075">
-    <Inline space="space.100" alignBlock="center" shouldWrap>
-      <Lozenge appearance={ANSWER_APPEARANCE[props.answer.kind]}>
-        {ANSWER_WORD[props.answer.kind]}
-      </Lozenge>
-      {props.answer.waitingFor ? <Text>{`for ${props.answer.waitingFor.key}`}</Text> : null}
-    </Inline>
-    <Text>{`“${props.answer.line}”`}</Text>
-    <Quiet>{byLine(props.answer)}</Quiet>
-    <Confirmation {...props} />
-  </Stack>
-);
 
 interface FormProps extends AnswerProps {
   workItemKey: string;
   onCancel?: () => void;
 }
 
-const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
+interface KindChoiceProps {
+  card: CardView;
+  kind?: AnswerKind;
+  onChoose: (kind: AnswerKind) => void;
+}
+
+/** The answers this card offers, one to choose. */
+const KindChoice = ({ card, kind, onChoose }: KindChoiceProps) => (
+  <Inline space="space.050" shouldWrap rowSpace="space.050">
+    {answerChoices(card.cure).map((each) => (
+      <Button
+        key={each}
+        isSelected={kind === each}
+        spacing="compact"
+        onClick={() => onChoose(each)}
+      >
+        {ANSWER_WORD[each]}
+      </Button>
+    ))}
+  </Inline>
+);
+
+const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests }: FormProps) => {
   const [kind, setKind] = useState<AnswerKind>();
   const [line, setLine] = useState('');
+  const [chosen, setChosen] = useState<string>();
   const { busy, error, run } = useRun();
   const save = async () => {
     if (!kind) return;
     // The answer is given for what this card showed, and nothing more.
     const covers = card.covers?.entryIds ?? [];
-    const input = { soreSpotId: card.soreSpotId, workItemKey, kind, line, covers };
+    const input = {
+      soreSpotId: card.soreSpotId,
+      workItemKey,
+      kind,
+      line,
+      covers,
+      ...chosenOf(pullRequests, chosen),
+    };
     if (await run(() => call('giveAnswer', input))) onChanged();
   };
   return (
     <Stack space="space.100">
-      <Inline space="space.050" shouldWrap rowSpace="space.050">
-        {answerChoices(card.cure).map((each) => (
-          <Button
-            key={each}
-            isSelected={kind === each}
-            spacing="compact"
-            onClick={() => setKind(each)}
-          >
-            {ANSWER_WORD[each]}
-          </Button>
-        ))}
-      </Inline>
+      <KindChoice card={card} kind={kind} onChoose={setKind} />
       {kind ? (
         <Stack space="space.075">
           <Quiet>{ANSWER_MEANING[kind]}</Quiet>
@@ -168,12 +90,15 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
             defaultValue={line}
             onChange={(event) => setLine(event.target.value)}
           />
+          <PullRequestChoice pullRequests={pullRequests} chosen={chosen} onChoose={setChosen} />
           <Inline space="space.100">
             <LoadingButton
               appearance="primary"
               spacing="compact"
               isLoading={busy}
-              isDisabled={!line.trim() && kind !== 'follow_up_fix'}
+              isDisabled={
+                (!line.trim() && kind !== 'follow_up_fix') || mustChoose(pullRequests, chosen)
+              }
               onClick={save}
             >
               Record answer
@@ -220,6 +145,7 @@ export const AnswerSection = (props: AnswerProps) => {
           world={card.world}
           onChanged={onChanged}
           confirmedTogether={props.confirmedTogether}
+          pullRequests={props.pullRequests}
         />
         {workItemKey ? (
           <Inline>
