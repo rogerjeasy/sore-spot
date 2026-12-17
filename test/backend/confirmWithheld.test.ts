@@ -10,6 +10,8 @@ import type { EffectiveSettings } from '../../src/shared/settings';
 const jira = vi.hoisted(() => ({
   facts: undefined as unknown,
   deployed: false,
+  /** Incidents the viewer may not edit. */
+  noRight: new Set<string>(),
   searched: 0,
   fails: false,
   evidence: [] as Array<Record<string, unknown>>,
@@ -27,7 +29,9 @@ vi.mock('../../src/backend/jira/deployments', () => ({
     return jira.facts;
   },
 }));
-vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
+vi.mock('../../src/backend/jira/viewerReader', () => ({
+  canEdit: async (id: string) => !jira.noRight.has(id),
+}));
 vi.mock('../../src/backend/services/demoRecords', () => ({ isOwnDemoRecord: async () => false }));
 vi.mock('../../src/backend/store/ledger/effects', () => ({ hasFailedEffect: async () => false }));
 vi.mock('../../src/backend/store/support/settings', () => ({
@@ -35,10 +39,16 @@ vi.mock('../../src/backend/store/support/settings', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   findWorkItem: async () => item,
-  listRolesOfWorkItems: async () => [{ role: 'follow_up', soreSpotId: 's1' }],
+  listRolesOfWorkItems: async () => [
+    { role: 'follow_up', soreSpotId: 's1' },
+    { role: 'follow_up', soreSpotId: 's2' },
+  ],
 }));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
-  findSoreSpots: async () => [{ id: 's1', incidentId: '1', world: 'real' }],
+  findSoreSpots: async () => [
+    { id: 's1', incidentId: '1', world: 'real' },
+    { id: 's2', incidentId: '2', world: 'real' },
+  ],
 }));
 vi.mock('../../src/backend/store/ledger/decisions', () => ({ recordDecision: async () => ({}) }));
 vi.mock('../../src/backend/store/ledger/evidence', () => ({
@@ -81,6 +91,7 @@ beforeEach(() => {
   Object.assign(jira, {
     facts: undefined,
     deployed: false,
+    noRight: new Set(),
     searched: 0,
     fails: false,
     evidence: [],
@@ -198,5 +209,19 @@ describe('a deployment Jira cannot date', () => {
     const line = undatedLine('WMR-6', undefined);
     expect(line).toContain('Jira has a production deployment of WMR-6 that Sore Spot cannot date');
     expect(line).toContain('can confirm the fix is live');
+  });
+});
+
+describe('who may confirm a follow-up of several incidents', () => {
+  it('needs the right to edit every incident it heals, not just one of them', async () => {
+    jira.facts = MIXED;
+    jira.noRight = new Set(['2']);
+    await expect(confirmLive('10', 'I checked production', { name: 'Pat' })).rejects.toThrow(
+      'last resort',
+    );
+    expect(jira.evidence).toEqual([]);
+    jira.noRight = new Set();
+    await confirmLive('10', 'I checked production', { name: 'Pat' });
+    expect(jira.evidence).toHaveLength(1);
   });
 });

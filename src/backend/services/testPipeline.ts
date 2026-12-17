@@ -50,7 +50,7 @@ async function loadSubject(followUpId: string): Promise<Subject> {
   return { item, soreSpots, latest: evidence[0] };
 }
 
-/** Anyone who may edit the incident may record a deployment for its follow-up. */
+/** Anyone who may edit every incident a follow-up follows up may record a deployment for it. */
 async function requireRight(subject: Subject, settings: EffectiveSettings): Promise<void> {
   // Sample and "Make your own incident" records have no real pipeline, on any site.
   if (!settings.testPipelineOn && !(await isOwnDemoRecord(subject.item))) {
@@ -61,8 +61,11 @@ async function requireRight(subject: Subject, settings: EffectiveSettings): Prom
   const rights = await Promise.all(
     subject.soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)),
   );
-  if (!rights.some(Boolean)) {
-    throw new UserError('Recording a deployment needs the right to edit the incident.');
+  // A deployment counts for every incident the follow-up follows up: each one needs the right.
+  if (rights.length === 0 || !rights.every(Boolean)) {
+    throw new UserError(
+      'Recording a deployment needs the right to edit the incident, and every other incident it follows up.',
+    );
   }
 }
 

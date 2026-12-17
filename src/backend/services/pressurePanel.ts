@@ -105,7 +105,8 @@ async function sharedIncidents(
 
 async function mayDecide(soreSpots: readonly SoreSpotWithState[]): Promise<boolean> {
   const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
-  return rights.some(Boolean);
+  // What is recorded or confirmed here counts for every incident: each one needs the right.
+  return rights.length > 0 && rights.every(Boolean);
 }
 
 function refusal(
@@ -116,7 +117,8 @@ function refusal(
   // Sample and "Make your own incident" records have no real pipeline, on any site.
   if (!settings.testPipelineOn && !context.demo)
     return 'A pipeline reports deployments to Jira on this site, so none is recorded by hand.';
-  if (!context.may) return 'Recording a deployment needs the right to edit the incident.';
+  if (!context.may)
+    return 'Recording a deployment needs the right to edit the incident, and every other incident it follows up.';
   if (subject.item.declined)
     return 'This follow-up was closed without being done. A declined follow-up never counts.';
   if (subject.item.statusCategory !== 'done' && !context.demo) {

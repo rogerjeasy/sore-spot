@@ -170,6 +170,12 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   return recordsUnavailable(item, settings);
 }
 
+/** A confirmation heals the follow-up for every incident it follows up: each needs the right. */
+async function mayEditEvery(soreSpots: ReadonlyArray<{ incidentId: string }>): Promise<boolean> {
+  const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
+  return rights.length > 0 && rights.every(Boolean);
+}
+
 async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
   const item = await findWorkItem(followUpId);
   const roles = (await listRolesOfWorkItems([followUpId])).filter(
@@ -178,7 +184,6 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
   if (!item || roles.length === 0) throw new UserError('This work item is not a follow-up.');
   const soreSpots = await findSoreSpots(roles.map((role) => role.soreSpotId));
   const followUp = (await loadFollowUps(soreSpots, settings)).find((f) => f.item.id === item.id);
-  const rights = await Promise.all(soreSpots.map((soreSpot) => canEdit(soreSpot.incidentId)));
   return {
     item,
     soreSpots,
@@ -192,7 +197,7 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     undatedDeployment: followUp
       ? await searchUndatedFor(item, followUp.evaluation, settings)
       : false,
-    may: rights.some(Boolean),
+    may: await mayEditEvery(soreSpots),
   };
 }
 

@@ -268,6 +268,8 @@ either way.
   Then the panel says why the follow-up still waits, a rollback on record is named, and no
   confirmation is offered when every deployment is to production and one was rolled back. The
   pulse watches a confirmation like any search result: a rollback found later reopens it. A
+  follow-up of several incidents counts for each of them, so its confirmation, or a deployment
+  recorded by hand, needs the right to edit every one of those incidents. A
   healing always says which of these it rests on. A follow-up moved out of Done keeps the
   time: a deployment before it no longer counts, so done again, it waits for a new one. Jira's
   deployment search says only that a deployment exists, not when, so it is not asked for a
