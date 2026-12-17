@@ -12,6 +12,7 @@ import type { DemoStatus, LoopProgress, SampleWorldId } from '../../../shared/vi
 import { Quiet, SampleTag } from '../../components/basics';
 import { ConfirmButton } from '../../components/ConfirmButton';
 import { Disclosure } from '../../components/Disclosure';
+import { Fold } from '../../components/Fold';
 import { firstListRow, grow, listRow, stepMark, surface } from '../../components/styles';
 import type { CheckPrefill } from '../../links';
 import { DemoStatusLine, isBusy } from './DemoStatusLine';
@@ -27,6 +28,11 @@ export interface SampleProps {
   onCheck: (prefill: CheckPrefill) => void;
   onOpenBoard: () => void;
   onOpenFollowUp: (followUpId: string) => void;
+  /**
+   * This site's own records found unfinished follow-ups: they come first, and the sample is
+   * folded under them with no primary button of its own, so the page has one.
+   */
+  second?: boolean;
 }
 
 /** The world this section is about: the one loaded, or the real record when none is. */
@@ -39,7 +45,7 @@ interface Row extends WalkStep {
   onGo: () => void;
 }
 
-const StepRow = ({ row, number }: { row: Row; number: number }) => (
+const StepRow = ({ row, number, second }: { row: Row; number: number; second?: boolean }) => (
   <Box xcss={number === 1 ? firstListRow : listRow}>
     <Inline space="space.150" alignBlock="center" spread="space-between">
       <Box xcss={stepMark}>
@@ -57,7 +63,7 @@ const StepRow = ({ row, number }: { row: Row; number: number }) => (
           </Text>
         </Stack>
       </Box>
-      <Button appearance={row.next ? 'primary' : 'default'} onClick={row.onGo}>
+      <Button appearance={row.next && !second ? 'primary' : 'default'} onClick={row.onGo}>
         {row.button}
       </Button>
     </Inline>
@@ -66,10 +72,10 @@ const StepRow = ({ row, number }: { row: Row; number: number }) => (
 
 type WalkProps = Pick<
   SampleProps,
-  'status' | 'progress' | 'onCheck' | 'onOpenBoard' | 'onOpenFollowUp'
+  'status' | 'progress' | 'onCheck' | 'onOpenBoard' | 'onOpenFollowUp' | 'second'
 >;
 
-const Walk = ({ status, progress, onCheck, onOpenBoard, onOpenFollowUp }: WalkProps) => {
+const Walk = ({ status, progress, onCheck, onOpenBoard, onOpenFollowUp, second }: WalkProps) => {
   const records = status.records ?? {};
   const words = wordsOfWorld(status.world);
   const steps = words.walk({ change: records.change?.key, followUp: records.followUp?.key });
@@ -104,7 +110,7 @@ const Walk = ({ status, progress, onCheck, onOpenBoard, onOpenFollowUp }: WalkPr
     <Stack space="space.100">
       <Stack space="space.0">
         {rows.map((row, index) => (
-          <StepRow key={row.title} row={row} number={index + 1} />
+          <StepRow key={row.title} row={row} number={index + 1} second={second} />
         ))}
       </Stack>
       {state.kind === 'closed' ? (
@@ -120,17 +126,17 @@ const Walk = ({ status, progress, onCheck, onOpenBoard, onOpenFollowUp }: WalkPr
   );
 };
 
-type ActionProps = Pick<SampleProps, 'status' | 'busy' | 'onLoad' | 'onRemove'>;
+type ActionProps = Pick<SampleProps, 'status' | 'busy' | 'onLoad' | 'onRemove' | 'second'>;
 
 /** Load, or try again. A load that failed kept what it made, so it picks up where it stopped. */
-const Load = ({ status, busy, onLoad }: ActionProps) => {
+const Load = ({ status, busy, onLoad, second }: ActionProps) => {
   const world = shownWorld(status);
   const failed = status.state === 'failed';
   if (status.state === 'ready' || (failed && status.failedWhile === 'removing')) return null;
   return (
     <Inline>
       <LoadingButton
-        appearance="primary"
+        appearance={second ? 'default' : 'primary'}
         isLoading={busy}
         isDisabled={isBusy(status)}
         onClick={() => onLoad(world)}
@@ -162,11 +168,49 @@ const ADMIN_ONLY = {
   remove: 'A Jira admin can remove the sample world.',
 };
 
-/** Part one of "Start here" on a new site: the whole loop on a sample world. */
-export const SampleWorld = (props: SampleProps) => {
+/** The walk, its status, and loading and removing it: the same folded or not. */
+const Body = (props: SampleProps) => {
   const { status } = props;
   const words = SAMPLE_WORLD_WORDS[shownWorld(status)];
   const ready = status.state === 'ready';
+  return (
+    <Stack space="space.200">
+      <DemoStatusLine
+        status={status}
+        loading="Creating the sample project in Jira. This takes a minute or two"
+        removing="Removing the sample world"
+      />
+      {ready ? <Walk {...props} /> : null}
+      {props.canManage ? (
+        <Load {...props} />
+      ) : (
+        <Quiet>{ready ? ADMIN_ONLY.remove : ADMIN_ONLY.load}</Quiet>
+      )}
+      <Disclosure what="about this data">
+        <Text size="small" color="color.text.subtle">
+          {words.about}
+        </Text>
+      </Disclosure>
+      {props.canManage ? <Remove {...props} /> : null}
+    </Stack>
+  );
+};
+
+/** Part one of "Start here" on a new site: the whole loop on a sample world. */
+export const SampleWorld = (props: SampleProps) => {
+  const words = SAMPLE_WORLD_WORDS[shownWorld(props.status)];
+  const tag = <SampleTag world="sample" label={words.tag} />;
+  if (props.second)
+    return (
+      <Fold
+        title={words.orTitle}
+        summary={words.short}
+        aside={tag}
+        defaultOpen={props.status.state !== 'absent'}
+      >
+        <Body {...props} />
+      </Fold>
+    );
   return (
     <Box xcss={surface}>
       <Stack space="space.200">
@@ -175,27 +219,11 @@ export const SampleWorld = (props: SampleProps) => {
             <Heading size="small" as="h3">
               {words.title}
             </Heading>
-            <SampleTag world="sample" label={words.tag} />
+            {tag}
           </Inline>
           <Text color="color.text.subtle">{words.short}</Text>
         </Stack>
-        <DemoStatusLine
-          status={status}
-          loading="Creating the sample project in Jira. This takes a minute or two"
-          removing="Removing the sample world"
-        />
-        {ready ? <Walk {...props} /> : null}
-        {props.canManage ? (
-          <Load {...props} />
-        ) : (
-          <Quiet>{ready ? ADMIN_ONLY.remove : ADMIN_ONLY.load}</Quiet>
-        )}
-        <Disclosure what="about this data">
-          <Text size="small" color="color.text.subtle">
-            {words.about}
-          </Text>
-        </Disclosure>
-        {props.canManage ? <Remove {...props} /> : null}
+        <Body {...props} />
       </Stack>
     </Box>
   );

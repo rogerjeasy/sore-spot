@@ -16,6 +16,8 @@ export interface SampleWorldWords {
   load: string;
   /** The section's title on Start here. */
   title: string;
+  /** Its title when this site's own records come first and the sample is folded under them. */
+  orTitle: string;
   /** What it is, in one or two lines. The full paragraph is folded under "About this data". */
   short: string;
   /** The three steps, short, with the keys Jira gave its records on this site. */
@@ -40,6 +42,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
   wikimedia: {
     load: 'Load the real public record: Wikimedia',
     title: 'Try it on Wikimedia’s real record',
+    orTitle: 'Or try it on Wikimedia’s public record',
     short:
       'Five real Wikimedia incidents, their real follow-ups and the 86 changes later made to their code, replayed as of 12 February 2020.',
     walk: ({ change, followUp }) => [
@@ -75,6 +78,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
   fernhill: {
     load: 'Load the invented company: Fernhill Tickets',
     title: 'Try it on Fernhill Tickets, an invented company',
+    orTitle: 'Or try it on Fernhill Tickets, an invented company',
     short:
       'Seven invented incidents, their follow-ups and five weeks of work that hit their code, made as real Jira records.',
     walk: ({ change, followUp }) => [
