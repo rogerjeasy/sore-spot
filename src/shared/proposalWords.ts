@@ -3,13 +3,11 @@ import { plural, wordFor } from './format';
 import type { ProposalFile } from './views/proposals';
 
 export const PROPOSALS = {
-  title: 'Proposed files waiting for you',
+  title: 'Files waiting for you to approve',
   lead: 'A merged pull request, past commits or a coding agent said which files each fix changed. A file warns nobody until you approve it. Only incidents you may edit in Jira are listed.',
   /** The one action, on Start here and on the board when nothing was hit or reviewed yet. */
   action: (count: number): string =>
-    count === 1
-      ? '1 proposal waits for you: review it'
-      : `${count} proposals wait for you: review them`,
+    count === 1 ? 'Approve files for 1 incident' : `Approve files for ${count} incidents`,
   approveAll: (count: number): string => (count === 1 ? 'Approve it' : `Approve all ${count}`),
   /** Names its row, since UI Kit's Button takes no label of its own. */
   approveOne: (key: string): string => `Approve ${key}`,
@@ -22,7 +20,8 @@ export const PROPOSALS = {
   wordsNone: 'No words on its card yet: write them in its review.',
   wordsDrafted: 'Drafted words, not yet approved',
   wordsApproved: 'The words on its card',
-  empty: 'Nothing waits for you: no proposed file on an incident you may edit.',
+  empty:
+    'No files wait for you to approve on an incident you may edit. New sore spots to review are on Follow-ups, under Sore spots.',
   notChecked: (count: number): string =>
     `${plural(count, 'more incident')} with files waiting ${wordFor(count, 'was', 'were')} not checked. Approve these, then open this page again.`,
   yours: 'Your incident',

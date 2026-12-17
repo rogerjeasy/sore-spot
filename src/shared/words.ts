@@ -14,26 +14,6 @@ export const DEFINITION =
 export const PROMISE =
   'An incident is over when its follow-up ships. Until then, the code says so.';
 
-/** The three words every screen uses, one plain sentence each, on Start here. */
-export const WORDS_USED = {
-  /** As it reads after "Show" or "Hide". */
-  fold: 'the words used here',
-  words: [
-    {
-      word: 'Sore spot',
-      line: 'Code an incident touched. It stays marked until the incident’s follow-up is deployed to production.',
-    },
-    {
-      word: 'Follow-up',
-      line: 'The work item agreed after an incident to remove its cause for good.',
-    },
-    {
-      word: 'Stopgap',
-      line: 'The quick fix that holds until the follow-up ships. It must keep working until then.',
-    },
-  ],
-} as const;
-
 /** The loop in three steps, one short line each. */
 export const HOW_IT_WORKS = [
   {

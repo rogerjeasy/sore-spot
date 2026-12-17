@@ -4,6 +4,24 @@ The README is the short version for judges and first-time readers. This page kee
 reference: every place Sore Spot shows up, what happens when a follow-up ships, the extras,
 the pull request check, how it is built and how to run it.
 
+## Words
+
+Every screen uses these six words, and no other name for the same things. Start here lists
+them under **More** (`WORDS_USED` in `src/shared/wordsUsed.ts`).
+
+- **Sore spot**: code an incident touched. It stays marked until the incident's follow-up is
+  deployed to production.
+- **Follow-up**: the work item agreed after an incident to remove its cause for good.
+- **Stopgap**: the quick fix that holds until the follow-up ships.
+- **Hit**: a change, by a person or an agent, checked against a sore spot's files. Hits rank
+  the follow-ups ("Times hit (30 days)").
+- **Review**: a person reviews a new sore spot's words ("Review 4 new sore spots"), and
+  approves the files a fix changed ("Approve files for 3 incidents"), before either warns
+  anyone. The two are never called by one name.
+- **Healed**: the follow-up is deployed to production, so its sore spot stops warning.
+
+The Wikimedia sample is called **Wikimedia's public record** everywhere.
+
 ## Where it shows up in Jira
 
 | Place                         | Forge module                                     | What it is for                                                                                                                                                     |
@@ -87,19 +105,19 @@ words ("came back 161 times (matched by title)") until the site is read again.
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
 
-Screens keep one family of words: sore spot, follow-up, stopgap, heal. The Sore spots tab says
+Screens keep the six words above. The Sore spots tab says
 what a sore spot is in one line, so the board needs no glossary. Start here has three parts:
 **Your site** (what the reading of the site found, and its one action), the sample world, and,
-folded, **Make your own incident** and **More** (how it works, the three words, asking an
+folded, **Make your own incident** and **More** (how it works, the six words, asking an
 agent, the Fernhill sample and what is off on this site). Where the reading of the site found
-unfinished follow-ups, its one primary button is **Review the 12 proposed sore spots**, which
+unfinished follow-ups, its one primary button is **Review 12 new sore spots**, which
 opens the board's list to review, and the sample world is folded under it ("Or try it on
 Wikimedia's public record") with no primary button of its own.
 
 Under **Your site**, once the reading found something, **Your first week** lists five steps,
 each ticked from the site's own records, never from clicks, and each with one button or link:
 "Scan your incidents (done: 12 found)", "Pair GitHub or Bitbucket", "Run backfill once" (done
-once past commits proposed a file or counted as a hit), "Review proposed files (7 waiting)"
+once past commits proposed a file or counted as a hit), "Approve each fix's files (7 waiting)"
 (done once nothing waits and a person approved some), and "Turn on coding-agent tools" (done
 once an agent checked a change or reported files here). It goes once every step is done
 (`src/shared/firstWeek.ts`).
@@ -273,9 +291,9 @@ settings, `CONTRIBUTORS` and the like; see backfill below) are never proposed. A
 pull request of more than 50 files proposes nothing; the comment says to name them at review.
 
 Reviewing them one sore spot at a time left a new site's board silent for weeks, so every
-proposed file waiting for a person is also gathered on one page, **Proposed files waiting for
-you** (`/proposals`, `src/core/proposals.ts`). Start here, and the board while nothing has been
-hit or reviewed, offer it as one action: "7 proposals wait for you: review them". Each
+proposed file waiting for a person is also gathered on one page, **Files waiting for you to
+approve** (`/proposals`, `src/core/proposals.ts`). Start here, and the board while nothing has
+been hit or reviewed, offer it as one action: "Approve files for 7 incidents". Each
 proposal is one incident: its key and date, its unfinished follow-ups (an incident or an alert
 linked as work is not one), each file with where it came from ("From the merged pull request
 #12 in acme/payments", "From past commits naming T216140 in operations/puppet", "Reported by a

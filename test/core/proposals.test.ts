@@ -141,8 +141,14 @@ describe('where a proposed file came from', () => {
 
 describe('the pass in words', () => {
   it('is one action, said the same on Start here and the board', () => {
-    expect(PROPOSALS.action(1)).toBe('1 proposal waits for you: review it');
-    expect(PROPOSALS.action(7)).toBe('7 proposals wait for you: review them');
+    expect(PROPOSALS.action(1)).toBe('Approve files for 1 incident');
+    expect(PROPOSALS.action(7)).toBe('Approve files for 7 incidents');
+  });
+
+  it('names files, never sore spots, so it cannot be read as the sore spots to review', () => {
+    expect(PROPOSALS.title).toBe('Files waiting for you to approve');
+    expect(PROPOSALS.empty).toContain('No files wait for you to approve');
+    expect(PROPOSALS.empty).toContain('New sore spots to review are on Follow-ups');
   });
 
   it('names where each file came from', () => {

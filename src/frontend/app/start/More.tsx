@@ -1,5 +1,5 @@
 /**
- * "More", one fold at the foot of "Start here": how it works, the three words, asking an
+ * "More", one fold at the foot of "Start here": how it works, the six words, asking an
  * agent, the second sample world and what is off on this site. None of it is needed to start.
  */
 import React from 'react';

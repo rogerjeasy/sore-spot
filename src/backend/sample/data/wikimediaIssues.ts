@@ -80,7 +80,7 @@ const IN_REVIEW = gerritChange({
   change: 571697,
   title: 'vcl: simplify backend listing',
   createdOn: '2020-02-12',
-  note: 'On the replay day this change was in review. In the real record it merged on 13 February 2020, the next day, and nobody was warned: Sore Spot did not exist. Here you check it and answer for it.',
+  note: 'On the replay day this change was in review. In the public record it merged on 13 February 2020, the next day, and nobody was warned: Sore Spot did not exist. Here you check it and answer for it.',
 });
 
 export const WIKIMEDIA_ISSUES: SampleIssue[] = [

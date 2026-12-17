@@ -46,13 +46,13 @@ export interface SampleWorldWords {
   deploy: (followUpKey?: string) => string;
 }
 
-/** The order the choices are offered in: the real record first. */
+/** The order the choices are offered in: Wikimedia’s public record first. */
 export const SAMPLE_WORLD_ORDER: readonly SampleWorldId[] = ['wikimedia', 'fernhill'];
 
 export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords>> = {
   wikimedia: {
-    load: 'Load the real public record: Wikimedia',
-    title: 'Try it on Wikimedia’s real record',
+    load: 'Load Wikimedia’s public record',
+    title: 'Try it on Wikimedia’s public record',
     orTitle: 'Or try it on Wikimedia’s public record',
     short:
       'Five real Wikimedia incidents, their real follow-ups and the 86 changes later made to their code, replayed as of 12 February 2020.',
@@ -74,27 +74,27 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       shipped
         ? {
             title: 'See what shipping changed',
-            line: `${followUp ?? 'T216140'} was deployed to production in this replay: a demo, as it is still open in the real record. Its sore spot healed, and work held for it was told to go ahead.`,
+            line: `${followUp ?? 'T216140'} was deployed to production in this replay: a demo, as it is still open in the public record. Its sore spot healed, and work held for it was told to go ahead.`,
             button: followUp ? `Open ${followUp}` : 'Open the follow-up',
           }
         : {
             title: 'Ship the follow-up',
-            line: `Record a production deployment on ${followUp ?? 'T216140'}: a demo, as it is still open in the real record. The sore spot heals.`,
+            line: `Record a production deployment on ${followUp ?? 'T216140'}: a demo, as it is still open in the public record. The sore spot heals.`,
             button: followUp ? `Open ${followUp}` : 'Open the follow-up',
           },
     ],
     about:
       'Five real incidents from Wikimedia’s public record, their real follow-ups, and the 86 real changes later made to the code they touched, by 17 people, replayed as of 12 February 2020. Sore Spot treats that day as today: ages and 30-day counts are as they stood then. Dates show the real day, and what you do now is dated today. Each Jira work item keeps the real dates and links to its public source. Card words are ours, summarised from each public report. People are not named, and nobody was asked anything then: the answers are yours to give. Not made or endorsed by Wikimedia.',
-    tag: 'Public record, replayed',
-    switchName: 'Public record: Wikimedia',
+    tag: 'Wikimedia’s public record, replayed',
+    switchName: 'Wikimedia’s public record',
     agentNote:
       'Sample data: Wikimedia’s public incident record, replayed as of 12 February 2020. Each work item links to its public source.',
     board:
       'Open Follow-ups. The first row is T216140, labelled Low and open for a year. In that year 4 people changed the code it covers 36 times.',
     check: (changeKey) =>
-      `Check a change. ${changeKey ?? 'A real change'}, in review that day, edits a file the varnish incident touched. Answer “Waiting”: in the real record it merged the next day, unwarned.`,
+      `Check a change. ${changeKey ?? 'A real change'}, in review that day, edits a file the varnish incident touched. Answer “Waiting”: in the public record it merged the next day, unwarned.`,
     deploy: (followUpKey) =>
-      `Back on Follow-ups, open ${followUpKey ?? 'T216140'} and record a production deployment. In the real record it is still open, so this is a demo of what would happen when it ships: its sore spot heals, and the change you held is told to go ahead.`,
+      `Back on Follow-ups, open ${followUpKey ?? 'T216140'} and record a production deployment. In the public record it is still open, so this is a demo of what would happen when it ships: its sore spot heals, and the change you held is told to go ahead.`,
   },
   fernhill: {
     load: 'Load the invented company: Fernhill Tickets',

@@ -21,20 +21,20 @@ describe('the first week, step by step', () => {
       '✓ Scan your incidents (done: 12 found)',
       '· Pair GitHub or Bitbucket',
       '· Run backfill once',
-      '· Review proposed files (none proposed yet)',
+      '· Approve each fix’s files (none proposed yet)',
       '· Turn on coding-agent tools',
     ]);
   });
 
   it('counts what waits, and is done once nothing waits and files were approved', () => {
     expect(titles({ ...fresh, proposalsWaiting: 7 })[3]).toBe(
-      '· Review proposed files (7 waiting)',
+      '· Approve each fix’s files (7 waiting)',
     );
     expect(titles({ ...fresh, proposalsWaiting: 2, filesApproved: 5 })[3]).toBe(
-      '· Review proposed files (2 waiting)',
+      '· Approve each fix’s files (2 waiting)',
     );
     expect(titles({ ...fresh, filesApproved: 5 })[3]).toBe(
-      '✓ Review proposed files (done: 5 approved)',
+      '✓ Approve each fix’s files (done: 5 approved)',
     );
   });
 
@@ -43,7 +43,7 @@ describe('the first week, step by step', () => {
       '✓ Scan your incidents (done: 12 found)',
       '✓ Pair GitHub or Bitbucket (done)',
       '✓ Run backfill once (done)',
-      '· Review proposed files (none proposed yet)',
+      '· Approve each fix’s files (none proposed yet)',
       '✓ Turn on coding-agent tools (done: an agent has checked a change)',
     ]);
   });

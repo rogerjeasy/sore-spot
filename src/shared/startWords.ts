@@ -28,6 +28,13 @@ export function scanLead(scan: ScanView, hasRecurrence = false): ScanLead {
   return scan.status === 'failed' ? 'failed' : 'nothing';
 }
 
+/**
+ * Start here's button to the sore spots the scan proposed. Their words are reviewed; the files
+ * a fix changed are approved elsewhere (PROPOSALS), so the two never share a noun.
+ */
+export const reviewNewSoreSpots = (count: number): string =>
+  `Review ${plural(count, 'new sore spot')}`;
+
 /** The scan in one sentence: what was read, and what it means for what to do next. */
 export function scanLine(scan: ScanView): string {
   if (scan.status === 'running' || scan.status === 'never') return `${READING_SITE.spinner}.`;

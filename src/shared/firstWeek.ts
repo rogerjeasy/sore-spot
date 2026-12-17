@@ -61,11 +61,11 @@ function reviewStep(facts: FirstWeekFacts): FirstWeekStep {
         : 'none proposed yet';
   return {
     id: 'review',
-    title: `Review proposed files (${state})`,
+    title: `Approve each fix’s files (${state})`,
     detail: 'A file counts hits only once a person approves it.',
     done,
     action: 'proposals',
-    button: 'Review them',
+    button: 'Approve them',
   };
 }
 

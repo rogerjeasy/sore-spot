@@ -30,7 +30,27 @@ describe('the sample worlds on Start here', () => {
     expect(words.about).toContain('replayed as of 12 February 2020');
     expect(words.about).toContain('Not made or endorsed by Wikimedia');
     expect(words.deploy('WMR-7')).toContain('demo of what would happen');
-    expect(words.tag).toBe('Public record, replayed');
+    expect(words.tag).toBe('Wikimedia’s public record, replayed');
+  });
+
+  it('gives the Wikimedia sample one name everywhere: Wikimedia’s public record', () => {
+    const words = SAMPLE_WORLD_WORDS.wikimedia;
+    const said = [
+      words.load,
+      words.title,
+      words.orTitle,
+      words.switchName,
+      words.tag,
+      words.board,
+      words.check('WMR-27'),
+      words.deploy('WMR-6'),
+      ...words.walk({}).map((step) => step.line),
+      ...words.walk({ shipped: true }).map((step) => step.line),
+    ];
+    for (const line of said)
+      expect(line).not.toMatch(/real record|real public record|Public record:/);
+    for (const line of [words.load, words.title, words.orTitle, words.switchName])
+      expect(line).toContain('Wikimedia’s public record');
   });
 
   it('reads a status written before there were two worlds as Fernhill', () => {

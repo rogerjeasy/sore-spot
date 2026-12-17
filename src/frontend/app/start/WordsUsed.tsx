@@ -1,7 +1,7 @@
-/** The three words every screen uses, each in one plain sentence, under "More". */
+/** The six words every screen uses, each in one plain sentence, under "More". */
 import React from 'react';
 import { Stack, Strong, Text } from '@forge/react';
-import { WORDS_USED } from '../../../shared/words';
+import { WORDS_USED } from '../../../shared/wordsUsed';
 
 export const WordsUsed = () => (
   <Stack space="space.050">

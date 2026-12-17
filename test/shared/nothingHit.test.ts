@@ -32,7 +32,7 @@ describe('what the board says when nothing has hit yet', () => {
     for (const paired of [true, false]) {
       const next = nothingHitNext({ paired, backfillRan: false, proposals: 4 });
       expect(next.action).toBe('proposals');
-      expect(next.button).toBe('4 proposals wait for you: review them');
+      expect(next.button).toBe('Approve files for 4 incidents');
       expect(next.line).not.toMatch(/Pair GitHub/);
     }
   });

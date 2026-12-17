@@ -4,9 +4,9 @@
  */
 import React from 'react';
 import { Box, Button, Heading, Inline, LoadingButton, Stack, Text } from '@forge/react';
-import { age, plural, wordFor } from '../../../shared/format';
+import { age, wordFor } from '../../../shared/format';
 import { PROPOSALS } from '../../../shared/proposalWords';
-import { READING_SITE, scanLine } from '../../../shared/startWords';
+import { READING_SITE, reviewNewSoreSpots, scanLine } from '../../../shared/startWords';
 import type { ScanView, StartView } from '../../../shared/views/start';
 import { Loading, Quiet } from '../../components/basics';
 import { Disclosure } from '../../components/Disclosure';
@@ -101,7 +101,7 @@ export const YourSite = ({
             ) : null}
             {unfinished ? (
               <Button appearance={proposals > 0 ? 'default' : 'primary'} onClick={onOpenBoard}>
-                {`Review the ${plural(scan.withUnfinished, 'proposed sore spot')}`}
+                {reviewNewSoreSpots(scan.withUnfinished)}
               </Button>
             ) : null}
             {view.canScan ? (

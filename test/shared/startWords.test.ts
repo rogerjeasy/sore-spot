@@ -9,6 +9,7 @@ import {
   RECURRING_CHART,
   removeOwnWhat,
   removeSampleWhat,
+  reviewNewSoreSpots,
   ROVO,
   scanLead,
   scanLine,
@@ -138,5 +139,13 @@ describe('the chart of incidents that came back', () => {
       'The bars in full, top to bottom: “Billing system is sending duplicate bills to customers”; “Checkout down”.',
     );
     expect(fullTitlesLine(['Checkout down'])).toBe('');
+  });
+});
+
+describe('the button that opens the new sore spots', () => {
+  it('names sore spots to review, never "proposed", so it cannot be read as files to approve', () => {
+    expect(reviewNewSoreSpots(4)).toBe('Review 4 new sore spots');
+    expect(reviewNewSoreSpots(1)).toBe('Review 1 new sore spot');
+    expect(reviewNewSoreSpots(4)).not.toMatch(/propos/i);
   });
 });
