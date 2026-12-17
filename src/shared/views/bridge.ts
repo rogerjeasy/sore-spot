@@ -21,6 +21,13 @@ export interface ScopedPairingView {
    */
   deploySecretAt?: string;
   deploySecretBy?: string;
+  /**
+   * Whether the check's secret may report a deployment while the pairing has no deployment
+   * secret. False on a GitHub pairing made since deployments needed a secret of their own,
+   * unless an admin allowed it (true). Absent on a pairing made before: it still may, and
+   * Settings warns.
+   */
+  checkSecretDeploys?: boolean;
 }
 
 export interface BridgeView {

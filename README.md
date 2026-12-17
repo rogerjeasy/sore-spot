@@ -138,7 +138,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,589 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,710 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go

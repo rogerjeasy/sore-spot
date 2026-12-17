@@ -136,7 +136,10 @@ export interface Api {
   saveSettings: { payload: TeamSettings; result: SettingsView };
   getBridge: { payload: undefined; result: BridgeView };
   /** Pairs one GitHub repository or Bitbucket workspace, or renews its secret. */
-  pairBridge: { payload: { host: CodeHost; scope: string }; result: BridgePairing };
+  pairBridge: {
+    payload: { host: CodeHost; scope: string; allowCheckSecretDeploys?: boolean };
+    result: BridgePairing;
+  };
   /** Makes a GitHub pairing's deployment secret, or a new one: shown once. */
   issueDeploySecret: { payload: { id: string }; result: BridgeDeployPairing };
   /** Removes one pairing; "shared" removes the site-wide secret. */

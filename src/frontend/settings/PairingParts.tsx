@@ -3,7 +3,7 @@ import React from 'react';
 import { CodeBlock, LoadingButton, SectionMessage, Stack, Text, Inline } from '@forge/react';
 import { deployPastingSteps, pastingSteps } from '../../shared/bridge/pairingWords';
 import type { BridgeDeployPairing, BridgePairing } from '../../shared/views/bridge';
-import { Quiet } from '../components/basics';
+import { Quiet, Problem } from '../components/basics';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { PublicRepository } from './PublicRepository';
 
@@ -56,7 +56,7 @@ interface RowProps {
   /** Absent for a pairing of many repositories: it is always public. */
   onPublic?: (isPublic: boolean) => void;
   /** A GitHub repository's: whether its deployments have a secret of their own. */
-  deploy?: { line: string; made: boolean; onMake: () => void };
+  deploy?: { line: string; made: boolean; onMake: () => void; warn?: boolean };
 }
 
 export const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...rest }: RowProps) => (
@@ -71,7 +71,8 @@ export const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...re
         busy={busy}
         onChange={rest.onPublic}
       />
-      {rest.deploy ? <Quiet>{rest.deploy.line}</Quiet> : null}
+      {rest.deploy?.warn ? <Problem message={rest.deploy.line} /> : null}
+      {rest.deploy && !rest.deploy.warn ? <Quiet>{rest.deploy.line}</Quiet> : null}
     </Stack>
     {canEdit && rest.deploy ? (
       <LoadingButton appearance="subtle" isLoading={busy} onClick={rest.deploy.onMake}>

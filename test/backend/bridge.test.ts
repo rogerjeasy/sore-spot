@@ -688,10 +688,32 @@ describe('a deployment secret of its own', () => {
   };
   const naming = (id: string) => ({ headers: { [BRIDGE_HEADER.pairing]: id } });
 
-  it('without one, the pairing’s secret still reports a deployment, as before', async () => {
+  it('a new pairing without one: the check’s secret may not report a deployment', async () => {
     const { made, secret } = await pairAcme();
+    const response = await bridge(post(DEPLOYMENT, secret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/reports deployments only with a deployment secret/);
+    expect((await readBridge()).pairings[0]?.checkSecretDeploys).toBe(false);
+  });
+  it('unless an admin allowed the check’s secret to report deployments', async () => {
+    const { made, secret } = await pairBridge(
+      { host: 'github', scope: 'acme/api', allowCheckSecretDeploys: true },
+      { name: 'Dana' },
+    );
     expect((await bridge(post(DEPLOYMENT, secret, naming(made.id)))).statusCode).toBe(200);
-    expect((await readBridge()).pairings[0]?.deploySecretAt).toBeUndefined();
+    expect((await readBridge()).pairings[0]?.checkSecretDeploys).toBe(true);
+  });
+  it('a pairing made before the rule still reports a deployment with its one secret', async () => {
+    const { made, secret } = await pairAcme();
+    const { readScoped, writeScoped } =
+      await import('../../src/backend/services/bridgePairingStore');
+    await writeScoped(
+      (await readScoped()).map((pairing) => ({ ...pairing, checkSecretDeploys: undefined })),
+    );
+    expect((await bridge(post(DEPLOYMENT, secret, naming(made.id)))).statusCode).toBe(200);
+    // Renewing its secret keeps it as it was.
+    const renewed = await pairAcme();
+    expect(renewed.made.checkSecretDeploys).toBeUndefined();
   });
   it('is shown once, for the same address, and the Settings page says one is kept', async () => {
     const { made, url } = await pairAcme();
@@ -753,12 +775,18 @@ describe('a deployment secret of its own', () => {
     expect(world.secrets.has(`bridge-deploy-secret:${made.id}`)).toBe(false);
     expect((await bridge(post(DEPLOYMENT, deploySecret, naming(made.id)))).statusCode).toBe(401);
   });
+  it('nor past a new pairing that waits for one', async () => {
+    await pairAcme();
+    const shared = await bridge(post(DEPLOYMENT));
+    expect(shared.statusCode).toBe(400);
+    expect(bodyOf(shared).error).toMatch(/reports deployments only with a deployment secret/);
+  });
   it('the old shared secret cannot report a deployment past it', async () => {
     const { made } = await pairAcme();
     await issueDeploySecret(made.id, {});
     const shared = await bridge(post(DEPLOYMENT));
     expect(shared.statusCode).toBe(400);
-    expect(bodyOf(shared).error).toMatch(/has a deployment secret of its own/);
+    expect(bodyOf(shared).error).toMatch(/reports deployments only with a deployment secret/);
     const named = await bridge(post({ ...DEPLOYMENT, host: 'bitbucket' }, SECRET, naming(made.id)));
     expect(named.statusCode).toBe(400);
     const elsewhere = { ...DEPLOYMENT, repository: 'acme/web' };
@@ -776,7 +804,7 @@ describe('a deployment secret of its own', () => {
     await issueDeploySecret(made.id, {});
     const response = await bridge(post({ ...DEPLOYMENT, repository }));
     expect(response.statusCode).toBe(400);
-    expect(bodyOf(response).error).toMatch(/has a deployment secret of its own/);
+    expect(bodyOf(response).error).toMatch(/reports deployments only with a deployment secret/);
   });
   it('the deployment secret reports its repository however it is spelled', async () => {
     const { made } = await pairAcme();

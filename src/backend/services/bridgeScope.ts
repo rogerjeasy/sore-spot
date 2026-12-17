@@ -47,6 +47,10 @@ function requireRightSecret(signer: Signer & { kind: 'scoped' }, kind: BridgeReq
     throw new BridgeRequestError(
       `This is the deployment secret of the ${SCOPE_WORDS[signer.host]} ${signer.scope}: it reports deployments only. Sign ${KIND_WORDS[kind] ?? 'this request'} with the pairing's own secret.`,
     );
+  if (signer.deploySecret === 'required' && kind === 'deployment')
+    throw new BridgeRequestError(
+      `The pairing of the ${SCOPE_WORDS[signer.host]} ${signer.scope} reports deployments only with a deployment secret of its own, and none is made yet. In Jira, under Sore Spot → Settings, make one, and set bridge-secret in the deploy job to it.`,
+    );
   if (signer.deploySecret === 'kept' && kind === 'deployment')
     throw new BridgeRequestError(
       `The pairing of the ${SCOPE_WORDS[signer.host]} ${signer.scope} has a deployment secret of its own: a deployment signed with the secret the checks use is refused. In the deploy job, set bridge-secret to the deployment secret, kept as a secret of the protected production environment.`,
@@ -82,7 +86,7 @@ export async function requireDeploySigner(signer: Signer, request: BridgeRequest
   if (signer.kind !== 'shared' || request.kind !== 'deployment') return;
   if (!(await hasDeploySecretFor(request.repository))) return;
   throw new BridgeRequestError(
-    `The pairing of the GitHub repository ${request.repository.trim().toLowerCase()} has a deployment secret of its own: a deployment signed with the shared secret is refused. In the deploy job, set bridge-secret to the deployment secret.`,
+    `The pairing of the GitHub repository ${request.repository.trim().toLowerCase()} reports deployments only with a deployment secret of its own: a deployment signed with the shared secret is refused. In the deploy job, set bridge-secret to the deployment secret.`,
   );
 }
 
