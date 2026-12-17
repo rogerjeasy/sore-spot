@@ -29,10 +29,10 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'v004_add_work_item_reopened_at',
     'ALTER TABLE work_item ADD COLUMN reopened_at VARCHAR(24) NULL',
   ],
-  // A follow-up's latest merged change, per sore spot: a deployment before then did not ship it.
+  // A follow-up's latest merged change: a deployment before then did not ship it.
   [
-    'v005_add_work_role_code_changed_at',
-    'ALTER TABLE work_role ADD COLUMN code_changed_at VARCHAR(24) NULL',
+    'v005_add_work_item_code_changed_at',
+    'ALTER TABLE work_item ADD COLUMN code_changed_at VARCHAR(24) NULL',
   ],
 ];
 

@@ -1,12 +1,12 @@
 /**
  * A merged pull request that names a follow-up is a code change Sore Spot knows: the time is
- * kept on each of its roles, so a deployment from before it no longer counts for that
- * follow-up. Only for the sore spots whose places do not exclude the request's repository.
+ * kept on the work item, so a deployment from before it no longer counts for that follow-up.
+ * Only a request whose repository its sore spots do not exclude may note it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  noted: [] as Array<{ soreSpotId: string; id: string; at: string }>,
+  noted: [] as Array<{ id: string; at: string }>,
   places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
 }));
 
@@ -22,8 +22,8 @@ vi.mock('../../src/backend/store/catalogue/workItems', () => ({
       { soreSpotId: 's1', workItemId: 'w6', role: 'follow_up', status: 'approved' },
       { soreSpotId: 's1', workItemId: 'w7', role: 'fix', status: 'approved' },
     ].filter((role) => ids.includes(role.workItemId)),
-  noteCodeChange: async (soreSpotId: string, id: string, at: string) => {
-    state.noted.push({ soreSpotId, id, at });
+  noteCodeChange: async (id: string, at: string) => {
+    state.noted.push({ id, at });
   },
 }));
 vi.mock('../../src/backend/store/catalogue/footprint', () => ({
@@ -57,15 +57,15 @@ beforeEach(() => {
 describe('a merged pull request naming a follow-up', () => {
   it('keeps the time of the merge on the follow-up', async () => {
     await receivePullRequestFiles(merged(['OPS-6']), { repository: 'acme/api' });
-    expect(state.noted).toEqual([{ soreSpotId: 's1', id: 'w6', at: '2026-12-08T10:00:00.000Z' }]);
+    expect(state.noted).toEqual([{ id: 'w6', at: '2026-12-08T10:00:00.000Z' }]);
   });
   it('even when it left no file in place', async () => {
     await receivePullRequestFiles({ ...merged(['OPS-6']), paths: [] }, { repository: 'acme/api' });
     expect(state.noted).toHaveLength(1);
   });
-  it('notes it for a work item in any role, and nothing for a key Sore Spot does not know', async () => {
+  it('notes nothing for a work item that is not a follow-up', async () => {
     await receivePullRequestFiles(merged(['OPS-7', 'NOPE-1']), { repository: 'acme/api' });
-    expect(state.noted.map((each) => each.id)).toEqual(['w7']);
+    expect(state.noted).toEqual([]);
   });
   it('notes nothing from a repository the follow-up’s sore spots do not name', async () => {
     await receivePullRequestFiles(merged(['OPS-6'], 'acme/web'), { repository: 'acme/web' });

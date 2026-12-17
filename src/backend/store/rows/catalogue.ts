@@ -82,13 +82,6 @@ export interface WorkRoleRow {
   codeStatement: CodeStatement;
   status: 'proposed' | 'approved';
   createdAt: string;
-  /**
-   * When a merged pull request last named this work item, from a repository this sore spot's
-   * places allow (the bridge's scope). A deployment before it did not ship that change, so it
-   * no longer counts for this follow-up. Kept per role: one repository's merge never holds back
-   * another repository's sore spot.
-   */
-  codeChangedAt?: string;
 }
 
 /** Sore Spot's cached copy of a Jira work item. Jira stays the authority. */
@@ -112,6 +105,11 @@ export interface WorkItemRow {
    * work as it was then, not as it is now, so it no longer counts.
    */
   reopenedAt?: string;
+  /**
+   * When a merged pull request last named this work item, as the bridge reported it. A
+   * deployment before it did not ship that change, so it no longer counts for a follow-up.
+   */
+  codeChangedAt?: string;
   world: World;
   refreshedAt: string;
 }

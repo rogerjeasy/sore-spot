@@ -51,14 +51,11 @@ export async function saveWorkItem(item: WorkItemRow): Promise<void> {
   await update('work_item', changes, { id: item.id });
 }
 
-/**
- * A merged change named this work item at this time, for this one sore spot. Only ever moves
- * the time forward.
- */
-export const noteCodeChange = (soreSpotId: string, workItemId: string, at: string) =>
+/** A merged change named this work item at this time. Only ever moves the time forward. */
+export const noteCodeChange = (id: string, at: string): Promise<number> =>
   execute(
-    'UPDATE work_role SET code_changed_at = ? WHERE sore_spot_id = ? AND work_item_id = ? AND (code_changed_at IS NULL OR code_changed_at < ?)',
-    [at, soreSpotId, workItemId, at],
+    'UPDATE work_item SET code_changed_at = ? WHERE id = ? AND (code_changed_at IS NULL OR code_changed_at < ?)',
+    [at, id, at],
   );
 
 export async function findWorkItems(ids: readonly string[]): Promise<WorkItemRow[]> {

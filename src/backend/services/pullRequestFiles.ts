@@ -131,14 +131,11 @@ async function proposeTo(
 }
 
 /**
- * A merged pull request that names a work item is the latest code change Sore Spot knows for
- * it: a deployment before now did not ship it (core/lifecycle.ts). It is kept on each of the
- * work item's roles, whatever the role, so a merge while a follow-up is only "possible" still
- * holds once the owner approves it; and only for the sore spots the request may speak of (the
- * bridge's scope), so one repository's merge never holds back another repository's sore spot.
- * A later time can only hold a follow-up back until a later deployment: it never heals.
+ * A merged pull request that names a follow-up is the latest code change Sore Spot knows for
+ * it: a deployment before now did not ship it (core/lifecycle.ts). Noted only where the request
+ * may speak of the follow-up's sore spots, so another repository cannot hold a follow-up back.
  */
-async function noteCodeChanges(
+async function noteFollowUpChanges(
   request: BridgeFixFilesRequest,
   binding: ScopeBinding,
 ): Promise<void> {
@@ -146,11 +143,13 @@ async function noteCodeChanges(
   for (const key of new Set(request.keys)) {
     const item = await findWorkItemByKey(key);
     if (!item) continue;
-    const roles = await listRolesOfWorkItems([item.id]);
+    const roles = (await listRolesOfWorkItems([item.id])).filter(
+      (role) => role.role === 'follow_up',
+    );
     if (roles.length === 0) continue;
-    const soreSpots = await findSoreSpots([...new Set(roles.map((role) => role.soreSpotId))]);
-    for (const soreSpot of await soreSpotsInScope(soreSpots, binding))
-      await noteCodeChange(soreSpot.id, item.id, at);
+    const soreSpots = await findSoreSpots(roles.map((role) => role.soreSpotId));
+    if ((await soreSpotsInScope(soreSpots, binding)).length === 0) continue;
+    await noteCodeChange(item.id, at);
   }
 }
 
@@ -164,7 +163,7 @@ export async function receivePullRequestFiles(
 ): Promise<BridgeFixFilesReply> {
   const reply: BridgeFixFilesReply = { kind: 'fix_files', soreSpots: 0, proposed: 0 };
   if (request.keys.length === 0) return reply;
-  await noteCodeChanges(request, binding);
+  await noteFollowUpChanges(request, binding);
   if (request.paths.length === 0) return reply;
   // A healed or retired sore spot is silent: files proposed now would warn nobody.
   const named = (await soreSpotsNamedBy(request.keys)).filter((each) => !isSilent(each.state));

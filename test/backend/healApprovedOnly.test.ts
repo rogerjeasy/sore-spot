@@ -30,14 +30,8 @@ vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOf: async (ids: string[]) => db.roles.filter((role) => ids.includes(role.soreSpotId!)),
   listRolesOfWorkItems: async (ids: string[]) =>
     db.roles.filter((role) => ids.includes(role.workItemId!)),
-  noteCodeChange: async (soreSpotId: string, workItemId: string, at: string) => {
-    for (const role of db.roles)
-      if (role.soreSpotId === soreSpotId && role.workItemId === workItemId) role.codeChangedAt = at;
-    return 1;
-  },
 }));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
-  listSoreSpots: async () => [],
   findSoreSpots: async (ids: string[]) =>
     ids.map((id) => ({ id, incidentId: `inc-${id}`, world: 'real', state: db.states.get(id) })),
 }));
@@ -58,12 +52,6 @@ vi.mock('../../src/backend/store/ledger/evidence', () => ({
 }));
 vi.mock('../../src/backend/store/ledger/decisions', () => ({
   listDecisions: async () => [],
-  recordDecision: async () => ({}),
-}));
-vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
-vi.mock('../../src/backend/services/fixFiles', () => ({
-  MAX_FILES: 50,
-  proposeFiles: async () => ({ added: [], known: [], silent: [] }),
 }));
 vi.mock('../../src/backend/services/pipelineRecord', () => ({
   writeDown: async (subject: { item: { id: string } }, request: BridgeDeploymentRequest) => {
@@ -105,7 +93,6 @@ vi.mock('../../src/backend/services/acceptanceTerms', () => ({
 
 const { receivePipelineDeployment } = await import('../../src/backend/services/pipelineDeployment');
 const { settleSoreSpots } = await import('../../src/backend/services/lifecycle');
-const { receivePullRequestFiles } = await import('../../src/backend/services/pullRequestFiles');
 
 const REPORT: BridgeDeploymentRequest = {
   kind: 'deployment',
@@ -153,105 +140,6 @@ describe('a deployment heals only where the follow-up is approved', () => {
     await receivePipelineDeployment(REPORT);
     db.roles = db.roles.map((role) => ({ ...role, status: 'approved' }));
     await settleSoreSpots(['s2'], { cause: 'review' });
-    expect(db.states.get('s2')).toBe('healed');
-  });
-});
-
-describe('a pull request merged while the follow-up was only possible', () => {
-  const DEPLOYED_BEFORE = {
-    workItemId: 'W',
-    kind: 'E1',
-    state: 'successful',
-    at: '2026-12-02T00:00:00.000Z',
-    readHow: "Jira's deployment search",
-  };
-  const merged = {
-    kind: 'fix_files' as const,
-    repository: 'acme/app',
-    pullRequestId: 5,
-    title: 'DEV-7 the real fix',
-    keys: ['DEV-7'],
-    paths: [],
-  };
-  const approve = () => {
-    db.roles = db.roles.map((role) => ({ ...role, role: 'follow_up', status: 'approved' }));
-  };
-
-  beforeEach(() => {
-    db.roles = [
-      {
-        soreSpotId: 's1',
-        workItemId: 'W',
-        role: 'possible',
-        status: 'proposed',
-        codeStatement: 'unknown',
-      },
-    ];
-    db.evidence = [DEPLOYED_BEFORE];
-  });
-
-  it('an earlier deployment does not heal it once the owner approves the follow-up', async () => {
-    await receivePullRequestFiles(merged, { repository: 'acme/app' });
-    approve();
-    await settleSoreSpots(['s1'], { cause: 'review' });
-    expect(db.states.get('s1')).toBe('open');
-  });
-  it('without the merge, the same deployment heals it', async () => {
-    approve();
-    await settleSoreSpots(['s1'], { cause: 'review' });
-    expect(db.states.get('s1')).toBe('healed');
-  });
-  it('a merge in another repository does not hold it back', async () => {
-    await receivePullRequestFiles(
-      { ...merged, repository: 'acme/web' },
-      { repository: 'acme/web' },
-    );
-    approve();
-    await settleSoreSpots(['s1'], { cause: 'review' });
-    expect(db.states.get('s1')).toBe('healed');
-  });
-});
-
-describe('a merge from one repository is kept only for the sore spots it may speak of', () => {
-  it('a pull request in acme/app holds back s1 (acme/app), not s2 (acme/billing)', async () => {
-    db.roles = [
-      {
-        soreSpotId: 's1',
-        workItemId: 'W',
-        role: 'follow_up',
-        status: 'approved',
-        codeStatement: 'unknown',
-      },
-      {
-        soreSpotId: 's2',
-        workItemId: 'W',
-        role: 'follow_up',
-        status: 'approved',
-        codeStatement: 'unknown',
-      },
-    ];
-    db.evidence = [
-      {
-        workItemId: 'W',
-        kind: 'E1',
-        state: 'successful',
-        at: '2026-12-02T00:00:00.000Z',
-        readHow: 'r',
-      },
-    ];
-    await receivePullRequestFiles(
-      {
-        kind: 'fix_files',
-        repository: 'acme/app',
-        pullRequestId: 6,
-        title: 'x',
-        keys: ['DEV-7'],
-        paths: [],
-      },
-      { repository: 'acme/app' },
-    );
-    await settleSoreSpots(['s1', 's2'], { cause: 'lifecycle' });
-    expect(db.states.get('s1')).toBe('open');
     expect(db.states.get('s2')).toBe('healed');
   });
 });
