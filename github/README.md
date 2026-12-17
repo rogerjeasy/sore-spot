@@ -13,7 +13,9 @@ A GitHub Action that connects a GitHub repository to Sore Spot in Jira. It does 
    proposes them to the sore spots Sore Spot knows. A team gets files for incidents that
    happened before Sore Spot was installed, with nothing to type, still approved by each
    incident's owner. Run live once on a fork of Wikimedia's `operations/puppet`: it read
-   60,000 commits and proposed 19 files to their owners.
+   60,000 commits and proposed 19 files to their owners. The same run then counts the commits
+   of the last 400 days that changed those files as past hits, so "times hit" is not zero on
+   day one.
 4. **Reports production deployments.** After a deploy job, it tells Sore Spot which work items
    reached production. Sore Spot writes the deployment into Jira's own deployment records,
    under this workflow's name and with a link to the run. Then the ordinary healing rule
@@ -176,7 +178,7 @@ history's busiest keys, their commits and their most changed files, follow in a 
 table: they are what the history holds, sent or not. Which keys were sent is never listed,
 since a workflow's summary may be public and a key Sore Spot knows names an incident. A dry
 run, or a run where Sore Spot knows none of the keys, shows the table open. Running it again
-proposes nothing twice.
+proposes nothing twice, and counts no past hit twice.
 
 ### 5. Make the check required (optional)
 
@@ -278,6 +280,20 @@ needs a paid plan. Without it, the check still shows its result and comments.
   one Jira comment per incident. A healed or retired sore spot takes nothing, and keys Sore
   Spot does not know are ignored. The reply is counts only: keys seen, matched, files
   proposed, ignored.
+- **Hits from history.** Once the files are sent, it reads `git log` again for the last
+  `history-days` days (default 400, at most 1,000; `0` turns it off) and keeps the commits
+  that changed one of the known keys' files, other than the fix commits themselves (those
+  naming a known key), merge commits and commits changing more than 200 files. For each, it
+  sends only the commit's id, its time, a SHA-256 hash of its author's email salted with the
+  repository's name, and which of the known files it changed: never a name, an email or a
+  message. 500 commits a request. Sore Spot hashes the author again with the site's secret and
+  records one hit, marked "history", on each open sore spot of that repository whose approved
+  or proposed places hold the file, counted once per commit however often backfill runs. It
+  never makes a sore spot or approves a file. A commit before the incident, or after Sore Spot
+  first saw a change hit that sore spot live, is not counted, so a checked pull request never
+  counts twice. Pressure then counts these hits in its 30-day window like any other, and
+  "by N people" counts their hashed authors. The job summary says counts only: "Counted 36
+  past changes to the files of 6 known fixes since 2025-11-12."
 - `dry-run: true` prints the table and sends nothing, not even the keys, so it needs no
   secret; it says that the keys were not checked against Sore Spot.
 
@@ -324,6 +340,7 @@ needs a paid plan. Without it, the check still shows its result and comments.
 | `max-commits`           | `5000`                | For `backfill`: at most this many commits                     |
 | `ignore`                |                       | For `backfill`: more globs to leave out, beyond the defaults  |
 | `extra-key-pattern`     |                       | For `backfill`: another tracker's ids, such as `Bug: (T\d+)`  |
+| `history-days`          | `400`                 | For `backfill`: days of past hits to count (at most 1000)     |
 | `dry-run`               | `false`               | For `backfill`: print what would be sent, and send nothing    |
 | `github-token`          | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
 

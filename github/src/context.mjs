@@ -5,6 +5,7 @@
  */
 import { appendFileSync } from 'node:fs';
 import { keysInput } from './keys.mjs';
+import { historyDays } from './pastHits.mjs';
 
 /** @typedef {Record<string, string | undefined>} Env */
 
@@ -74,6 +75,8 @@ export function readInputs(env) {
     ignore: listInput(input(env, 'ignore')),
     /** For backfill: another tracker's ids in commits, such as "Bug: (T\\d+)". */
     extraKeyPattern: input(env, 'extra-key-pattern'),
+    /** For backfill: count past hits on the known fixes' files over this many days. 0: none. */
+    historyDays: historyDays(input(env, 'history-days')),
     /** For backfill: say what would be sent, and send nothing. */
     dryRun: input(env, 'dry-run').toLowerCase() === 'true',
   };

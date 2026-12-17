@@ -22,6 +22,7 @@ import {
 } from './history.mjs';
 import { extraKeyPattern } from './keys.mjs';
 import { knownItems, knownLine } from './preflight.mjs';
+import { sendPastHits } from './pastHits.mjs';
 import { itemTable, sentLine, summaryOf } from './backfillSummary.mjs';
 import { sendWithRetry } from './retry.mjs';
 
@@ -98,6 +99,13 @@ export const totalsLine = (totals, requests) =>
   `Sore Spot: ${totals.keysSeen} keys sent in ${requests} ${requests === 1 ? 'request' : 'requests'}. ${totals.matched} named a sore spot Sore Spot knows, and ${totals.filesProposed} files were proposed to their owners to approve. ${totals.ignored} were not known to Sore Spot and were ignored.`;
 
 /**
+ * What an unreachable Sore Spot said more, in brackets; nothing for a refusal.
+ * @param {Error} error
+ */
+const detailOf = (error) =>
+  error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
+
+/**
  * Sends every batch, and stops at the first one Sore Spot refuses or cannot hear.
  * @param {Deps} deps
  * @param {ReturnType<typeof batches>} requests
@@ -110,9 +118,8 @@ async function sendAll(deps, requests) {
       totals = add(totals, await sendWithRetry(deps, request));
     } catch (error) {
       if (!(error instanceof BridgeUnreachable || error instanceof BridgeRefused)) throw error;
-      const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
       deps.log.error(
-        `${error.message}${detail} Stopped at request ${index + 1} of ${requests.length}; the ones before it were taken.`,
+        `${error.message}${detailOf(error)} Stopped at request ${index + 1} of ${requests.length}; the ones before it were taken.`,
       );
       return { totals, sent: index, failed: true };
     }
@@ -160,24 +167,27 @@ export async function backfill(deps) {
     sumUp([why]);
     return 0;
   }
-  return sendKnown(deps, { repository, items, sumUp });
+  return sendKnown(deps, { repository, items, sumUp, extra });
 }
 
+/** What past hits say when none are counted. */
+const NO_HITS = Promise.resolve({ lines: /** @type {string[]} */ ([]), failed: false });
+
 /**
- * The preflight, then the files of the keys Sore Spot knows.
+ * The preflight, then the files of the keys Sore Spot knows, then the past commits that hit
+ * those files.
  * @param {Deps} deps
- * @param {{ repository: string; items: Item[]; sumUp: SumUp }} run
+ * @param {{ repository: string; items: Item[]; sumUp: SumUp; extra?: RegExp }} run
  * @returns {Promise<number>}
  */
-async function sendKnown(deps, { repository, items, sumUp }) {
+async function sendKnown(deps, { repository, items, sumUp, extra }) {
   /** @type {import('./preflight.mjs').Known} */
   let known;
   try {
     known = await knownItems(deps, repository, items);
   } catch (error) {
     if (!(error instanceof BridgeUnreachable || error instanceof BridgeRefused)) throw error;
-    const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
-    const said = `${error.message}${detail} The keys could not be checked, so nothing was sent.`;
+    const said = `${error.message}${detailOf(error)} The keys could not be checked, so nothing was sent.`;
     deps.log.error(said);
     sumUp([said]);
     return 1;
@@ -193,7 +203,11 @@ async function sendKnown(deps, { repository, items, sumUp }) {
   const said = totalsLine(totals, sent);
   const sentSaid = sentLine(requests.slice(0, sent).flatMap((request) => request.items));
   for (const line of [sentSaid, said]) deps.log.info(line);
+  // Past hits only when every file went, and Sore Spot said which keys it knows.
+  const hits = await (failed || !known.checked
+    ? NO_HITS
+    : sendPastHits(deps, { repository, items: known.items, extra }));
   // Which keys were sent stays out: the summary may be public (see preflight.mjs).
-  sumUp([knownSaid, said], sent > 0 ? `**${sentSaid}**` : undefined);
-  return failed ? 1 : 0;
+  sumUp([knownSaid, said, ...hits.lines], sent > 0 ? `**${sentSaid}**` : undefined);
+  return failed || hits.failed ? 1 : 0;
 }

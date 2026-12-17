@@ -3,6 +3,7 @@
  * commit messages, which files it keeps, how it groups and batches them, what a dry run says,
  * and that every request it sends is signed and read by the bridge's own parser.
  */
+import { createHash } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ATTEMPTS, batches, ITEMS_PER_REQUEST, sendWithRetry } from '../../github/src/backfill.mjs';
 import {
@@ -165,10 +166,37 @@ const world = {
   known: [] as string[],
 };
 
+const sha = (letter: string) => letter.repeat(40);
+const commit = (letter: string, author: string, message: string, paths: string[]) =>
+  `\x1e${sha(letter)}\x1f1765000000\x1f${author}\x1f${message}\n\x1d\n\n${paths.join('\n')}\n`;
+/** The last 400 days, merges left out: fix commits, a sweep, and three real hits. */
+const HIT_LOG = [
+  commit('a', 'Ada@Example.com', 'FERN-15 fix payouts', ['jobs/payouts.py']),
+  commit('b', 'bob@example.com', 'PAY-3 tidy the ledger', ['jobs/ledger.py', 'README.md']),
+  commit('c', 'ada@example.com', 'Tidy', [
+    'modules/varnish/manifests/wikimedia_vcl.pp',
+    'jobs/payouts.py',
+  ]),
+  commit(
+    'd',
+    'bob@example.com',
+    'Reformat',
+    Array.from({ length: 201 }, (_, i) => `jobs/f${i}.py`).concat('jobs/payouts.py'),
+  ),
+  commit('e', 'carol@example.com', 'Docs', ['docs/a.md']),
+  commit('f', 'carol@example.com', 'Faster VCL\n\nBug: T216140', [
+    'modules/varnish/manifests/wikimedia_vcl.pp',
+  ]),
+].join('');
+
 const TRACKED = ['jobs/payouts.py', 'jobs/ledger.py', 'modules/varnish/manifests/wikimedia_vcl.pp'];
 
 /** Sore Spot's answer: it knows the keys and ids in world.known. */
 function replyTo(request: Record<string, unknown>) {
+  if (request.kind === 'backfill_hits') {
+    const changes = (request.changes as unknown[]).length;
+    return { kind: 'backfill_hits', changesSeen: changes, hits: changes, already: 0 };
+  }
   if (request.kind !== 'backfill_keys')
     return { kind: 'backfill', keysSeen: 2, matched: 1, filesProposed: 2, ignored: 1 };
   const keys = (request.keys as string[]).filter((key) => world.known.includes(key));
@@ -180,7 +208,7 @@ function replyTo(request: Record<string, unknown>) {
 function fakeGit(args: string[]): string {
   if (args[0] === 'rev-parse') return world.shallow ? 'true\n' : 'false\n';
   if (args[0] === 'ls-files') return `${TRACKED.join('\0')}\0`;
-  if (args[0] === 'log') return LOG;
+  if (args[0] === 'log') return args.includes('--no-merges') ? HIT_LOG : LOG;
   throw new Error(`unexpected git ${args.join(' ')}`);
 }
 
@@ -221,6 +249,7 @@ function deps(env: Record<string, string>, bridge?: (request: object) => Promise
     sleep: async (ms: number) => {
       world.slept.push(ms);
     },
+    now: () => Date.parse('2026-12-17T12:00:00Z'),
   } as never;
 }
 
@@ -242,7 +271,7 @@ describe('mode backfill', () => {
 
   it('asks which keys Sore Spot knows, then sends files for those only', async () => {
     expect(await runMode(deps(WIKIMEDIA))).toBe(0);
-    expect(world.sent).toEqual([
+    expect(world.sent.slice(0, 2)).toEqual([
       {
         kind: 'backfill_keys',
         repository: 'wikimedia/operations-puppet',
@@ -357,6 +386,7 @@ describe('mode backfill', () => {
       'backfill_keys',
       'backfill_keys',
       'backfill',
+      'backfill_hits',
     ]);
     expect(world.slept).toEqual([2000, 4000]);
   });
@@ -415,7 +445,95 @@ describe('mode backfill', () => {
     expect(seen.map((each) => parseBridgeRequest(each.body))).toMatchObject([
       { kind: 'backfill_keys', repository: 'wikimedia/operations-puppet' },
       { kind: 'backfill', repository: 'wikimedia/operations-puppet' },
+      { kind: 'backfill_hits', repository: 'wikimedia/operations-puppet' },
     ]);
+  });
+});
+
+describe('hits from history', () => {
+  const WIKIMEDIA = {
+    'INPUT_EXTRA-KEY-PATTERN': 'Bug: (T\\d+)',
+    INPUT_REPOSITORY: 'wikimedia/operations-puppet',
+  };
+  const hitsSent = () => world.sent.filter((request) => request.kind === 'backfill_hits');
+
+  it('after the files, sends the commits that hit them: no fix commit, merge or sweep', async () => {
+    const asked: string[][] = [];
+    const watched = deps(WIKIMEDIA) as unknown as { git: (args: string[]) => string };
+    const git = watched.git;
+    watched.git = (args) => {
+      asked.push(args);
+      return git(args);
+    };
+    expect(await runMode(watched as never)).toBe(0);
+    expect(world.sent.map((request) => request.kind)).toEqual([
+      'backfill_keys',
+      'backfill',
+      'backfill_hits',
+    ]);
+    const hashOf = (email: string) =>
+      createHash('sha256').update(`wikimedia/operations-puppet:${email}`).digest('hex');
+    expect(hitsSent()).toEqual([
+      {
+        kind: 'backfill_hits',
+        repository: 'wikimedia/operations-puppet',
+        changes: [
+          {
+            sha: 'b'.repeat(40),
+            at: '2025-12-06T05:46:40.000Z',
+            author: hashOf('bob@example.com'),
+            paths: ['jobs/ledger.py'],
+          },
+          {
+            sha: 'c'.repeat(40),
+            at: '2025-12-06T05:46:40.000Z',
+            author: hashOf('ada@example.com'),
+            paths: ['modules/varnish/manifests/wikimedia_vcl.pp', 'jobs/payouts.py'],
+          },
+        ],
+      },
+    ]);
+    expect(asked.find((args) => args.includes('--no-merges'))).toContain(
+      '--since=2025-11-12T12:00:00.000Z',
+    );
+  });
+  it('sends no name, email or message, and the summary says counts only', async () => {
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const sent = JSON.stringify(hitsSent());
+    for (const secret of ['@', 'example', 'Tidy', 'PAY-3', 'Faster'])
+      expect(sent).not.toContain(secret);
+    const summary = world.summary.join('\n');
+    expect(summary).toContain(
+      'Counted 2 past changes to the files of 2 known fixes since 2025-11-12.',
+    );
+    expect(summary).toContain('Sore Spot recorded 2 new hits in 1 request; 0 were already counted');
+    expect(summary).not.toContain('b'.repeat(40));
+    expect(summary).not.toContain('example.com');
+  });
+  it('history-days 0 counts no past hits', async () => {
+    expect(await runMode(deps({ ...WIKIMEDIA, 'INPUT_HISTORY-DAYS': '0' }))).toBe(0);
+    expect(hitsSent()).toEqual([]);
+  });
+  it('a Sore Spot from before hits from history: the files still went, and the run passes', async () => {
+    world.replies = [
+      null,
+      null,
+      new BridgeRefused(
+        'The bridge accepts a ping, a check, an answer, a merged pull request’s files, past commits’ files and a deployment only.',
+      ),
+    ];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    expect(world.summary.join('\n')).toContain('This Sore Spot does not count past hits yet.');
+  });
+  it('a refusal of the hits fails the run, and says what was taken', async () => {
+    world.replies = [null, null, new BridgeRefused('No.')];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(1);
+    expect(world.log.join('\n')).toMatch(/No\. Past hits stopped at request 1 of 1/);
+  });
+  it('nothing is counted when the files could not all be sent', async () => {
+    world.replies = [null, new BridgeRefused('No.')];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(1);
+    expect(hitsSent()).toEqual([]);
   });
 });
 
