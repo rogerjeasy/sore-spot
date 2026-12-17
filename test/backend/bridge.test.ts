@@ -29,6 +29,8 @@ const world = vi.hoisted(() => ({
   /** The approved places of each sore spot, as far as their repository goes. */
   places: [] as Array<{ soreSpotId: string; repository?: string; status: string }>,
   bindings: [] as unknown[],
+  /** Run when a secret is kept: a change that takes this long. */
+  onSecret: undefined as (() => void) | undefined,
   kvsDown: false,
 }));
 
@@ -45,7 +47,10 @@ vi.mock('@forge/kvs', () => ({
     },
     delete: async (key: string) => void world.store.delete(key),
     getSecret: async (key: string) => world.secrets.get(key),
-    setSecret: async (key: string, value: unknown) => void world.secrets.set(key, value),
+    setSecret: async (key: string, value: unknown) => {
+      world.onSecret?.();
+      world.secrets.set(key, value);
+    },
     deleteSecret: async (key: string) => void world.secrets.delete(key),
   },
 }));
@@ -184,6 +189,7 @@ const bodyOf = (response: { body?: string }) => JSON.parse(response.body ?? '{}'
 
 beforeEach(() => {
   world.store.clear();
+  world.onSecret = undefined;
   world.secrets = new Map([['bridge-secret', SECRET]]);
   world.store.set('bridge-pairing', { pairedAt: '2026-12-01T10:00:00.000Z', pairedBy: 'Dana' });
   world.admin = true;
@@ -401,6 +407,27 @@ describe('two admins at once', () => {
       pairBridge({ host: 'github', scope: 'acme/new' }, {}),
     ]);
     expect((await readBridge()).pairings.map((pairing) => pairing.scope)).toEqual(['acme/new']);
+  });
+});
+
+describe('the pairing lock is released only while it is surely still its holder’s', () => {
+  it('a quick change frees the lock at once', async () => {
+    await pairBridge({ host: 'github', scope: 'acme/api' }, {});
+    expect(world.store.has('bridge-pairings-lock')).toBe(false);
+  });
+  it('a change that outlived most of the lock’s time leaves it to run out, never deleting another’s', async () => {
+    const start = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(start);
+    // The change takes 26 seconds: the lock may have run out and been taken by another change.
+    world.onSecret = () => clock.mockReturnValue(start + 26_000);
+    await pairBridge({ host: 'github', scope: 'acme/api' }, {});
+    clock.mockRestore();
+    expect(world.store.has('bridge-pairings-lock')).toBe(true);
+  });
+  it('never deletes a lock another change holds', async () => {
+    world.onSecret = () => world.store.set('bridge-pairings-lock', 'another');
+    await pairBridge({ host: 'github', scope: 'acme/api' }, {});
+    expect(world.store.get('bridge-pairings-lock')).toBe('another');
   });
 });
 
