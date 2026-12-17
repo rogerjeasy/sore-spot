@@ -25,6 +25,18 @@ const positive = (text, fallback) => {
   return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 };
 
+/** The longest a check waits for a person to confirm, in minutes. */
+export const MAX_WAIT_MINUTES = 30;
+
+/**
+ * Whole minutes from 0 to MAX_WAIT_MINUTES: anything else is 0, and more is the most.
+ * @param {string} text
+ */
+const waitMinutes = (text) => {
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value > 0 ? Math.min(value, MAX_WAIT_MINUTES) : 0;
+};
+
 /**
  * One item a line, or separated by commas.
  * @param {string} text
@@ -52,6 +64,8 @@ export function readInputs(env) {
     repository: input(env, 'repository'),
     /** When Sore Spot cannot be reached, pass the check instead of failing it. Off by default. */
     failOpen: input(env, 'fail-open').toLowerCase() === 'true',
+    /** For check: minutes to wait for a person to confirm an answer in Jira. 0: no wait. */
+    waitForConfirmation: waitMinutes(input(env, 'wait-for-confirmation')),
     /** For backfill: how far back to read, as git reads it. */
     since: input(env, 'since') || '3 years ago',
     /** For backfill: at most this many commits. */

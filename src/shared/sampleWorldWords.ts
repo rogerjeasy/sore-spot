@@ -45,8 +45,8 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
     walk: ({ change, followUp }) => [
       {
         title: 'See what hurts most',
-        line: 'T216140 leads the board: labelled Low, open almost a year, far past its target.',
-        button: 'Open the board',
+        line: 'T216140 is first on Follow-ups: labelled Low, open almost a year, far past its target.',
+        button: 'Open Follow-ups',
       },
       {
         title: 'Check a change',
@@ -66,11 +66,11 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
     agentNote:
       'Sample data: Wikimedia’s public incident record, replayed as of 12 February 2020. Each work item links to its public source.',
     board:
-      'Open the board. The first row is T216140, labelled Low and open for a year. In that year 4 people changed the code it covers 36 times.',
+      'Open Follow-ups. The first row is T216140, labelled Low and open for a year. In that year 4 people changed the code it covers 36 times.',
     check: (changeKey) =>
       `Check a change. ${changeKey ?? 'A real change'}, in review that day, edits a file the varnish incident touched. Answer “Waiting”: in the real record it merged the next day, unwarned.`,
     deploy: (followUpKey) =>
-      `Back on the board, open ${followUpKey ?? 'T216140'} and record a production deployment. In the real record it is still open, so this is a demo of what would happen when it ships: its sore spot heals, and the change you held is told to go ahead.`,
+      `Back on Follow-ups, open ${followUpKey ?? 'T216140'} and record a production deployment. In the real record it is still open, so this is a demo of what would happen when it ships: its sore spot heals, and the change you held is told to go ahead.`,
   },
   fernhill: {
     load: 'Load the invented company: Fernhill Tickets',
@@ -81,11 +81,11 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       {
         title: 'See what hurts most',
         line: 'The first row has been open for months, labelled Low, with work waiting for it.',
-        button: 'Open the board',
+        button: 'Open Follow-ups',
       },
       {
         title: 'Check a change',
-        line: `${change ?? 'A work item'} changes a file where no incident happened. Answer “Waiting”.`,
+        line: `${change ?? 'A work item'} changes a file that repeats the payment incident’s unsafe retry, though no incident happened in that file. Answer “Waiting”.`,
         button: change ? `Check ${change}` : 'Check a change',
       },
       {
@@ -100,11 +100,11 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
     switchName: 'Sample: Fernhill',
     agentNote: 'Sample data: Fernhill Tickets is an invented company.',
     board:
-      'Open the board. The first row is a follow-up that has been open for months, labelled Low, with work waiting for it.',
+      'Open Follow-ups. The first row is a follow-up that has been open for months, labelled Low, with work waiting for it.',
     check: (changeKey) =>
       `Check a change. ${changeKey ?? 'A work item'} is about to change a file where no incident ever happened. Answer “Waiting”.`,
     deploy: (followUpKey) =>
-      `Back on the board, open ${followUpKey ?? 'the first follow-up'} and record a production deployment. Two sore spots heal, and the waiting work is told to go ahead.`,
+      `Back on Follow-ups, open ${followUpKey ?? 'the first follow-up'} and record a production deployment. Two sore spots heal, and the waiting work is told to go ahead.`,
   },
 };
 

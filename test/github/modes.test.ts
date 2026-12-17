@@ -31,6 +31,13 @@ const world = {
   log: [] as string[],
   outputs: {} as Record<string, string>,
   pulls: [] as Array<{ title?: string; head?: { ref?: string } }>,
+  /** Replies for the next checks, in order, before world.reply. */
+  queue: [] as unknown[],
+  /** The pull request's files, as GitHub lists them; empty: one file. */
+  files: [] as Array<{ filename: string; status?: string }>,
+  /** A fake clock: sleeping moves it on. */
+  clock: 0,
+  slept: [] as number[],
 };
 
 function deps(env: Record<string, string>, event: object) {
@@ -50,7 +57,10 @@ function deps(env: Record<string, string>, event: object) {
     },
     event,
     gh: {
-      listFiles: async () => [{ filename: 'jobs/venue_payouts.py', status: 'modified' }],
+      listFiles: async () =>
+        world.files.length
+          ? world.files
+          : [{ filename: 'jobs/venue_payouts.py', status: 'modified' }],
       findComment: async (_repository: string, _number: number, marker: string) =>
         world.comments.find((comment) => comment.body.startsWith(marker)),
       writeComment: async (
@@ -65,8 +75,9 @@ function deps(env: Record<string, string>, event: object) {
     },
     bridge: async (request: Record<string, unknown>) => {
       world.sent.push(request);
-      if (world.reply instanceof Error) throw world.reply;
-      return world.reply;
+      const reply = world.queue.length ? world.queue.shift() : world.reply;
+      if (reply instanceof Error) throw reply;
+      return reply;
     },
     log: {
       info: (text: string) => world.log.push(text),
@@ -78,6 +89,11 @@ function deps(env: Record<string, string>, event: object) {
       world.outputs[name] = value;
     },
     summary: () => undefined,
+    now: () => world.clock,
+    sleep: async (ms: number) => {
+      world.slept.push(ms);
+      world.clock += ms;
+    },
   } as never;
 }
 
@@ -98,6 +114,10 @@ beforeEach(() => {
   world.log = [];
   world.outputs = {};
   world.pulls = [];
+  world.queue = [];
+  world.files = [];
+  world.clock = 1_000_000;
+  world.slept = [];
 });
 
 describe('mode check', () => {
@@ -188,6 +208,160 @@ describe('mode check', () => {
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
+  });
+});
+
+describe('mode check: a large pull request', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({ filename: `f${index}.ts`, status: 'modified' }));
+  it('is checked whole, 500 paths a request: a sore spot at path 600 holds the merge', async () => {
+    world.files = many(1200);
+    world.queue = [
+      { ...HELD, outcome: 'nothing', passes: true, summary: 'Sore Spot: nothing here.', cards: [] },
+      { ...HELD, outcome: 'answer_needed', summary: 'touches 1 sore spot' },
+      { ...HELD, outcome: 'nothing', passes: true, summary: 'Sore Spot: nothing here.', cards: [] },
+    ];
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(1);
+    expect(world.sent.map((request) => (request.paths as string[]).length)).toEqual([
+      500, 500, 200,
+    ]);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'answer_needed' });
+    expect(world.written[0]?.body).toContain('Checked 1200 files');
+  });
+  it('more files than GitHub lists: nothing is sent, and the check fails, saying why', async () => {
+    world.files = many(3000);
+    const pullRequest = { ...PULL_REQUEST, changed_files: 3412 };
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, { pull_request: pullRequest }))).toBe(
+      1,
+    );
+    expect(world.sent).toHaveLength(0);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'not_checked' });
+    expect(world.written[0]?.body).toContain(
+      'This pull request changes 3,412 files, more than the 3,000 GitHub lists, so Sore Spot cannot see them all.',
+    );
+    expect(world.written[0]?.body).toContain('so the check does not pass');
+    expect(world.written[0]?.body).toContain('Listed 3000 files of acme/app');
+  });
+  it('3,000 files listed and no count in the event: taken as cut, and not passed', async () => {
+    world.files = many(3000);
+    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(1);
+    expect(world.sent).toHaveLength(0);
+    expect(world.log.at(-1)).toContain('changes more than 3,000 files');
+  });
+  it('exactly as many files as the event says: checked', async () => {
+    world.files = many(3000);
+    world.reply = { ...HELD, outcome: 'nothing', passes: true, cards: [] };
+    const pullRequest = { ...PULL_REQUEST, changed_files: 3000 };
+    expect(await runMode(deps({}, { pull_request: pullRequest }))).toBe(0);
+    expect(world.sent).toHaveLength(6);
+  });
+});
+
+describe('mode check: waiting for a person to confirm', () => {
+  const answer = { kind: 'not_affected', line: 'Comments only', unconfirmed: true };
+  const AWAITING = {
+    ...HELD,
+    outcome: 'answer_needed',
+    summary: 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.',
+    cards: [{ ...HELD.cards[0], answer }],
+  };
+  const CONFIRMED = {
+    ...AWAITING,
+    outcome: 'note',
+    passes: true,
+    summary: 'Sore Spot: go ahead. Nothing more is asked of this change.',
+    cards: [
+      {
+        ...HELD.cards[0],
+        answer: { ...answer, unconfirmed: false, confirmedOn: '17 December 2026, 02:00 UTC' },
+      },
+    ],
+  };
+  const event = { pull_request: PULL_REQUEST };
+  const waits = (minutes: string) => ({ 'INPUT_WAIT-FOR-CONFIRMATION': minutes });
+
+  it('by default it does not wait: one check, and the job says to re-run it', async () => {
+    world.reply = AWAITING;
+    expect(await runMode(deps({}, event))).toBe(1);
+    expect(world.sent).toHaveLength(1);
+    expect(world.slept).toEqual([]);
+    expect(world.written[0]?.body).toContain('Then re-run this job');
+  });
+  it('asks again every 30 seconds, and passes by itself once a person confirms', async () => {
+    world.queue = [AWAITING, AWAITING, AWAITING];
+    world.reply = CONFIRMED;
+    expect(await runMode(deps(waits('5'), event))).toBe(0);
+    expect(world.sent).toHaveLength(4);
+    expect(world.sent.every((request) => request.kind === 'check')).toBe(true);
+    expect(world.slept).toEqual([30_000, 30_000, 30_000]);
+    expect(world.outputs).toEqual({ passes: 'true', outcome: 'note' });
+    // The comment says the check waits, then that it passes.
+    expect(world.written[0]?.body).toContain(
+      'This check waits up to 5 minutes for the confirmation',
+    );
+    expect(world.written.at(-1)?.body).toContain('### Sore Spot: passes');
+    expect(world.log).toContain('Sore Spot: not confirmed yet; 4 min 0 s left.');
+    expect(world.log).toContain('Sore Spot: confirmed in Jira. The check passes.');
+  });
+  it('one plain line a time it asks, and when time runs out it fails and says to re-run', async () => {
+    world.reply = AWAITING;
+    expect(await runMode(deps(waits('2'), event))).toBe(1);
+    expect(world.sent).toHaveLength(5);
+    expect(
+      world.log.filter((line) => line.startsWith('Sore Spot: not confirmed yet')),
+    ).toHaveLength(4);
+    expect(world.log).toContain('Sore Spot: no person confirmed within 2 min.');
+    expect(world.written.at(-1)?.body).toContain(
+      'This check waited 2 minutes and no person confirmed. Once one does, re-run this job',
+    );
+    expect(world.outputs.passes).toBe('false');
+  });
+  it('never waits more than 30 minutes: at most 60 more checks', async () => {
+    world.reply = AWAITING;
+    expect(await runMode(deps(waits('600'), event))).toBe(1);
+    expect(world.sent).toHaveLength(61);
+    expect(world.clock - 1_000_000).toBe(30 * 60_000);
+  });
+  it('does not wait for an answer that is still needed, nor when nothing is asked', async () => {
+    world.reply = { ...HELD, outcome: 'answer_needed' };
+    expect(await runMode(deps(waits('5'), event))).toBe(1);
+    world.reply = { ...HELD, outcome: 'note', passes: true };
+    expect(await runMode(deps(waits('5'), event))).toBe(0);
+    expect(world.sent).toHaveLength(2);
+    expect(world.slept).toEqual([]);
+  });
+  it('a Sore Spot that cannot be heard once is asked again; one that refuses ends the wait', async () => {
+    world.queue = [AWAITING, new BridgeUnreachable(NOT_REACHED), CONFIRMED];
+    expect(await runMode(deps(waits('5'), event))).toBe(0);
+    expect(world.log).toContain(
+      'Sore Spot could not be reached this time; it is asked again in a moment.',
+    );
+    world.queue = [AWAITING, new BridgeRefused('No.')];
+    world.sent = [];
+    world.reply = AWAITING;
+    expect(await runMode(deps(waits('5'), event))).toBe(1);
+    expect(world.sent).toHaveLength(2);
+    expect(world.written.at(-1)?.body).toContain('Then re-run this job');
+  });
+  it('the result changing in Jira ends the wait with the new result', async () => {
+    world.queue = [AWAITING, { ...HELD, outcome: 'answer_needed' }];
+    world.reply = CONFIRMED;
+    expect(await runMode(deps(waits('5'), event))).toBe(1);
+    expect(world.sent).toHaveLength(2);
+    expect(world.written.at(-1)?.body).toContain('and an answer is needed');
+  });
+  it('reads the input as whole minutes from 0 to 30', () => {
+    const read = (text: string) =>
+      readInputs({ 'INPUT_WAIT-FOR-CONFIRMATION': text }).waitForConfirmation;
+    expect([
+      read(''),
+      read('0'),
+      read('-3'),
+      read('2.5'),
+      read('x'),
+      read('7'),
+      read('31'),
+    ]).toEqual([0, 0, 0, 0, 0, 7, 30]);
   });
 });
 

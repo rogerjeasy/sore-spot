@@ -52,6 +52,13 @@ inputs:
       nothing was checked. A request Sore Spot refuses always fails.
     required: false
     default: 'false'
+  wait-for-confirmation:
+    description: >-
+      For mode check: minutes, at most 30, to wait when every answer is given and only a
+      person's confirmation in Jira is missing. The check asks again every 30 seconds and passes
+      by itself once a person confirms. Default 0: it does not wait, and the job is re-run by hand.
+    required: false
+    default: '0'
   repository:
     description: >-
       The name Sore Spot knows this repository by, for a fork or a mirror, such as

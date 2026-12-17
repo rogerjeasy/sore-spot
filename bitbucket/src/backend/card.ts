@@ -4,15 +4,17 @@ import type { AnswerInput, CardState } from '../shared/api';
 import { PlainError } from '../shared/api';
 import { WORDS } from '../shared/words';
 import { BridgeUnreachable, callBridge } from './bridgeClient';
-import { checkPullRequest } from './mergeCheck';
+import { checkChange, checkPullRequest, TooManyFiles } from './mergeCheck';
 import { readPairing } from './pairing';
 import type { PullRequestRef } from './pullRequest';
 import { readChange } from './pullRequest';
 
 const problemOf = (error: unknown): string =>
-  error instanceof PlainError || error instanceof BridgeUnreachable
-    ? `${error.message} ${WORDS.couldNotCheck}`
-    : WORDS.couldNotCheck;
+  error instanceof TooManyFiles
+    ? error.message
+    : error instanceof PlainError || error instanceof BridgeUnreachable
+      ? `${error.message} ${WORDS.couldNotCheck}`
+      : WORDS.couldNotCheck;
 
 export async function readCard(ref: PullRequestRef): Promise<CardState> {
   try {
@@ -38,15 +40,19 @@ export async function answerOnCard(
   const change = await readChange(ref);
   if (!change.workItemKey)
     throw new PlainError('Name the Jira work item in the pull request title or branch first.');
-  const reply = await callBridge<BridgeCheckReply>(pairing, {
-    kind: 'answer',
-    repository: change.repository,
-    paths: change.paths,
-    workItemKey: change.workItemKey,
-    soreSpotId: input.soreSpotId,
-    answer: input.answer,
-    reason: input.reason,
-    accountId,
-  });
+  // The answer goes with the first batch of paths; a large change's other batches are checks.
+  const workItemKey = change.workItemKey;
+  const reply = await checkChange(pairing, change, (batch) =>
+    callBridge<BridgeCheckReply>(pairing, {
+      kind: 'answer',
+      repository: change.repository,
+      paths: batch.paths,
+      workItemKey,
+      soreSpotId: input.soreSpotId,
+      answer: input.answer,
+      reason: input.reason,
+      accountId,
+    }),
+  );
   return { paired: true, reply };
 }

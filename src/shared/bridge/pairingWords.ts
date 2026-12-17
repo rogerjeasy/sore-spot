@@ -1,4 +1,4 @@
-/** How the Rules page names each pairing, and what an admin does with a new secret. */
+/** How the Settings page names each pairing, and what an admin does with a new secret. */
 import { formatDate } from '../format';
 import type { BridgePairing, BridgeView, ScopedPairingView } from '../views/bridge';
 import { SCOPE_WORDS } from './scope';

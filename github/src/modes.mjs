@@ -23,6 +23,7 @@ import { deployment, fixFiles } from './report.mjs';
  * @property {(markdown: string) => void} summary
  * @property {(args: string[]) => string} git Runs git in the checkout, and returns what it printed.
  * @property {(ms: number) => Promise<void>} sleep
+ * @property {() => number} now The time, in milliseconds: the check's wait reads it.
  */
 
 const MODES = { check, 'fix-files': fixFiles, deployment, backfill };
@@ -113,5 +114,6 @@ export function realDeps({ env, event, log, files, fetchImpl = fetch }) {
         maxBuffer: 512 * 1024 * 1024,
       }),
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now: () => Date.now(),
   };
 }

@@ -15,6 +15,7 @@ import type {
 import { toBackfill, toBackfillKeys } from './backfill';
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 import { toDeployment } from './deployment';
+import { MAX_PATHS } from './batches';
 import { asCount, asKeys, asLink, asText, BridgeRequestError, MAX_KEYS, required } from './read';
 
 export type {
@@ -130,7 +131,6 @@ export type BridgeReply =
   | BridgeBackfillKeysReply
   | BridgeDeploymentReply;
 
-const MAX_PATHS = 500;
 /** Atlassian account ids: "5b10ac8d82e05b22cc7d4ef5", "557058:f58131cb-...", "qm:...". */
 const ACCOUNT_ID = /^[A-Za-z0-9:_-]{1,128}$/;
 
@@ -168,6 +168,18 @@ function readJson(body: string): Record<string, unknown> {
     // Said below, in one place.
   }
   throw new BridgeRequestError('The request is not a JSON object.');
+}
+
+/**
+ * A check reads every path it is sent, or none: more than MAX_PATHS is refused, never cut, so
+ * a sore spot past the cut cannot pass unseen. A companion sends a large change in batches.
+ */
+function requireWhole(raw: Record<string, unknown>): void {
+  const over = (value: unknown) => Array.isArray(value) && value.length > MAX_PATHS;
+  if (over(raw.paths) || over(raw.renames))
+    throw new BridgeRequestError(
+      `A check takes at most ${MAX_PATHS} paths and ${MAX_PATHS} renames: send a larger change in batches.`,
+    );
 }
 
 const toCheck = (raw: Record<string, unknown>, shared: Shared): BridgeCheckRequest => ({
@@ -219,6 +231,7 @@ export function parseBridgeRequest(body: string): BridgeRequest {
     paths: asPaths(raw.paths),
     accountId: asAccountId(raw.accountId),
   };
+  if (raw.kind === 'check' || raw.kind === 'answer') requireWhole(raw);
   if (raw.kind === 'fix_files') return toFixFiles(raw, shared);
   if (raw.kind === 'deployment') return toDeployment(raw, shared.repository);
   if (raw.kind === 'backfill') return toBackfill(raw, shared.repository);

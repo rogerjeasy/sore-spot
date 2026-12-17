@@ -26,7 +26,7 @@ It runs on Node alone. There is no install step and no package: only `node:crypt
 
 ### 1. Pair a code host in Jira
 
-A Jira admin opens **Apps → Sore Spot → Rules**. Under "The pull request check", choose
+A Jira admin opens **Apps → Sore Spot → Settings**. Under "The pull request check", choose
 **GitHub repository**, name the repository as `owner/name` (the name the Action sends: this
 repository, or the `repository` input for a fork or a mirror), and choose **Pair a code
 host**. Jira shows two things, once:
@@ -170,9 +170,13 @@ jobs:
           # extra-key-pattern: 'Bug: (T\d+)'
 ```
 
-The job summary shows a table of keys, their commits and their most changed files, how many
-of the keys Sore Spot knows, and what it did with them. Running it again proposes nothing
-twice.
+The job summary says first how many keys and files were sent to Sore Spot ("Sent to Sore Spot:
+6 keys, 19 files"), how many of the keys Sore Spot knows, and what it did with them. The
+history's busiest keys, their commits and their most changed files, follow in a collapsed
+table: they are what the history holds, sent or not. Which keys were sent is never listed,
+since a workflow's summary may be public and a key Sore Spot knows names an incident. A dry
+run, or a run where Sore Spot knows none of the keys, shows the table open. Running it again
+proposes nothing twice.
 
 ### 5. Make the check required (optional)
 
@@ -185,21 +189,49 @@ needs a paid plan. Without it, the check still shows its result and comments.
 
 ### `check`
 
-- Reads the pull request's changed files, with renames, from GitHub (up to 3,000 files).
+- Reads the pull request's changed files, with renames, from GitHub, which lists up to 3,000.
+  All of them are checked: Sore Spot reads 500 paths a request, so a large pull request goes in
+  batches, one after another, and the replies are put back together (every card, and the worst
+  result wins). A pull request with more files than GitHub lists is not checked and fails,
+  saying so: part of a change never passes for the whole.
 - Reads the Jira work item from the pull request's **title**, else its **branch**, as Jira
   does: `FERN-22 Faster payouts`, or `fern/FERN-22-payouts`. Upper case, as Jira writes keys.
   The `keys` input overrides it.
 - Writes or updates **one** comment, found again by a hidden marker, and only among comments
   the action's own token wrote (`github-actions[bot]` with the workflow's token): a marker
-  pasted into someone else's comment is ignored. It shows each card as plain text: no
-  markup, links or mentions from Jira. The work item's link is shown only when it is on an
-  `atlassian.net` site. A sore spot of a restricted incident shows only whom to ask.
+  pasted into someone else's comment is ignored. It reads, in order: the result; how to
+  answer, when an answer is needed; then one collapsed block a sore spot, whose line gives the
+  incident's key, date and title and whether it is answered, and which holds what happened,
+  what to watch for, the follow-ups still open (one short list: key, title, days open, owner
+  or not, times hit, tasks waiting) and the answer given. Everything from Jira is plain text:
+  no markup, links or mentions. No person is named, since a pull request may be public: an
+  owner is "has an owner", and a risk is accepted by "a person". The work item's link is
+  shown only when it is on an `atlassian.net` site. A sore spot of a restricted incident
+  shows only whom to ask.
 - **Fails the step** when the check does not pass: an answer is needed, or the change waits
   for a follow-up. It passes otherwise.
 - **How to answer:** in Jira, on the Sore Spot panel of the work item the pull request names.
   The comment links to it. A GitHub account is not a Jira account, so the answer is given in
   Jira, by a named person. Then **re-run the job**: re-running checks again. Editing the title
   or pushing a commit checks again too.
+- **Waiting for a confirmation.** An agent's answer needs a person to confirm it in Jira. With
+  `wait-for-confirmation: 10` (minutes, at most 30), a check whose answers are all given and
+  wait only for that confirmation does not fail at once: it asks Sore Spot again every 30
+  seconds, with the same check freshly signed, writing one line to the log each time, and
+  passes by itself once a person confirms. The comment says so. When the time runs out it
+  fails, and the comment says to re-run the job once someone confirms. It needs no other
+  secret and no GitHub token. It asks at most 60 more times a run (one request every 30
+  seconds; a large pull request's batches are spread out, so the rate stays the same), and a
+  repeated check records nothing new, so waiting adds no pressure to any sore spot. The job
+  holds a runner while it waits; give the workflow a `concurrency` group per pull request so a
+  new push cancels a waiting run:
+
+  ```yaml
+  concurrency:
+    group: sore-spot-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+  ```
+
 - **It fails closed.** When Sore Spot refuses the request, the check fails. When Sore Spot
   cannot be reached, the pairing is wrong, or no secret reaches the run, the check fails too,
   unless the workflow sets `fail-open: true`; then it passes. Either way the comment says
@@ -273,24 +305,25 @@ needs a paid plan. Without it, the check still shows its result and comments.
 
 ## Inputs
 
-| Input               | Default               | What it is                                                    |
-| ------------------- | --------------------- | ------------------------------------------------------------- |
-| `bridge-url`        |                       | The address from Jira's pairing. Keep it as a secret.         |
-| `bridge-secret`     |                       | The secret from Jira's pairing. Keep it as a secret.          |
-| `mode`              | `check`               | `check`, `fix-files`, `deployment` or `backfill`              |
-| `environment`       | `production`          | For `deployment`: the environment's name                      |
-| `environment-type`  | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
-| `state`             | `successful`          | For `deployment`: `successful` or `rolled_back`               |
-| `rollback-of-run`   |                       | For a rollback: the id of the run whose deployment it undoes  |
-| `keys`              |                       | Jira keys to use instead of the ones read from GitHub         |
-| `fail-open`         | `false`               | For `check`: pass when Sore Spot cannot be reached            |
-| `repository`        | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
-| `since`             | `3 years ago`         | For `backfill`: how far back to read, as git reads it         |
-| `max-commits`       | `5000`                | For `backfill`: at most this many commits                     |
-| `ignore`            |                       | For `backfill`: more globs to leave out, beyond the defaults  |
-| `extra-key-pattern` |                       | For `backfill`: another tracker's ids, such as `Bug: (T\d+)`  |
-| `dry-run`           | `false`               | For `backfill`: print what would be sent, and send nothing    |
-| `github-token`      | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
+| Input                   | Default               | What it is                                                    |
+| ----------------------- | --------------------- | ------------------------------------------------------------- |
+| `bridge-url`            |                       | The address from Jira's pairing. Keep it as a secret.         |
+| `bridge-secret`         |                       | The secret from Jira's pairing. Keep it as a secret.          |
+| `mode`                  | `check`               | `check`, `fix-files`, `deployment` or `backfill`              |
+| `environment`           | `production`          | For `deployment`: the environment's name                      |
+| `environment-type`      | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |
+| `state`                 | `successful`          | For `deployment`: `successful` or `rolled_back`               |
+| `rollback-of-run`       |                       | For a rollback: the id of the run whose deployment it undoes  |
+| `keys`                  |                       | Jira keys to use instead of the ones read from GitHub         |
+| `fail-open`             | `false`               | For `check`: pass when Sore Spot cannot be reached            |
+| `wait-for-confirmation` | `0`                   | For `check`: minutes (at most 30) to wait for a confirmation  |
+| `repository`            | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
+| `since`                 | `3 years ago`         | For `backfill`: how far back to read, as git reads it         |
+| `max-commits`           | `5000`                | For `backfill`: at most this many commits                     |
+| `ignore`                |                       | For `backfill`: more globs to leave out, beyond the defaults  |
+| `extra-key-pattern`     |                       | For `backfill`: another tracker's ids, such as `Bug: (T\d+)`  |
+| `dry-run`               | `false`               | For `backfill`: print what would be sent, and send nothing    |
+| `github-token`          | `${{ github.token }}` | Reads the pull request's files and writes its comment         |
 
 Outputs, for `check`: `passes` (`true` or `false`) and `outcome` (`nothing`, `note`,
 `answer_needed`, `waiting`, `cure`, `hands_off`, or `not_checked`).

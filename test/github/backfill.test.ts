@@ -269,6 +269,34 @@ describe('mode backfill', () => {
     expect(summary).toMatch(/1 named a sore spot Sore Spot knows, and 2 files were proposed/);
     expect(summary).toMatch(/\| T216140 \| 1 \| 1 \|/);
   });
+  it('the summary says first what was sent, in counts, and folds the history away', async () => {
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const summary = world.summary.join('\n');
+    const sent = summary.indexOf('**Sent to Sore Spot: 2 keys, 3 files.**');
+    expect(sent).toBeGreaterThan(summary.indexOf('### Sore Spot: past commits'));
+    expect(sent).toBeLessThan(summary.indexOf('Read '));
+    expect(summary).toContain(
+      '<details><summary>Keys in this history: the 3 busiest of 3, sent or not</summary>\n\n| Key |',
+    );
+    expect(summary.indexOf('<details>')).toBeGreaterThan(summary.indexOf('2 files were proposed'));
+    expect(summary.trimEnd().endsWith('</details>')).toBe(true);
+    expect(summary).toMatch(/Which keys were sent is not listed/);
+    expect(world.log).toContain('Sent to Sore Spot: 2 keys, 3 files.');
+  });
+  it('a dry run, or no key known, keeps the table open and says nothing was sent', async () => {
+    world.known = [];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const summary = world.summary.join('\n');
+    expect(summary).not.toContain('<details>');
+    expect(summary).not.toContain('Sent to Sore Spot');
+    expect(summary).toMatch(/Nothing to send\.\n\n\| Key \| Commits \| Files \| Most changed \|/);
+  });
+  it('stopped part way, it counts only what was sent', async () => {
+    world.replies = [null, new BridgeRefused('No.')];
+    expect(await runMode(deps(WIKIMEDIA))).toBe(1);
+    expect(world.summary.join('\n')).not.toContain('Sent to Sore Spot');
+    expect(world.log).toContain('Sent to Sore Spot: 0 keys, 0 files.');
+  });
   it('sends no files at all when Sore Spot knows none of the keys', async () => {
     world.known = [];
     expect(await runMode(deps(WIKIMEDIA))).toBe(0);

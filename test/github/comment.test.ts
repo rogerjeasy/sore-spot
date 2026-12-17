@@ -8,6 +8,8 @@ import {
   plain,
   worthAComment,
 } from '../../github/src/comment.mjs';
+import { withoutNames } from '../../github/src/cards.mjs';
+import { NAMED_CARD, RESTRICTED_CARD, WIKIMEDIA_CARD } from './cardFixtures';
 
 const CONTEXT = { repository: 'acme/app', sha: 'abcdef1234567890', fileCount: 3 };
 
@@ -85,6 +87,127 @@ describe('checkComment', () => {
   });
   it('the footer names the files, the repository and the commit', () => {
     expect(comment).toContain('Checked 3 files of acme/app at abcdef1.');
+  });
+});
+
+describe('checkComment: the result, how to answer, then one collapsed block a sore spot', () => {
+  const comment = checkComment({ ...HELD, cards: [WIKIMEDIA_CARD, RESTRICTED_CARD] }, CONTEXT);
+  it('reads in order: the result, how to answer, then the sore spots', () => {
+    const result = comment.indexOf('### Sore Spot: does not pass yet');
+    const answer = comment.indexOf('#### How to answer');
+    const first = comment.indexOf('<details><summary>Sore spot 1:');
+    const second = comment.indexOf('<details><summary>Sore spot 2:');
+    expect(result).toBeGreaterThan(0);
+    expect(answer).toBeGreaterThan(result);
+    expect(first).toBeGreaterThan(answer);
+    expect(second).toBeGreaterThan(first);
+  });
+  it('names each sore spot in one line: key, date, title and whether an answer is needed', () => {
+    expect(comment).toContain(
+      '<details><summary>Sore spot 1: WMR-4, 8 January 2020, Server errors in every data centre after a MediaWiki config change (answer needed)</summary>',
+    );
+    expect(comment).toContain(
+      '<details><summary>Sore spot 2: a restricted incident, ask Traffic</summary>',
+    );
+    expect(comment.match(/<\/details>/g)).toHaveLength(2);
+  });
+  it('keeps what happened and what to watch for inside the block', () => {
+    const block = comment.slice(comment.indexOf('Sore spot 1:'), comment.indexOf('</details>'));
+    expect(block).toContain('What happened: A MediaWiki config change made EventBus use TLS.');
+    expect(block).toContain('Watch for: A crashed Varnish child');
+    expect(block).toContain('Ask: SRE.');
+  });
+  it('merges the follow-ups still open into one short list, keeping every count', () => {
+    expect(comment.match(/Still open/g)).toHaveLength(1);
+    expect(comment).toContain(
+      'Still open:\n- WMR-14 T242620: ats-tls is having issues when varnish-fe goes away (open 30 days, no owner, hit 8 times in the last 30 days, 0 tasks waiting)\n- WMR-11',
+    );
+    expect(comment).toContain(
+      '(open 341 days, has an owner, hit 1 time in the last 30 days, 1 task waiting)',
+    );
+    expect(comment).toContain('WMR-15 Add an option (done in Jira, not yet deployed, no owner');
+  });
+  it('names no person: not an owner, not whoever accepted a risk', () => {
+    expect(comment).not.toMatch(/Ada|Lovelace|Grace|Hopper/);
+    expect(comment).toContain('Risk accepted: A person accepted the risk until 1 March 2027.');
+  });
+  it('a Sore Spot from before names were left out: the names are taken out here too', () => {
+    const shown = checkComment({ ...HELD, cards: [NAMED_CARD] }, CONTEXT);
+    expect(NAMED_CARD.lines.join(' ')).toContain('owner Ada Lovelace');
+    expect(NAMED_CARD.lines.join(' ')).toContain('Grace Hopper accepted');
+    expect(shown).not.toMatch(/Ada|Lovelace|Grace|Hopper/);
+    expect(shown).toBe(checkComment({ ...HELD, cards: [WIKIMEDIA_CARD] }, CONTEXT));
+    expect(withoutNames('Accepted: Lee Park accepted the risk until 1 May.')).toBe(
+      'Accepted: A person accepted the risk until 1 May.',
+    );
+  });
+  it('a line it does not know is shown as it came, as text', () => {
+    const odd = {
+      ...RESTRICTED_CARD,
+      lines: ['Still open: something *new*', 'Proposed, not yet reviewed by its owner.'],
+    };
+    const shown = checkComment({ ...HELD, cards: [odd] }, CONTEXT);
+    expect(shown).toContain('Still open:\n- something \\*new\\*');
+    expect(shown).toContain('Proposed, not yet reviewed by its owner.');
+  });
+  it('the one line is HTML text: no tags, mentions or issue links', () => {
+    const card = {
+      ...RESTRICTED_CARD,
+      lines: ['Sore spot: X-1, 1 May 2020. <img src=x> @ops #12 https://evil.test.'],
+    };
+    const shown = checkComment({ ...HELD, cards: [card] }, CONTEXT);
+    expect(shown).toContain(
+      '<summary>Sore spot: X-1, 1 May 2020, &lt;img src=x&gt; @​ops &#35;12 https://​evil.test</summary>',
+    );
+  });
+  it('an answered sore spot says so in its line, and holds the answer', () => {
+    const answer = {
+      kind: 'not_affected',
+      line: 'Comments only',
+      unconfirmed: false,
+      confirmedOn: '17 December 2026',
+    };
+    const shown = checkComment(
+      { ...HELD, passes: true, cards: [{ ...WIKIMEDIA_CARD, answer }] },
+      CONTEXT,
+    );
+    expect(shown).toContain('config change (answered: Not affected)</summary>');
+    expect(shown).toMatch(
+      /\*\*Answer given:\*\* Not affected: “Comments only” \(confirmed by a person in Jira, 17 December 2026\)\n\n<\/details>/,
+    );
+  });
+});
+
+describe('checkComment: waiting for a person to confirm', () => {
+  const answer = { kind: 'not_affected', line: 'Comments only', unconfirmed: true };
+  const AWAITING = {
+    ...HELD,
+    summary: 'Sore Spot: waiting for a person to confirm the answer in Jira, on FERN-22.',
+    cards: [{ ...HELD.cards[0]!, answer }],
+  };
+  it('asks for a confirmation, and says to re-run the job when the check does not wait', () => {
+    const shown = checkComment(AWAITING, CONTEXT);
+    expect(shown).toContain('A person confirms the answer in Jira, on the Sore Spot panel of');
+    expect(shown).toContain('Then re-run this job');
+    expect(shown).toContain('(answered, waiting for a person to confirm)</summary>');
+  });
+  it('says the check waits, and passes by itself, when it waits', () => {
+    const shown = checkComment(AWAITING, { ...CONTEXT, wait: { minutes: 10 } });
+    expect(shown).toContain(
+      'This check waits up to 10 minutes for the confirmation, and passes by itself once a person gives it. After that, re-run this job',
+    );
+    expect(shown).not.toContain('Then re-run this job');
+  });
+  it('says the wait ran out, and to re-run the job', () => {
+    const shown = checkComment(AWAITING, { ...CONTEXT, wait: { minutes: 1, ranOut: true } });
+    expect(shown).toContain(
+      'This check waited 1 minute and no person confirmed. Once one does, re-run this job',
+    );
+  });
+  it('an answer still needed is not waited for', () => {
+    const shown = checkComment(HELD, { ...CONTEXT, wait: { minutes: 10 } });
+    expect(shown).toContain('Then re-run this job');
+    expect(shown).not.toContain('waits up to');
   });
 });
 
