@@ -102,6 +102,16 @@ with their keys and dates: only those the viewer may open in Jira, asked of Jira
 the rest are counted and not named. A reading taken before episodes were counted keeps its old
 words ("came back 161 times (matched by title)") until the site is read again.
 
+Two follow-ups whose incidents share a title (matched the same way) are both listed, and the
+lower one says **Same incident title as MOBL-37** under its incidents, so two rows of "Billing
+system is sending duplicate bills" read as one kind. Wherever only age put a row above the
+next one (every count of the rule equal), its Open cell says so: **Above WMR-11 by age only**.
+
+Linked work that is the post-incident review itself (a title that starts "Post Incident Review",
+"Post-mortem" or "PIR", or a work type of that name) is not a follow-up: it is listed apart with
+linked incidents and alerts, under More, and never ranked. A follow-up that only mentions a
+review is kept. There is no setting to rank reviews (`src/backend/services/linkedNoise.ts`).
+
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
 

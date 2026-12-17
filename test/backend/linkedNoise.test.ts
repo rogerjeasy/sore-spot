@@ -22,4 +22,27 @@ describe('isLinkedNoise: incidents and alerts linked as work are not follow-ups'
     expect(isLinkedNoise({ title, issueType: 'Problem' }, settings)).toBe(false);
     expect(isLinkedNoise({ title: 'Make payment requests safe to repeat' }, settings)).toBe(false);
   });
+
+  it('leaves a post-incident review out: it is the review, not a follow-up', () => {
+    for (const title of [
+      'Post Incident Review for Major Incident',
+      'Post-incident review: checkout outage',
+      'PIR - payments latency',
+      'Postmortem review of the 4 February outage',
+      'Post-mortem: duplicate bills',
+    ])
+      expect(isLinkedNoise({ title, issueType: 'Task' }, settings)).toBe(true);
+    expect(
+      isLinkedNoise({ title: 'Payments latency', issueType: 'Post-incident review' }, settings),
+    ).toBe(true);
+  });
+
+  it('keeps a follow-up that only mentions a review, or a word that holds the letters', () => {
+    for (const title of [
+      'Add the retry the post-incident review asked for',
+      'Fix the spiral in the pipeline',
+      'Raise thread_pool_max for Varnish',
+    ])
+      expect(isLinkedNoise({ title, issueType: 'Task' }, settings)).toBe(false);
+  });
 });

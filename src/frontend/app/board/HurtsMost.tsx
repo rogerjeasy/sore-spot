@@ -8,7 +8,13 @@ import { Button, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@fo
 import { age } from '../../../shared/format';
 import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
 import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
-import { countCell, RANKED_COLUMNS } from '../../../shared/tableWords';
+import {
+  aheadByAgeLine,
+  aheadByAgeOnly,
+  countCell,
+  RANKED_COLUMNS,
+  sameTitleLine,
+} from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { PROPOSALS } from '../../../shared/proposalWords';
 import { nothingHitNext } from '../../../shared/nothingHit';
@@ -62,6 +68,9 @@ const IncidentsCell = ({
   return (
     <Stack space="space.025">
       <Text weight="semibold">{countCell(pressure.incidents)}</Text>
+      {pressure.sameIncidentTitleAs ? (
+        <Quiet>{sameTitleLine(pressure.sameIncidentTitleAs)}</Quiet>
+      ) : null}
       {pressure.cameBack ? (
         <>
           <Inline>
@@ -80,12 +89,20 @@ const IncidentsCell = ({
   );
 };
 
-const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
+/** How long it has been open, how late, and, where only age put it above the next row, so. */
+const OpenCell = ({
+  pressure,
+  aboveByAge,
+}: {
+  pressure: FollowUpPressure;
+  aboveByAge?: string;
+}) => (
   <Stack space="space.050">
     <Text>{age(pressure.ageDays)}</Text>
     <Inline>
       <TargetMark target={pressure.target} short />
     </Inline>
+    {aboveByAge ? <Quiet>{aheadByAgeLine(aboveByAge)}</Quiet> : null}
   </Stack>
 );
 
@@ -204,12 +221,13 @@ export const HurtsMost = ({
   codeHost,
 }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
+  const byAge = aheadByAgeOnly(rows);
   const cells = (p: FollowUpPressure): ReactNode[] => [
     <Text key="rank" weight="bold">
       {String(p.rank)}
     </Text>,
     <FollowUpCell key="follow-up" pressure={p} allProposed={allProposed} onOpen={onOpen} />,
-    <OpenCell key="open" pressure={p} />,
+    <OpenCell key="open" pressure={p} aboveByAge={byAge.get(p.followUp.id)} />,
     <OwnerCell key="owner" pressure={p} />,
     <Text key="label">{p.priorityName ?? ''}</Text>,
     <IncidentsCell key="incidents" pressure={p} onCameBack={onCameBack} />,

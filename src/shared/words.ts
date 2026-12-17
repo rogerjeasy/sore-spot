@@ -182,7 +182,7 @@ export const SENTENCE = {
   noneReviewedYet:
     'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
   linkedNotFollowUp:
-    'Linked to an incident, but an incident or a monitoring alert itself, so it is not ranked as a follow-up.',
+    'Linked to an incident, but an incident, a monitoring alert or the post-incident review itself, so it is not ranked as a follow-up.',
   checkFraming:
     'Name the files a change will touch and see exactly what a coding agent is told before it edits them.',
 } as const;

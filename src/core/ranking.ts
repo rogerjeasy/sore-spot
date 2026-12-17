@@ -3,6 +3,7 @@
  * Ranking is a sort, with no score and no weights: incidents that share the follow-up,
  * then incidents of the same kind that came back since it opened, then work waiting, then times hit, then age. Ties go to the older follow-up.
  */
+import { normalizeTitle } from './recurrence';
 
 export interface Rankable {
   id: string;
@@ -59,4 +60,27 @@ export function labelDisagrees({
   const inTopQuarter = rank <= Math.max(1, Math.ceil(total / 4));
   const inLowerHalf = priorityLevel >= scaleSize / 2;
   return inTopQuarter && inLowerHalf;
+}
+
+export interface TitledRow {
+  id: string;
+  key: string;
+  /** The titles of the incidents this follow-up answers. */
+  titles: readonly string[];
+}
+
+/**
+ * Follow-ups whose incidents share a title, as repeats are matched (core/recurrence): each row
+ * after the first of a title is pointed at that first row's key, in the order given (the rank).
+ */
+export function sameIncidentTitle(rows: readonly TitledRow[]): Map<string, string> {
+  const firstOf = new Map<string, string>();
+  const said = new Map<string, string>();
+  for (const row of rows) {
+    const kinds = [...new Set(row.titles.map(normalizeTitle).filter(Boolean))];
+    const earlier = kinds.map((kind) => firstOf.get(kind)).find(Boolean);
+    if (earlier) said.set(row.id, earlier);
+    for (const kind of kinds) if (!firstOf.has(kind)) firstOf.set(kind, row.key);
+  }
+  return said;
 }

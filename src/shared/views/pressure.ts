@@ -75,6 +75,11 @@ export interface FollowUpPressure extends PressureCounts {
   of: number;
   /** One line when the follow-up's label disagrees with its rank. Never changes the label. */
   labelCheck?: string;
+  /**
+   * The key of a higher-ranked follow-up whose incident has the same title, matched as repeats
+   * are: its came-back days are counted there. Never changes the rank.
+   */
+  sameIncidentTitleAs?: string;
 }
 
 /** The pressure panel on a follow-up's own work item. */

@@ -7,7 +7,7 @@ import { readCameBack } from './cameBack';
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
 import { targetStatus, targetWeeksAt } from '../../core/target';
-import { labelDisagrees, rankFollowUps } from '../../core/ranking';
+import { labelDisagrees, rankFollowUps, sameIncidentTitle } from '../../core/ranking';
 import { agentLineAt, agentMustAsk, isAnswerAsked } from '../../core/threshold';
 import type { World } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -89,6 +89,8 @@ export function targetOf(
 interface Unranked extends Omit<FollowUpPressure, 'rank' | 'of' | 'labelCheck'> {
   id: string;
   createdAt: string;
+  /** Its incidents' titles, of shared sore spots only: compared, never shown. */
+  titles: string[];
 }
 
 interface PressureContext {
@@ -124,6 +126,9 @@ function measure(
     ...(context.cameBack.alertLike.has(item.id) ? { cameBackAlertLike: true } : {}),
     id: item.id,
     createdAt: item.createdAt,
+    titles: mine
+      .filter((soreSpot) => soreSpot.audience === 'shared')
+      .map((soreSpot) => soreSpot.incidentTitle),
     followUp: toWorkItemRef(item),
     world: context.world,
     ageDays,
@@ -157,8 +162,12 @@ function labelCheckLine(
 
 function rank(rows: readonly Unranked[], settings: EffectiveSettings): FollowUpPressure[] {
   const ranked = rankFollowUps(rows);
-  return ranked.map(({ id: _id, createdAt: _createdAt, ...row }, index) => ({
+  const same = sameIncidentTitle(
+    ranked.map((row) => ({ id: row.id, key: row.followUp.key, titles: row.titles })),
+  );
+  return ranked.map(({ id, createdAt: _createdAt, titles: _titles, ...row }, index) => ({
     ...row,
+    ...(same.has(id) ? { sameIncidentTitleAs: same.get(id) } : {}),
     rank: index + 1,
     of: ranked.length,
     labelCheck: labelCheckLine(ranked[index] as Unranked, index + 1, ranked.length, settings),

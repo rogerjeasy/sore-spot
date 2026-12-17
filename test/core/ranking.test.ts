@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Rankable } from '../../src/core/ranking';
-import { labelDisagrees, rankFollowUps } from '../../src/core/ranking';
+import { labelDisagrees, rankFollowUps, sameIncidentTitle } from '../../src/core/ranking';
 
 const item = (id: string, change: Partial<Rankable> = {}): Rankable => ({
   id,
@@ -64,5 +64,25 @@ describe('labelDisagrees: top quarter of the board, lower half of the scale', ()
     [1, 3, 2, 4, true],
   ])('rank %i of %i, priority %i of %i: %s', (rank, total, priorityLevel, scaleSize, speaks) => {
     expect(labelDisagrees({ rank, total, priorityLevel, scaleSize })).toBe(speaks);
+  });
+});
+
+describe('sameIncidentTitle: follow-ups whose incidents share a title', () => {
+  it('points each later row at the first row of the same incident title', () => {
+    const said = sameIncidentTitle([
+      { id: 'a', key: 'MOBL-37', titles: ['Billing system is sending duplicate bills'] },
+      { id: 'b', key: 'MOBL-28', titles: ['Scalability issue'] },
+      { id: 'c', key: 'ITO-9592', titles: ['[P1] Billing system is sending duplicate bills!'] },
+    ]);
+    expect(Object.fromEntries(said)).toEqual({ c: 'MOBL-37' });
+  });
+
+  it('says nothing of a title with no letters, or of rows with no incident title', () => {
+    const said = sameIncidentTitle([
+      { id: 'a', key: 'A-1', titles: ['123'] },
+      { id: 'b', key: 'A-2', titles: ['456'] },
+      { id: 'c', key: 'A-3', titles: [] },
+    ]);
+    expect(said.size).toBe(0);
   });
 });
