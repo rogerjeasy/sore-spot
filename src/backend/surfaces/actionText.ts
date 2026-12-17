@@ -13,7 +13,7 @@ import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure'
 import type { ReviewView } from '../../shared/views/review';
 import type { GivenAnswer } from '../services/answers';
 import type { FixFilesResult } from '../services/fixFiles';
-import { askedPlaces } from '../../shared/pressureWords';
+import { askedPlaces, matchedByTitle } from '../../shared/pressureWords';
 import { answerStatusLine } from '../../shared/verdictWords';
 import { ANSWER_WORD, EMPTY, LABEL, STATE_WORD } from '../../shared/words';
 import { sampleNoteOf } from '../../shared/sampleWorldWords';
@@ -38,7 +38,9 @@ const agentState = (state: ReviewView['state']): string =>
   state === 'proposed' ? 'Proposed, not yet reviewed by its owner' : STATE_WORD[state];
 
 const cameBackPart = (row: FollowUpPressure): string =>
-  row.cameBack ? `its incident came back ${times(row.cameBack)} since it opened, ` : '';
+  row.cameBack
+    ? `its incident came back ${times(row.cameBack)} since it opened (${matchedByTitle(row.cameBackAlertLike)}), `
+    : '';
 
 function pressureLine(row: FollowUpPressure): string {
   const owner = row.owner ? `owner ${personName(row.owner)}` : LABEL.noOwner;

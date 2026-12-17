@@ -14,9 +14,9 @@ import { sunken } from '../../components/styles';
 export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => {
   const first = board.hurtsMost[0];
   if (!first) return null;
-  // The reason line names one measure; the facts line under it leaves that one out.
+  // The reason line names a measure or two; the facts line under it leaves those out.
   const why = whyFirst(board.hurtsMost);
-  const facts = compactLine(first, why.measure);
+  const facts = compactLine(first, why.measures);
   return (
     <Box xcss={sunken}>
       <Inline space="space.200" alignBlock="center" spread="space-between" shouldWrap>

@@ -57,6 +57,16 @@ days; where they make up part of a count, the follow-up's pressure and **Ship th
 so ("Includes 36 past changes read from git history by backfill."), and the rows behind the
 number show each as "A past commit, from git history".
 
+On a site's own records, "its incident came back" counts resolved incidents whose titles read
+the same once ticket numbers, ids and tool tags are taken out (`src/core/recurrence.ts`).
+Every surface that leads with that count says how it was matched: "came back 161 times
+(matched by title)". When more than 20 incidents of one title fall within any 30 days (about
+one every working day, which is what an alert opening a ticket each time it fires looks
+like, and more than people file and review by hand), it says "matched by title; may be one
+alert repeating", and that count never leads **Ship this next** on its own: the reason line
+falls back to the next measure of the rule on which the first follow-up beats the second, and
+adds the repeat count after it with the doubt beside it.
+
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").
 

@@ -7,8 +7,15 @@ import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressur
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
-import { asksUntilLine, compactLine, NO_COUNTS_YET, rankLine } from '../../shared/pressureWords';
+import {
+  asksUntilLine,
+  compactLine,
+  matchedByTitle,
+  NO_COUNTS_YET,
+  rankLine,
+} from '../../shared/pressureWords';
 import { historyNote } from '../../shared/historyWords';
+import { deploymentButtonLine } from '../../shared/healingWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
 import { Disclosure } from './Disclosure';
 import { HandToAgent } from './HandToAgent';
@@ -29,10 +36,13 @@ const Summary = ({ panel }: { panel: PressurePanel }) => (
     {panel.priorityName ? <Text>{`· labelled ${panel.priorityName}`}</Text> : null}
     {panel.declined ? <Lozenge>Closed without being done</Lozenge> : null}
     {panel.cameBack ? (
-      <Lozenge
-        appearance="removed"
-        isBold
-      >{`Its incident came back ${times(panel.cameBack)}`}</Lozenge>
+      <>
+        <Lozenge
+          appearance="removed"
+          isBold
+        >{`Its incident came back ${times(panel.cameBack)}`}</Lozenge>
+        <Quiet>{`(${matchedByTitle(panel.cameBackAlertLike)})`}</Quiet>
+      </>
     ) : null}
   </Inline>
 );
@@ -92,17 +102,6 @@ const Ahead = ({ panel }: { panel: PressurePanel }) => (
 const Rank = ({ panel }: { panel: PressurePanel }) =>
   panel.rank > 0 ? <Text weight="medium">{rankLine(panel)}</Text> : null;
 
-const explain = (status: DeploymentStatus): string =>
-  `${
-    status.demo
-      ? 'No real pipeline deploys a record Sore Spot made.'
-      : 'This site has no pipeline that reports to Jira.'
-  } The button sends Jira one deployment record for this follow-up, as a pipeline would. ${
-    status.alsoMovesToDone
-      ? 'It also moves this follow-up to done, as merging its change would. '
-      : ''
-  }The history will say the deployment was recorded by hand, by you.`;
-
 /** What the button does: above it on a page, folded under it at the panel's width. */
 const Explain = ({
   status,
@@ -116,10 +115,10 @@ const Explain = ({
   if (before === narrow) return null;
   return narrow ? (
     <Disclosure what="what the button does">
-      <Quiet>{explain(status)}</Quiet>
+      <Quiet>{deploymentButtonLine(status)}</Quiet>
     </Disclosure>
   ) : (
-    <Quiet>{explain(status)}</Quiet>
+    <Quiet>{deploymentButtonLine(status)}</Quiet>
   );
 };
 

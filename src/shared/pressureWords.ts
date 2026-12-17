@@ -40,15 +40,28 @@ export const rankLine = (pressure: FollowUpPressure): string =>
 export type RankMeasure = 'incidents' | 'cameBack' | 'workWaiting' | 'runInto' | 'ageDays';
 
 /**
+ * How a recurrence was counted: by title, always, and with a doubt when one title came more
+ * than 20 times in 30 days (core/recurrence, ALERT_LIKE).
+ */
+export const matchedByTitle = (alertLike?: boolean): string =>
+  alertLike ? 'matched by title; may be one alert repeating' : 'matched by title';
+
+const cameBackWords = (pressure: FollowUpPressure): string =>
+  `Its incident came back ${times(pressure.cameBack)} (${matchedByTitle(pressure.cameBackAlertLike)})`;
+
+/**
  * "Hit 15 times · 3 waiting · open 4 months · labelled Low", for a narrow place. A count at
- * zero is left out, and so is the measure a line beside it already says ("came back 161
+ * zero is left out, and so are the measures a line beside it already says ("came back 161
  * times" once, not twice).
  */
-export const compactLine = (pressure: FollowUpPressure, saidAlready?: RankMeasure): string => {
+export const compactLine = (
+  pressure: FollowUpPressure,
+  saidAlready: readonly RankMeasure[] = [],
+): string => {
   const say = (measure: RankMeasure, count: number, words: string): string =>
-    count > 0 && measure !== saidAlready ? words : '';
+    count > 0 && !saidAlready.includes(measure) ? words : '';
   return [
-    say('cameBack', pressure.cameBack, `Its incident came back ${times(pressure.cameBack)}`),
+    say('cameBack', pressure.cameBack, cameBackWords(pressure)),
     say('runInto', pressure.runInto, `Hit ${times(pressure.runInto)}`),
     say('workWaiting', pressure.workWaiting, `${pressure.workWaiting} waiting`),
     say('ageDays', 1, `open ${age(pressure.ageDays)}`),
@@ -129,7 +142,7 @@ export function gadgetTotalsLine(numbers: {
 interface RankReason {
   measure: RankMeasure;
   value: (pressure: FollowUpPressure) => number;
-  said: (count: number) => string;
+  said: (count: number, pressure: FollowUpPressure) => string;
   more: string;
 }
 
@@ -144,7 +157,8 @@ const RANK_REASONS: readonly RankReason[] = [
   {
     measure: 'cameBack',
     value: (p) => p.cameBack,
-    said: (n) => `its incident came back ${times(n)} since it opened`,
+    said: (n, p) =>
+      `its incident came back ${times(n)} since it opened (${matchedByTitle(p.cameBackAlertLike)})`,
     more: 'more',
   },
   {
@@ -169,10 +183,31 @@ const RANK_REASONS: readonly RankReason[] = [
 
 const capitalised = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
-/** Why the first ranks first: the line, and the measure it names, so it is not said twice. */
+/** Why the first ranks first: the line, and the measures it names, so none is said twice. */
 export interface WhyFirst {
   line: string;
-  measure?: RankMeasure;
+  measures: RankMeasure[];
+}
+
+/** "more than any other follow-up", or "more than B, ranked second". */
+function thanLine(reason: RankReason, rows: readonly FollowUpPressure[]): string {
+  const [first, second] = rows as [FollowUpPressure, FollowUpPressure];
+  const value = reason.value(first);
+  return rows.slice(1).every((other) => value > reason.value(other))
+    ? `${reason.more} than any other follow-up`
+    : `${reason.more} than ${second.followUp.key}, ranked second`;
+}
+
+/**
+ * The measure that leads. A recurrence that may be one alert repeating does not lead on its
+ * own: the next measure on which the first beats the second does, if there is one.
+ */
+function leadOf(first: FollowUpPressure, second: FollowUpPressure) {
+  const index = RANK_REASONS.findIndex((each) => each.value(first) !== each.value(second));
+  const reason = RANK_REASONS[index];
+  if (!reason || reason.measure !== 'cameBack' || !first.cameBackAlertLike) return { reason };
+  const next = RANK_REASONS.slice(index + 1).find((each) => each.value(first) > each.value(second));
+  return next ? { reason: next, alsoCameBack: true } : { reason };
 }
 
 /**
@@ -182,21 +217,24 @@ export interface WhyFirst {
  */
 export function whyFirst(rows: readonly FollowUpPressure[]): WhyFirst {
   const [first, second] = rows;
-  if (!first) return { line: '' };
-  if (!second) return { line: 'It is the only unfinished follow-up.' };
-  const reason = RANK_REASONS.find((each) => each.value(first) !== each.value(second));
-  if (!reason) return { line: `It ties with ${second.followUp.key} on every count, and is older.` };
-  const value = reason.value(first);
-  const others = rows.slice(1).map(reason.value);
-  const than = others.every((other) => value > other)
-    ? `${reason.more} than any other follow-up`
-    : `${reason.more} than ${second.followUp.key}, ranked second`;
-  const said = `${reason.said(value)}, ${than}.`;
-  const line =
+  if (!first) return { line: '', measures: [] };
+  if (!second) return { line: 'It is the only unfinished follow-up.', measures: [] };
+  const { reason, alsoCameBack } = leadOf(first, second);
+  if (!reason)
+    return {
+      line: `It ties with ${second.followUp.key} on every count, and is older.`,
+      measures: [],
+    };
+  const said = `${reason.said(reason.value(first), first)}, ${thanLine(reason, rows)}.`;
+  const lead =
     first.labelCheck && first.priorityName
       ? `Labelled ${first.priorityName}, yet ${said}`
       : capitalised(said);
-  return { line, measure: reason.measure };
+  if (!alsoCameBack) return { line: lead, measures: [reason.measure] };
+  return {
+    line: `${lead} ${cameBackWords(first).replace('came back', 'also came back')}.`,
+    measures: [reason.measure, 'cameBack'],
+  };
 }
 
 export const whyFirstLine = (rows: readonly FollowUpPressure[]): string => whyFirst(rows).line;

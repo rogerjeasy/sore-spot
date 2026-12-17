@@ -2,6 +2,7 @@
  * The pressure service: counts and ranks (architecture, section 9). Pressure is computed
  * when someone looks, from ledger rows. No total is stored as the truth.
  */
+import type { CameBack } from './recurrence';
 import { readCameBack } from './recurrence';
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
@@ -94,7 +95,7 @@ interface PressureContext {
   settings: EffectiveSettings;
   now: Date;
   world: World;
-  cameBack: Readonly<Record<string, number>>;
+  cameBack: CameBack;
 }
 
 function measure(
@@ -118,7 +119,8 @@ function measure(
   const asking = placesAgentsMustAsk(mine, ledger.entries, context.settings);
   return {
     ...counts,
-    cameBack: context.cameBack[item.id] ?? 0,
+    cameBack: context.cameBack.counts[item.id] ?? 0,
+    ...(context.cameBack.alertLike.has(item.id) ? { cameBackAlertLike: true } : {}),
     id: item.id,
     createdAt: item.createdAt,
     followUp: toWorkItemRef(item),
@@ -170,6 +172,9 @@ function rank(rows: readonly Unranked[], settings: EffectiveSettings): FollowUpP
  */
 export type ReadFor = 'viewer' | 'app';
 
+/** A sample world reads no site history: nothing came back. */
+const NO_CAME_BACK: CameBack = { counts: {}, alertLike: new Set() };
+
 /** Counts and ranks every unfinished follow-up of one world. */
 export async function loadPressure(
   world: World,
@@ -189,7 +194,7 @@ export async function loadPressure(
       ? await visibleToViewer(unfinished, ledger.waiting)
       : { followUps: unfinished, waiting: ledger.waiting, unchecked: 0 };
   const perItem = groupBy(followUps, (followUp) => followUp.item.id);
-  const cameBack = world === 'real' ? await readCameBack() : {};
+  const cameBack = world === 'real' ? await readCameBack() : NO_CAME_BACK;
   const context = { settings, now, world, cameBack };
   const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
   return { world, rows: rank(rows, settings), soreSpots, followUps, waiting, unchecked };
