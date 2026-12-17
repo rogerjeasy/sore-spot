@@ -60,7 +60,9 @@ A sample world is stored with its dates moved to today, so ages and 30-day count
 its story's day. A screen never shows a moved date: a date from the story is shown as the day
 it was (11 February 2019), and something done since the load, such as a deployment recorded
 by hand, as the day it happened. A receipt whose incident is from the story and whose healing
-happened live says the days only ("Open for 367 days").
+happened live says the days only ("Open for 367 days"). A sample loaded before Sore Spot kept
+the size of that move works it out again from the stored date of its earliest incident and
+the time it finished loading.
 
 On a work item's panel, one button checks the files its work changes: **Check the files this
 work changes** opens a field in place (or, on a follow-up or an incident, the Check page). On
@@ -390,7 +392,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,104 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,109 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
