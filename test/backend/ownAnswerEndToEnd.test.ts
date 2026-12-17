@@ -19,6 +19,8 @@ const db = vi.hoisted(() => ({
   bound: [] as Array<[string[], string]>,
   /** The head commit each waiting pull request was last checked at. */
   heads: {} as Record<string, string>,
+  /** The viewer may open the incident: its cards are shown in full. */
+  browsable: true,
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   pullRequestsWaiting: async () => {
@@ -124,18 +126,24 @@ vi.mock('../../src/backend/jira/viewerReader', () => ({
   incidentAccess: async () => 'can_read',
 }));
 vi.mock('../../src/backend/services/cards', () => ({
-  buildCards: async (requests: Array<{ soreSpot: { id: string }; answer?: unknown }>) =>
-    requests.map((request) => ({ soreSpotId: request.soreSpot.id, currentAnswer: request.answer })),
+  buildCards: async (
+    requests: Array<{ soreSpot: { id: string }; answer?: unknown; form?: string }>,
+  ) =>
+    requests.map((request) => ({
+      soreSpotId: request.soreSpot.id,
+      form: request.form,
+      currentAnswer: request.answer,
+    })),
 }));
 vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: async () => [] }));
 vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
 vi.mock('../../src/backend/services/readers', () => ({
-  // The viewer may open the incident: its cards are shown in full.
-  browsableIncidents: async () => new Set(['i1']),
+  browsableIncidents: async () => new Set(db.browsable ? ['i1'] : []),
 }));
 // A token names its pull request and head here, so the tests can read what was sent back.
 vi.mock('../../src/backend/services/seenTokens', () => ({
   tokenOf: async (pullRequest: string, headSha: string) => `${pullRequest}@${headSha}`,
+  choiceTokenOf: async (pullRequest: string) => `choice:${pullRequest}`,
 }));
 vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'fernhill' }));
 
@@ -185,6 +193,7 @@ beforeEach(() => {
   db.unreadable = false;
   db.bound = [];
   db.heads = {};
+  db.browsable = true;
 });
 
 describe('an answer given while a pull request’s check waits', () => {
@@ -237,9 +246,9 @@ describe('an answer while several pull requests of the work item wait', () => {
     await answer('person', 'acme/app#12');
     expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
   });
-  it('is refused, in plain words naming them, when none was chosen', async () => {
+  it('is refused, in plain words naming none of them, when none was chosen', async () => {
     await expect(answer('person')).rejects.toThrow(
-      'Several pull requests wait on this work item: acme/app#12, acme/app#13. Choose the one this is for.',
+      'Several pull requests wait on this work item. Choose the one this is for.',
     );
     expect(db.answers).toEqual([]);
   });
@@ -268,7 +277,7 @@ describe('confirming an answer already given for a pull request', () => {
   });
   it('is refused when the person chose another pull request, and nothing is recorded', async () => {
     await expect(confirmAnswer('a1', TOM, 'acme/app#13')).rejects.toThrow(
-      'An answer here was given for acme/app#12, not the pull request you chose.',
+      'An answer here was given for another pull request than the one you chose.',
     );
     expect(db.confirmations).toEqual([]);
     expect(db.bound).toEqual([]);
@@ -292,11 +301,33 @@ describe('the work item’s panel names the pull requests that wait', () => {
     });
   it('when several wait, so the person can choose', async () => {
     db.waiting = ['acme/app#12', 'acme/app#13'];
-    expect((await onPanel()).pullRequestsWaiting).toEqual(['acme/app#12', 'acme/app#13']);
+    expect((await onPanel()).pullRequestChoices).toEqual([
+      { value: 'choice:acme/app#12', label: 'acme/app#12' },
+      { value: 'choice:acme/app#13', label: 'acme/app#13' },
+    ]);
+  });
+  it('to a viewer shown only restricted cards, by number, with no name or head', async () => {
+    db.browsable = false;
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    db.heads = { 'acme/app#12': 'aaaaaaa1' };
+    const panel = await onPanel();
+    expect(panel.pullRequestChoices).toEqual([
+      { value: 'choice:acme/app#12', label: 'Pull request 1' },
+      { value: 'choice:acme/app#13', label: 'Pull request 2' },
+    ]);
+    expect(panel.waitingHeads).toBeUndefined();
+    expect(panel.waitingTokens).toEqual(['acme/app#12@aaaaaaa1']);
+    expect(panel.cards.length).toBeGreaterThan(0);
+    expect(panel.cards.map((card) => card.form)).toEqual(['restricted']);
+  });
+  it('an answer given for the choice a screen sent is bound to its pull request', async () => {
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+    await answer('person', 'choice:acme/app#13');
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#13');
   });
   it('not when one waits: the answer binds to it', async () => {
     db.waiting = ['acme/app#12'];
-    expect((await onPanel()).pullRequestsWaiting).toBeUndefined();
+    expect((await onPanel()).pullRequestChoices).toBeUndefined();
   });
   it('with the head commit each waits at, which the screen sends back', async () => {
     db.waiting = ['acme/app#12', 'acme/app#13'];

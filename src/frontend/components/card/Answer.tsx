@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Button, Inline, LoadingButton, Stack, Textfield } from '@forge/react';
 import type { AnswerKind } from '../../../shared/domain';
 import { answerChoices } from '../../../shared/domain';
-import type { CardView } from '../../../shared/views/card';
+import type { CardView, PullRequestOption } from '../../../shared/views/card';
 import {
   ANSWER_MEANING,
   ANSWER_WORD,
@@ -15,6 +15,7 @@ import {
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
+import { forCard } from '../../choosePullRequest';
 import { chosenOf, mustChoose, PullRequestChoice, WaitsAt } from '../PullRequestChoice';
 import { CurrentAnswer } from './CurrentAnswer';
 
@@ -29,7 +30,7 @@ export interface AnswerProps {
    */
   confirmedTogether?: boolean;
   /** Several pull requests of the work item wait: the answer names the one it is for. */
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
   /** The head commit each waiting pull request is at, sent back with an answer. */
   heads?: Readonly<Record<string, string>>;
   /** A token per waiting pull request and head, sent back so the server knows what was seen. */
@@ -136,7 +137,8 @@ const planningLine = (card: CardView): string =>
     ? REPOSITORY_PLACE.planningNote
     : SENTENCE.planningNote;
 
-export const AnswerSection = (props: AnswerProps) => {
+export const AnswerSection = (given: AnswerProps) => {
+  const props = forCard(given.card, given);
   const { card, workItemKey, onChanged } = props;
   const [changing, setChanging] = useState(false);
   // A restricted card still says what is asked, and takes the answer (architecture, 15.2).

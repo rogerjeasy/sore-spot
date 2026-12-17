@@ -5,7 +5,7 @@ import type { AnswerKind, World } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
 import { ANSWER_NEW_COMMITS, PULL_REQUEST_CHOICE } from '../../../shared/answerWords';
 import { CONFIRM_WHO } from '../../../shared/verdictWords';
-import type { AnswerView } from '../../../shared/views/card';
+import type { AnswerView, PullRequestOption } from '../../../shared/views/card';
 import { ANSWER_WORD, LABEL } from '../../../shared/words';
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
@@ -48,7 +48,7 @@ interface ConfirmationProps {
   world: World;
   onChanged: () => void;
   confirmedTogether?: boolean;
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
   /** The head commit each waiting pull request is at, sent back with a confirmation. */
   heads?: Readonly<Record<string, string>>;
   /** A token per waiting pull request and head, sent back so the server knows what was seen. */

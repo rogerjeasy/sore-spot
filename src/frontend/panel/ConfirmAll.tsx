@@ -7,7 +7,7 @@
 import React, { useState } from 'react';
 import { Inline, LoadingButton, Stack, Text, useProductContext } from '@forge/react';
 import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
-import type { AnswerView, CardView } from '../../shared/views/card';
+import type { AnswerView, CardView, PullRequestOption } from '../../shared/views/card';
 import { call } from '../api';
 import { Notice, Problem, Quiet } from '../components/basics';
 import { choicesFor } from '../choosePullRequest';
@@ -49,7 +49,7 @@ interface Props {
   cards: CardView[];
   onChanged: () => void;
   /** Several pull requests of the work item wait: the confirmation names the one it is for. */
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
   /** The head commit each waiting pull request is at, sent back with the confirmation. */
   heads?: Readonly<Record<string, string>>;
   /** A token per waiting pull request and head, sent back so the server knows what was seen. */

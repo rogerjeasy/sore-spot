@@ -18,6 +18,15 @@ async function keyOf(): Promise<string> {
   return made;
 }
 
+/**
+ * The token a screen sends to choose one waiting pull request: it names the pull request to the
+ * server only, so a viewer shown restricted cards chooses among numbers, not names.
+ */
+export async function choiceTokenOf(pullRequest: string): Promise<string> {
+  const key = await keyOf();
+  return createHmac('sha256', key).update(`choice\n${pullRequest}`).digest('hex').slice(0, 32);
+}
+
 /** The token of one pull request at one head commit. */
 export async function tokenOf(pullRequest: string, headSha: string): Promise<string> {
   const key = await keyOf();

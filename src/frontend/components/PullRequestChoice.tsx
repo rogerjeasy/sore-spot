@@ -5,11 +5,12 @@
 import React from 'react';
 import { Button, Inline, Stack, Text } from '@forge/react';
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
+import type { PullRequestOption } from '../../shared/views/card';
 
 export { chosenOf, mustChoose } from '../choosePullRequest';
 
 interface Props {
-  pullRequests?: readonly string[];
+  pullRequests?: readonly PullRequestOption[];
   chosen?: string;
   onChoose: (pullRequest: string) => void;
 }
@@ -31,12 +32,12 @@ export const PullRequestChoice = ({ pullRequests, chosen, onChoose }: Props) =>
       <Inline space="space.050" shouldWrap rowSpace="space.050">
         {pullRequests.map((each) => (
           <Button
-            key={each}
+            key={each.value}
             spacing="compact"
-            isSelected={chosen === each}
-            onClick={() => onChoose(each)}
+            isSelected={chosen === each.value}
+            onClick={() => onChoose(each.value)}
           >
-            {each}
+            {each.label}
           </Button>
         ))}
       </Inline>

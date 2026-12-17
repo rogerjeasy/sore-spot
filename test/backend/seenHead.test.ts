@@ -43,7 +43,7 @@ const { bindingOf, confirmationBinding } =
   await import('../../src/backend/services/pullRequestBinding');
 const { confirmAgain, confirmAnswer } = await import('../../src/backend/services/confirmations');
 const { seenOf } = await import('../../src/backend/surfaces/answerPayload');
-const { tokenOf } = await import('../../src/backend/services/seenTokens');
+const { choiceTokenOf, tokenOf } = await import('../../src/backend/services/seenTokens');
 const { PULL_REQUEST_CHOICE } = await import('../../src/shared/answerWords');
 
 const OLD = 'aaaaaaa1';
@@ -160,6 +160,12 @@ describe('the head commits a screen sends back', () => {
     expect(await tokenOf('acme/app#13', NEW)).not.toBe(token);
     expect(await tokenOf(PR, NEW)).toBe(token);
   });
+  it('gives each pull request a choice token that names it not, unlike its head token', async () => {
+    const choice = await choiceTokenOf(PR);
+    expect(choice).toMatch(/^[0-9a-f]{32}$/);
+    expect(choice).not.toBe(await tokenOf(PR, NEW));
+    expect(await choiceTokenOf('acme/app#13')).not.toBe(choice);
+  });
   it('keeps only what reads as a token', async () => {
     const token = await tokenOf(PR, NEW);
     expect(seenOf({ seen: [token, 'acme/app#12', 5] })).toEqual([token]);
@@ -181,14 +187,28 @@ describe('a first confirmation', () => {
 describe('what a screen is told of the waiting pull requests', () => {
   it('names them, with their heads, only where a card is shown in full', async () => {
     const { screenFields } = await import('../../src/backend/services/pullRequestBinding');
-    const waiting = { choices: [PR, 'acme/app#13'], heads: { [PR]: NEW }, tokens: ['t1'] };
+    const waiting = {
+      choices: [
+        { value: 'c1', pullRequest: PR },
+        { value: 'c2', pullRequest: 'acme/app#13' },
+      ],
+      heads: { [PR]: NEW },
+      tokens: ['t1'],
+    };
     expect(screenFields(waiting, false)).toEqual({
-      pullRequestsWaiting: [PR, 'acme/app#13'],
+      pullRequestChoices: [
+        { value: 'c1', label: PR },
+        { value: 'c2', label: 'acme/app#13' },
+      ],
       waitingHeads: { [PR]: NEW },
       waitingTokens: ['t1'],
     });
     const restricted = screenFields(waiting, true);
-    expect(restricted.waitingHeads).toBeUndefined();
+    expect(JSON.stringify(restricted)).not.toContain('acme');
+    expect(restricted.pullRequestChoices).toEqual([
+      { value: 'c1', label: 'Pull request 1' },
+      { value: 'c2', label: 'Pull request 2' },
+    ]);
     expect(restricted.waitingTokens).toEqual(['t1']);
   });
 });

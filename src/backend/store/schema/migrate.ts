@@ -54,10 +54,25 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   ],
   ['v011_drop_confirmation_once', 'ALTER TABLE confirmation DROP INDEX uq_confirmation'],
   // No head commit is an empty one, never NULL: the key then holds one confirmation per answer
-  // with none, as the old key did. Existing rows first (at most one per answer, by the old key).
-  ['v012_fill_confirmation_head', "UPDATE confirmation SET head_sha = '' WHERE head_sha IS NULL"],
+  // with none, as the old key did. Existing rows first: rows with no head kept while the old key
+  // was gone (NULLs never clash in a key) are cut to the oldest per answer, and one beside an
+  // empty head goes, or filling them in would break the key and fail here on every run.
   [
-    'v013_confirmation_head_not_null',
+    'v012_drop_repeated_headless_confirmations',
+    'DELETE later FROM confirmation AS later JOIN confirmation AS earlier' +
+      ' ON earlier.answer_id = later.answer_id' +
+      ' WHERE later.head_sha IS NULL AND earlier.head_sha IS NULL' +
+      ' AND (earlier.at < later.at OR (earlier.at = later.at AND earlier.id < later.id))',
+  ],
+  [
+    'v013_drop_headless_beside_empty',
+    'DELETE headless FROM confirmation AS headless JOIN confirmation AS kept' +
+      " ON kept.answer_id = headless.answer_id AND kept.head_sha = ''" +
+      ' WHERE headless.head_sha IS NULL',
+  ],
+  ['v014_fill_confirmation_head', "UPDATE confirmation SET head_sha = '' WHERE head_sha IS NULL"],
+  [
+    'v015_confirmation_head_not_null',
     "ALTER TABLE confirmation MODIFY COLUMN head_sha VARCHAR(64) NOT NULL DEFAULT ''",
   ],
 ];
@@ -74,7 +89,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v018';
+const SCHEMA_FLAG = 'schema:v020';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

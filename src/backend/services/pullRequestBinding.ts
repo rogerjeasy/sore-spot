@@ -9,7 +9,7 @@ import type { Surface } from '../../shared/domain';
 import type { AnswerRow } from '../store/rows';
 import type { WaitingPullRequest } from '../store/support/pullRequests';
 import { waitingNotes } from '../store/support/pullRequests';
-import { tokenOf } from './seenTokens';
+import { choiceTokenOf, tokenOf } from './seenTokens';
 import { UserError } from './workItems';
 
 /**
@@ -41,18 +41,31 @@ export async function requireSeen(
     throw new UserError(PULL_REQUEST_CHOICE.newCommits);
 }
 
+/**
+ * The waiting pull request a choice names: a screen sends a choice token (seenTokens.ts), an
+ * agent's tool the name itself. Undefined when it names none of them.
+ */
+async function chosenAmong(
+  waiting: readonly WaitingPullRequest[],
+  chosen: string,
+): Promise<WaitingPullRequest | undefined> {
+  for (const each of waiting)
+    if (each.pullRequest === chosen || (await choiceTokenOf(each.pullRequest)) === chosen)
+      return each;
+  return undefined;
+}
+
 /** The waiting pull request to bind to, of those read, or none. */
-function chooseAmong(
+async function chooseAmong(
   waiting: readonly WaitingPullRequest[],
   chosen: string | undefined,
-): WaitingPullRequest | undefined {
+): Promise<WaitingPullRequest | undefined> {
   if (chosen !== undefined) {
-    const found = waiting.find((each) => each.pullRequest === chosen);
+    const found = await chosenAmong(waiting, chosen);
     if (!found) throw new UserError(PULL_REQUEST_CHOICE.gone);
     return found;
   }
-  if (waiting.length > 1)
-    throw new UserError(PULL_REQUEST_CHOICE.choose(waiting.map((each) => each.pullRequest)));
+  if (waiting.length > 1) throw new UserError(PULL_REQUEST_CHOICE.choose);
   return waiting[0];
 }
 
@@ -65,9 +78,21 @@ export async function bindingOf(
   chosen: string | undefined,
   seen: SeenHeads | undefined,
 ): Promise<WaitingPullRequest | undefined> {
-  const bound = chooseAmong(await waitingOn(workItemId), chosen);
+  const bound = await chooseAmong(await waitingOn(workItemId), chosen);
   if (bound) await requireSeen(bound, seen);
   return bound;
+}
+
+/** Refuses a choice of another pull request than one an answer was already given for. */
+async function refuseElsewhere(
+  waiting: readonly WaitingPullRequest[],
+  answers: ReadonlyArray<Pick<AnswerRow, 'pullRequest'>>,
+  chosen: string | undefined,
+): Promise<void> {
+  if (chosen === undefined) return;
+  const choice = (await chosenAmong(waiting, chosen))?.pullRequest ?? chosen;
+  if (answers.some((answer) => answer.pullRequest && answer.pullRequest !== choice))
+    throw new UserError(PULL_REQUEST_CHOICE.boundElsewhere);
 }
 
 /**
@@ -83,14 +108,10 @@ export async function confirmationBinding(
   chosen: string | undefined,
   seen: SeenHeads,
 ): Promise<{ pullRequest?: string; unbound: string[]; heads: Map<string, string> }> {
-  const other = answers.find(
-    (answer) => answer.pullRequest && chosen !== undefined && answer.pullRequest !== chosen,
-  );
-  if (other?.pullRequest)
-    throw new UserError(PULL_REQUEST_CHOICE.boundElsewhere(other.pullRequest));
   const waiting = await waitingOn(workItemId);
+  await refuseElsewhere(waiting, answers, chosen);
   const unbound = answers.filter((answer) => !answer.pullRequest).map((answer) => answer.id);
-  const bound = unbound.length > 0 ? chooseAmong(waiting, chosen) : undefined;
+  const bound = unbound.length > 0 ? await chooseAmong(waiting, chosen) : undefined;
   const byName = new Map(waiting.map((each) => [each.pullRequest, each]));
   const heads = new Map<string, string>();
   for (const answer of answers) {
@@ -110,6 +131,9 @@ export async function choicesOn(workItemId: string): Promise<ScreenWaiting> {
   try {
     const waiting = await waitingNotes(workItemId);
     const names = waiting.map((each) => each.pullRequest).sort();
+    const choices = await Promise.all(
+      names.map(async (pullRequest) => ({ value: await choiceTokenOf(pullRequest), pullRequest })),
+    );
     const withHead = waiting.flatMap((each) =>
       each.headSha ? [{ pullRequest: each.pullRequest, headSha: each.headSha }] : [],
     );
@@ -118,7 +142,7 @@ export async function choicesOn(workItemId: string): Promise<ScreenWaiting> {
       withHead.map((each) => tokenOf(each.pullRequest, each.headSha)),
     );
     return {
-      ...(names.length > 1 ? { choices: names } : {}),
+      ...(names.length > 1 ? { choices } : {}),
       ...(tokens.length ? { heads, tokens } : {}),
     };
   } catch {
@@ -127,20 +151,28 @@ export async function choicesOn(workItemId: string): Promise<ScreenWaiting> {
   }
 }
 
-/** What a screen is told of the waiting pull requests: names, heads, and their tokens. */
+/** What a screen is told of the waiting pull requests: choices, heads, and their tokens. */
 export interface ScreenWaiting {
-  choices?: string[];
+  choices?: Array<{ value: string; pullRequest: string }>;
   heads?: Record<string, string>;
   tokens?: string[];
 }
 
 /**
  * What only a screen is told: the pull requests to choose among, the heads they wait at, and the
- * tokens it sends back. A viewer shown only restricted cards gets the tokens and no heads by
- * pull request name.
+ * tokens it sends back. A viewer shown only restricted cards gets no pull request's name: its
+ * choices are numbered, and it gets no heads, only their tokens. With a card in full too, a
+ * restricted card still shows numbers (the screen labels it so, CardChoices.ts).
  */
 export const screenFields = (waiting: ScreenWaiting, restrictedOnly: boolean) => ({
-  ...(waiting.choices ? { pullRequestsWaiting: waiting.choices } : {}),
+  ...(waiting.choices
+    ? {
+        pullRequestChoices: waiting.choices.map((each, index) => ({
+          value: each.value,
+          label: restrictedOnly ? PULL_REQUEST_CHOICE.numbered(index) : each.pullRequest,
+        })),
+      }
+    : {}),
   ...(waiting.heads && !restrictedOnly ? { waitingHeads: waiting.heads } : {}),
   ...(waiting.tokens ? { waitingTokens: waiting.tokens } : {}),
 });

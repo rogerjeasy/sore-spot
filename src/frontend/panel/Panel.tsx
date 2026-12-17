@@ -130,7 +130,7 @@ const Body = ({
     <ConfirmAll
       cards={view.check.cards}
       onChanged={reload}
-      pullRequests={view.check.pullRequestsWaiting}
+      pullRequests={view.check.pullRequestChoices}
       heads={view.check.waitingHeads}
       tokens={view.check.waitingTokens}
     />
@@ -147,7 +147,7 @@ const Body = ({
         onChanged={reload}
         onOpenReview={(id) => open(ROUTE.review(id))}
         confirmedTogether
-        pullRequests={view.check.pullRequestsWaiting}
+        pullRequests={view.check.pullRequestChoices}
         heads={view.check.waitingHeads}
         tokens={view.check.waitingTokens}
       />

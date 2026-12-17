@@ -179,6 +179,15 @@ export interface HealedNote {
   };
 }
 
+/**
+ * A waiting pull request to choose: the value is a token only the server reads, the label its
+ * name, or "Pull request 1" for a viewer shown only restricted cards.
+ */
+export interface PullRequestOption {
+  value: string;
+  label: string;
+}
+
 export interface CheckResult {
   outcome: CheckOutcome;
   cards: CardView[];
@@ -204,7 +213,7 @@ export interface CheckResult {
    * On a screen, when several pull requests of the work item wait for an answer: an answer or
    * a confirmation names the one it is for. The server takes only one of these.
    */
-  pullRequestsWaiting?: string[];
+  pullRequestChoices?: PullRequestOption[];
   /** On a screen with a full card: the head commit each waiting pull request is at, to show. */
   waitingHeads?: Record<string, string>;
   /** On a screen: a token per waiting pull request and head, sent back with an answer. */

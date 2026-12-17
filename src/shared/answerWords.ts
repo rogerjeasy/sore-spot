@@ -27,13 +27,15 @@ export const FOLLOW_UP_FIX_LINE = 'This is the follow-up’s fix.';
  */
 export const PULL_REQUEST_CHOICE = {
   question: 'Which pull request is this for?',
-  choose: (waiting: readonly string[]): string =>
-    `Several pull requests wait on this work item: ${waiting.join(', ')}. Choose the one this is for.`,
+  /** Names none: the viewer may be shown only restricted cards. */
+  choose: 'Several pull requests wait on this work item. Choose the one this is for.',
+  /** A waiting pull request on a restricted card, by number, never by name. */
+  numbered: (index: number): string => `Pull request ${index + 1}`,
   gone: 'The pull request you chose no longer waits for an answer. Reload the work item and try again.',
   unread: 'Could not read which pull request waits; try again.',
   /** A confirmation never moves an answer to another pull request than it was given for. */
-  boundElsewhere: (pullRequest: string): string =>
-    `An answer here was given for ${pullRequest}, not the pull request you chose. Confirm it without choosing, and it stands for ${pullRequest}.`,
+  boundElsewhere:
+    'An answer here was given for another pull request than the one you chose. Confirm it without choosing, and it stands for the pull request it was given for.',
   /** The waiting pull request moved on while the person read the card (pullRequestBinding.ts). */
   newCommits: 'New commits arrived since you opened this; look again.',
   /** On a screen: the head commit a waiting pull request is at, short. */
