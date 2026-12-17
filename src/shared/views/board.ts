@@ -124,7 +124,7 @@ export interface NumberRows {
   rows: TouchRow[];
 }
 
-/** The dashboard gadget: the top of "What hurts most", and the two numbers beside it. */
+/** The dashboard gadget, "What hurts most": the top of the Ranked tab, and the two numbers beside it. */
 export interface GadgetView {
   world: World;
   numbers: BoardNumbers;

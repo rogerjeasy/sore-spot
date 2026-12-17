@@ -63,7 +63,7 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
   return (
     <Tabs id="board-lists" selected={tab} onChange={onTab}>
       <TabList>
-        <Tab>{`What hurts most (${board.hurtsMost.length})`}</Tab>
+        <Tab>{`Ranked (${board.hurtsMost.length})`}</Tab>
         <Tab>{`Waiting (${board.waiting.length})`}</Tab>
         <Tab>{`Sore spots (${board.toReview.length + board.open.length})`}</Tab>
         <Tab>{`Healed (${board.history.length})`}</Tab>

@@ -47,7 +47,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       'Five real Wikimedia incidents, their real follow-ups and the 86 changes later made to their code, replayed as of 12 February 2020.',
     walk: ({ change, followUp }) => [
       {
-        title: 'See what hurts most',
+        title: 'See what ranks first',
         line: 'T216140 is first on Follow-ups: labelled Low, open almost a year, far past its target.',
         button: 'Open Follow-ups',
       },
@@ -83,7 +83,7 @@ export const SAMPLE_WORLD_WORDS: Readonly<Record<SampleWorldId, SampleWorldWords
       'Seven invented incidents, their follow-ups and five weeks of work that hit their code, made as real Jira records.',
     walk: ({ change, followUp }) => [
       {
-        title: 'See what hurts most',
+        title: 'See what ranks first',
         line: 'The first row has been open for months, labelled Low, with work waiting for it.',
         button: 'Open Follow-ups',
       },
