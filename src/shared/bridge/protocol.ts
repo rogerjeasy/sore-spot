@@ -94,6 +94,11 @@ export interface BridgeAnswerRequest extends Signed, OnPullRequest {
   reason: string;
   /** What the card being answered showed it matched (BridgeCard.covers). */
   covers?: string[];
+  /**
+   * Who made the pull request, as the merge check sends it (BridgeCheckRequest.byAgent): the
+   * reply after the answer is the merge check's own, so the card never shows a pass it refuses.
+   */
+  byAgent?: true | 'unknown';
 }
 
 /**
@@ -245,6 +250,7 @@ const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerReq
   reason: required(asText(raw.reason), 'reason'),
   covers: Array.isArray(raw.covers) ? asPaths(raw.covers).map((id) => id.slice(0, 64)) : undefined,
   ...onPullRequest(raw),
+  ...byAgentOf(raw.byAgent),
 });
 
 type Shared = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'accountId'>;

@@ -35,6 +35,7 @@ vi.mock('../../bitbucket/src/backend/pullRequest', async (importOriginal) => ({
     paths: ['a.pp'],
     renames: [],
     workItemKey: 'WMR-110',
+    byAgent: 'unknown',
     title: 'WMR-110',
     workItemKeys: ['WMR-110'],
     keptPaths: ['a.pp'],
@@ -62,6 +63,10 @@ describe('the Bitbucket card', () => {
       pullRequest: 7,
       headSha: 'feedc0ffee12',
     });
+  });
+  it('the answer carries who made the pull request, as the merge check sends it', async () => {
+    await answerOnCard(REF, { soreSpotId: 's1', answer: 'not_affected', reason: 'docs' }, 'p1');
+    expect(state.sent[0]).toMatchObject({ kind: 'answer', byAgent: 'unknown' });
   });
   it('a refusal is said as one; only Sore Spot out of reach says the merge is not held', async () => {
     state.fail = new client.BridgeRefused('Sore Spot refused this (403).');
