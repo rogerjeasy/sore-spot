@@ -1,6 +1,6 @@
 /** The board's top: which records it shows, and its three numbers in one compact row. */
 import React from 'react';
-import { Button, ButtonGroup, Inline, Stack, Text } from '@forge/react';
+import { Button, ButtonGroup, Heading, Inline, Stack, Text } from '@forge/react';
 import type { World } from '../../../shared/domain';
 import { age, plural } from '../../../shared/format';
 import type { BoardNumberName } from '../../../shared/pressureWords';
@@ -148,9 +148,9 @@ const SinceInstallTiles = ({ view }: { view: SinceInstall }) => {
   const words = sinceInstallLines(view);
   return (
     <Stack space="space.075">
-      <Text size="small" weight="semibold" color="color.text.subtle">
+      <Heading size="xxsmall" as="h2">
         {words.title}
-      </Text>
+      </Heading>
       {words.tiles.length ? (
         <StatRow>
           {words.tiles.map((tile) => (

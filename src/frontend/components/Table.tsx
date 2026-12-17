@@ -15,14 +15,17 @@ interface Props {
   empty: string;
   /** Each column's share of the width, in percent, where a column needs more or less room. */
   widths?: readonly (number | undefined)[];
+  /** Names the table for everyone, a screen reader included, above its head row. */
+  caption?: string;
 }
 
 const toCells = (row: TableRow) =>
   row.cells.map((content, index) => ({ key: `${row.key}-${index}`, content: toNative(content) }));
 
 /** Jira's own table, with one calm sentence when there is nothing to list. */
-export const Table = ({ columns, rows, empty, widths }: Props) => (
+export const Table = ({ columns, rows, empty, widths, caption }: Props) => (
   <DynamicTable
+    caption={caption}
     head={{
       cells: columns.map((title, index) => ({
         key: title,

@@ -72,6 +72,9 @@ export const TAB_LEAD = {
     'Healed: the follow-up is deployed to production, so its sore spot stopped warning. Done in Jira alone is not healed.',
 } as const;
 
+/** The ranked table's caption: what its rows are, in rank order. */
+export const RANKED_CAPTION = 'Unfinished follow-ups, in rank order';
+
 /** One mark for every state. Shape and word carry the state, never colour alone. */
 export const STATE_MARK: Record<SoreSpotState, string> = {
   proposed: '○',

@@ -20,7 +20,7 @@ import { Stopgaps } from './Stopgaps';
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <Stack space="space.100">
-    <Heading size="xsmall" as="h3">
+    <Heading size="xsmall" as="h2">
       {title}
     </Heading>
     {children}

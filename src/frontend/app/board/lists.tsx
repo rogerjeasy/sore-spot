@@ -99,7 +99,7 @@ export const healedCount = (items: readonly HistoryItem[]): number =>
 /** Found already closed when Sore Spot first read the site: no date, target or verdict of ours. */
 const BeforeInstallList = ({ items, onOpen }: HistoryProps) => (
   <Stack space="space.100">
-    <Heading size="xsmall" as="h3">
+    <Heading size="xsmall" as="h2">
       {ENDED.beforeInstallTitle(items.length)}
     </Heading>
     <Quiet>{ENDED.beforeInstallLine}</Quiet>
