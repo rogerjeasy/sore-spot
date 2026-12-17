@@ -1,6 +1,7 @@
 /** Changes from the sample story, ready to check with one click. */
 import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
+import { exampleButtons, exampleNote } from '../../../shared/sampleWorldWords';
 import type { CheckExample, DemoStatus } from '../../../shared/views/start';
 import { Quiet, SampleTag } from '../../components/basics';
 import { actionColumn, grow, sunken } from '../../components/styles';
@@ -21,15 +22,13 @@ export function examplesIn(sample: DemoStatus | undefined): CheckExample[] {
   ];
 }
 
-/** The button says what it does to which work item; a rehearsal names no work item. */
-const buttonOf = (example: CheckExample): string =>
-  example.workItem ? `Check ${example.workItem.key}` : 'Try it';
-
 /** The file is what tells two examples of one change apart, so it leads. */
 const fileOf = (path: string): string => path.split('/').pop() ?? path;
 
 interface Props {
   examples: CheckExample[];
+  /** The sample's follow-up has shipped, so no line may call it still open. */
+  shipped: boolean;
   busy: boolean;
   onTry: (example: CheckExample) => void;
 }
@@ -37,13 +36,15 @@ interface Props {
 /** One row of the grid: the button in a column of its own, the words on its baseline. */
 const ExampleRow = ({
   example,
+  label,
+  shipped,
   busy,
   onTry,
-}: { example: CheckExample } & Omit<Props, 'examples'>) => (
+}: { example: CheckExample; label: string } & Omit<Props, 'examples'>) => (
   <Inline space="space.200" alignBlock="baseline">
     <Box xcss={actionColumn}>
       <Button isDisabled={busy} onClick={() => onTry(example)}>
-        {buttonOf(example)}
+        {label}
       </Button>
     </Box>
     <Box xcss={grow}>
@@ -55,14 +56,14 @@ const ExampleRow = ({
           </Quiet>
         </Inline>
         <Text size="small" color="color.text.subtle">
-          {example.note}
+          {exampleNote(example, shipped)}
         </Text>
       </Stack>
     </Box>
   </Inline>
 );
 
-export const Examples = ({ examples, busy, onTry }: Props) =>
+export const Examples = ({ examples, shipped, busy, onTry }: Props) =>
   examples.length === 0 ? null : (
     <Box xcss={sunken}>
       <Stack space="space.150">
@@ -72,10 +73,12 @@ export const Examples = ({ examples, busy, onTry }: Props) =>
           </Heading>
           <SampleTag world="sample" />
         </Inline>
-        {examples.map((example) => (
+        {examples.map((example, index) => (
           <ExampleRow
             key={`${example.workItem?.key ?? ''}|${example.path}`}
             example={example}
+            label={exampleButtons(examples)[index] ?? 'Try it'}
+            shipped={shipped}
             busy={busy}
             onTry={onTry}
           />

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   SAMPLE_WORLD_ORDER,
   SAMPLE_WORLD_WORDS,
+  exampleButtons,
+  exampleNote,
   sampleNoteOf,
   wordsOfWorld,
 } from '../../src/shared/sampleWorldWords';
@@ -68,5 +70,70 @@ describe('a replayed incident is dated by its real day', () => {
     const own = { title: 'Bills sent twice', occurredAt: '2026-03-02T10:00:00.000Z' };
     expect(incidentDate(own)).toBe('2 March 2026');
     expect(incidentTitle(own)).toBe('Bills sent twice');
+  });
+});
+
+describe('the steps follow the sample as it stands', () => {
+  const keys = { change: 'WMR-27', followUp: 'WMR-6' };
+
+  it('calls T216140 first and asks for a deployment while it is still open', () => {
+    const [first, , third] = SAMPLE_WORLD_WORDS.wikimedia.walk(keys);
+    expect(first.line).toContain('T216140 is first on Follow-ups');
+    expect(third.title).toBe('Ship the follow-up');
+  });
+
+  it('says T216140 shipped once its sore spot healed, and points at what shipping changed', () => {
+    const steps = SAMPLE_WORLD_WORDS.wikimedia.walk({ ...keys, shipped: true });
+    const [first, second, third] = steps;
+    expect(first.line).toBe(
+      'T216140 shipped in this replay: its sore spot healed. See what ranks first now.',
+    );
+    expect(second.line).not.toContain('Answer “Waiting”');
+    expect(third.title).toBe('See what shipping changed');
+    expect(third.button).toBe('Open WMR-6');
+    const all = steps.map((step) => step.line).join(' ');
+    expect(all).not.toContain('is first on Follow-ups');
+    expect(all).not.toMatch(/The sore spot heals\./);
+  });
+
+  it('does the same for Fernhill', () => {
+    const [first, , third] = SAMPLE_WORLD_WORDS.fernhill.walk({ ...keys, shipped: true });
+    expect(first.line).toContain('WMR-6 shipped');
+    expect(third.title).toBe('See what shipping changed');
+  });
+});
+
+describe('the ready-made checks', () => {
+  const vcl = {
+    workItem: { id: '1', key: 'WMR-27', title: 'vcl' },
+    path: 'modules/varnish/wikimedia_vcl.pp',
+    repository: 'r',
+    note: 'A real change, in review on the replay day. It edits a file the varnish incident touched, and T216140 is still open.',
+  };
+  const instance = { ...vcl, path: 'modules/varnish/instance.pp', note: 'Same change.' };
+  const trial = (path: string) => ({ path, repository: 'r', note: 'Trial.' });
+
+  it('says T216140 is still open only while it is', () => {
+    expect(exampleNote(vcl, false)).toBe(vcl.note);
+    expect(exampleNote(vcl, true)).not.toContain('still open');
+    expect(exampleNote(vcl, true)).toContain('T216140 shipped in this replay');
+    expect(exampleNote({ ...vcl, shippedNote: 'Healed now.' }, true)).toBe('Healed now.');
+    expect(exampleNote(instance, true)).toBe('Same change.');
+  });
+
+  it('gives every button its own label', () => {
+    const labels = exampleButtons([
+      vcl,
+      instance,
+      trial('gerrit/gerrit.config.erb'),
+      trial('varnish/upload.vcl'),
+    ]);
+    expect(labels).toEqual([
+      'Check WMR-27’s wikimedia_vcl.pp',
+      'Check WMR-27’s instance.pp',
+      'Try gerrit.config.erb',
+      'Try upload.vcl',
+    ]);
+    expect(exampleButtons([vcl, trial('a/b.py')])).toEqual(['Check WMR-27', 'Try it']);
   });
 });

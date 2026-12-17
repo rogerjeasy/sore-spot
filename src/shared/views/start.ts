@@ -51,6 +51,8 @@ export interface CheckExample {
   repository: string;
   /** What this check shows, in one line. */
   note: string;
+  /** What it shows once the sample's follow-up has shipped, when that changes it. */
+  shippedNote?: string;
 }
 
 export interface ScanView {

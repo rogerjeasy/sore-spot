@@ -52,7 +52,12 @@ export const CheckPage = () => {
       lead={SENTENCE.checkFraming}
       aside={isSample(result) ? <SampleTag world="sample" /> : undefined}
     >
-      <Examples examples={examplesIn(start.data?.sample)} busy={busy} onTry={tryExample} />
+      <Examples
+        examples={examplesIn(start.data?.sample)}
+        shipped={start.data?.sampleProgress?.healed ?? false}
+        busy={busy}
+        onTry={tryExample}
+      />
       <CheckForm
         key={`${prefill.workItem ?? ''}|${prefill.path ?? ''}`}
         options={options.data}

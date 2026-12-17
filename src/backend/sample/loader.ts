@@ -53,7 +53,13 @@ function examplesOf(context: LoadContext): CheckExample[] {
   return world.checkExamples.map((example) => {
     const change = example.change ? recordOf(context, example.change) : undefined;
     const workItem = change && { id: change.id, key: change.key, title: change.issue.title };
-    return { workItem, path: example.path, repository: world.repository, note: example.note };
+    return {
+      workItem,
+      path: example.path,
+      repository: world.repository,
+      note: example.note,
+      ...(example.shippedNote ? { shippedNote: example.shippedNote } : {}),
+    };
   });
 }
 

@@ -78,9 +78,13 @@ type WalkProps = Pick<
 const Walk = ({ status, progress, onCheck, onOpenBoard, onOpenFollowUp, second }: WalkProps) => {
   const records = status.records ?? {};
   const words = wordsOfWorld(status.world);
-  const steps = words.walk({ change: records.change?.key, followUp: records.followUp?.key });
   const answered = progress?.answered ?? false;
   const healed = progress?.healed ?? false;
+  const steps = words.walk({
+    change: records.change?.key,
+    followUp: records.followUp?.key,
+    shipped: healed,
+  });
   // Opening the board leaves no record: it counts as seen once a later step is done.
   const done = [answered || healed, answered, healed];
   const nextIndex = done.indexOf(false);

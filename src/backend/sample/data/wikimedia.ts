@@ -40,6 +40,8 @@ export const WIKIMEDIA: SampleWorld = {
       change: 'g571697',
       path: FILE.wikimediaVcl.path,
       note: 'A real change, in review on the replay day. It edits a file the varnish incident touched, and T216140 is still open.',
+      shippedNote:
+        'A real change, in review on the replay day. It edits a file the varnish incident touched. T216140 shipped in this replay, so its sore spot has healed.',
     },
     {
       change: 'g571697',
