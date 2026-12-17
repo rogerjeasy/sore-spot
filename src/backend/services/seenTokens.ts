@@ -10,12 +10,22 @@ const KEY = 'seen-head-key';
 /** A token: the first 32 hex characters of the keyed hash. */
 export const SEEN_TOKEN = /^[0-9a-f]{32}$/;
 
+/**
+ * The key, made on first use. Two first uses at once may both try: it is written only if
+ * absent, and whichever lost reads the one that won, so a token made by either verifies.
+ */
 async function keyOf(): Promise<string> {
   const kept = await kvs.getSecret<string>(KEY);
   if (typeof kept === 'string' && kept) return kept;
   const made = randomBytes(32).toString('hex');
-  await kvs.setSecret(KEY, made);
-  return made;
+  try {
+    await kvs.setSecret(KEY, made, { keyPolicy: 'FAIL_IF_EXISTS' });
+    return made;
+  } catch (error) {
+    const won = await kvs.getSecret<string>(KEY);
+    if (typeof won === 'string' && won) return won;
+    throw error;
+  }
 }
 
 /**

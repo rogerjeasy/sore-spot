@@ -67,6 +67,7 @@ vi.mock('../../src/backend/services/followUps', () => ({
 }));
 
 const { buildCards } = await import('../../src/backend/services/cards');
+const SETTINGS = DEFAULT_SETTINGS as never;
 
 const soreSpot = {
   id: 'a',
@@ -105,7 +106,7 @@ beforeEach(() => {
 
 describe('a card shown to a person', () => {
   it('names only the follow-ups they may open, and counts the rest without naming them', async () => {
-    const [card] = await buildCards([request()], DEFAULT_SETTINGS, { viewer: true });
+    const [card] = await buildCards([request()], SETTINGS, { viewer: true });
     expect(card?.story?.stillOpen.map((line) => line.key)).toEqual(['OPS-11']);
     expect(card?.story?.hiddenFollowUps).toBe(1);
     const text = renderForAgent(result([card!]));
@@ -118,13 +119,13 @@ describe('a card shown to a person', () => {
 
   it('a failed search names no follow-up', async () => {
     jira.fail = true;
-    const [card] = await buildCards([request()], DEFAULT_SETTINGS, { viewer: true });
+    const [card] = await buildCards([request()], SETTINGS, { viewer: true });
     expect(card?.story?.stillOpen).toEqual([]);
     expect(card?.story?.hiddenFollowUps).toBe(2);
   });
 
   it('with no person looking, as for a code host, every follow-up is listed', async () => {
-    const [card] = await buildCards([request()], DEFAULT_SETTINGS);
+    const [card] = await buildCards([request()], SETTINGS);
     expect(card?.story?.stillOpen.map((line) => line.key)).toEqual(['OPS-11', 'OPS-12']);
     expect(card?.story?.hiddenFollowUps).toBeUndefined();
   });
@@ -134,20 +135,20 @@ describe('a public pull request comment', () => {
   const restricted = request({ form: 'restricted', publicShareable: true });
 
   it('names an unfinished follow-up by key and status', async () => {
-    const [card] = await buildCards([restricted], DEFAULT_SETTINGS);
+    const [card] = await buildCards([restricted], SETTINGS);
     expect(card?.inPublic?.followUps.map((each) => each.key)).toEqual(['OPS-11', 'OPS-12']);
   });
 
   it('never names a follow-up with a security level', async () => {
     jira.secured = new Set(['12']);
-    const [card] = await buildCards([restricted], DEFAULT_SETTINGS);
+    const [card] = await buildCards([restricted], SETTINGS);
     expect(card?.inPublic?.followUps.map((each) => each.key)).toEqual(['OPS-11']);
     expect(card?.inPublic?.unnamedFollowUps).toBe(1);
   });
 
   it('names none when Jira cannot say which carry a security level', async () => {
     jira.fail = true;
-    const [card] = await buildCards([restricted], DEFAULT_SETTINGS);
+    const [card] = await buildCards([restricted], SETTINGS);
     expect(card?.inPublic?.followUps).toEqual([]);
     expect(card?.inPublic?.unnamedFollowUps).toBe(2);
   });
