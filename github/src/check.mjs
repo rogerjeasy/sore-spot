@@ -229,7 +229,15 @@ export async function check(deps) {
   const askBridge = async () => {
     /** @type {CheckReply[]} */
     const replies = [];
-    for (const request of requests) replies.push(await deps.bridge(request));
+    for (const request of requests) {
+      try {
+        replies.push(await deps.bridge(request));
+      } catch (error) {
+        // A batch out of reach never passes a change an earlier batch already held.
+        if (error instanceof BridgeUnreachable && replies.some((reply) => !reply.passes)) break;
+        throw error;
+      }
+    }
     return combineCheckReplies(replies);
   };
   const first = await ask(deps, askBridge, context);

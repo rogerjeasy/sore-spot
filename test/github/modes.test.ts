@@ -413,6 +413,29 @@ describe('mode check: a large pull request', () => {
     expect(world.outputs).toEqual({ passes: 'false', outcome: 'answer_needed' });
     expect(world.written[0]?.body).toContain('Checked 1200 files');
   });
+  it('with fail-open, a later batch out of reach never passes a change an earlier batch held', async () => {
+    world.files = many(1200);
+    world.queue = [
+      { ...HELD, outcome: 'answer_needed', summary: 'touches 1 sore spot' },
+      new BridgeUnreachable(NOT_REACHED),
+    ];
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, { pull_request: PULL_REQUEST }))).toBe(
+      1,
+    );
+    expect(world.sent).toHaveLength(2);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'answer_needed' });
+  });
+  it('with fail-open, a later batch out of reach after batches that passed: passes, and says so', async () => {
+    world.files = many(1200);
+    world.queue = [
+      { ...HELD, outcome: 'nothing', passes: true, summary: 'Sore Spot: nothing here.', cards: [] },
+      new BridgeUnreachable(NOT_REACHED),
+    ];
+    expect(await runMode(deps({ 'INPUT_FAIL-OPEN': 'true' }, { pull_request: PULL_REQUEST }))).toBe(
+      0,
+    );
+    expect(world.outputs).toEqual({ passes: 'true', outcome: 'not_checked' });
+  });
   it('more files than GitHub lists: nothing is sent, and the check fails, saying why', async () => {
     world.files = many(3000);
     const pullRequest = { ...PULL_REQUEST, changed_files: 3412 };
