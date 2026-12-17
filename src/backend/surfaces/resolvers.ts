@@ -4,7 +4,7 @@ import { asWorld } from '../../shared/domain';
 import type { ChangeInput, CheckScreenResult, Done } from '../../shared/api';
 import { parsePathList } from '../../core/paths';
 import { formatDate, plural } from '../../shared/format';
-import { CONFIRM_WHO } from '../../shared/verdictWords';
+import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import { giveAnswer } from '../services/answers';
 import { answerFromScreen } from './answerPayload';
 import { confirmAnswer, confirmAnswersOnWorkItem } from '../services/confirmations';
@@ -13,8 +13,7 @@ import { check } from '../services/check';
 import { readHurtsMost } from '../services/gadget';
 import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
-import { readCameBackRows } from '../services/cameBack';
-import { approveProposals, readProposals } from '../services/proposals';
+import { dayOneHandlers } from './dayOneResolvers';
 import { readPanel } from '../services/panel';
 import { readFollowUpPage } from '../services/followUpPage';
 import { acceptRisk, retireSoreSpot } from '../services/acceptance';
@@ -48,7 +47,6 @@ import { agentsFor, handToAgent } from '../services/handOff';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { decideRepositoryPlace } from '../services/repositoryPlaces';
 import { UserError } from '../services/workItems';
-import { CONFIRM_ALL } from '../../shared/verdictWords';
 import { readSettings } from '../store/support/settings';
 import type { Caller, Handlers } from './resolverKit';
 import { defineResolver } from './resolverKit';
@@ -82,6 +80,7 @@ function healingLine(settled: readonly Settled[], verb: string): Done {
 }
 
 const handlers: Handlers = {
+  ...dayOneHandlers,
   getStart: () => readStart(),
   scanSite: async (_payload, caller) => {
     await requestScanByViewer(caller.actor.accountId);
@@ -106,7 +105,6 @@ const handlers: Handlers = {
   getBoard: (payload) => readBoard(asWorld(payload?.world)),
   getHurtsMost: (payload) => readHurtsMost(payload?.limit ?? 5, asWorld(payload?.world)),
   getNumberRows: (payload) => readNumberRows(payload),
-  getCameBackRows: (payload) => readCameBackRows(payload.followUpId),
   getCheckOptions: () => readCheckOptions(),
   checkChange: checkOnScreen,
   giveAnswer: async (payload, caller) => {
@@ -170,13 +168,6 @@ const handlers: Handlers = {
       payload.soreSpotId,
       payload.renameId,
       payload.approve === true,
-      await caller.named(),
-    ),
-  }),
-  getProposals: (_payload, caller) => readProposals(caller.actor.accountId),
-  approveProposals: async (payload, caller) => ({
-    message: await approveProposals(
-      Array.isArray(payload?.approvals) ? payload.approvals : [],
       await caller.named(),
     ),
   }),
