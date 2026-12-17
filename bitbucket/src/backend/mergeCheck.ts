@@ -1,9 +1,10 @@
 /**
  * The merge check. It passes when nothing is asked of the change, or what is asked is
- * answered. It fails open, and says so, only when Sore Spot cannot be reached (no reply in
- * time, the network, or a 5xx): a check that blocks every merge when Jira is down would be
- * switched off by the next team. Everything else holds the merge: Sore Spot refusing the check
- * (a 4xx), a reply that is not a check, and a pull request Bitbucket would not give.
+ * answered. It fails open, and says so, only when no connection to Sore Spot could be made at
+ * all (an unknown host, a refused or unreachable socket, a connect timeout): a check that blocks
+ * every merge when Jira is down would be switched off by the next team. Everything else holds
+ * the merge: a 5xx or no reply in time (Sore Spot was reached and failed), Sore Spot refusing
+ * the check (a 4xx), a reply that is not a check, and a pull request Bitbucket would not give.
  */
 import { combineCheckReplies, pathBatches } from '../../../src/shared/bridge/batches';
 import type { BridgeCheckReply } from '../../../src/shared/bridge/protocol';
@@ -11,7 +12,7 @@ import { PlainError } from '../shared/api';
 import { WORDS } from '../shared/words';
 
 type PathBatch = ReturnType<typeof pathBatches>[number];
-import { BridgeSlow, BridgeUnreachable, callBridge } from './bridgeClient';
+import { BridgeNotConnected, BridgeUnreachable, callBridge } from './bridgeClient';
 import type { Pairing } from './pairing';
 import { readPairing } from './pairing';
 import type { PullRequestChange, PullRequestRef } from './pullRequest';
@@ -146,8 +147,9 @@ function heldBecause(error: unknown): string {
 }
 
 /**
- * Too slow, or a 5xx: Sore Spot may be down, or this change may be too heavy on purpose. A small
- * ping tells them apart: answered, Sore Spot is up, and the merge is held.
+ * Too slow, or a 5xx: Sore Spot was reached, and the merge is held either way. A small ping only
+ * chooses the words: answered, Sore Spot is up and this change took too long; not answered,
+ * Sore Spot itself is failing.
  */
 async function isUp(): Promise<boolean> {
   try {
@@ -164,10 +166,11 @@ async function isUp(): Promise<boolean> {
 
 async function whenNotChecked(error: unknown): Promise<MergeCheckResult> {
   console.error('merge check not made', error instanceof Error ? error.message : error);
-  if (error instanceof BridgeSlow && (await isUp()))
-    return { success: false, message: WORDS.slowButUp };
-  // Only Sore Spot out of reach lets the merge through, and says so.
-  if (error instanceof BridgeUnreachable) return { success: true, message: WORDS.couldNotCheck };
+  // Only Sore Spot out of reach, with no connection made at all, lets the merge through.
+  if (error instanceof BridgeNotConnected) return { success: true, message: WORDS.couldNotCheck };
+  // Reached but failing (a 5xx, a timeout, a dropped connection): held, whatever the ping says.
+  if (error instanceof BridgeUnreachable)
+    return { success: false, message: (await isUp()) ? WORDS.slowButUp : WORDS.failing };
   return { success: false, message: heldBecause(error) };
 }
 

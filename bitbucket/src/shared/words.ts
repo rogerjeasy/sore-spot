@@ -6,6 +6,8 @@ export const WORDS = {
     'Sore Spot could not be reached, so it does not hold the merge. Nothing here means the code is safe.',
   slowButUp:
     'Sore Spot: not checked. Sore Spot is up but did not finish checking this pull request in time, so it does not pass. Try the merge again.',
+  failing:
+    'Sore Spot: not checked. Sore Spot was reached but is failing, so this pull request does not pass. Try the merge again in a few minutes.',
   /** After Sore Spot's own reason, when it refused the check. */
   refused: 'The merge is held until the check runs again and passes.',
   unreadableReply:

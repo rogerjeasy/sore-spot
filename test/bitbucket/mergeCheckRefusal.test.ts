@@ -1,7 +1,8 @@
 /**
- * The Bitbucket merge check fails open only when Sore Spot cannot be reached: no answer in
- * time, the network, or a 5xx. A refusal (a 4xx, or a reply it cannot read) holds the merge,
- * as does a pull request Bitbucket would not give. It names the pull request, the commit it
+ * The Bitbucket merge check fails open only when no connection to Sore Spot could be made at
+ * all. A 5xx or no answer in time means Sore Spot was reached and failed: the merge is held,
+ * whatever a ping says. A refusal (a 4xx, or a reply it cannot read) holds the merge, as does a
+ * pull request Bitbucket would not give. It names the pull request, the commit it
  * checks, how many batches it sent, and whether an agent made the change.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,7 +14,7 @@ const state = vi.hoisted(() => ({
   /** Fails only the request at this index, from 0. */
   failAt: undefined as number | undefined,
   replies: [] as unknown[],
-  pingFails: false,
+  pingFails: false as false | 'not connected' | 'slow',
   pinged: 0,
   readFails: false,
   paths: ['a.pp'] as string[],
@@ -34,6 +35,7 @@ vi.mock('../../bitbucket/src/backend/bridgeClient', async () => {
     callBridge: async (_pairing: unknown, request: Record<string, unknown>) => {
       if (request.kind === 'ping') {
         state.pinged += 1;
+        if (state.pingFails === 'slow') throw new BridgeSlow('Sore Spot answered 503.');
         if (state.pingFails) throw new BridgeNotConnected('down');
         return { kind: 'ping', ok: true };
       }
@@ -144,10 +146,15 @@ describe('when the check cannot be made', () => {
     expect(await mergeCheck(event())).toEqual({ success: false, message: WORDS.slowButUp });
     expect(state.pinged).toBe(1);
   });
-  it('too slow or a 5xx, and the ping fails too: Sore Spot is down, the merge passes', async () => {
+  it('a 5xx, and the ping is not answered: Sore Spot is failing, and the merge is still held', async () => {
     state.fail = new client.BridgeSlow('Sore Spot answered 503.');
-    state.pingFails = true;
-    expect(await mergeCheck(event())).toEqual({ success: true, message: WORDS.couldNotCheck });
+    state.pingFails = 'not connected';
+    expect(await mergeCheck(event())).toEqual({ success: false, message: WORDS.failing });
+  });
+  it('a 5xx to the check and a 5xx to the ping: a failing Sore Spot never passes a merge', async () => {
+    state.fail = new client.BridgeSlow('Sore Spot answered 503.');
+    state.pingFails = 'slow';
+    expect(await mergeCheck(event())).toEqual({ success: false, message: WORDS.failing });
   });
   it('Sore Spot refuses the check (a 4xx): the merge is held, with its reason', async () => {
     state.fail = new client.BridgeRefused('Sore Spot could not keep that this pull request waits.');
@@ -177,7 +184,7 @@ describe('when the check cannot be made', () => {
         cards: [],
       },
     ];
-    state.fail = new client.BridgeUnreachable('Sore Spot answered 503.');
+    state.fail = new client.BridgeNotConnected('fetch failed');
     state.failAt = 1;
     expect(await mergeCheck(event())).toEqual({ success: false, message: 'Sore Spot: answer it.' });
     expect(state.sent).toHaveLength(2);

@@ -9,8 +9,8 @@ import type { Pairing } from './pairing';
 const TIME_LIMIT_MS = 15_000;
 
 /**
- * Sore Spot could not be reached: no reply in time, the network, or a 5xx. Only then does the
- * merge check fail open, and say so.
+ * No check came back: either no connection was made (BridgeNotConnected, the only failure the
+ * merge check passes), or Sore Spot was reached and failed (BridgeSlow, which holds the merge).
  */
 export class BridgeUnreachable extends Error {}
 
@@ -21,8 +21,9 @@ export class BridgeUnreachable extends Error {}
 export class BridgeNotConnected extends BridgeUnreachable {}
 
 /**
- * Connected, but no reply in time, or a 5xx to this request. A very large change could cause
- * that on purpose, so the merge check asks Sore Spot again with a small ping before it passes.
+ * Connected, but no reply in time, a 5xx, or a connection dropped after it was made (a reset, a
+ * broken pipe, a socket error). Sore Spot was reached, so the merge is held; a small ping only
+ * chooses the words.
  */
 export class BridgeSlow extends BridgeUnreachable {}
 
@@ -81,7 +82,7 @@ const BEFORE_CONNECTING =
   /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
 /**
  * Failures after a connection may have been made: a reset, a broken pipe, a socket timeout, or
- * Forge's own fetch error ("socket hang up"). Sore Spot may be up, so the check pings it.
+ * Forge's own fetch error ("socket hang up"). Sore Spot may have been reached: the merge is held.
  */
 const MAYBE_CONNECTED = /^(ECONNRESET|EPIPE|ETIMEDOUT|UND_ERR_)/;
 

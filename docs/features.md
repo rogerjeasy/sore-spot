@@ -520,11 +520,13 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production." No
   title, story or name crosses; a limited incident's card says only whom to ask. Answers use
   the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
-- **It fails open only when Sore Spot cannot be reached, and says so.** The Bitbucket merge
-  check passes unchecked, and says so, only when it cannot connect to Sore Spot at all. If
-  Sore Spot connects but is too slow (15 seconds) or answers with a 5xx, the check pings it;
-  if the ping is answered, the merge is held ("Sore Spot is up but did not finish checking
-  this pull request in time"). It also holds the merge when Sore Spot refuses the check (any
+- **It fails open only when it could not connect to Sore Spot at all, and says so.** The
+  Bitbucket merge check passes unchecked, and says so, only when no connection was made: an
+  unknown host, a refused connection, an unreachable host or network, or a connect timeout.
+  If Sore Spot was reached but is too slow (15 seconds), answers with a 5xx, or the connection
+  drops after it was made (a reset, a broken pipe, any other socket error), the merge is held.
+  A ping only chooses the words: answered, "Sore Spot is up but did not finish checking this
+  pull request in time"; not answered, "Sore Spot was reached but is failing". It also holds the merge when Sore Spot refuses the check (any
   4xx, including a pairing it no longer accepts, which says "Pair again"), when the reply
   cannot be read, when Bitbucket will not give the pull request's files, and on any other
   error. In a pull request checked in batches, a later batch that cannot reach Sore Spot never
