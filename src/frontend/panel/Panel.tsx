@@ -8,6 +8,7 @@ import { age, plural } from '../../shared/format';
 import type { CardView } from '../../shared/views/card';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import type { WaitingItem } from '../../shared/views/pressure';
+import { PANEL_CHECK } from '../../shared/words';
 import { call } from '../api';
 import { Loading, Problem, Quiet, WorkItemLink } from '../components/basics';
 import { Mark } from '../components/Mark';
@@ -55,15 +56,29 @@ const Waiting = ({ items }: { items: WaitingItem[] }) => (
   </Stack>
 );
 
-/** Jira cannot see which files a work item's code changes, so a person can name them here. */
-const NameFiles = ({ onCheck }: { onCheck: (paths: string[]) => void }) => {
+interface CheckFilesProps {
+  /** Names files in place; absent where the panel already says what this work item is. */
+  onCheck?: (paths: string[]) => void;
+  onPage: () => void;
+}
+
+/**
+ * Jira cannot see which files a work item's code changes, so a person names them. One button:
+ * it opens a field here, or, on a follow-up or an incident whose panel is already full, the
+ * Check page.
+ */
+const CheckFiles = ({ onCheck, onPage }: CheckFilesProps) => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
-  if (!open) {
+  if (!open || !onCheck) {
     return (
       <Inline>
-        <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
-          Name the files this work changes
+        <Button
+          appearance="subtle"
+          spacing="compact"
+          onClick={() => (onCheck ? setOpen(true) : onPage())}
+        >
+          {PANEL_CHECK.button}
         </Button>
       </Inline>
     );
@@ -71,14 +86,17 @@ const NameFiles = ({ onCheck }: { onCheck: (paths: string[]) => void }) => {
   return (
     <Stack space="space.075">
       <TextArea
-        aria-label="Files this work changes"
-        placeholder="One file path per line"
+        aria-label={PANEL_CHECK.field}
+        placeholder={PANEL_CHECK.placeholder}
         defaultValue={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <Inline space="space.100">
+      <Inline space="space.100" alignBlock="center" shouldWrap>
         <Button spacing="compact" appearance="primary" onClick={() => onCheck(text.split('\n'))}>
-          Check these files
+          {PANEL_CHECK.submit}
+        </Button>
+        <Button appearance="subtle" spacing="compact" onClick={onPage}>
+          {PANEL_CHECK.onPage}
         </Button>
       </Inline>
     </Stack>
@@ -115,16 +133,10 @@ const Body = ({
     {view.check.moreCount > 0 ? (
       <Quiet>{`${plural(view.check.moreCount, 'more sore spot')} matched.`}</Quiet>
     ) : null}
-    {view.pressure || view.incident ? null : <NameFiles onCheck={onCheck} />}
-    <Inline>
-      <Button
-        appearance="subtle"
-        spacing="compact"
-        onClick={() => open(checkRoute({ workItem: view.workItem.key }))}
-      >
-        Check a change for this work item
-      </Button>
-    </Inline>
+    <CheckFiles
+      onCheck={view.pressure || view.incident ? undefined : onCheck}
+      onPage={() => open(checkRoute({ workItem: view.workItem.key }))}
+    />
   </Stack>
 );
 

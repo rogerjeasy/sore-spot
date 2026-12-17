@@ -214,6 +214,18 @@ export const SENTENCE = {
 export const zeroColumnsLine = (names: readonly string[]): string =>
   `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
 
+/**
+ * The panel's one way to check a work item's files. Named here, they are checked in place;
+ * the Check page also offers the files Sore Spot already knows.
+ */
+export const PANEL_CHECK = {
+  button: 'Check the files this work changes',
+  field: 'Files this work changes',
+  placeholder: 'One file path per line',
+  submit: 'Check these files',
+  onPage: 'Pick from known files instead',
+} as const;
+
 /** The button that goes to pairing a code host, wherever a page points there. */
 export const PAIR_BUTTON = 'Pair GitHub or Bitbucket';
 
