@@ -392,7 +392,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,147 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,150 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

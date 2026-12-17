@@ -304,6 +304,10 @@ needs a paid plan. Without it, the check still shows its result and comments.
 - **Which work items:** the `keys` input, else the keys in the event (the pushed commits'
   messages, or the pull request's title and branch), else the pull requests the deployed commit
   came from. A merge commit "Merge pull request #12 from acme/FERN-15-fix" names FERN-15.
+  Every key is sent, ten to a signed request. The action does not read the commits between
+  this deployment and the last one: a release built from many merges on a `workflow_run` or
+  manual trigger names only its own commit's pull requests, so list the release's keys in
+  `keys` there.
 - **Environment:** `environment` is its name (default `production`). Its type is
   `environment-type`; left out, an environment named `production`, `prod` or `live` is
   production, and any other name is unmapped. **Only production heals**: for anything else,

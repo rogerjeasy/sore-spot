@@ -133,17 +133,65 @@ export async function deployment(deps) {
     );
     return 0;
   }
-  if (keys.length > MAX_KEYS) log.warning(`Only the first ${MAX_KEYS} work items are sent.`);
-  const request = deploymentRequest({
-    run,
-    repository: knownRepository(deps),
-    keys,
-    state: inputs.state,
-    environment: {
-      name: inputs.environment,
-      type: environmentType(inputs.environment, inputs.environmentType),
-    },
-    rollbackOf: inputs.rollbackOf,
-  });
-  return send(deps, request, deploymentLines);
+  const batches = keyBatches(keys);
+  if (batches.length > 1)
+    log.info(`Sore Spot: ${plural(keys.length, 'work item')} sent in ${batches.length} requests.`);
+  /** @type {import('./types').DeploymentReply[]} */
+  const replies = [];
+  for (const batch of batches) {
+    const request = deploymentRequest({
+      run,
+      repository: knownRepository(deps),
+      keys: batch,
+      state: inputs.state,
+      environment: {
+        name: inputs.environment,
+        type: environmentType(inputs.environment, inputs.environmentType),
+      },
+      rollbackOf: inputs.rollbackOf,
+    });
+    // Each batch is its own signed request: one refused or lost batch leaves the others sent.
+    await send(deps, request, (reply) => {
+      replies.push(reply);
+      return [];
+    });
+  }
+  if (replies.length === 0) return 0;
+  const lines = deploymentLines(sumOf(replies));
+  for (const line of lines) log.info(line);
+  deps.summary(lines.join('\n\n'));
+  return 0;
+}
+
+/**
+ * The bridge reads at most MAX_KEYS keys a request, so a release that ships more goes in
+ * batches of that size: cutting the list would leave every follow-up past the tenth unhealed.
+ * @param {ReadonlyArray<string>} keys
+ * @returns {string[][]}
+ */
+export function keyBatches(keys) {
+  /** @type {string[][]} */
+  const batches = [];
+  for (let start = 0; start < keys.length; start += MAX_KEYS)
+    batches.push(keys.slice(start, start + MAX_KEYS));
+  return batches;
+}
+
+/**
+ * The replies of every batch, as one.
+ * @param {ReadonlyArray<import('./types').DeploymentReply>} replies
+ * @returns {import('./types').DeploymentReply}
+ */
+function sumOf(replies) {
+  /** @param {'followUps' | 'recorded' | 'already' | 'refused' | 'changed'} field */
+  const total = (field) => replies.reduce((sum, reply) => sum + (reply[field] ?? 0), 0);
+  return {
+    kind: 'deployment',
+    followUps: total('followUps'),
+    recorded: total('recorded'),
+    already: total('already'),
+    refused: total('refused'),
+    changed: total('changed'),
+    notes: replies.flatMap((reply) => reply.notes ?? []),
+  };
 }
