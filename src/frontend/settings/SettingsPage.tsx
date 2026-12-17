@@ -17,6 +17,7 @@ import type { PartProps } from './Group';
 import { Group } from './Group';
 import { PullRequestCheck } from './PullRequestCheck';
 import { Targets } from './Targets';
+import { UnnamedRepository } from './UnnamedRepository';
 
 const PIPELINE: ReadonlyArray<Option<Switch>> = [
   { label: 'Only on sample data and incidents made on Start here', value: 'auto' },
@@ -117,6 +118,7 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
         onChange={(testPipeline) => change({ testPipeline })}
       />
       <Quiet>{PIPELINE_WHY}</Quiet>
+      <UnnamedRepository view={view} team={team} isDisabled={isDisabled} change={change} />
       <Fact
         label={`The fields “${PRESSURE_FIELD_NAME.runInto}” and “${PRESSURE_FIELD_NAME.workWaiting}”`}
         value={fields}

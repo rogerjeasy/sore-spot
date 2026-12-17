@@ -32,9 +32,21 @@ const REFRESHED = [
   'refreshedAt',
 ] as const satisfies ReadonlyArray<keyof WorkItemRow>;
 
+/**
+ * A work item that was done and is not any more has been reopened: the time is kept, in the
+ * same statement that sees it, before the status itself is overwritten. Every save passes here,
+ * so no reader of Jira can miss it.
+ */
+const noteReopening = (item: WorkItemRow): Promise<number> =>
+  execute("UPDATE work_item SET reopened_at = ? WHERE id = ? AND status_category = 'done'", [
+    item.refreshedAt,
+    item.id,
+  ]);
+
 export async function saveWorkItem(item: WorkItemRow): Promise<void> {
   const created = await insert('work_item', { ...item }, { ignoreDuplicate: true });
   if (created) return;
+  if (item.statusCategory !== 'done') await noteReopening(item);
   const changes = Object.fromEntries(REFRESHED.map((name) => [name, item[name] ?? null]));
   await update('work_item', changes, { id: item.id });
 }

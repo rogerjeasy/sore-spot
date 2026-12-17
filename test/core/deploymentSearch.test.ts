@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { productionVerdict } from '../../src/core/chain';
 import type { SearchFacts } from '../../src/core/deploymentSearch';
-import { searchVerdict } from '../../src/core/deploymentSearch';
+import { isWithheld, searchVerdict } from '../../src/core/deploymentSearch';
 import type { ChainDeployment } from '../../src/shared/views/chain';
 
 type Record = Pick<ChainDeployment, 'environmentType' | 'state'>;
@@ -91,5 +91,32 @@ describe('searchVerdict', () => {
       expect(productionVerdict(dated(records))?.state, JSON.stringify(records)).toBe(verdict);
     }
     expect(decided).toBeGreaterThan(50);
+  });
+});
+
+describe('isWithheld: a production deployment and a success, and no verdict', () => {
+  it.each([
+    [
+      'staging successful, production failed',
+      [
+        ['staging', 'successful'],
+        ['production', 'failed'],
+      ],
+      true,
+    ],
+    [
+      'production successful, staging rolled back',
+      [
+        ['staging', 'rolled_back'],
+        ['production', 'successful'],
+      ],
+      true,
+    ],
+    ['production successful alone: a verdict', [['production', 'successful']], false],
+    ['no production deployment', [['staging', 'successful']], false],
+    ['production failed alone: no success', [['production', 'failed']], false],
+  ])('%s', (_name, pairs, withheld) => {
+    const records = pairs.map(([environmentType, state]) => ({ environmentType, state }));
+    expect(isWithheld(factsOf(records as Record[]))).toBe(withheld);
   });
 });

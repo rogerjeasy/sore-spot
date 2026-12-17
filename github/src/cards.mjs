@@ -85,7 +85,9 @@ export function answerLine(answer) {
     : answer.confirmedOn
       ? ` (confirmed by a person in Jira, ${plain(answer.confirmedOn)})`
       : '';
-  return [`**Answer given:** ${kind}: “${plain(answer.line)}”${confirmed}`];
+  // A restricted card's answer arrives without its words: the kind and confirmation remain.
+  const words = answer.line ? `: “${plain(answer.line)}”` : '';
+  return [`**Answer given:** ${kind}${words}${confirmed}`];
 }
 
 /**

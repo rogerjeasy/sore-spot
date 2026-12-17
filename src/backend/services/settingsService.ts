@@ -93,6 +93,7 @@ function sanitize(input: TeamSettings): TeamSettings {
     drafting: cleanDrafting(input.drafting),
     targetWeeks: cleanTarget(input.targetWeeks),
     extras: input.extras === true,
+    unnamedRepositoryReports: input.unnamedRepositoryReports === true,
   };
 }
 

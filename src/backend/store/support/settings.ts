@@ -1,6 +1,7 @@
 /** The settings store: the team's rules and the detected state of the site. */
 import type { EffectiveSettings, SiteState, TeamSettings } from '../../../shared/settings';
 import { DEFAULT_SETTINGS, isTestPipelineOn } from '../../../shared/settings';
+import { perInstallation } from '../../installation';
 import { createMapper, execute, nowIso, selectOne } from '../db';
 
 interface SettingRow {
@@ -17,12 +18,15 @@ async function read<T>(name: string): Promise<T | undefined> {
   return row?.value as T | undefined;
 }
 
-/** Settings are read on every request, so one request reads them from the store once. */
+/**
+ * Settings are read on every request, so one request reads them from the store once. A warm
+ * runtime may serve another site next, so the copy is kept per installation.
+ */
 const CACHE_MS = 5_000;
-let cached: { settings: EffectiveSettings; at: number } | undefined;
+const cache = perInstallation<{ settings: EffectiveSettings; at: number }>();
 
 async function write(name: string, value: unknown, updatedBy?: string): Promise<void> {
-  cached = undefined;
+  cache.clear();
   const query = `INSERT INTO setting (name, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE value = VALUES(value), updated_by = VALUES(updated_by),
     updated_at = VALUES(updated_at)`;
@@ -73,8 +77,9 @@ async function loadSettings(): Promise<EffectiveSettings> {
 }
 
 export async function readSettings(): Promise<EffectiveSettings> {
+  const cached = cache.get();
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.settings;
   const settings = await loadSettings();
-  cached = { settings, at: Date.now() };
+  cache.set({ settings, at: Date.now() });
   return settings;
 }

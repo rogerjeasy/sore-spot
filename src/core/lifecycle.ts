@@ -21,6 +21,11 @@ export interface DeploymentEvidence {
   readHow: string;
   /** The named person behind a hand-recorded deployment or a confirmation. */
   by?: { accountId?: string; name?: string };
+  /**
+   * The deployment it is about: a pipeline's run, the test pipeline's sequence; for a person's
+   * confirmation (E4), whether a rollback was already on record when they confirmed.
+   */
+  deploymentSeq?: number;
 }
 
 export interface FollowUpFact {
@@ -39,6 +44,8 @@ export interface FollowUpFact {
   hasCommits: boolean | null;
   /** The latest evidence of deployment for this follow-up, if any. */
   evidence?: DeploymentEvidence;
+  /** When the work item last left Done. A deployment before it does not count. */
+  reopenedAt?: string;
 }
 
 export interface SiteFacts {
@@ -68,6 +75,8 @@ export interface FollowUpEvaluation {
   hasCode: boolean;
   evidence?: DeploymentEvidence;
 }
+
+const time = (iso: string | undefined): number => (iso ? new Date(iso).getTime() : NaN);
 
 const COUNTING: ReadonlySet<FollowUpVerdict> = new Set(['done_no_code', 'deployed', 'history']);
 
@@ -100,7 +109,18 @@ function verdictFor(fact: FollowUpFact, site: SiteFacts): FollowUpVerdict {
   return isHistory(fact, site) ? 'history' : 'awaiting_deployment';
 }
 
-export function evaluateFollowUp(fact: FollowUpFact, site: SiteFacts): FollowUpEvaluation {
+/**
+ * A deployment before the follow-up was reopened shipped the work as it was then. Done again,
+ * the follow-up waits for a deployment after the reopening, as if it had none.
+ */
+function withCurrentEvidence(fact: FollowUpFact): FollowUpFact {
+  const { evidence, reopenedAt } = fact;
+  if (evidence?.state !== 'successful' || !reopenedAt) return fact;
+  return time(evidence.at) < time(reopenedAt) ? { ...fact, evidence: undefined } : fact;
+}
+
+export function evaluateFollowUp(given: FollowUpFact, site: SiteFacts): FollowUpEvaluation {
+  const fact = withCurrentEvidence(given);
   const verdict = verdictFor(fact, site);
   return {
     workItemId: fact.workItemId,
@@ -132,8 +152,6 @@ export interface LifecycleResult {
   changed: boolean;
   followUps: FollowUpEvaluation[];
 }
-
-const time = (iso: string | undefined): number => (iso ? new Date(iso).getTime() : NaN);
 
 /**
  * Does this follow-up take a healing back? A healing is not a verdict for ever: it reopens when

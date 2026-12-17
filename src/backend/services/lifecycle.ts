@@ -29,6 +29,11 @@ export interface SettleOptions {
   cause: TransitionCause;
   fromScan?: boolean;
   settings?: EffectiveSettings;
+  /**
+   * A sore spot that fails to settle is logged and the rest go on: the daily repair is not
+   * stopped by one bad record. A person's own action leaves it off, and sees the failure.
+   */
+  keepGoing?: boolean;
 }
 
 interface Subject {
@@ -96,7 +101,13 @@ export async function settleSoreSpots(
   const soreSpots = await findSoreSpots(ids);
   const settled: Settled[] = [];
   for (const soreSpot of soreSpots) {
-    settled.push(await settle({ soreSpot, current: soreSpot.state }, { ...options, settings }));
+    try {
+      settled.push(await settle({ soreSpot, current: soreSpot.state }, { ...options, settings }));
+    } catch (error) {
+      if (!options.keepGoing) throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      console.error(`sore spot ${soreSpot.id} could not be settled: ${reason}`);
+    }
   }
   return settled;
 }

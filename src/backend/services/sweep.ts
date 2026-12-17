@@ -102,15 +102,35 @@ async function handOnCopies(): Promise<void> {
   for (const group of chunks(jobs, JOBS_PER_PUSH)) await enqueueAll(group);
 }
 
-/** The sweep, or its next part: `after` is the last sore spot an earlier job evaluated. */
-export async function sweep(after?: string): Promise<void> {
-  if (after === undefined) await refreshSite();
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/** Evaluates sore spots until the budget runs out; returns where it stopped, if it did. */
+async function settleWithin(after: string | undefined): Promise<string | undefined> {
   const settings = await readSettings();
-  const stoppedAt = await workWithin(
+  return workWithin(
     await toSettle(after),
-    (batch) => settleSoreSpots(batch, { cause: 'lifecycle', settings }),
+    (batch) => settleSoreSpots(batch, { cause: 'lifecycle', settings, keepGoing: true }),
     { batch: SETTLE_BATCH, budgetMs: SWEEP_BUDGET_MS },
   );
+}
+
+/**
+ * The sweep, or its next part: `after` is the last sore spot an earlier job evaluated. Whatever
+ * fails is logged and the rest goes on: a sore spot that cannot be settled stops neither the
+ * others nor the retries of Jira's writes, fields and marks.
+ */
+export async function sweep(after?: string): Promise<void> {
+  if (after === undefined)
+    await refreshSite().catch((error: unknown) => {
+      console.error(`sweep: the site could not be examined: ${reasonOf(error)}`);
+    });
+  let stoppedAt: string | undefined;
+  try {
+    stoppedAt = await settleWithin(after);
+  } catch (error) {
+    console.error(`sweep: settling stopped: ${reasonOf(error)}`);
+  }
   if (stoppedAt !== undefined) return enqueue({ type: 'sweep', after: stoppedAt });
   await handOnCopies();
 }

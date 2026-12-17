@@ -4,6 +4,7 @@
  */
 import { route } from '@forge/api';
 import type { StatusCategory } from '../../shared/domain';
+import { perInstallation } from '../installation';
 import { jiraDelete, jiraGet, jiraPost, jiraPut, orUndefined } from './client';
 
 /** The property that lets the panel appear. It is a signal, never a decision. */
@@ -51,19 +52,22 @@ interface LinkType {
   inward: string;
 }
 
-let blockingLinkType: string | undefined;
+/** Each site names its link types its own way. */
+const blockingLinkType = perInstallation<string>();
 
 /** Jira's own "is blocked by" link, whatever a site has named its type. */
 async function findBlockingLinkType(): Promise<string> {
-  if (blockingLinkType) return blockingLinkType;
+  const known = blockingLinkType.get();
+  if (known) return known;
   const response = await jiraGet<{ issueLinkTypes?: LinkType[] }>(
     'app',
     route`/rest/api/3/issueLinkType`,
   );
   const types = response.issueLinkTypes ?? [];
   const blocking = types.find((type) => /blocked by/i.test(type.inward));
-  blockingLinkType = blocking?.name ?? 'Blocks';
-  return blockingLinkType;
+  const name = blocking?.name ?? 'Blocks';
+  blockingLinkType.set(name);
+  return name;
 }
 
 export interface LinkRequest {

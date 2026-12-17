@@ -12,13 +12,21 @@
  */
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from '../../shared/bridge/protocol';
 import type { EarlierReport } from '../../core/pipelineReport';
-import { isSameReport, repositoryVerdict, rollbackRefusal } from '../../core/pipelineReport';
+import type { Reach } from '../../core/pipelineReport';
+import {
+  isSameReport,
+  repositoryRefusal,
+  repositoryVerdict,
+  rollbackRefusal,
+} from '../../core/pipelineReport';
 import { listEntriesOf } from '../store/catalogue/footprint';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { listDecisions } from '../store/ledger/decisions';
 import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows';
+import { readSettings } from '../store/support/settings';
+import type { ScopeBinding } from './bridgeScope';
 import { settleForWorkItem } from './lifecycle';
 import { submitToJira, writeDown } from './pipelineRecord';
 
@@ -66,6 +74,7 @@ async function earlierReport(
 async function refusalFor(
   subject: Subject,
   request: BridgeDeploymentRequest,
+  reach: Reach,
 ): Promise<string | undefined> {
   const places = await listEntriesOf(subject.soreSpots.map((soreSpot) => soreSpot.id));
   const verdicts = subject.soreSpots.map((soreSpot) =>
@@ -74,8 +83,8 @@ async function refusalFor(
       request.repository,
     ),
   );
-  if (verdicts.includes('other'))
-    return `a sore spot it follows up names another repository than ${request.repository}, so this pipeline's report was refused`;
+  const refused = repositoryRefusal(verdicts, reach, request.repository);
+  if (refused) return refused;
   if (request.state !== 'rolled_back') return undefined;
   return rollbackRefusal(subject.latest, await earlierReport(subject, request.rollbackOf), request);
 }
@@ -97,8 +106,10 @@ const notProduction = (request: BridgeDeploymentRequest): string =>
 const noFollowUp = (request: BridgeDeploymentRequest): string =>
   `None of ${request.keys.join(', ')} is an approved follow-up of a sore spot, so nothing was recorded.`;
 
+/** `binding`: the repository a scoped pairing is bound to; undefined for the site-wide secret. */
 export async function receivePipelineDeployment(
   request: BridgeDeploymentRequest,
+  binding?: ScopeBinding,
 ): Promise<BridgeDeploymentReply> {
   const reply: BridgeDeploymentReply = {
     kind: 'deployment',
@@ -107,6 +118,10 @@ export async function receivePipelineDeployment(
   };
   if (request.environment.type !== 'production')
     return { ...reply, notes: [notProduction(request)] };
+  const reach: Reach = {
+    scoped: binding !== undefined,
+    allowUnnamed: (await readSettings()).unnamedRepositoryReports,
+  };
   for (const key of request.keys) {
     const subject = await loadFollowUp(key);
     if (!subject) continue;
@@ -115,7 +130,7 @@ export async function receivePipelineDeployment(
       reply.already += 1;
       continue;
     }
-    const refusal = await refusalFor(subject, request);
+    const refusal = await refusalFor(subject, request, reach);
     if (refusal) {
       reply.refused += 1;
       reply.notes.push(`${key}: ${refusal}.`);

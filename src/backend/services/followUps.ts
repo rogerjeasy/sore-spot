@@ -37,6 +37,7 @@ export const toEvidence = (row: EvidenceRow): DeploymentEvidence => ({
   at: row.at,
   readHow: row.readHow,
   by: row.byAccountId || row.byName ? { accountId: row.byAccountId, name: row.byName } : undefined,
+  deploymentSeq: row.deploymentSeq,
 });
 
 function toFact(role: WorkRoleRow, item: WorkItemRow, evidence?: EvidenceRow): FollowUpFact {
@@ -49,6 +50,7 @@ function toFact(role: WorkRoleRow, item: WorkItemRow, evidence?: EvidenceRow): F
     codeStatement: role.codeStatement,
     hasCommits: item.hasCommits ?? null,
     evidence: evidence ? toEvidence(evidence) : undefined,
+    reopenedAt: item.reopenedAt,
   };
 }
 

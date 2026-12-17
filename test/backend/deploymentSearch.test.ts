@@ -39,7 +39,8 @@ vi.mock('../../src/backend/jira/issues', () => ({
   },
 }));
 
-const { findDeployed, findRolledBack } = await import('../../src/backend/jira/deployments');
+const { findAnyRollback, findDeployed, findRolledBack, searchWithheldFacts } =
+  await import('../../src/backend/jira/deployments');
 
 const production = (state: string): Deployment => ({ environment: 'production', state });
 const staging = (state: string): Deployment => ({ environment: 'staging', state });
@@ -77,5 +78,45 @@ describe('findRolledBack', () => {
   it('takes a production deployment that was rolled back', async () => {
     jira.deployments.set('1', [production('rolled_back')]);
     expect([...(await findRolledBack(['1']))]).toEqual(['1']);
+  });
+});
+
+describe('searchWithheldFacts', () => {
+  it('a mixed history the search cannot decide is withheld, with its facts', async () => {
+    jira.deployments.set('1', [staging('successful'), production('failed')]);
+    expect(await searchWithheldFacts('1')).toMatchObject({ rolledBack: false });
+  });
+
+  it('carries a rollback on record, and whether every deployment is to production', async () => {
+    jira.deployments.set('1', [production('successful'), production('rolled_back')]);
+    jira.deployments.set('2', [
+      staging('rolled_back'),
+      production('successful'),
+      production('failed'),
+    ]);
+    expect(await searchWithheldFacts('1')).toMatchObject({
+      rolledBack: true,
+      onlyProduction: true,
+    });
+    expect(await searchWithheldFacts('2')).toMatchObject({
+      rolledBack: true,
+      onlyProduction: false,
+    });
+  });
+
+  it('a clear production success, or no production deployment, is not withheld', async () => {
+    jira.deployments.set('1', [production('successful')]);
+    jira.deployments.set('2', [staging('successful')]);
+    expect(await searchWithheldFacts('1')).toBeUndefined();
+    expect(await searchWithheldFacts('2')).toBeUndefined();
+  });
+});
+
+describe('findAnyRollback', () => {
+  it('finds a production deployment beside any rollback, clause by clause', async () => {
+    jira.deployments.set('1', [production('successful'), production('rolled_back')]);
+    jira.deployments.set('2', [production('successful'), staging('rolled_back')]);
+    jira.deployments.set('3', [production('successful')]);
+    expect([...(await findAnyRollback(['1', '2', '3']))].sort()).toEqual(['1', '2']);
   });
 });

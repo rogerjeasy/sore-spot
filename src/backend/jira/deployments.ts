@@ -7,8 +7,8 @@
  * reports through the bridge is written there too, under its own name and with its run's link.
  */
 import { route } from '@forge/api';
-import type { SearchVerdict } from '../../core/deploymentSearch';
-import { searchVerdict } from '../../core/deploymentSearch';
+import type { SearchFacts, SearchVerdict } from '../../core/deploymentSearch';
+import { isWithheld, searchVerdict } from '../../core/deploymentSearch';
 import type { DeploymentState } from '../../shared/domain';
 import { jiraPost } from './client';
 import { searchIssues } from './issues';
@@ -136,24 +136,27 @@ async function idsMatching(issueIds: readonly string[], condition: string): Prom
  * Each candidate's records are then asked clause by clause, and src/core/deploymentSearch.ts
  * keeps only the work items whose records give that verdict in any order.
  */
-async function confirmed(candidates: Set<string>, wanted: SearchVerdict): Promise<Set<string>> {
-  if (candidates.size === 0) return candidates;
-  const ids = [...candidates];
+async function factsOf(ids: readonly string[]): Promise<(id: string) => SearchFacts> {
   const [successful, rolledBack, onlyProduction, onlySuccessful] = await Promise.all([
     idsMatching(ids, state('successful')),
     idsMatching(ids, state('rolled_back')),
     idsMatching(ids, noneOf(OTHER_ENVIRONMENTS)),
     idsMatching(ids, noneOf(OTHER_STATES.map(state))),
   ]);
-  const verdictOf = (id: string) =>
-    searchVerdict({
-      production: true,
-      successful: successful.has(id),
-      rolledBack: rolledBack.has(id),
-      onlyProduction: onlyProduction.has(id),
-      onlySuccessful: onlySuccessful.has(id),
-    });
-  return new Set(ids.filter((id) => verdictOf(id) === wanted));
+  return (id) => ({
+    production: true,
+    successful: successful.has(id),
+    rolledBack: rolledBack.has(id),
+    onlyProduction: onlyProduction.has(id),
+    onlySuccessful: onlySuccessful.has(id),
+  });
+}
+
+async function confirmed(candidates: Set<string>, wanted: SearchVerdict): Promise<Set<string>> {
+  if (candidates.size === 0) return candidates;
+  const ids = [...candidates];
+  const facts = await factsOf(ids);
+  return new Set(ids.filter((id) => searchVerdict(facts(id)) === wanted));
 }
 
 /** Evidence E1: which of these follow-ups have a successful deployment to production? */
@@ -166,6 +169,26 @@ export const findRolledBack = async (issueIds: readonly string[]): Promise<Set<s
     await idsMatching(issueIds, `${PRODUCTION} AND ${state('rolled_back')}`),
     'rolled_back',
   );
+
+/**
+ * What Jira's search says of this work item, when it finds a deployment to production and one
+ * that succeeded but cannot tell that production's succeeded, so no verdict is given. Undefined
+ * otherwise. The facts go with it: a rollback on record must not be confirmed over.
+ */
+export async function searchWithheldFacts(issueId: string): Promise<SearchFacts | undefined> {
+  const candidates = await idsMatching([issueId], `${PRODUCTION} AND ${state('successful')}`);
+  if (!candidates.has(issueId)) return undefined;
+  const facts = (await factsOf([issueId]))(issueId);
+  return isWithheld(facts) ? facts : undefined;
+}
+
+/**
+ * Which of these work items have a production deployment and a rollback on record, clause by
+ * clause: maybe the same deployment, maybe not. For a follow-up confirmed live by a person, any
+ * such hit takes the confirmation back: a rollback is never overlooked on a guess.
+ */
+export const findAnyRollback = (issueIds: readonly string[]): Promise<Set<string>> =>
+  idsMatching(issueIds, `${PRODUCTION} AND ${state('rolled_back')}`);
 
 /** Work items with any production deployment on record, up to a small limit. */
 export async function findAnyDeployed(limit = 50): Promise<string[]> {

@@ -310,6 +310,48 @@ describe('evaluateLifecycle: the whole rule in one call', () => {
   });
 });
 
+describe('evaluateFollowUp: a reopened follow-up waits for a new deployment', () => {
+  const REOPENED = '2026-10-01T00:00:00.000Z';
+  const LATER = '2026-10-20T00:00:00.000Z';
+
+  it('done again with only the deployment from before the reopening: awaits deployment', () => {
+    const result = evaluateFollowUp(
+      fact({ doneAt: LATER, reopenedAt: REOPENED, evidence: deployed }),
+      site(),
+    );
+    expect(result).toMatchObject({ verdict: 'awaiting_deployment', counts: false });
+    expect(result.evidence).toBeUndefined();
+  });
+
+  it('a deployment after the reopening counts', () => {
+    const after = { ...deployed, at: LATER };
+    const result = evaluateFollowUp(fact({ reopenedAt: REOPENED, evidence: after }), site());
+    expect(result).toMatchObject({ verdict: 'deployed', counts: true });
+  });
+
+  it('a rollback before the reopening still says rolled back', () => {
+    const result = evaluateFollowUp(fact({ reopenedAt: REOPENED, evidence: rolledBack }), site());
+    expect(result.verdict).toBe('rolled_back');
+  });
+
+  it('a healed sore spot whose follow-up is reopened, then done again, stays open', () => {
+    const followUp = { evidence: deployed, reopenedAt: REOPENED };
+    const reopened = evaluateLifecycle({
+      ...context({ current: 'healed', healedWith: ['w1'] }),
+      followUps: [fact({ ...followUp, statusCategory: 'in_progress', doneAt: undefined })],
+      site: site(),
+    });
+    expect(reopened.state).toBe('open');
+    const doneAgain = evaluateLifecycle({
+      ...context({ current: reopened.state }),
+      followUps: [fact({ ...followUp, doneAt: LATER })],
+      site: site(),
+    });
+    expect(doneAgain.state).toBe('open');
+    expect(doneAgain.followUps[0]?.verdict).toBe('awaiting_deployment');
+  });
+});
+
 describe('countedAtHealing: what the healing transition kept', () => {
   it.each([
     [

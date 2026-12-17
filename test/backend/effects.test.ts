@@ -6,6 +6,8 @@ const db = vi.hoisted(() => ({
   affected: 1,
   row: undefined as unknown,
   comments: 0,
+  commentFails: false,
+  queued: [] as Array<{ job: unknown; delay?: number }>,
 }));
 
 vi.mock('../../src/backend/store/db', () => ({
@@ -23,6 +25,7 @@ vi.mock('../../src/backend/store/db', () => ({
 }));
 vi.mock('../../src/backend/jira/comments', () => ({
   addCommentOnce: async () => {
+    if (db.commentFails) throw new Error('Jira is busy');
     db.comments += 1;
   },
 }));
@@ -32,11 +35,13 @@ vi.mock('../../src/backend/jira/writes', () => ({
   notifyAboutIssue: async () => undefined,
 }));
 vi.mock('../../src/backend/jira/deployments', () => ({ submitDeployment: async () => undefined }));
-vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
+vi.mock('../../src/backend/jobs/queue', () => ({
+  enqueue: async (job: unknown, delay?: number) => void db.queued.push({ job, delay }),
+}));
 
 const { claimEffect, markEffectFailed, MAX_EFFECT_ATTEMPTS } =
   await import('../../src/backend/store/ledger/effects');
-const { runEffect } = await import('../../src/backend/writer/effects');
+const { retryDelay, runEffect } = await import('../../src/backend/writer/effects');
 
 const pending = (status = 'pending') => ({
   id: 'e1',
@@ -50,6 +55,8 @@ beforeEach(() => {
   db.queries = [];
   db.affected = 1;
   db.comments = 0;
+  db.commentFails = false;
+  db.queued = [];
 });
 
 describe('effects: one run at a time, and an end to retrying', () => {
@@ -83,5 +90,33 @@ describe('effects: one run at a time, and an end to retrying', () => {
     expect(failed?.query).toMatch(/^UPDATE effect SET status = CASE WHEN attempts \+ 1 >= \?/);
     expect(failed?.query).toContain("THEN 'failed' ELSE 'pending' END");
     expect(failed?.params).toEqual([MAX_EFFECT_ATTEMPTS, 'Jira said no', 'e1']);
+  });
+});
+
+describe('effects: a failed write is tried again soon', () => {
+  it('queues the next try after a delay, longer each time', async () => {
+    db.commentFails = true;
+    db.row = { ...pending(), attempts: 1 };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await runEffect('e1');
+    expect(db.queued).toEqual([{ job: { type: 'effect', effectId: 'e1' }, delay: retryDelay(2) }]);
+    expect(retryDelay(1)).toBe(60);
+    expect(retryDelay(2)).toBe(240);
+    expect(retryDelay(4)).toBe(900);
+  });
+
+  it('queues nothing after the last try: it is failed for good', async () => {
+    db.commentFails = true;
+    db.row = { ...pending(), attempts: MAX_EFFECT_ATTEMPTS - 1 };
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    await runEffect('e1');
+    expect(db.queued).toEqual([]);
+  });
+
+  it('queues nothing when the write succeeds', async () => {
+    db.row = pending();
+    await runEffect('e1');
+    expect(db.comments).toBe(1);
+    expect(db.queued).toEqual([]);
   });
 });

@@ -51,6 +51,12 @@ export interface TeamSettings {
   targetWeeks: TargetWeeks;
   /** The proof, renames, and accepted or retired: off the everyday path unless on. */
   extras: boolean;
+  /**
+   * A repository's own pairing may report a deployment that heals a sore spot whose places
+   * name no repository. Off: only a sore spot naming that repository, so one paired repository
+   * cannot heal another's. The site-wide secret is not bound by it.
+   */
+  unnamedRepositoryReports: boolean;
 }
 
 export interface TargetWeeks {
@@ -105,6 +111,7 @@ export const DEFAULT_SETTINGS: TeamSettings = {
   drafting: { on: true, perSoreSpot: 3, modelClass: 'haiku' },
   targetWeeks: { severe: 4, other: 8 },
   extras: false,
+  unnamedRepositoryReports: false,
 };
 
 /** Where the default target comes from, cited on the Settings page. */

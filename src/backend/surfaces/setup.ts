@@ -8,20 +8,22 @@ import { requestScan } from '../services/siteScan';
 import { refreshSite } from '../services/sweep';
 import { ensureSchema, runMigrations } from '../store/schema/migrate';
 import { latestScan } from '../store/support/records';
+import { perInstallation } from '../installation';
 import { readSiteState } from '../store/support/settings';
 
-let ready = false;
+/** Ready on this installation: a warm runtime may serve another site next. */
+const ready = perInstallation<true>();
 
 async function setUp(): Promise<void> {
   await ensureSchema();
   if (!(await readSiteState())) await refreshSite();
   if (!(await latestScan())) await requestScan();
-  ready = true;
+  ready.set(true);
 }
 
 /** Ready, and Sore Spot's two fields looked for again while Jira has not yet made them. */
 export async function ensureReady(): Promise<void> {
-  if (!ready) await setUp();
+  if (!ready.get()) await setUp();
   await lookForPressureFields();
 }
 
