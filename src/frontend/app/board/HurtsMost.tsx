@@ -6,7 +6,7 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
-import { runIntoLine } from '../../../shared/pressureWords';
+import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { EMPTY, LABEL, SENTENCE, zeroColumnsLine } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
@@ -28,7 +28,7 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
       {pressure.proposedOnly && !allProposed ? <Lozenge>{LABEL.notYetReviewed}</Lozenge> : null}
       {pressure.declined ? <Lozenge>Closed without being done</Lozenge> : null}
       <Button appearance="subtle" spacing="compact" onClick={() => onOpen(pressure.followUp.id)}>
-        See its pressure
+        {RANK_LINK.here}
       </Button>
     </Inline>
   </Stack>

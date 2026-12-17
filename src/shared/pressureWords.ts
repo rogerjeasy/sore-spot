@@ -69,3 +69,57 @@ export function gadgetTotalsLine(numbers: {
     .filter(Boolean)
     .join(' · ');
 }
+
+interface RankReason {
+  value: (pressure: FollowUpPressure) => number;
+  said: (count: number) => string;
+  more: string;
+}
+
+/** The published rule's measures, in its order, each said the way a lead would say it. */
+const RANK_REASONS: readonly RankReason[] = [
+  { value: (p) => p.incidents, said: (n) => `${plural(n, 'incident')} share it`, more: 'more' },
+  {
+    value: (p) => p.cameBack,
+    said: (n) => `its incident came back ${times(n)} since it opened`,
+    more: 'more',
+  },
+  {
+    value: (p) => p.workWaiting,
+    said: (n) => `${plural(n, 'work item')} ${wordFor(n, 'waits', 'wait')} on it`,
+    more: 'more',
+  },
+  {
+    value: (p) => p.runInto,
+    said: (n) => `changes hit its code ${times(n)} in 30 days`,
+    more: 'more',
+  },
+  { value: (p) => p.ageDays, said: (n) => `it has been open ${age(n)}`, more: 'longer' },
+];
+
+const capitalised = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/**
+ * Why the first follow-up ranks first, in one line: the first measure of the published rule
+ * on which it beats the second, and its label when the label says otherwise. Computed from
+ * the counts, never written by hand.
+ */
+export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
+  const [first, second] = rows;
+  if (!first) return '';
+  if (!second) return 'It is the only unfinished follow-up.';
+  const reason = RANK_REASONS.find((each) => each.value(first) !== each.value(second));
+  if (!reason) return `It ties with ${second.followUp.key} on every count, and is older.`;
+  const value = reason.value(first);
+  const others = rows.slice(1).map(reason.value);
+  const than = others.every((other) => value > other)
+    ? `${reason.more} than any other follow-up`
+    : `${reason.more} than ${second.followUp.key}, ranked second`;
+  const said = `${reason.said(value)}, ${than}.`;
+  return first.labelCheck && first.priorityName
+    ? `Labelled ${first.priorityName}, yet ${said}`
+    : capitalised(said);
+}
+
+/** The link from a ranked follow-up to its pressure: what the reader will find there. */
+export const RANK_LINK = { first: 'Why it ranks first', here: 'Why it ranks here' } as const;
