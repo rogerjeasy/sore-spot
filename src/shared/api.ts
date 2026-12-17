@@ -13,6 +13,7 @@ import type { ChainView } from './views/chain';
 import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
 import type { CameBackRows } from './views/recurrence';
+import type { ProposalApproval, ProposalsView } from './views/proposals';
 import type { AcceptInput, RetireInput, ReviewInput, ReviewView } from './views/review';
 import type { SettingsView } from './views/settings';
 import type { CheckOptions, OwnIncidentInput, SampleWorldId, StartView } from './views/start';
@@ -104,6 +105,10 @@ export interface Api {
     payload: { soreSpotId: string; pullRequest: string };
     result: Done;
   };
+  /** Every proposed file waiting for the viewer, across their incidents. */
+  getProposals: { payload: undefined; result: ProposalsView };
+  /** The files the viewer saw, approved in one pass, each incident under its own rights. */
+  approveProposals: { payload: { approvals: ProposalApproval[] }; result: Done };
   /** A repository a deployment record proposed, approved or turned down by the owner. */
   decideRepositoryPlace: {
     payload: { soreSpotId: string; entryId: string; approve: boolean };

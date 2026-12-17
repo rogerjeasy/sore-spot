@@ -14,6 +14,7 @@ import { readHurtsMost } from '../services/gadget';
 import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
 import { readCameBackRows } from '../services/cameBack';
+import { approveProposals, readProposals } from '../services/proposals';
 import { readPanel } from '../services/panel';
 import { readFollowUpPage } from '../services/followUpPage';
 import { acceptRisk, retireSoreSpot } from '../services/acceptance';
@@ -169,6 +170,13 @@ const handlers: Handlers = {
       payload.soreSpotId,
       payload.renameId,
       payload.approve === true,
+      await caller.named(),
+    ),
+  }),
+  getProposals: (_payload, caller) => readProposals(caller.actor.accountId),
+  approveProposals: async (payload, caller) => ({
+    message: await approveProposals(
+      Array.isArray(payload?.approvals) ? payload.approvals : [],
       await caller.named(),
     ),
   }),
