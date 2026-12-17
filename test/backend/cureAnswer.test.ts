@@ -15,6 +15,7 @@ const state = vi.hoisted(() => ({
   settings: {} as Record<string, unknown>,
 }));
 
+vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
 vi.mock('../../src/backend/jira/issues', () => ({ searchIssues: async () => [] }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ incidentAccess: async () => 'unknown' }));
 vi.mock('../../src/backend/store/support/settings', () => ({

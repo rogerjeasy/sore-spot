@@ -16,6 +16,7 @@ import type { As } from '../jira/client';
 import { incidentAccess } from '../jira/viewerReader';
 import { loadedSampleWorld } from '../sample/status';
 import { currentAnswersOfChange } from '../store/ledger/answers';
+import { placesTouched } from '../store/ledger/touches';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { toAnswerViews } from './answerViews';
@@ -66,6 +67,8 @@ interface Context {
   input: CheckInput;
   settings: EffectiveSettings;
   answers: Map<string, GivenAnswer>;
+  /** The change's key, when it has a work item: whose recorded places an answer must cover. */
+  changeKey?: string;
   /** The incidents the viewer may open, asked of Jira once for the whole check. */
   browsable?: Set<string>;
 }
@@ -127,8 +130,8 @@ async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string,
 /**
  * An answer belongs to the places it was given for, not to the work item: a push that reaches
  * more of the sore code, or another pull request named after the same work item, is asked
- * again. It stands while every place the change matches now was among them. A check that
- * matches no file, as the panel's, leaves it standing.
+ * again. It stands while every place the change matches now, and every place a check of this
+ * work item recorded, was among them. So the panel, which names no file, asks again too.
  */
 export function answerCovers(given: GivenAnswer, matched: readonly string[]): boolean {
   const places = new Set(given.places ?? []);
@@ -150,10 +153,10 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
   const covers =
     given === undefined ||
     found.planningOnly ||
-    answerCovers(
-      given,
-      found.entries.map((entry) => entry.id),
-    );
+    answerCovers(given, [
+      ...found.entries.map((entry) => entry.id),
+      ...(context.changeKey ? await placesTouched(soreSpot.id, context.changeKey) : []),
+    ]);
   const answer = covers ? given?.view : undefined;
   return {
     soreSpot,
@@ -204,6 +207,9 @@ async function sampleOf(soreSpots: readonly SoreSpotWithState[]) {
   return { world: await loadedSampleWorld() };
 }
 
+const keyOf = (change: NamedWorkItem | undefined): string | undefined =>
+  change && changeKeyOf(change.item.id);
+
 export async function check(input: CheckInput): Promise<CheckResult> {
   const settings = await readSettings();
   const change = input.workItemKey
@@ -217,7 +223,7 @@ export async function check(input: CheckInput): Promise<CheckResult> {
   // Only a healing a check may still name is worth asking Jira about.
   const healed = touched.healed.filter((soreSpot) => isRecentHealing(soreSpot, new Date()));
   const browsable = await browsableFor([...live, ...healed], input);
-  const context: Context = { input, settings, answers, browsable };
+  const context: Context = { input, settings, answers, browsable, changeKey: keyOf(change) };
   const requests = await Promise.all(touched.found.map((found) => toRequest(found, context)));
   const rehearsal = input.preview === true || change === undefined;
   if (!rehearsal && change) await recordTouches(requests, change, input);

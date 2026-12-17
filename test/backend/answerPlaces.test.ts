@@ -14,6 +14,12 @@ const state = vi.hoisted(() => ({
   answer: undefined as unknown,
   places: undefined as string[] | undefined,
   entries: [] as string[],
+  /** Every place the work item's changes have matched, as the checks recorded them. */
+  touched: [] as string[],
+}));
+
+vi.mock('../../src/backend/store/ledger/touches', () => ({
+  placesTouched: async () => state.touched,
 }));
 
 vi.mock('../../src/backend/jira/issues', () => ({ searchIssues: async () => [] }));
@@ -121,6 +127,7 @@ beforeEach(() => {
   state.answer = answer();
   state.places = ['e1'];
   state.entries = ['e1'];
+  state.touched = ['e1'];
 });
 
 describe('an answer stands only for the places it was given for', () => {
@@ -151,6 +158,11 @@ describe('an answer stands only for the places it was given for', () => {
   it('no file matched now, as on the panel: it stands', async () => {
     state.entries = [];
     expect((await pullRequest()).outcome).toBe('note');
+  });
+  it('the panel, which names no file, asks again once a pull request reached more places', async () => {
+    state.entries = [];
+    state.touched = ['e1', 'e2'];
+    expect((await pullRequest()).outcome).toBe('answer_needed');
   });
   it('an answer from before places were kept asks again where a sore file is matched', async () => {
     state.places = undefined;

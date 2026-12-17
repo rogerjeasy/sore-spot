@@ -1,6 +1,7 @@
 /** A public repository's pull request names the work item, never the Jira site's address. */
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
 vi.mock('../../src/backend/store/support/settings', () => ({
   readSettings: async () => ({ site: { baseUrl: 'https://acme.atlassian.net' } }),
 }));

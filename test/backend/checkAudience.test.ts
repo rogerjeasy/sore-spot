@@ -12,6 +12,7 @@ const jira = vi.hoisted(() => ({
   options: [] as unknown[],
 }));
 
+vi.mock('../../src/backend/store/ledger/touches', () => ({ placesTouched: async () => [] }));
 vi.mock('../../src/backend/jira/issues', () => ({
   searchIssues: async (jql: string, options: { as: string }) => {
     jira.searches.push(`${options.as}: ${jql}`);
