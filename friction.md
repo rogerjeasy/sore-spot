@@ -51,7 +51,7 @@ knows which gaps come from the platform and which from the code.
 - **What needs it:** Y3, the drafter that writes a first "What happened" and "Watch for" for an
   owner to edit. Forge LLM calls have no free allowance; they count as usage billed to the
   developer space past Forge's free tier.
-- **Without it:** an owner writes the card's words by hand. Under Rules the drafter can be turned
+- **Without it:** an owner writes the card's words by hand. Under Settings the drafter can be turned
   off, and it makes at most three drafts per sore spot (the default cap) with the smallest model class.
 - **Tested:** end to end on the development site, within the usage so far.
 

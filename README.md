@@ -30,11 +30,11 @@ Google learned why in 2011: developers ignored a code-review flag on files with 
 bug fixes, because nothing they did made it go away
 ([Lewis et al., ICSE 2013](https://research.google/pubs/does-bug-prediction-support-human-developers-findings-from-a-google-case-study/)).
 
-| | Sore Spot | A warning from incident history |
-| --- | --- | --- |
-| What it names | The **unfinished follow-up**: what, who owns it, how late | "Something went wrong here before" |
-| When it ends | When the follow-up's **production deployment** is recorded. Done in Jira is not healed | Never, or when a ticket closes |
-| What it sends back | **Counts** in two Jira fields, so any backlog or JQL sorts by them | Nothing |
+|                    | Sore Spot                                                                              | A warning from incident history    |
+| ------------------ | -------------------------------------------------------------------------------------- | ---------------------------------- |
+| What it names      | The **unfinished follow-up**: what, who owns it, how late                              | "Something went wrong here before" |
+| When it ends       | When the follow-up's **production deployment** is recorded. Done in Jira is not healed | Never, or when a ticket closes     |
+| What it sends back | **Counts** in two Jira fields, so any backlog or JQL sorts by them                     | Nothing                            |
 
 ## The evidence, including the misses
 
@@ -102,18 +102,18 @@ fix's files, `backfill`, production deployments), and
 
 ## Where it lives
 
-| Place | Forge module | What it does |
-| --- | --- | --- |
-| Apps → Sore Spot | `jira:globalPage` | Start here, Follow-ups (the ranking), Check a change, Settings, the review |
-| A work item | `jira:issueContext` | The card, the answer, what the work waits for |
-| Jira's backlog and JQL | `jira:customField` × 2 | "Times hit (30 days)" and "Work waiting" |
-| A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers: the site's own records, or the public sample |
-| Jira's deployment records | `devops:deploymentInfoProvider` | Deployments a paired pipeline reports, or recorded by hand on sample data |
-| Rovo and coding agents | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, pressure, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
-| The Teamwork Graph | `requestTeamworkGraph`, as the viewer | The chain at review: the fix's pull requests and deployments, sample work items included |
-| The pull request check | `webtrigger` (signed) | The bridge the GitHub Action and the Bitbucket app call |
-| Background | `trigger`, `scheduledTrigger`, `consumer`, `sql` | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (22 tables) |
-| Settings → Apps | `jira:adminPage` | What marks an incident and a follow-up; when an answer is asked |
+| Place                     | Forge module                                         | What it does                                                                                                                                                                            |
+| ------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apps → Sore Spot          | `jira:globalPage`                                    | Start here, Follow-ups (the ranking), Check a change, Settings, the review                                                                                                              |
+| A work item               | `jira:issueContext`                                  | The card, the answer, what the work waits for                                                                                                                                           |
+| Jira's backlog and JQL    | `jira:customField` × 2                               | "Times hit (30 days)" and "Work waiting"                                                                                                                                                |
+| A dashboard               | `jira:dashboardGadget`                               | What hurts most, beside the team's other numbers: the site's own records, or the public sample                                                                                          |
+| Jira's deployment records | `devops:deploymentInfoProvider`                      | Deployments a paired pipeline reports, or recorded by hand on sample data                                                                                                               |
+| Rovo and coding agents    | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, pressure, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
+| The Teamwork Graph        | `requestTeamworkGraph`, as the viewer                | The chain at review: the fix's pull requests and deployments, sample work items included                                                                                                |
+| The pull request check    | `webtrigger` (signed)                                | The bridge the GitHub Action and the Bitbucket app call                                                                                                                                 |
+| Background                | `trigger`, `scheduledTrigger`, `consumer`, `sql`     | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (22 tables)                                                                                                          |
+| Settings → Apps           | `jira:adminPage`                                     | What marks an incident and a follow-up; when an answer is asked                                                                                                                         |
 
 Every feature in detail: [docs/features.md](docs/features.md).
 
@@ -150,6 +150,11 @@ forge install -e development --product jira --site <your-site>.atlassian.net
 ```
 
 Every number in these docs, with its source: [FACTS.md](FACTS.md).
+
+## Privacy and terms
+
+What Sore Spot keeps and where is in [PRIVACY.md](PRIVACY.md). Using the app is covered by
+[TERMS.md](TERMS.md). The code is MIT-licensed ([LICENSE](LICENSE)).
 
 ## Known limits
 
