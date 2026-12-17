@@ -357,7 +357,9 @@ which tells a person and an agent alike that the last fix did not hold here. A f
 30 days with no new incident on its code counts as **held**. The board charts the sore spots
 not yet healed, week by week for the last year, and counts how many fixes held. All of it is read from
 incident dates and healings, so a site sees its own history on the day it installs. Nothing
-is estimated.
+is estimated. The line under the chart counts as the Healed tab does: a sore spot found already
+closed is "closed before Sore Spot was installed", never healed, and the dates carry the year
+whenever the chart crosses one or is not this year.
 
 The sample world includes one re-injury: the search index rebuild healed in April and was
 hurt again in September.

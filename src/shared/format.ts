@@ -51,6 +51,10 @@ export const formatDate = (iso: string): string => inWords(iso, FULL);
 /** "12 June". */
 export const formatDayMonth = (iso: string): string => inWords(iso, DAY_MONTH);
 
+/** "12 Jun 2026": a chart axis, where the year must fit beside the day. */
+export const formatShortDate = (iso: string): string =>
+  inWords(iso, { day: 'numeric', month: 'short', year: 'numeric' });
+
 /**
  * A replayed sample incident keeps its real date in its Jira title: "(real date: 11 February
  * 2019)". Its stored date is moved so that ages read as on the replay day, so a screen that
