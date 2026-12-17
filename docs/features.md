@@ -49,8 +49,10 @@ is simply not drawn. A count at zero is left out of every facts line, on the boa
 gadget and the panel: never "Hit 0 times" or "0 waiting". A hit count always carries its
 window, on the board, the gadget, the panel and in agent text: "Hit 9 times in 30 days". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
-"Ranks 1 of 7, though labelled Low." Where agents must ask a person, its files and services are named:
-"Once it is in production, agents changing its 7 files no longer need a person's sign-off."
+"Ranks 1 of 7, though labelled Low." When the first ties with others on hits and ranks first by
+age, the reason says the tie: "Tied with 2 others on hits (10 in 30 days); it ranks first
+because it is the oldest, open 2 years." What it costs people leads; what shipping changes for
+agents follows, short: "Once it ships, agents may change its 7 files without a sign-off."
 The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board says
 where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
 Hits from history (backfill's past commits, below) count like any other hit within the 30

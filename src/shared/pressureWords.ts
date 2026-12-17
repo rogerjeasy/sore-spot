@@ -17,10 +17,13 @@ export function askedPlaces(pressure: FollowUpPressure): string {
     : plural(pressure.agentsMustAskIn, 'file or service', 'files or services');
 }
 
-/** What shipping it changes for agents, said where it is ranked. */
+/**
+ * What shipping it changes for agents, said where it is ranked: second to what it costs
+ * people, and short.
+ */
 export const asksLine = (pressure: FollowUpPressure): string =>
   pressure.agentsMustAskIn > 0
-    ? `Once it is in production, agents changing its ${askedPlaces(pressure)} no longer need a person’s sign-off.`
+    ? `Once it ships, agents may change its ${askedPlaces(pressure)} without a sign-off.`
     : '';
 
 /** The same, said on the follow-up itself while it is unfinished. */
@@ -215,6 +218,27 @@ function leadOf(first: FollowUpPressure, second: FollowUpPressure) {
   return next ? { reason: next, alsoCameBack: true } : { reason };
 }
 
+/** Every measure before age: the ones two rows must share to tie before age decides. */
+const BEFORE_AGE = RANK_REASONS.filter((reason) => reason.measure !== 'ageDays');
+
+/**
+ * Age decided it, but only after a tie on hits: say the tie, so age is not read as the whole
+ * reason. "Tied with 2 others on hits (10 in 30 days); it ranks first because it is the oldest."
+ */
+function tiedOnHits(rows: readonly FollowUpPressure[]): WhyFirst | undefined {
+  const [first] = rows as [FollowUpPressure];
+  if (first.runInto === 0) return undefined;
+  const others = rows
+    .slice(1)
+    .filter((other) => BEFORE_AGE.every((reason) => reason.value(other) === reason.value(first)));
+  if (others.length === 0) return undefined;
+  const tied = `${others.length} ${others.length === 1 ? 'other' : 'others'}`;
+  return {
+    line: `Tied with ${tied} on hits (${first.runInto} in 30 days); it ranks first because it is the oldest, open ${age(first.ageDays)}.`,
+    measures: ['runInto', 'ageDays'],
+  };
+}
+
 /**
  * Why the first follow-up ranks first, in one line: the first measure of the published rule
  * on which it beats the second, and its label when the label says otherwise. Computed from
@@ -225,6 +249,8 @@ export function whyFirst(rows: readonly FollowUpPressure[]): WhyFirst {
   if (!first) return { line: '', measures: [] };
   if (!second) return { line: 'It is the only unfinished follow-up.', measures: [] };
   const { reason, alsoCameBack } = leadOf(first, second);
+  const tie = reason?.measure === 'ageDays' ? tiedOnHits(rows) : undefined;
+  if (tie) return tie;
   if (!reason)
     return {
       line: `It ties with ${second.followUp.key} on every count, and is older.`,

@@ -106,6 +106,36 @@ describe('why the first follow-up ranks first', () => {
   });
 });
 
+describe('a first place decided by age alone, after a tie on hits', () => {
+  it('says the tie on hits first, then that it is the oldest', () => {
+    const rows = [
+      row('WMR-10', { runInto: 10, ageDays: 760 }),
+      row('WMR-11', { runInto: 10, ageDays: 341 }),
+      row('WMR-14', { runInto: 10, ageDays: 30 }),
+      row('WMR-16', { runInto: 2, ageDays: 210 }),
+    ];
+    const why = whyFirst(rows);
+    expect(why.line).toBe(
+      'Tied with 2 others on hits (10 in 30 days); it ranks first because it is the oldest, open 2 years.',
+    );
+    expect(why.line).not.toContain('longer than any other');
+    expect(why.measures).toEqual(['runInto', 'ageDays']);
+  });
+
+  it('says one other in the singular', () => {
+    const rows = [row('A', { runInto: 4, ageDays: 90 }), row('B', { runInto: 4, ageDays: 20 })];
+    expect(whyFirstLine(rows)).toBe(
+      'Tied with 1 other on hits (4 in 30 days); it ranks first because it is the oldest, open 3 months.',
+    );
+  });
+
+  it('with no hits at all, age is the reason and is said as before', () => {
+    expect(whyFirstLine([row('A', { ageDays: 40 }), row('B')])).toBe(
+      'It has been open 40 days, longer than any other follow-up.',
+    );
+  });
+});
+
 describe('a recurrence that may be one alert repeating never leads on its own', () => {
   it('falls back to the next measure on which the first beats the second', () => {
     const rows = [
@@ -191,8 +221,9 @@ describe('a follow-up’s pressure in one line', () => {
       agentsMustAskIn: 7,
       agentsMustAskKinds: { files: 7, services: 0, repositories: 0 },
     });
+    // Second to what the follow-up costs people, and shorter.
     expect(asksLine(files)).toBe(
-      'Once it is in production, agents changing its 7 files no longer need a person’s sign-off.',
+      'Once it ships, agents may change its 7 files without a sign-off.',
     );
     const mixed = row('T1', {
       agentsMustAskIn: 3,
