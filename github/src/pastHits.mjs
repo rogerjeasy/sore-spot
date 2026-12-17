@@ -6,10 +6,10 @@
  *
  * Left out: the fix commits themselves (those naming a known key), merge commits, and commits
  * changing more than MAX_FILES_PER_COMMIT files. Per commit only its id, its time, a hash of its
- * author salted with the repository's name, and which of the known files it changed are sent:
+ * author keyed with the pairing secret, and which of the known files it changed are sent:
  * never a name, an email or a message. The log and the job summary say counts only.
  */
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
 import { idOf, MAX_FILES_PER_COMMIT } from './history.mjs';
 import { keysIn, refsIn } from './keys.mjs';
@@ -83,22 +83,25 @@ export function parseHitLog(output) {
 }
 
 /**
- * An author, hashed with the repository's name: the same person is one hash in this
- * repository, and the email never leaves the run.
+ * An author, as an HMAC keyed with the pairing secret the workflow already holds: the same
+ * person is one hash in this repository, and the email never leaves the run. A repository's
+ * name is public, so a hash salted only with it would let anyone test a guessed email against
+ * it; without the secret, nobody can.
+ * @param {string} secret
  * @param {string} repository
  * @param {string} author
  */
-export const authorHash = (repository, author) =>
-  createHash('sha256')
+export const authorHash = (secret, repository, author) =>
+  createHmac('sha256', secret)
     .update(`${repository.trim().toLowerCase()}:${author.trim().toLowerCase()}`)
     .digest('hex');
 
 /**
  * The past commits that changed a known fix's files, as Sore Spot takes them.
  * @param {ReadonlyArray<TimedCommit>} commits
- * @param {{ items: ReadonlyArray<Item>; repository: string; extra?: RegExp }} known
+ * @param {{ items: ReadonlyArray<Item>; repository: string; secret: string; extra?: RegExp }} known
  */
-export function pastChanges(commits, { items, repository, extra }) {
+export function pastChanges(commits, { items, repository, secret, extra }) {
   const files = new Set(items.flatMap((item) => item.paths));
   const ids = new Set(items.map(idOf));
   const changes = [];
@@ -113,7 +116,7 @@ export function pastChanges(commits, { items, repository, extra }) {
     changes.push({
       sha: commit.sha.toLowerCase(),
       at: new Date(commit.time * 1000).toISOString(),
-      author: authorHash(repository, commit.author),
+      author: authorHash(secret, repository, commit.author),
       paths: paths.slice(0, PATHS_PER_CHANGE),
     });
   }
@@ -199,7 +202,7 @@ export async function sendPastHits(deps, known) {
   if (days === 0) return { lines: [], failed: false };
   const since = new Date(deps.now() - days * DAY_MS).toISOString();
   const commits = parseHitLog(deps.git(hitLogArgs(since, deps.inputs.maxCommits)));
-  const changes = pastChanges(commits, known);
+  const changes = pastChanges(commits, { ...known, secret: deps.inputs.bridgeSecret });
   const counted = countedLine(changes.length, known.items.length, since.slice(0, 10));
   deps.log.info(counted);
   if (changes.length === 0) return { lines: [counted], failed: false };

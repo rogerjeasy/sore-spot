@@ -348,7 +348,8 @@ workflow.
   month after install: the commits of the last `history-days` days (400 by default, at most
   1,000) that changed the known fixes' files, leaving out the fix commits themselves, merges
   and commits changing more than 200 files. Each commit sends only its id, its time, a hash
-  of its author salted with the repository's name, and the known files it changed. Sore Spot
+  of its author keyed with the pairing secret (HMAC-SHA256: a public repository's name is no
+  key), and the known files it changed. Sore Spot
   hashes the author again with the site's secret and records one hit per commit on each open
   sore spot of that repository whose approved or proposed places hold the file, marked
   "history", never twice for the same commit. It makes no sore spot and approves nothing.

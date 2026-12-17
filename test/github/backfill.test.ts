@@ -3,7 +3,7 @@
  * commit messages, which files it keeps, how it groups and batches them, what a dry run says,
  * and that every request it sends is signed and read by the bridge's own parser.
  */
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ATTEMPTS, batches, ITEMS_PER_REQUEST, sendWithRetry } from '../../github/src/backfill.mjs';
 import {
@@ -471,8 +471,11 @@ describe('hits from history', () => {
       'backfill',
       'backfill_hits',
     ]);
+    // Keyed with the pairing secret the workflow holds: no one without it can test an email.
     const hashOf = (email: string) =>
-      createHash('sha256').update(`wikimedia/operations-puppet:${email}`).digest('hex');
+      createHmac('sha256', 's'.repeat(64))
+        .update(`wikimedia/operations-puppet:${email}`)
+        .digest('hex');
     expect(hitsSent()).toEqual([
       {
         kind: 'backfill_hits',

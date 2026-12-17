@@ -2,7 +2,7 @@
  * Backfill's hits from history, piece by piece: the git log it reads, how it hashes an author,
  * which commits it keeps, and how it batches them for the bridge's own parser.
  */
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   authorHash,
@@ -18,6 +18,7 @@ import { extraKeyPattern } from '../../github/src/keys.mjs';
 import { parseBridgeRequest } from '../../src/shared/bridge/protocol';
 
 const REPOSITORY = 'acme/api';
+const SECRET = 's'.repeat(64);
 const ITEMS = [
   { key: 'FERN-15', commits: 2, paths: ['jobs/payouts.py', 'jobs/ledger.py'] },
   { ref: 'T216140', commits: 1, paths: ['vcl.pp'] },
@@ -58,11 +59,20 @@ describe('the history it reads', () => {
 });
 
 describe('who changed it', () => {
-  it('hashes the author with the repository’s name: never the email itself', () => {
-    const hash = authorHash(REPOSITORY, ' Ada@Example.com ');
-    expect(hash).toBe(createHash('sha256').update('acme/api:ada@example.com').digest('hex'));
-    expect(authorHash('ACME/API', 'ada@example.com')).toBe(hash);
-    expect(authorHash('acme/web', 'ada@example.com')).not.toBe(hash);
+  it('keys the author’s hash with the pairing secret: never the email itself', () => {
+    const hash = authorHash(SECRET, REPOSITORY, ' Ada@Example.com ');
+    expect(hash).toBe(
+      createHmac('sha256', SECRET).update('acme/api:ada@example.com').digest('hex'),
+    );
+    expect(authorHash(SECRET, 'ACME/API', 'ada@example.com')).toBe(hash);
+    expect(authorHash(SECRET, 'acme/web', 'ada@example.com')).not.toBe(hash);
+  });
+  it('a public repository’s name is no key: a guessed email cannot be tested against the hash', () => {
+    const guessed = createHash('sha256').update('acme/api:ada@example.com').digest('hex');
+    expect(authorHash(SECRET, REPOSITORY, 'ada@example.com')).not.toBe(guessed);
+    expect(authorHash('t'.repeat(64), REPOSITORY, 'ada@example.com')).not.toBe(
+      authorHash(SECRET, REPOSITORY, 'ada@example.com'),
+    );
   });
 });
 
@@ -70,13 +80,13 @@ describe('which commits are past hits', () => {
   it('keeps commits that changed a known fix’s files, and only those files', () => {
     const changes = pastChanges(
       [commit('b', 'PAY-3 tidy the ledger', ['jobs/ledger.py', 'README.md', 'jobs/ledger.py'])],
-      { items: ITEMS, repository: REPOSITORY },
+      { items: ITEMS, repository: REPOSITORY, secret: SECRET },
     );
     expect(changes).toEqual([
       {
         sha: 'b'.repeat(40),
         at: '2025-12-06T05:46:40.000Z',
-        author: authorHash(REPOSITORY, 'ada@example.com'),
+        author: authorHash(SECRET, REPOSITORY, 'ada@example.com'),
         paths: ['jobs/ledger.py'],
       },
     ]);
@@ -92,7 +102,7 @@ describe('which commits are past hits', () => {
         commit('e', 'Docs', ['docs/a.md']),
         commit('c', 'Tidy, see FERN-99', ['vcl.pp']),
       ],
-      { items: ITEMS, repository: REPOSITORY, extra },
+      { items: ITEMS, repository: REPOSITORY, secret: SECRET, extra },
     );
     expect(changes.map((change) => change.sha[0])).toEqual(['c']);
   });

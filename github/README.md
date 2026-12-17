@@ -306,8 +306,8 @@ repository's reach.
   `history-days` days (default 400, at most 1,000; `0` turns it off) and keeps the commits
   that changed one of the known keys' files, other than the fix commits themselves (those
   naming a known key), merge commits and commits changing more than 200 files. For each, it
-  sends only the commit's id, its time, a SHA-256 hash of its author's email salted with the
-  repository's name, and which of the known files it changed: never a name, an email or a
+  sends only the commit's id, its time, an HMAC-SHA256 of its author's email keyed with the
+  pairing secret (`bridge-secret`), so nobody without it can test a guessed email, and which of the known files it changed: never a name, an email or a
   message. 500 commits a request. Sore Spot hashes the author again with the site's secret and
   records one hit, marked "history", on each open sore spot of that repository whose approved
   or proposed places hold the file, counted once per commit however often backfill runs. It

@@ -16,8 +16,9 @@ read, what they keep, and where it stays.
   commits name, the file paths those commits changed, and then, for the files of the fixes
   Sore Spot already knows, the past commits that changed them ("hits from history"). For each
   such commit the Action sends only its id, its time, a one-way hash of its author made in
-  the workflow with the repository's name as salt, and which of those already-known file
-  paths it changed. Never the author's name or email, the commit message, or file contents.
+  the workflow (an HMAC-SHA256 keyed with the pairing secret the workflow already holds, so
+  nobody without that secret can test a guessed email against it, even on a public
+  repository), and which of those already-known file paths it changed. Never the author's name or email, the commit message, or file contents.
 
 ## What Sore Spot keeps
 
