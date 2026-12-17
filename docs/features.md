@@ -218,18 +218,24 @@ stands only while every sore file the pull request touches was among what it was
 a push that reaches another sore file is asked again ("The change now touches more of this
 code than when it was answered"). An answer given, or an agent's answer confirmed, while a
 pull request's check waits is kept for that pull request; an answer given with no pull request
-waiting is bound to the first pull request checked after it. Another pull request named after
-the same work item is asked again ("This is a different pull request from the one
-answered"). A check from an older Action that names no pull request is not asked again.
+waiting stands only for checks of no pull request (the panel, an agent's preview), and is
+never bound to one checked later. The newest answer of the work item speaks for every check,
+ordered by when it was given: given for another pull request, that one is asked again ("This
+is a different pull request from the one answered"); given for none, "The newest answer was
+given while no pull request waited: answer it for this pull request." A check from an older
+Action that names no pull request is not asked again.
 
 An answer is also bound to the code it was given for. An answer and its confirmation keep the
 pull request's head commit. On a pull request an agent made, or one whose maker cannot be
-told, the answer stands only at the head commit a person stood behind: the one a confirmation
+told, and for any answer that came from an agent or needed a person's confirmation, the answer
+stands only at the head commit a person stood behind: the one a confirmation
 was given at, or the one a person's own answer was given at. A new commit after it, or a head
 nobody confirmed, asks again: "New commits since this answer was confirmed: a person confirms
 again." On the panel the answer then offers **Confirm again at the current head**, which
 records a new confirmation at that head, under the same rights as the first. On a person's
-pull request a new commit is not asked again; only a push that reaches another sore file is.
+pull request a person's own answer is not asked again for a new commit; only a push that
+reaches another sore file is. "Hands off" on a pull request whose maker cannot be told holds:
+no answer clears it there.
 A screen shows the head commit each waiting pull request is at, short ("acme/app#12 is at
 commit 3f9c2a1."), and sends back an opaque token of each head it showed; when a pull request
 has moved on since, the answer or confirmation is refused ("New commits arrived since you
@@ -439,7 +445,9 @@ either way.
   deployment, so a hit is only a candidate: it heals when the work item's records cannot
   mean anything but a production success, such as staging successful beside production
   failed), the Teamwork Graph read as a person (only a deployment it gives a date for: an
-  undated one would be stored as now and heal a reopened follow-up), a paired
+  undated one would be stored as now and heal a reopened follow-up; an undated production
+  rollback beside a dated success gives no verdict, and beside a dated rollback the rollback
+  stands), a paired
   pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
   incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
   record, and, as the last resort, an owner's confirmation: where no record can be written or
@@ -470,8 +478,9 @@ either way.
   the follow-up linked, or the pipeline connected after it shipped) cannot be dated: it heals
   nothing on its own, whatever the dates, and the panel says "Jira has a production deployment
   of WMR-6 that Sore Spot cannot date ..." and offers the owner's confirmation, the same path
-  as a deployment long before Done. A pipeline's own report (the GitHub Action) carries its
-  run's date and heals as usual. So a first scaffolding pull request naming WMR-6, deployed in
+  as a deployment long before Done. A pipeline's own report (the GitHub Action) is dated when
+  Sore Spot receives it, since the Action reports from the deploy job and sends no deployment
+  time, and heals as usual. So a first scaffolding pull request naming WMR-6, deployed in
   June, does not heal WMR-6 when it is marked Done in December. An open follow-up with a
   rollback on record is not asked again: a new pipeline report or the owner's word moves it on.
 - **Only an approved follow-up heals.** Evidence is kept per work item, and one work item may
@@ -480,9 +489,26 @@ either way.
   towards healing it; done and deployed, it does not reopen a healing either. Before the
   review every role is proposed, and the sore spot can only stay "to review", or arrive healed
   from the site scan.
+- **A sore spot spanning several repositories heals only when its owner confirms the fix is
+  live.** Where the approved files of the sore spots a follow-up is an approved follow-up of
+  name more than one repository, no deployment record heals it (a pipeline report, Jira's
+  search, the Teamwork Graph, a change record), from one repository or from all: "Its sore
+  spot spans several repositories, and a deployment record speaks for one: its owner confirms
+  the fix is live." The owner's confirmation is offered; a rollback from any repository still
+  reopens it, and the pulse does not search Jira for it.
 - **Change records** (E5). A done follow-up linked through "Deployments" to a finished
-  change whose environment is Production counts as deployed: "Deployed to Production by
-  change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
+  change whose environment is Production counts as deployed when its resolution or status is
+  a completed one (Done, Completed, Complete, Implemented, Fixed), an app account made it,
+  no person has changed its summary, description or links since (its history is read; one
+  that cannot be read leaves it unclear), and it names the sore spot's repository by owner and
+  name (a name with no owner, or another repository, is unclear). A declined, cancelled,
+  rejected, failed, won't-do or duplicate change never counts; an unknown resolution is
+  unclear. Jira's API gives the creator's account type, not which integration made it, so any
+  app account passes. It counts only if it finished after any reopening and no more than 7
+  days before Done: "Deployed to Production by
+  change ITO-181 (Deployment 14 of acme/billing:master)". One that names a repository without
+  its owner, as Bitbucket Pipelines' mirrored changes may ("Billing:master"), is unclear, and
+  the owner confirms instead. A change to Test or Staging does not,
   and the panel says so: "Deployed to Test by ITO-179; not yet to Production". Done in Jira
   is not healed. A change record is dated by its resolution date, never by when Sore Spot read
   it, so the 7-day rule applies: a scaffolding change that reached production 200 days before
@@ -570,7 +596,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   shown in full elsewhere also says the files that matched (already public in that repository)
   and each unfinished follow-up's key and status, in one line: "Follow-ups not yet in production:
   WMR-14, WMR-11, WMR-15 (done in Jira)." A follow-up with a security level is never named
-  there, only counted ("1 more follow-up is not named here"); if Jira cannot be read, none is
+  there, nor on any card no person reads (a private repository's comment, an agent with no
+  viewer), nor is a fix with one; a person is named only the fix they may open. It is only
+  counted ("1 more follow-up is not named here"); if Jira cannot be read, none is
   named. No title, story or name crosses; a limited incident's card says only whom to ask, and
   why: "a restricted incident (only some people may open it in Jira)". Answers use the panel's
   labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
@@ -666,8 +694,9 @@ workflow.
   key decides. A key named only by reverts is reported as rolled back: Sore Spot takes back
   that repository's latest reported deployment of the follow-up, and the sore spot opens
   again. A rollback may name the run it takes back (`rollback-of-run`, optional); either way
-  it is taken only when that run's report from this repository is the latest deployment on
-  record, and refused otherwise, leaving the sore spot healed.
+  it is taken when that run is this repository's latest report for the follow-up and not yet
+  rolled back, whatever Jira's search, another repository or the owner recorded since, and
+  refused otherwise; a deployment recorded by hand since keeps the sore spot healed.
   The card and the history say "Reported by GitHub Actions, acme/app workflow Deploy run 42",
   never a person and never "by hand". The test pipeline's setting does not apply.
 

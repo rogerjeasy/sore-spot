@@ -24,7 +24,11 @@ the incident's fix touched _sore_ until that follow-up is **deployed to producti
   remove. It needs Done and a production deployment on record, with these exceptions. Done
   alone heals when the incident's owner said at review that the follow-up has no code (a
   runbook, say). A finished Jira Service Management change record to Production counts as the
-  deployment. The owner may confirm the fix is live where no record can be written, read or
+  deployment when its resolution or status is a completed one (Done, Completed, Implemented,
+  Fixed; never Declined, Cancelled, Rejected, Failed, Won't Do or Duplicate), an app account
+  made it and no person has edited its summary, description or links since, and it names the
+  sore spot's repository by owner and name. A sore spot whose files span several repositories
+  heals only when its owner confirms the fix is live. The owner may confirm the fix is live where no record can be written, read or
   dated. On a site with no deployment information, work done before Sore Spot was installed
   counts as history. And a deployment does not heal when it came more than 7 days before
   Done, when Jira's search cannot date it, or when a change record gives no date: the owner
@@ -211,6 +215,17 @@ features: [friction.md](friction.md).
   reports deployments with its one secret, and Settings warns on it. The old
   site-wide secret names no person and is bound to the repository each request names; pair
   each repository on its own instead.
+- **A sore spot spanning several repositories heals only when its owner confirms the fix is
+  live.** A deployment record (a pipeline report, Jira's search, the Teamwork Graph, a change
+  record) speaks for one repository, so none heals it, from one repository or from all; the
+  panel says so and offers the owner's confirmation. A rollback from any of its repositories
+  still reopens it. The span is read per follow-up, across every sore spot it follows up.
+- **A change record's maker is an app, not the deployments integration itself.** Jira's API
+  gives the creator's account type, not which integration it is, so any app account passes.
+  Its history is read: a summary, description or link changed by a person, or a history that
+  cannot be read, leaves it unclear, and the owner confirms instead. A change that names its
+  repository without the owner (as Bitbucket Pipelines' mirrored "Billing:master" may) is
+  unclear too.
 - **A deployment shortly before Done still counts.** One more than 7 days before the
   follow-up was marked Done waits for its owner to confirm the fix is live, but within that
   week a deployment of scaffolding naming the follow-up heals it once it is Done. Sore Spot
@@ -235,23 +250,42 @@ features: [friction.md](friction.md).
   committed to it. An agent that commits without a trailer, a label or an agent account is
   treated as a person. An agent's answer is still refused at "hands off" wherever it answers
   through Sore Spot.
-- **An answer on an agent's pull request is bound to its head commit.** A new commit after a
-  person confirmed it asks again, and a person confirms again at the current head. An answer
-  confirmed before its pull request was checked has no head and is asked again there. On a
-  person's pull request only a push reaching another sore file asks again.
+- **An answer on an agent's pull request is bound to its head commit,** and so is any answer
+  that came from an agent or needed a person's confirmation, whoever made the pull request. A
+  new commit after a person confirmed it asks again, and a person confirms again at the
+  current head. An answer confirmed before its pull request was checked has no head and is
+  asked again there. On a person's pull request a person's own answer is not bound to a head:
+  only a push reaching another sore file asks again.
+- **The newest answer of a work item speaks for every check.** An answer given while a pull
+  request waits is bound to it; one given while none waits stands only for checks of no pull
+  request (the panel, an agent's preview), and is never bound to a pull request checked later.
+  A pull request whose work item's newest answer was given for another pull request, or for
+  none, is asked again.
+- **"Hands off" on a pull request whose maker cannot be told holds.** No answer clears it
+  there; a person who may edit the incident lowers the level or the pull request shows who
+  made it.
 - **A deployment names work items only through merged pull requests** (their titles and
   branches) or, for a commit with none, the keys its subject starts with. A pull request title
   is read whole, so a key mentioned in a merged pull request's title still counts.
 - **A revert is recognised only by its words:** a title or subject starting with Revert, Back
   out, Undo or Roll back, git's "This reverts commit", or GitHub's `revert-N-` branch. A revert
-  worded any other way is not seen. A rollback reopens a sore spot only when the latest
-  deployment on record is that repository's own pipeline report.
+  worded any other way is not seen. A rollback is taken when the run it names is that
+  repository's latest report for the follow-up and not yet rolled back, whatever Jira's
+  search, another repository or the owner recorded since; a deployment recorded by hand since
+  keeps the sore spot healed.
+- **A pipeline's report is dated when Sore Spot receives it.** The Action sends no deployment
+  time; it reports from the deploy job, so receipt follows the deployment. A report re-run
+  long after its deployment is dated late.
 - **The Bitbucket merge check fails open only when it could not connect to Sore Spot at all**
   (an unknown host, a refused connection, an unreachable host or network, a connect timeout).
   A 5xx, no reply in 15 seconds, or a connection dropped after it was made (a reset, a broken
   pipe, any other socket error) means Sore Spot was reached, so the merge is held. A ping only
   chooses the words: "up but did not finish in time" or "failing, try again".
-- **A Teamwork Graph deployment with no date is not evidence.** It would be stored as now.
+- **A Teamwork Graph deployment with no date is not evidence.** It would be stored as now. An
+  undated production rollback beside a dated success gives no verdict; beside a dated
+  rollback, the rollback stands.
+- **With no person looking** (a pull request's check, an agent with no viewer), a follow-up or
+  fix with a Jira security level, read as the app, is counted and never named.
 
 [install-jira]: https://developer.atlassian.com/console/install/21bfc380-4a78-40a3-92ab-d1de3e5bd714?signature=AYABeDoydY72MCJmWOEjcGrriUoAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAALRaM2N0OVQk%2BvmdFjSu7D%2F%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIjyVFOYVcSRlXnYohjAZHYzeA%2FWg1Oe4A2OxX7BLfeaII5nGywOlkifGBodehbMvJIt1%2BJfqhjH%2FS3I2WjSVS7Zbw%3D&product=jira
 [install-bitbucket]: https://developer.atlassian.com/console/install/4c04f0eb-969b-41b8-a488-35d67202bde5?signature=AYABeH3HVE2YdxpaugC4ban6GjYAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucB9qSMNLEMwl6otxjHeKUZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDA%2FBnR4RKsaaDO6UKwIBEIA7w8uibs2lyQQUb1REfULmYIoiA6pkJ3G%2BYC6Rk%2F5J1g9%2BXU2ES0%2Bv0zExYU9YWoB%2FODTglC34QNo7Gm8AB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFx%2BHaI1dytw%2BkJ%2FomY0hWcAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMsTb8LvKkzrTcm5DgAgEQgDv1%2BxObOfIkpMJ4MHcZzMlP26n4nwYbupRw6%2FPpVmwf3Vw6wxCCwQI5FzV1WB72KWhZotYAOs9fFyA8swAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAXRFYPFaBScqIZ%2FegPprgs4AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzppsXntvg09m7KU0ACARCAO9MgUaSkWNQfZgWCG9UxYM2jQ58MaAGHxiE2z7xNy19hhD24EIg0rggTPbbpbb2mQ5TAhnkzbslYQ8fZAgAAAAAMAAAQAAAAAAAAAAAAAAAAANJov%2F3SQSd7duwpcG0n%2BxP%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI0MuIFJj82dl6a9nyKxyJZJxJEKdxUfrN52DhikJrM8Bxw7tYyUf78ttdPbs8gUbj9hZUnsKaEigSwQC5zQiX%2FWtg%3D&product=bitbucket
