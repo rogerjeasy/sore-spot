@@ -133,6 +133,10 @@ export function lateness(target: TargetStatus): string {
   return LATE.past(over, target.weeks);
 }
 
+/** The target bar's value: "Week 157 of a 4-week target". */
+export const targetBarLabel = (target: TargetStatus): string =>
+  `Week ${target.week} of a ${target.weeks}-week target`;
+
 /** The short form for a table: "3 years late"; within the target it is "Week 3 of 4". */
 export function lateBy(target: TargetStatus): string {
   if (!target.past) return lateness(target);

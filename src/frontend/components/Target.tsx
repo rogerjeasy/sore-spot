@@ -3,8 +3,8 @@
  * priority actions). It says how late a promise is; it never changes a rank.
  */
 import React from 'react';
-import { Inline, Lozenge, ProgressBar, Stack, Tooltip } from '@forge/react';
-import { lateness, lateBy, plural } from '../../shared/format';
+import { Inline, Lozenge, ProgressBar, Stack, Text, Tooltip } from '@forge/react';
+import { lateness, lateBy, plural, targetBarLabel } from '../../shared/format';
 import type { TargetStatus } from '../../shared/views/pressure';
 import { Quiet } from './basics';
 
@@ -32,12 +32,14 @@ export const TargetBar = ({ target }: { target: TargetStatus }) => {
   return (
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center">
-        <TargetMark target={target} />
+        <TargetMark target={target} short />
         {/* "Week 3 of 4" needs a line to say what it means; a late lozenge says it itself. */}
         {target.past ? null : (
           <Quiet>{`Within the target of ${plural(target.weeks, 'week')}.`}</Quiet>
         )}
       </Inline>
+      {/* The bar's value, in words: a full bar alone does not say how far past it is. */}
+      <Text size="small">{targetBarLabel(target)}</Text>
       <ProgressBar
         ariaLabel="Weeks open against the target"
         value={share}
