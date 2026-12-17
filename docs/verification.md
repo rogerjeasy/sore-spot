@@ -144,3 +144,130 @@ On the same demo site and fork.
 | A pull request comment says a person confirmed the answer in Jira, with the day and the time in UTC, and never who                    | `test/github/comment.test.ts`, `test/shared/agentText.test.ts` | **Seen live.** PR #5: "(confirmed by a person in Jira, 16 December 2026, 23:41 UTC)"                                                           |
 | A follow-up done in Jira but not deployed opens its panel with "Done, not deployed", and the warnings stay                            | None (a screen)                                                | **Seen live.** WMR-6: "Done in Jira, not yet deployed to production. The warnings stay until it is."                                           |
 | The review's chain reads the Teamwork Graph for sample work items too                                                                 | None                                                           | **Seen live.** WMR-1's review: "Deployment of WMR-6, reported by GitHub Actions · production · successful · 17 December 2026"                  |
+
+## Known limits
+
+Everything Sore Spot does not do, or does only under conditions. The short list is in the
+[README](../README.md#known-limits); this is the full one.
+
+### When a sore spot heals
+
+When the follow-up's production deployment is recorded in Jira, the warning stops by itself,
+waiting work is told to go ahead, and the stopgap is flagged safe to remove. It needs Done and
+a production deployment on record, with these exceptions. Done alone heals when the incident's
+owner said at review that the follow-up has no code (a runbook, say). A finished Jira Service
+Management change record to Production counts as the deployment when its resolution or status
+is a completed one (Done, Completed, Implemented, Fixed; never Declined, Cancelled, Rejected,
+Failed, Won't Do or Duplicate), an app account made it and no person has edited its summary,
+description or links since, and it names the sore spot's repository by owner and name. A sore
+spot whose files span several repositories heals only when its owner confirms the fix is live.
+The owner may confirm the fix is live where no record can be written, read or dated. On a site
+with no deployment information, work done before Sore Spot was installed counts as history. And
+a deployment does not heal when it came more than 7 days before Done, when Jira's search cannot
+date it, or when a change record gives no date: the owner confirms instead.
+
+### Everything else
+
+Paid-plan features: [friction.md](../friction.md).
+
+- **GitHub:** the pull request check, an agent's answer confirmed in Jira, a merged fix and
+  a production deployment that healed a sore spot were seen live on 16 and 17 December 2026,
+  on a fork of `wikimedia/operations-puppet` paired with a demo site. One real `backfill` run
+  read 60,000 commits there and proposed 19 files to their incidents' owners.
+- **Recording a deployment by hand** is offered on sample data and on incidents made on Start
+  here. On a site's own follow-ups it is off unless a Jira admin turns it on, so real
+  deployment records stay the pipeline's.
+- Matching is by file, not line. A service or a whole repository is only a planning note:
+  shown, never counted.
+- A Rovo agent needs Rovo credits. Outside MCP clients, and the Teamwork Graph, need an
+  organisation admin to allow the app.
+- On Bitbucket's Free plan the merge check shows its result but cannot block the merge, and
+  Jira Service Management's "Major incident" field needs Premium.
+- Jira's deployment search cannot always tell a production success from a mixed history
+  (staging successful, production failed). Then nothing heals on it: the panel says why, and
+  the owner may confirm the follow-up is live. A confirmation given while a rollback was
+  already on record elsewhere is not taken back by a later rollback the search cannot tell
+  apart.
+- **A workflow runs from the pull request's branch.** Whoever can push a branch can edit the
+  Sore Spot workflow in it and skip the check or send a report with the repository's secret.
+  Protect `.github/workflows/` with `CODEOWNERS`, require the check through a ruleset with
+  required workflows, and make the pairing's deployment secret, kept only in the protected
+  `production` environment: once a pairing has one, a deployment signed with the check's
+  secret is refused, so a branch cannot report production
+  ([github/README.md](../github/README.md#6-keep-the-workflow-itself-out-of-reach)). A GitHub
+  pairing made now refuses deployments until it has one, unless an admin ticked "Allow the
+  check's secret to report deployments (not recommended)". A pairing made before that still
+  reports deployments with its one secret, and Settings warns on it. The old
+  site-wide secret names no person and is bound to the repository each request names; pair
+  each repository on its own instead.
+- **A sore spot spanning several repositories heals only when its owner confirms the fix is
+  live.** A deployment record (a pipeline report, Jira's search, the Teamwork Graph, a change
+  record) speaks for one repository, so none heals it, from one repository or from all; the
+  panel says so and offers the owner's confirmation. A rollback from any of its repositories
+  still reopens it. The span is read per follow-up, across every sore spot it follows up.
+- **A change record's maker is an app, not the deployments integration itself.** Jira's API
+  gives the creator's account type, not which integration it is, so any app account passes.
+  Its history is read: a summary, description or link changed by a person, or a history that
+  cannot be read, leaves it unclear, and the owner confirms instead. A change that names its
+  repository without the owner (as Bitbucket Pipelines' mirrored "Billing:master" may) is
+  unclear too.
+- **A deployment shortly before Done still counts.** One more than 7 days before the
+  follow-up was marked Done waits for its owner to confirm the fix is live, but within that
+  week a deployment of scaffolding naming the follow-up heals it once it is Done. Sore Spot
+  does not compare a deployment with the follow-up's merges. Jira's search is not asked again
+  for a follow-up deployed long before Done, or reopened since it was done: its owner
+  confirms, or a pipeline reports anew.
+- **Jira's search does not date a deployment.** Sore Spot dates a hit by when its pulse
+  found it, and only for a follow-up it had already looked at and found undeployed (open
+  follow-ups are watched too). A deployment already on record at that first look heals
+  nothing on its own: the panel says it cannot be dated, and the owner confirms the fix is
+  live.
+- **An agent's answer through the tool** has no card to send back, so it is given for every
+  sore file its own checks of the work item matched; whoever confirms it sees what it covers.
+  Answers given before this rule cover nothing, and are asked once more where a sore file is
+  matched.
+- **"Hands off" on a pull request needs a sign of the agent.** The GitHub Action counts a pull
+  request as an agent's when it has the label `agent`, a known coding agent's account opened
+  it, or any of its commits was written or pushed by one or has a `Co-authored-by:` trailer
+  naming one; when its commits cannot be read, or a bot it does not know opened it, it is held
+  as an agent's at "hands off". The Bitbucket app uses the same rules (no label there), and
+  holds the change as an agent's when an app or team account it does not know opened or
+  committed to it. An agent that commits without a trailer, a label or an agent account is
+  treated as a person. An agent's answer is still refused at "hands off" wherever it answers
+  through Sore Spot.
+- **An answer on an agent's pull request is bound to its head commit,** and so is any answer
+  that came from an agent or needed a person's confirmation, whoever made the pull request. A
+  new commit after a person confirmed it asks again, and a person confirms again at the
+  current head. An answer confirmed before its pull request was checked has no head and is
+  asked again there. On a person's pull request a person's own answer is not bound to a head:
+  only a push reaching another sore file asks again.
+- **The newest answer of a work item speaks for every check.** An answer given while a pull
+  request waits is bound to it; one given while none waits stands only for checks of no pull
+  request (the panel, an agent's preview), and is never bound to a pull request checked later.
+  A pull request whose work item's newest answer was given for another pull request, or for
+  none, is asked again.
+- **"Hands off" on a pull request whose maker cannot be told holds.** No answer clears it
+  there; a person who may edit the incident lowers the level or the pull request shows who
+  made it.
+- **A deployment names work items only through merged pull requests** (their titles and
+  branches) or, for a commit with none, the keys its subject starts with. A pull request title
+  is read whole, so a key mentioned in a merged pull request's title still counts.
+- **A revert is recognised only by its words:** a title or subject starting with Revert, Back
+  out, Undo or Roll back, git's "This reverts commit", or GitHub's `revert-N-` branch. A revert
+  worded any other way is not seen. A rollback is taken when the run it names is that
+  repository's latest report for the follow-up and not yet rolled back, whatever Jira's
+  search, another repository or the owner recorded since; a deployment recorded by hand since
+  keeps the sore spot healed.
+- **A pipeline's report is dated when Sore Spot receives it.** The Action sends no deployment
+  time; it reports from the deploy job, so receipt follows the deployment. A report re-run
+  long after its deployment is dated late.
+- **The Bitbucket merge check fails open only when it could not connect to Sore Spot at all**
+  (an unknown host, a refused connection, an unreachable host or network, a connect timeout).
+  A 5xx, no reply in 15 seconds, or a connection dropped after it was made (a reset, a broken
+  pipe, any other socket error) means Sore Spot was reached, so the merge is held. A ping only
+  chooses the words: "up but did not finish in time" or "failing, try again".
+- **A Teamwork Graph deployment with no date is not evidence.** It would be stored as now. An
+  undated production rollback beside a dated success gives no verdict; beside a dated
+  rollback, the rollback stands.
+- **With no person looking** (a pull request's check, an agent with no viewer), a follow-up or
+  fix with a Jira security level, read as the app, is counted and never named.
