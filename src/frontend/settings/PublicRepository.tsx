@@ -13,13 +13,12 @@ interface Props {
   isPublic: boolean;
   canEdit: boolean;
   busy: boolean;
-  onChange: (isPublic: boolean) => void;
-  /** The site-wide secret or a Bitbucket workspace: many repositories, always public. */
-  fixed?: boolean;
+  /** Absent for the site-wide secret or a Bitbucket workspace: many repositories, always public. */
+  onChange?: (isPublic: boolean) => void;
 }
 
-export const PublicRepository = ({ id, isPublic, canEdit, busy, onChange, fixed }: Props) => {
-  if (fixed)
+export const PublicRepository = ({ id, isPublic, canEdit, busy, onChange }: Props) => {
+  if (!onChange)
     return (
       <Quiet>
         Its pull requests show only the incident and whom to ask: it covers many repositories, and
