@@ -42,7 +42,9 @@ export interface CardRequest {
   answerOutgrown?: boolean;
   /** The change's answer was given for another pull request of the same work item. */
   answerOtherPullRequest?: boolean;
-  /** An agent's pull request has new commits since its answer was confirmed: asked again. */
+  /** Its answer was given while no pull request waited: a pull request's check asks again. */
+  answerNoPullRequest?: boolean;
+  /** New commits since an answer bound to its head was confirmed: asked again. */
   answerNewCommits?: boolean;
   /** The footprint entries this card matches: what an answer to it is given for. */
   covers?: { entryIds: string[]; names: string[] };

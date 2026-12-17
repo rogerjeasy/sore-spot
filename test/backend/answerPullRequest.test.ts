@@ -1,7 +1,8 @@
 /**
  * An answer is bound to the pull request it was given for: another pull request named after the
  * same work item is asked again, and says why. An answer given with no pull request waiting
- * binds to the first pull request checked after it. A failing pull request check is noted, so that an answer given in
+ * stands only for checks with none (the panel, an agent's preview): a pull request's check asks
+ * for an answer of its own. A failing pull request check is noted, so that an answer given in
  * Jira meanwhile is bound to it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,9 +30,11 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () =>
     latest(state.rows).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
   currentAnswersApplyingTo: async (_key: string, pullRequest: string) =>
-    latest(
-      state.rows.filter((row) => row.pullRequest === undefined || row.pullRequest === pullRequest),
-    ).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
+    latest(state.rows.filter((row) => row.pullRequest === pullRequest)).map((row) => ({
+      ...row,
+      soreSpotId: 'a',
+      changeKey: 'w1',
+    })),
   confirmationsOf: async () => [],
   bindAtCheck: async (ids: readonly string[], pullRequest: string) => {
     for (const row of state.rows)
@@ -89,6 +92,9 @@ vi.mock('../../src/backend/services/cards', () => ({
       currentAnswer: request.answer,
       ...((request as { answerOtherPullRequest?: boolean }).answerOtherPullRequest
         ? { answerOtherPullRequest: true }
+        : {}),
+      ...((request as { answerNoPullRequest?: boolean }).answerNoPullRequest
+        ? { answerNoPullRequest: true }
         : {}),
     })),
 }));
@@ -155,13 +161,13 @@ describe('an answer and the pull request it was given for', () => {
     expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
     expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
   });
-  it('the newest answer that applies stands: one given with none waiting, after this one’s', async () => {
+  it('a pull request’s own answer stands, never a newer one given with none waiting', async () => {
     state.rows = [
       { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
       { id: 'r2', at: '2026-10-05T00:00:00.000Z' },
       { id: 'r3', pullRequest: 'acme/app#13', at: '2026-10-06T00:00:00.000Z' },
     ];
-    expect((await fromPullRequest('acme/app#12')).cards[0]?.currentAnswer?.id).toBe('r2');
+    expect((await fromPullRequest('acme/app#12')).cards[0]?.currentAnswer?.id).toBe('r1');
     expect((await fromPullRequest('acme/app#13')).cards[0]?.currentAnswer?.id).toBe('r3');
   });
   it('a newer answer for another pull request never clears this one', async () => {
@@ -192,13 +198,17 @@ describe('an answer and the pull request it was given for', () => {
     expect(state.batches).toEqual([['acme/app#13', 'aaaaaaa1', 2, 2]]);
     expect(state.noted).toEqual([]);
   });
-  it('an answer given with no pull request waiting binds to the first pull request checked', async () => {
+  it('an answer given with no pull request waiting binds to no pull request checked after it', async () => {
     state.rows = [{ id: 'r1', at: '2026-10-04T00:00:00.000Z' }];
-    expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
+    const first = await fromPullRequest('acme/app#13');
+    expect(first.outcome).toBe('answer_needed');
+    expect(first.cards[0]).toMatchObject({ answerNoPullRequest: true });
+    expect(first.cards[0]?.currentAnswer).toBeUndefined();
+    expect(state.rows[0]?.pullRequest).toBeUndefined();
+    // A pull request whose title names the same work item cannot take it either.
+    expect((await fromPullRequest('acme/app#14')).outcome).toBe('answer_needed');
+    // It still stands where no pull request is checked: the panel, an agent's preview.
     expect((await fromPullRequest()).outcome).toBe('note');
-    const other = await fromPullRequest('acme/app#14');
-    expect(other.outcome).toBe('answer_needed');
-    expect(other.cards[0]).toMatchObject({ answerOtherPullRequest: true });
   });
   it('a check that names no pull request, as an older Action’s, is not asked again', async () => {
     state.rows = [{ id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' }];

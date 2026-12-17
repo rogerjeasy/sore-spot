@@ -147,6 +147,7 @@ function flagsOf(request: CardRequest) {
     ...(request.cure ? { cure: true as const } : {}),
     ...(request.answerOutgrown ? { answerOutgrown: true as const } : {}),
     ...(request.answerOtherPullRequest ? { answerOtherPullRequest: true as const } : {}),
+    ...(request.answerNoPullRequest ? { answerNoPullRequest: true as const } : {}),
     ...(request.answerNewCommits ? { answerNewCommits: true as const } : {}),
   };
 }

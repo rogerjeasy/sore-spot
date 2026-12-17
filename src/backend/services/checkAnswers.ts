@@ -1,17 +1,19 @@
 /**
  * The check's answers: which one stands for a sore spot, and when one is asked again. An answer
  * belongs to the footprint entries its card showed, not to the work item: a push that reaches
- * more of the sore code is asked again. An answer also belongs to one pull request: the one it
- * was given or confirmed for, or, given with none waiting, the first checked after it. Another
- * pull request of the same work item is asked again. On an agent's pull request, or one whose
- * maker cannot be told, it belongs to the head commit it was confirmed at: a new commit asks
- * again, so a person confirms again. On a person's pull request a new commit does not.
+ * more of the sore code is asked again. An answer also belongs to one pull request: the one that
+ * waited when it was given, or the one a person confirmed it for. Given while none waited, it
+ * stands only for checks of no pull request (the panel, an agent's preview); a pull request's
+ * check asks for its own. Another pull request of the same work item is asked again, whatever
+ * its title names. An answer that came from an agent or needed a person's confirmation belongs
+ * to the head commit it was confirmed at, and so does any answer on an agent's pull request or
+ * one whose maker cannot be told: a new commit asks again, so a person confirms again. A
+ * person's own answer on a person's pull request is not bound to a head.
  */
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
 import type { CheckOutcome } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
 import {
-  bindAtCheck,
   confirmationsOf,
   currentAnswersApplyingTo,
   currentAnswersOfChange,
@@ -36,14 +38,13 @@ export interface GivenAnswer {
   headSha?: string;
   /** A person confirmed it, at the head its newest confirmation names, if any. */
   confirmed?: { headSha?: string };
+  /** It came from an agent or needed a person's confirmation: bound to its head on any pull request. */
+  headBound?: boolean;
 }
 
-/** The pull request a check is of, and whether it binds the answers given with none waiting. */
+/** The pull request a check is of. */
 export interface CheckedAt {
   pullRequest?: string;
-  headSha?: string;
-  /** A check that records: a preview binds nothing. */
-  binds: boolean;
 }
 
 async function rowsOf(changeKey: string, pullRequest: string | undefined): Promise<AnswerRow[]> {
@@ -54,13 +55,6 @@ async function rowsOf(changeKey: string, pullRequest: string | undefined): Promi
   const chosen = new Map([...latest, ...applying].map((row) => [row.soreSpotId, row]));
   return [...chosen.values()];
 }
-
-/**
- * The answers this pull request binds: those given with none waiting. Read again afterwards:
- * another pull request's check may have bound one first.
- */
-const toBind = (rows: readonly AnswerRow[]): string[] =>
-  rows.filter((row) => row.pullRequest === undefined).map((row) => row.id);
 
 /**
  * The head commit a person stood behind: the confirmation's, when the answer was confirmed or
@@ -75,22 +69,16 @@ function confirmedHead(row: AnswerRow, confirmations: Map<string, ConfirmationRo
 
 /**
  * The current answer this change has given, per sore spot. A pull request's check takes the
- * newest answer that applies to it: one given for it, or one given with no pull request
- * waiting, which it then binds. An answer given for another pull request never stands for it;
- * it is kept only to say why the card asks again.
+ * newest answer given for it. One given for another pull request, or with none waiting, never
+ * stands for it; it is kept only to say why the card asks again. A check binds nothing: only an
+ * answer or a confirmation given while the pull request waits does.
  */
 export async function answersOf(
   change: NamedWorkItem | undefined,
-  at: CheckedAt = { binds: false },
+  at: CheckedAt = {},
 ): Promise<Map<string, GivenAnswer>> {
   if (!change) return new Map();
-  const key = changeKeyOf(change.item.id);
-  let rows = await rowsOf(key, at.pullRequest);
-  const binding = at.binds && at.pullRequest ? toBind(rows) : [];
-  if (at.pullRequest && binding.length > 0) {
-    await bindAtCheck(binding, at.pullRequest);
-    rows = await rowsOf(key, at.pullRequest);
-  }
+  const rows = await rowsOf(changeKeyOf(change.item.id), at.pullRequest);
   const [views, confirmations] = await Promise.all([
     toAnswerViews(rows),
     confirmationsOf(rows.map((row) => row.id)),
@@ -111,6 +99,7 @@ export async function answersOf(
                 pullRequest: row.pullRequest,
                 ...(headSha ? { headSha } : {}),
                 ...(confirmation ? { confirmed: { headSha: confirmation.headSha } } : {}),
+                ...(row.actorKind === 'agent' || row.neededConfirmation ? { headBound: true } : {}),
               },
             ] as const,
           ]
@@ -133,18 +122,27 @@ const forOtherPullRequest = (given: GivenAnswer, pullRequest: string | undefined
   given.pullRequest !== undefined && pullRequest !== undefined && given.pullRequest !== pullRequest;
 
 /**
- * New commits since it was confirmed, on a pull request an agent made or may have made. A head
- * that is not known, on either side, asks again too: it fails closed. A check that names no
- * pull request (the panel, an older Action) is not bound to a head at all.
+ * Given while no pull request waited, checked now for one: it does not stand for it. A pull
+ * request's title is its author's to write, so naming the work item binds nothing.
+ */
+const forNoPullRequest = (given: GivenAnswer, pullRequest: string | undefined): boolean =>
+  given.pullRequest === undefined && pullRequest !== undefined;
+
+/**
+ * New commits since it was confirmed: on a pull request an agent made or may have made, or for
+ * an answer that came from an agent or needed a person's confirmation, whoever the check took
+ * the pull request's maker for. A head that is not known, on either side, asks again too: it
+ * fails closed. A check that names no pull request (the panel, an older Action) is not bound to
+ * a head at all.
  */
 const hasNewCommits = (given: GivenAnswer, now: Now): boolean =>
-  now.byAgent === true &&
+  (now.byAgent === true || given.headBound === true) &&
   now.pullRequest !== undefined &&
   (now.headSha === undefined || given.headSha !== now.headSha);
 
 type AskedAgain = Pick<
   CardRequest,
-  'answerOutgrown' | 'answerOtherPullRequest' | 'answerNewCommits'
+  'answerOutgrown' | 'answerOtherPullRequest' | 'answerNoPullRequest' | 'answerNewCommits'
 >;
 
 interface Now {
@@ -165,6 +163,8 @@ export function standing(
   if (given === undefined || now.planningOnly) return { answer: given?.view, askedAgain: {} };
   if (forOtherPullRequest(given, now.pullRequest))
     return { askedAgain: { answerOtherPullRequest: true } };
+  if (forNoPullRequest(given, now.pullRequest))
+    return { askedAgain: { answerNoPullRequest: true } };
   if (hasNewCommits(given, now)) return { askedAgain: { answerNewCommits: true } };
   if (!answerCovers(given, now.matched)) return { askedAgain: { answerOutgrown: true } };
   return { answer: given.view, askedAgain: {} };
