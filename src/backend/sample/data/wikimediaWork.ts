@@ -48,7 +48,7 @@ export const WIKIMEDIA_FOLLOW_UPS: SampleIssue[] = [
     title: 'Investigating using CI to automate testing VCL changes against all cluster/dc combos',
     priority: 'Low',
     createdOn: '2019-02-14',
-    later: `${stillOpen} A deployment recorded for it in this replay is a demo of what would happen when it ships. It has not shipped.`,
+    later: `${stillOpen} A deployment recorded for it in this replay is a demo of what would happen when it ships. In Wikimedia’s own tracker, it has not shipped.`,
   }),
   followUp({
     task: 'T184086',
