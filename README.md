@@ -21,7 +21,14 @@ the incident's fix touched _sore_ until that follow-up is **deployed to producti
   sorts by them.
 - **Heal.** When the follow-up's production deployment is recorded in Jira, the warning
   stops by itself, waiting work is told to go ahead, and the stopgap is flagged safe to
-  remove.
+  remove. It needs Done and a production deployment on record, with these exceptions. Done
+  alone heals when the incident's owner said at review that the follow-up has no code (a
+  runbook, say). A finished Jira Service Management change record to Production counts as the
+  deployment. The owner may confirm the fix is live where no record can be written, read or
+  dated. On a site with no deployment information, work done before Sore Spot was installed
+  counts as history. And a deployment does not heal when it came more than 7 days before
+  Done, when Jira's search cannot date it, or when a change record gives no date: the owner
+  confirms instead.
 
 **[Install Sore Spot for Jira][install-jira]**, then open **Apps → Sore Spot → Start
 here**. App ID `21bfc380-4a78-40a3-92ab-d1de3e5bd714`.
@@ -147,8 +154,11 @@ Every feature in detail: [docs/features.md](docs/features.md).
   record is replaced by its own sequence number, and a notification may, rarely, go twice. An
   effect that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
   changes nothing.
-- **One secret per repository.** Bridge requests are signed (HMAC-SHA256), refused after five
-  minutes or if seen before. An answer through the bridge counts only for a person Jira
+- **One secret per pairing.** A GitHub pairing covers one repository and a Bitbucket pairing
+  one workspace; the legacy site-wide shared secret still works until an admin removes it. A
+  GitHub pairing made now reports deployments only with its own deployment secret, unless an
+  admin allows the check's secret. Bridge requests are signed (HMAC-SHA256), refused after
+  five minutes or if seen before. An answer through the bridge counts only for a person Jira
   confirms can see the work item.
 
 ```bash

@@ -485,8 +485,9 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   answer, the files of a merged pull request, past commits' keys and then their files, past
   commits that changed known fixes' files, and a pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
   older than five minutes, or seen before.
-- **One secret per repository.** A Jira admin pairs a named scope under Settings: one GitHub
-  repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
+- **One secret per pairing.** A Jira admin pairs a named scope under Settings: one GitHub
+  repository, or one Bitbucket workspace. The legacy site-wide shared secret still works
+  until an admin removes it. Its secret is shown once, kept encrypted, and good
   for that scope only: a request it signs is refused when it names another repository, comes
   from the other code host, or is a kind that code host never sends (GitHub never answers,
   Bitbucket never reports deployments), and it acts only on sore spots whose approved files
@@ -495,9 +496,10 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   default). A file that names its repository by name alone, such as `puppet`, says nothing of
   the owner, so it matches only a pairing for one GitHub repository of that name, never a
   Bitbucket workspace or the site-wide secret, which speak for many. Each pairing is renewed
-  or removed alone. A GitHub pairing may also hold a **deployment secret** (Settings, "Make a
-  deployment secret", shown once), meant to be kept only as an environment secret of the
-  protected `production` environment: the check's secret is on every pull request's run, so
+  or removed alone. A GitHub pairing also holds a **deployment secret** (Settings, "Make a
+  deployment secret", shown once): a pairing made now needs one to report deployments, unless
+  the admin allowed the check's secret, and one made before may add one. It is meant to be
+  kept only as an environment secret of the protected `production` environment: the check's secret is on every pull request's run, so
   any branch could sign a deployment with it. Once a pairing has a deployment secret, a
   deployment signed with the check's secret is refused, and the deployment secret signs
   deployments only; the bridge tries both and keeps the one that signed. The old shared
