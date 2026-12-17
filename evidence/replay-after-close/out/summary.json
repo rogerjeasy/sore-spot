@@ -1,0 +1,1785 @@
+{
+ "design": "DESIGN.md (pre-registered)",
+ "bootstrap_replicates": 2000,
+ "bootstrap_seed": 20261217,
+ "after_days_cap": 365,
+ "file_year_days": 365.25,
+ "network_calls_replay_caches": {
+  "wikimedia": 0,
+  "gitlab": 0
+ },
+ "baseline_reproduced": {
+  "wikimedia": [
+   162,
+   10,
+   4050,
+   61
+  ],
+  "gitlab": [
+   1217,
+   119,
+   30350,
+   1278
+  ]
+ },
+ "orgs": {
+  "wikimedia": {
+   "incidents_A": 61,
+   "incidents_all_followups_closed": 42,
+   "incidents_with_a_followup_still_open": 19,
+   "incidents_with_units": 61,
+   "asof_last_day": "2026-12-07",
+   "median_days_first_window_start_to_close": 203,
+   "primary_incidents_with_after_days": 42,
+   "primary_after_days_median": 365.0,
+   "primary_open_days_median": 204.5
+  },
+  "gitlab": {
+   "incidents_A": 166,
+   "incidents_all_followups_closed": 157,
+   "incidents_with_a_followup_still_open": 9,
+   "incidents_with_units": 163,
+   "asof_last_day": "2026-12-09",
+   "median_days_first_window_start_to_close": 93,
+   "primary_incidents_with_after_days": 154,
+   "primary_after_days_median": 365.0,
+   "primary_open_days_median": 85.0
+  }
+ },
+ "results": {
+  "reinjury": {
+   "primary": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 126.7,
+      "control_events": 27,
+      "control_file_years": 3166.6,
+      "fix_rate_per_file_year": 0.032,
+      "control_rate_per_file_year": 0.009
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 116.2,
+      "control_events": 10,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 0.034,
+      "control_rate_per_file_year": 0.003
+     },
+     "RR_open": 3.704,
+     "RR_open_ci95": [
+      0.0,
+      10.58
+     ],
+     "RR_after": 10.0,
+     "RR_after_ci95": [
+      2.5,
+      50.0
+     ],
+     "R": 2.7,
+     "R_ci95": [
+      0.447,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 2,
+     "R_bootstrap_share_inf": 0.047,
+     "R_bootstrap_share_zero": 0.0115
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 324,
+      "fix_file_years": 792.5,
+      "control_events": 2544,
+      "control_file_years": 19762.9,
+      "fix_rate_per_file_year": 0.409,
+      "control_rate_per_file_year": 0.129
+     },
+     "after": {
+      "fix_events": 260,
+      "fix_file_years": 1017.4,
+      "control_events": 2332,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 0.256,
+      "control_rate_per_file_year": 0.092
+     },
+     "RR_open": 3.176,
+     "RR_open_ci95": [
+      2.351,
+      4.061
+     ],
+     "RR_after": 2.78,
+     "RR_after_ci95": [
+      2.161,
+      3.485
+     ],
+     "R": 0.875,
+     "R_ci95": [
+      0.641,
+      1.214
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.182,
+     "RR_open_ci95": [
+      2.354,
+      4.066
+     ],
+     "RR_after": 2.811,
+     "RR_after_ci95": [
+      2.199,
+      3.527
+     ],
+     "R": 0.883,
+     "R_ci95": [
+      0.649,
+      1.22
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V1_equal_windows": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 2,
+      "fix_file_years": 48.9,
+      "control_events": 10,
+      "control_file_years": 1222.9,
+      "fix_rate_per_file_year": 0.041,
+      "control_rate_per_file_year": 0.008
+     },
+     "after": {
+      "fix_events": 1,
+      "fix_file_years": 48.9,
+      "control_events": 6,
+      "control_file_years": 1222.9,
+      "fix_rate_per_file_year": 0.02,
+      "control_rate_per_file_year": 0.005
+     },
+     "RR_open": 5.0,
+     "RR_open_ci95": [
+      0.0,
+      25.0
+     ],
+     "RR_after": 4.167,
+     "RR_after_ci95": [
+      0.0,
+      5.0
+     ],
+     "R": 0.833,
+     "R_ci95": [
+      0.0,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 430,
+     "R_bootstrap_share_inf": 0.2205,
+     "R_bootstrap_share_zero": 0.138
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 138,
+      "fix_file_years": 365.0,
+      "control_events": 1029,
+      "control_file_years": 9089.2,
+      "fix_rate_per_file_year": 0.378,
+      "control_rate_per_file_year": 0.113
+     },
+     "after": {
+      "fix_events": 67,
+      "fix_file_years": 365.0,
+      "control_events": 736,
+      "control_file_years": 9089.2,
+      "fix_rate_per_file_year": 0.184,
+      "control_rate_per_file_year": 0.081
+     },
+     "RR_open": 3.339,
+     "RR_open_ci95": [
+      2.254,
+      5.02
+     ],
+     "RR_after": 2.267,
+     "RR_after_ci95": [
+      1.487,
+      3.315
+     ],
+     "R": 0.679,
+     "R_ci95": [
+      0.434,
+      1.035
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.355,
+     "RR_open_ci95": [
+      2.273,
+      5.008
+     ],
+     "RR_after": 2.282,
+     "RR_after_ci95": [
+      1.512,
+      3.315
+     ],
+     "R": 0.68,
+     "R_ci95": [
+      0.438,
+      1.03
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V2_after_to_asof": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 126.7,
+      "control_events": 27,
+      "control_file_years": 3166.6,
+      "fix_rate_per_file_year": 0.032,
+      "control_rate_per_file_year": 0.009
+     },
+     "after": {
+      "fix_events": 19,
+      "fix_file_years": 576.5,
+      "control_events": 66,
+      "control_file_years": 14412.7,
+      "fix_rate_per_file_year": 0.033,
+      "control_rate_per_file_year": 0.005
+     },
+     "RR_open": 3.704,
+     "RR_open_ci95": [
+      0.0,
+      10.58
+     ],
+     "RR_after": 7.197,
+     "RR_after_ci95": [
+      2.914,
+      11.072
+     ],
+     "R": 1.943,
+     "R_ci95": [
+      0.535,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0435,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 324,
+      "fix_file_years": 792.5,
+      "control_events": 2544,
+      "control_file_years": 19762.9,
+      "fix_rate_per_file_year": 0.409,
+      "control_rate_per_file_year": 0.129
+     },
+     "after": {
+      "fix_events": 579,
+      "fix_file_years": 3331.2,
+      "control_events": 5830,
+      "control_file_years": 83103.8,
+      "fix_rate_per_file_year": 0.174,
+      "control_rate_per_file_year": 0.07
+     },
+     "RR_open": 3.176,
+     "RR_open_ci95": [
+      2.351,
+      4.061
+     ],
+     "RR_after": 2.478,
+     "RR_after_ci95": [
+      1.963,
+      3.04
+     ],
+     "R": 0.78,
+     "R_ci95": [
+      0.569,
+      1.106
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.182,
+     "RR_open_ci95": [
+      2.354,
+      4.066
+     ],
+     "RR_after": 2.53,
+     "RR_after_ci95": [
+      2.024,
+      3.088
+     ],
+     "R": 0.795,
+     "R_ci95": [
+      0.586,
+      1.124
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V3_files_alive_at_close": {
+    "wikimedia": {
+     "incidents": 38,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 70.5,
+      "control_events": 24,
+      "control_file_years": 1725.2,
+      "fix_rate_per_file_year": 0.057,
+      "control_rate_per_file_year": 0.014
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 97.4,
+      "control_events": 10,
+      "control_file_years": 2517.3,
+      "fix_rate_per_file_year": 0.041,
+      "control_rate_per_file_year": 0.004
+     },
+     "RR_open": 4.078,
+     "RR_open_ci95": [
+      0.0,
+      12.768
+     ],
+     "RR_after": 10.335,
+     "RR_after_ci95": [
+      2.748,
+      54.705
+     ],
+     "R": 2.534,
+     "R_ci95": [
+      0.402,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 3,
+     "R_bootstrap_share_inf": 0.043,
+     "R_bootstrap_share_zero": 0.012
+    },
+    "gitlab": {
+     "incidents": 153,
+     "open": {
+      "fix_events": 316,
+      "fix_file_years": 646.4,
+      "control_events": 2388,
+      "control_file_years": 15320.7,
+      "fix_rate_per_file_year": 0.489,
+      "control_rate_per_file_year": 0.156
+     },
+     "after": {
+      "fix_events": 260,
+      "fix_file_years": 933.4,
+      "control_events": 2332,
+      "control_file_years": 23631.5,
+      "fix_rate_per_file_year": 0.279,
+      "control_rate_per_file_year": 0.099
+     },
+     "RR_open": 3.136,
+     "RR_open_ci95": [
+      2.368,
+      3.973
+     ],
+     "RR_after": 2.823,
+     "RR_after_ci95": [
+      2.187,
+      3.526
+     ],
+     "R": 0.9,
+     "R_ci95": [
+      0.67,
+      1.224
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.145,
+     "RR_open_ci95": [
+      2.384,
+      3.992
+     ],
+     "RR_after": 2.854,
+     "RR_after_ci95": [
+      2.21,
+      3.574
+     ],
+     "R": 0.907,
+     "R_ci95": [
+      0.675,
+      1.228
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V4_busy_files_out": {
+    "wikimedia": {
+     "incidents": 38,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 121.0,
+      "control_events": 25,
+      "control_file_years": 3025.9,
+      "fix_rate_per_file_year": 0.033,
+      "control_rate_per_file_year": 0.008
+     },
+     "after": {
+      "fix_events": 1,
+      "fix_file_years": 103.2,
+      "control_events": 10,
+      "control_file_years": 2578.8,
+      "fix_rate_per_file_year": 0.01,
+      "control_rate_per_file_year": 0.004
+     },
+     "RR_open": 4.0,
+     "RR_open_ci95": [
+      0.0,
+      11.842
+     ],
+     "RR_after": 2.5,
+     "RR_after_ci95": [
+      0.0,
+      4.545
+     ],
+     "R": 0.625,
+     "R_ci95": [
+      0.0,
+      2.0
+     ],
+     "R_bootstrap_undefined_0_over_0": 86,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.314
+    },
+    "gitlab": {
+     "incidents": 143,
+     "open": {
+      "fix_events": 72,
+      "fix_file_years": 646.2,
+      "control_events": 293,
+      "control_file_years": 16115.9,
+      "fix_rate_per_file_year": 0.111,
+      "control_rate_per_file_year": 0.018
+     },
+     "after": {
+      "fix_events": 36,
+      "fix_file_years": 875.0,
+      "control_events": 379,
+      "control_file_years": 21822.3,
+      "fix_rate_per_file_year": 0.041,
+      "control_rate_per_file_year": 0.017
+     },
+     "RR_open": 6.129,
+     "RR_open_ci95": [
+      3.51,
+      9.857
+     ],
+     "RR_after": 2.369,
+     "RR_after_ci95": [
+      1.352,
+      3.756
+     ],
+     "R": 0.387,
+     "R_ci95": [
+      0.175,
+      0.779
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 5.962,
+     "RR_open_ci95": [
+      3.56,
+      9.218
+     ],
+     "RR_after": 2.372,
+     "RR_after_ci95": [
+      1.355,
+      3.708
+     ],
+     "R": 0.398,
+     "R_ci95": [
+      0.188,
+      0.773
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V5_resolved_only_wikimedia": {
+    "wikimedia": {
+     "incidents": 37,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 79.4,
+      "control_events": 18,
+      "control_file_years": 1985.8,
+      "fix_rate_per_file_year": 0.05,
+      "control_rate_per_file_year": 0.009
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 108.4,
+      "control_events": 10,
+      "control_file_years": 2709.9,
+      "fix_rate_per_file_year": 0.037,
+      "control_rate_per_file_year": 0.004
+     },
+     "RR_open": 5.556,
+     "RR_open_ci95": [
+      0.0,
+      18.75
+     ],
+     "RR_after": 10.0,
+     "RR_after_ci95": [
+      2.778,
+      50.0
+     ],
+     "R": 1.8,
+     "R_ci95": [
+      0.283,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 3,
+     "R_bootstrap_share_inf": 0.0385,
+     "R_bootstrap_share_zero": 0.012
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 324,
+      "fix_file_years": 792.5,
+      "control_events": 2544,
+      "control_file_years": 19762.9,
+      "fix_rate_per_file_year": 0.409,
+      "control_rate_per_file_year": 0.129
+     },
+     "after": {
+      "fix_events": 260,
+      "fix_file_years": 1017.4,
+      "control_events": 2332,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 0.256,
+      "control_rate_per_file_year": 0.092
+     },
+     "RR_open": 3.176,
+     "RR_open_ci95": [
+      2.31,
+      4.082
+     ],
+     "RR_after": 2.78,
+     "RR_after_ci95": [
+      2.149,
+      3.487
+     ],
+     "R": 0.875,
+     "R_ci95": [
+      0.642,
+      1.238
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.193,
+     "RR_open_ci95": [
+      2.34,
+      4.092
+     ],
+     "RR_after": 2.811,
+     "RR_after_ci95": [
+      2.189,
+      3.523
+     ],
+     "R": 0.88,
+     "R_ci95": [
+      0.648,
+      1.234
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V6_B_at_least_7_days_after_A": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 126.7,
+      "control_events": 27,
+      "control_file_years": 3166.6,
+      "fix_rate_per_file_year": 0.032,
+      "control_rate_per_file_year": 0.009
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 116.2,
+      "control_events": 10,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 0.034,
+      "control_rate_per_file_year": 0.003
+     },
+     "RR_open": 3.704,
+     "RR_open_ci95": [
+      0.0,
+      10.58
+     ],
+     "RR_after": 10.0,
+     "RR_after_ci95": [
+      2.5,
+      50.0
+     ],
+     "R": 2.7,
+     "R_ci95": [
+      0.447,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 2,
+     "R_bootstrap_share_inf": 0.047,
+     "R_bootstrap_share_zero": 0.0115
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 320,
+      "fix_file_years": 792.5,
+      "control_events": 2523,
+      "control_file_years": 19762.9,
+      "fix_rate_per_file_year": 0.404,
+      "control_rate_per_file_year": 0.128
+     },
+     "after": {
+      "fix_events": 260,
+      "fix_file_years": 1017.4,
+      "control_events": 2332,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 0.256,
+      "control_rate_per_file_year": 0.092
+     },
+     "RR_open": 3.163,
+     "RR_open_ci95": [
+      2.343,
+      4.025
+     ],
+     "RR_after": 2.78,
+     "RR_after_ci95": [
+      2.161,
+      3.485
+     ],
+     "R": 0.879,
+     "R_ci95": [
+      0.643,
+      1.225
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.169,
+     "RR_open_ci95": [
+      2.35,
+      4.038
+     ],
+     "RR_after": 2.811,
+     "RR_after_ci95": [
+      2.199,
+      3.527
+     ],
+     "R": 0.887,
+     "R_ci95": [
+      0.651,
+      1.231
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V7_aftershock_days_out": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 4,
+      "fix_file_years": 117.9,
+      "control_events": 25,
+      "control_file_years": 2947.4,
+      "fix_rate_per_file_year": 0.034,
+      "control_rate_per_file_year": 0.008
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 116.2,
+      "control_events": 10,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 0.034,
+      "control_rate_per_file_year": 0.003
+     },
+     "RR_open": 4.0,
+     "RR_open_ci95": [
+      0.0,
+      11.765
+     ],
+     "RR_after": 10.0,
+     "RR_after_ci95": [
+      2.5,
+      50.0
+     ],
+     "R": 2.5,
+     "R_ci95": [
+      0.402,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 2,
+     "R_bootstrap_share_inf": 0.047,
+     "R_bootstrap_share_zero": 0.0115
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 281,
+      "fix_file_years": 730.6,
+      "control_events": 2330,
+      "control_file_years": 18219.6,
+      "fix_rate_per_file_year": 0.385,
+      "control_rate_per_file_year": 0.128
+     },
+     "after": {
+      "fix_events": 260,
+      "fix_file_years": 1017.4,
+      "control_events": 2332,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 0.256,
+      "control_rate_per_file_year": 0.092
+     },
+     "RR_open": 3.008,
+     "RR_open_ci95": [
+      2.139,
+      3.86
+     ],
+     "RR_after": 2.78,
+     "RR_after_ci95": [
+      2.161,
+      3.485
+     ],
+     "R": 0.924,
+     "R_ci95": [
+      0.673,
+      1.321
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 3.018,
+     "RR_open_ci95": [
+      2.143,
+      3.856
+     ],
+     "RR_after": 2.811,
+     "RR_after_ci95": [
+      2.199,
+      3.527
+     ],
+     "R": 0.931,
+     "R_ci95": [
+      0.679,
+      1.327
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "placebo": {
+    "wikimedia": {
+     "incidents": 19,
+     "open": {
+      "fix_events": 5,
+      "fix_file_years": 22.9,
+      "control_events": 5,
+      "control_file_years": 571.5,
+      "fix_rate_per_file_year": 0.219,
+      "control_rate_per_file_year": 0.009
+     },
+     "after": {
+      "fix_events": 4,
+      "fix_file_years": 40.8,
+      "control_events": 10,
+      "control_file_years": 1019.7,
+      "fix_rate_per_file_year": 0.098,
+      "control_rate_per_file_year": 0.01
+     },
+     "RR_open": 25.0,
+     "RR_open_ci95": [
+      0.0,
+      "unbounded"
+     ],
+     "RR_after": 10.0,
+     "RR_after_ci95": [
+      1.385,
+      "unbounded"
+     ],
+     "R": 0.4,
+     "R_ci95": [
+      0.0,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 24,
+     "R_bootstrap_share_inf": 0.055,
+     "R_bootstrap_share_zero": 0.107
+    },
+    "gitlab": {
+     "incidents": 8,
+     "open": {
+      "fix_events": 3,
+      "fix_file_years": 16.0,
+      "control_events": 87,
+      "control_file_years": 398.9,
+      "fix_rate_per_file_year": 0.188,
+      "control_rate_per_file_year": 0.218
+     },
+     "after": {
+      "fix_events": 5,
+      "fix_file_years": 58.3,
+      "control_events": 142,
+      "control_file_years": 1457.5,
+      "fix_rate_per_file_year": 0.086,
+      "control_rate_per_file_year": 0.097
+     },
+     "RR_open": 0.862,
+     "RR_open_ci95": [
+      0.0,
+      2.206
+     ],
+     "RR_after": 0.88,
+     "RR_after_ci95": [
+      0.203,
+      2.886
+     ],
+     "R": 1.021,
+     "R_ci95": [
+      0.531,
+      "unbounded"
+     ],
+     "R_bootstrap_undefined_0_over_0": 47,
+     "R_bootstrap_share_inf": 0.08,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.174,
+     "RR_open_ci95": [
+      0.833,
+      8.696
+     ],
+     "RR_after": 1.48,
+     "RR_after_ci95": [
+      0.658,
+      5.0
+     ],
+     "R": 0.681,
+     "R_ci95": [
+      0.277,
+      1.929
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.005,
+     "R_bootstrap_share_zero": 0.0
+    }
+   }
+  },
+  "change_rate": {
+   "primary": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 1586,
+      "fix_file_years": 126.3,
+      "control_events": 17119,
+      "control_file_years": 3158.2,
+      "fix_rate_per_file_year": 12.554,
+      "control_rate_per_file_year": 5.42
+     },
+     "after": {
+      "fix_events": 5377,
+      "fix_file_years": 116.2,
+      "control_events": 33474,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 46.292,
+      "control_rate_per_file_year": 11.528
+     },
+     "RR_open": 2.316,
+     "RR_open_ci95": [
+      1.555,
+      3.31
+     ],
+     "RR_after": 4.016,
+     "RR_after_ci95": [
+      2.09,
+      5.545
+     ],
+     "R": 1.734,
+     "R_ci95": [
+      1.088,
+      2.316
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 55035,
+      "fix_file_years": 789.3,
+      "control_events": 615437,
+      "control_file_years": 19682.5,
+      "fix_rate_per_file_year": 69.731,
+      "control_rate_per_file_year": 31.268
+     },
+     "after": {
+      "fix_events": 58881,
+      "fix_file_years": 1017.4,
+      "control_events": 640307,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 57.875,
+      "control_rate_per_file_year": 25.241
+     },
+     "RR_open": 2.23,
+     "RR_open_ci95": [
+      1.698,
+      2.938
+     ],
+     "RR_after": 2.293,
+     "RR_after_ci95": [
+      1.762,
+      2.947
+     ],
+     "R": 1.028,
+     "R_ci95": [
+      0.811,
+      1.266
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.232,
+     "RR_open_ci95": [
+      1.713,
+      2.924
+     ],
+     "RR_after": 2.378,
+     "RR_after_ci95": [
+      1.843,
+      3.024
+     ],
+     "R": 1.065,
+     "R_ci95": [
+      0.848,
+      1.299
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V1_equal_windows": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 1132,
+      "fix_file_years": 48.7,
+      "control_events": 9994,
+      "control_file_years": 1216.6,
+      "fix_rate_per_file_year": 23.261,
+      "control_rate_per_file_year": 8.214
+     },
+     "after": {
+      "fix_events": 958,
+      "fix_file_years": 48.7,
+      "control_events": 8409,
+      "control_file_years": 1216.6,
+      "fix_rate_per_file_year": 19.685,
+      "control_rate_per_file_year": 6.912
+     },
+     "RR_open": 2.832,
+     "RR_open_ci95": [
+      1.662,
+      3.99
+     ],
+     "RR_after": 2.848,
+     "RR_after_ci95": [
+      1.479,
+      4.171
+     ],
+     "R": 1.006,
+     "R_ci95": [
+      0.777,
+      1.217
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 24093,
+      "fix_file_years": 362.7,
+      "control_events": 259781,
+      "control_file_years": 9030.5,
+      "fix_rate_per_file_year": 66.428,
+      "control_rate_per_file_year": 28.767
+     },
+     "after": {
+      "fix_events": 26945,
+      "fix_file_years": 362.7,
+      "control_events": 289687,
+      "control_file_years": 9030.5,
+      "fix_rate_per_file_year": 74.292,
+      "control_rate_per_file_year": 32.079
+     },
+     "RR_open": 2.309,
+     "RR_open_ci95": [
+      1.627,
+      3.263
+     ],
+     "RR_after": 2.316,
+     "RR_after_ci95": [
+      1.56,
+      3.487
+     ],
+     "R": 1.003,
+     "R_ci95": [
+      0.866,
+      1.161
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.328,
+     "RR_open_ci95": [
+      1.663,
+      3.252
+     ],
+     "RR_after": 2.331,
+     "RR_after_ci95": [
+      1.592,
+      3.465
+     ],
+     "R": 1.001,
+     "R_ci95": [
+      0.868,
+      1.156
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V2_after_to_asof": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 1586,
+      "fix_file_years": 126.3,
+      "control_events": 17119,
+      "control_file_years": 3158.2,
+      "fix_rate_per_file_year": 12.554,
+      "control_rate_per_file_year": 5.42
+     },
+     "after": {
+      "fix_events": 21949,
+      "fix_file_years": 576.5,
+      "control_events": 127674,
+      "control_file_years": 14412.7,
+      "fix_rate_per_file_year": 38.072,
+      "control_rate_per_file_year": 8.858
+     },
+     "RR_open": 2.316,
+     "RR_open_ci95": [
+      1.555,
+      3.31
+     ],
+     "RR_after": 4.298,
+     "RR_after_ci95": [
+      1.908,
+      6.145
+     ],
+     "R": 1.856,
+     "R_ci95": [
+      1.06,
+      2.571
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 55035,
+      "fix_file_years": 789.3,
+      "control_events": 615437,
+      "control_file_years": 19682.5,
+      "fix_rate_per_file_year": 69.731,
+      "control_rate_per_file_year": 31.268
+     },
+     "after": {
+      "fix_events": 205491,
+      "fix_file_years": 3331.2,
+      "control_events": 2112783,
+      "control_file_years": 83103.8,
+      "fix_rate_per_file_year": 61.687,
+      "control_rate_per_file_year": 25.423
+     },
+     "RR_open": 2.23,
+     "RR_open_ci95": [
+      1.698,
+      2.938
+     ],
+     "RR_after": 2.426,
+     "RR_after_ci95": [
+      1.751,
+      3.214
+     ],
+     "R": 1.088,
+     "R_ci95": [
+      0.767,
+      1.51
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.232,
+     "RR_open_ci95": [
+      1.713,
+      2.924
+     ],
+     "RR_after": 2.533,
+     "RR_after_ci95": [
+      1.865,
+      3.31
+     ],
+     "R": 1.135,
+     "R_ci95": [
+      0.822,
+      1.551
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V3_files_alive_at_close": {
+    "wikimedia": {
+     "incidents": 38,
+     "open": {
+      "fix_events": 1409,
+      "fix_file_years": 70.2,
+      "control_events": 12724,
+      "control_file_years": 1718.1,
+      "fix_rate_per_file_year": 20.062,
+      "control_rate_per_file_year": 7.406
+     },
+     "after": {
+      "fix_events": 5375,
+      "fix_file_years": 97.4,
+      "control_events": 32463,
+      "control_file_years": 2517.3,
+      "fix_rate_per_file_year": 55.17,
+      "control_rate_per_file_year": 12.896
+     },
+     "RR_open": 2.709,
+     "RR_open_ci95": [
+      1.738,
+      3.869
+     ],
+     "RR_after": 4.278,
+     "RR_after_ci95": [
+      2.233,
+      6.193
+     ],
+     "R": 1.579,
+     "R_ci95": [
+      1.033,
+      2.178
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 153,
+     "open": {
+      "fix_events": 54497,
+      "fix_file_years": 643.5,
+      "control_events": 563455,
+      "control_file_years": 15246.6,
+      "fix_rate_per_file_year": 84.693,
+      "control_rate_per_file_year": 36.956
+     },
+     "after": {
+      "fix_events": 58860,
+      "fix_file_years": 933.4,
+      "control_events": 640300,
+      "control_file_years": 23631.5,
+      "fix_rate_per_file_year": 63.061,
+      "control_rate_per_file_year": 27.095
+     },
+     "RR_open": 2.292,
+     "RR_open_ci95": [
+      1.734,
+      3.046
+     ],
+     "RR_after": 2.327,
+     "RR_after_ci95": [
+      1.765,
+      3.024
+     ],
+     "R": 1.016,
+     "R_ci95": [
+      0.809,
+      1.248
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.301,
+     "RR_open_ci95": [
+      1.747,
+      3.032
+     ],
+     "RR_after": 2.42,
+     "RR_after_ci95": [
+      1.87,
+      3.108
+     ],
+     "R": 1.052,
+     "R_ci95": [
+      0.846,
+      1.285
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V4_busy_files_out": {
+    "wikimedia": {
+     "incidents": 38,
+     "open": {
+      "fix_events": 839,
+      "fix_file_years": 120.7,
+      "control_events": 12293,
+      "control_file_years": 3018.5,
+      "fix_rate_per_file_year": 6.949,
+      "control_rate_per_file_year": 4.072
+     },
+     "after": {
+      "fix_events": 856,
+      "fix_file_years": 103.2,
+      "control_events": 14363,
+      "control_file_years": 2578.8,
+      "fix_rate_per_file_year": 8.298,
+      "control_rate_per_file_year": 5.57
+     },
+     "RR_open": 1.706,
+     "RR_open_ci95": [
+      1.348,
+      2.072
+     ],
+     "RR_after": 1.49,
+     "RR_after_ci95": [
+      1.138,
+      1.913
+     ],
+     "R": 0.873,
+     "R_ci95": [
+      0.658,
+      1.153
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 143,
+     "open": {
+      "fix_events": 7485,
+      "fix_file_years": 643.4,
+      "control_events": 95917,
+      "control_file_years": 16046.5,
+      "fix_rate_per_file_year": 11.633,
+      "control_rate_per_file_year": 5.977
+     },
+     "after": {
+      "fix_events": 7035,
+      "fix_file_years": 875.0,
+      "control_events": 107537,
+      "control_file_years": 21822.3,
+      "fix_rate_per_file_year": 8.04,
+      "control_rate_per_file_year": 4.928
+     },
+     "RR_open": 1.946,
+     "RR_open_ci95": [
+      1.483,
+      2.484
+     ],
+     "RR_after": 1.632,
+     "RR_after_ci95": [
+      1.432,
+      1.846
+     ],
+     "R": 0.838,
+     "R_ci95": [
+      0.68,
+      1.057
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 1.919,
+     "RR_open_ci95": [
+      1.509,
+      2.395
+     ],
+     "RR_after": 1.615,
+     "RR_after_ci95": [
+      1.429,
+      1.811
+     ],
+     "R": 0.842,
+     "R_ci95": [
+      0.7,
+      1.034
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V5_resolved_only_wikimedia": {
+    "wikimedia": {
+     "incidents": 37,
+     "open": {
+      "fix_events": 1430,
+      "fix_file_years": 79.1,
+      "control_events": 12873,
+      "control_file_years": 1978.3,
+      "fix_rate_per_file_year": 18.071,
+      "control_rate_per_file_year": 6.507
+     },
+     "after": {
+      "fix_events": 5364,
+      "fix_file_years": 108.4,
+      "control_events": 33201,
+      "control_file_years": 2709.9,
+      "fix_rate_per_file_year": 49.485,
+      "control_rate_per_file_year": 12.252
+     },
+     "RR_open": 2.777,
+     "RR_open_ci95": [
+      1.896,
+      3.768
+     ],
+     "RR_after": 4.039,
+     "RR_after_ci95": [
+      2.134,
+      5.617
+     ],
+     "R": 1.454,
+     "R_ci95": [
+      0.941,
+      1.821
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 55035,
+      "fix_file_years": 789.3,
+      "control_events": 615437,
+      "control_file_years": 19682.5,
+      "fix_rate_per_file_year": 69.731,
+      "control_rate_per_file_year": 31.268
+     },
+     "after": {
+      "fix_events": 58881,
+      "fix_file_years": 1017.4,
+      "control_events": 640307,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 57.875,
+      "control_rate_per_file_year": 25.241
+     },
+     "RR_open": 2.23,
+     "RR_open_ci95": [
+      1.702,
+      2.945
+     ],
+     "RR_after": 2.293,
+     "RR_after_ci95": [
+      1.767,
+      2.933
+     ],
+     "R": 1.028,
+     "R_ci95": [
+      0.816,
+      1.266
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.241,
+     "RR_open_ci95": [
+      1.721,
+      2.941
+     ],
+     "RR_after": 2.379,
+     "RR_after_ci95": [
+      1.84,
+      3.001
+     ],
+     "R": 1.061,
+     "R_ci95": [
+      0.852,
+      1.299
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V6_B_at_least_7_days_after_A": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 1586,
+      "fix_file_years": 126.3,
+      "control_events": 17119,
+      "control_file_years": 3158.2,
+      "fix_rate_per_file_year": 12.554,
+      "control_rate_per_file_year": 5.42
+     },
+     "after": {
+      "fix_events": 5377,
+      "fix_file_years": 116.2,
+      "control_events": 33474,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 46.292,
+      "control_rate_per_file_year": 11.528
+     },
+     "RR_open": 2.316,
+     "RR_open_ci95": [
+      1.555,
+      3.31
+     ],
+     "RR_after": 4.016,
+     "RR_after_ci95": [
+      2.09,
+      5.545
+     ],
+     "R": 1.734,
+     "R_ci95": [
+      1.088,
+      2.316
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 55035,
+      "fix_file_years": 789.3,
+      "control_events": 615437,
+      "control_file_years": 19682.5,
+      "fix_rate_per_file_year": 69.731,
+      "control_rate_per_file_year": 31.268
+     },
+     "after": {
+      "fix_events": 58881,
+      "fix_file_years": 1017.4,
+      "control_events": 640307,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 57.875,
+      "control_rate_per_file_year": 25.241
+     },
+     "RR_open": 2.23,
+     "RR_open_ci95": [
+      1.698,
+      2.938
+     ],
+     "RR_after": 2.293,
+     "RR_after_ci95": [
+      1.762,
+      2.947
+     ],
+     "R": 1.028,
+     "R_ci95": [
+      0.811,
+      1.266
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.232,
+     "RR_open_ci95": [
+      1.713,
+      2.924
+     ],
+     "RR_after": 2.378,
+     "RR_after_ci95": [
+      1.843,
+      3.024
+     ],
+     "R": 1.065,
+     "R_ci95": [
+      0.848,
+      1.299
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "V7_aftershock_days_out": {
+    "wikimedia": {
+     "incidents": 42,
+     "open": {
+      "fix_events": 1112,
+      "fix_file_years": 117.9,
+      "control_events": 14054,
+      "control_file_years": 2947.4,
+      "fix_rate_per_file_year": 9.432,
+      "control_rate_per_file_year": 4.768
+     },
+     "after": {
+      "fix_events": 5377,
+      "fix_file_years": 116.2,
+      "control_events": 33474,
+      "control_file_years": 2903.8,
+      "fix_rate_per_file_year": 46.292,
+      "control_rate_per_file_year": 11.528
+     },
+     "RR_open": 1.978,
+     "RR_open_ci95": [
+      1.394,
+      2.827
+     ],
+     "RR_after": 4.016,
+     "RR_after_ci95": [
+      2.09,
+      5.545
+     ],
+     "R": 2.03,
+     "R_ci95": [
+      1.145,
+      2.915
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 154,
+     "open": {
+      "fix_events": 51403,
+      "fix_file_years": 730.5,
+      "control_events": 574202,
+      "control_file_years": 18218.7,
+      "fix_rate_per_file_year": 70.363,
+      "control_rate_per_file_year": 31.517
+     },
+     "after": {
+      "fix_events": 58881,
+      "fix_file_years": 1017.4,
+      "control_events": 640307,
+      "control_file_years": 25367.4,
+      "fix_rate_per_file_year": 57.875,
+      "control_rate_per_file_year": 25.241
+     },
+     "RR_open": 2.233,
+     "RR_open_ci95": [
+      1.691,
+      2.957
+     ],
+     "RR_after": 2.293,
+     "RR_after_ci95": [
+      1.762,
+      2.947
+     ],
+     "R": 1.027,
+     "R_ci95": [
+      0.801,
+      1.279
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.226,
+     "RR_open_ci95": [
+      1.693,
+      2.925
+     ],
+     "RR_after": 2.378,
+     "RR_after_ci95": [
+      1.843,
+      3.024
+     ],
+     "R": 1.068,
+     "R_ci95": [
+      0.844,
+      1.32
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   },
+   "placebo": {
+    "wikimedia": {
+     "incidents": 19,
+     "open": {
+      "fix_events": 1456,
+      "fix_file_years": 22.7,
+      "control_events": 9933,
+      "control_file_years": 568.5,
+      "fix_rate_per_file_year": 64.026,
+      "control_rate_per_file_year": 17.472
+     },
+     "after": {
+      "fix_events": 1672,
+      "fix_file_years": 40.8,
+      "control_events": 17124,
+      "control_file_years": 1019.7,
+      "fix_rate_per_file_year": 40.992,
+      "control_rate_per_file_year": 16.793
+     },
+     "RR_open": 3.665,
+     "RR_open_ci95": [
+      1.647,
+      5.172
+     ],
+     "RR_after": 2.441,
+     "RR_after_ci95": [
+      1.199,
+      3.334
+     ],
+     "R": 0.666,
+     "R_ci95": [
+      0.6,
+      0.809
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "gitlab": {
+     "incidents": 8,
+     "open": {
+      "fix_events": 575,
+      "fix_file_years": 15.8,
+      "control_events": 10668,
+      "control_file_years": 394.7,
+      "fix_rate_per_file_year": 36.424,
+      "control_rate_per_file_year": 27.031
+     },
+     "after": {
+      "fix_events": 1875,
+      "fix_file_years": 58.3,
+      "control_events": 44666,
+      "control_file_years": 1457.5,
+      "fix_rate_per_file_year": 32.161,
+      "control_rate_per_file_year": 30.646
+     },
+     "RR_open": 1.347,
+     "RR_open_ci95": [
+      0.508,
+      2.685
+     ],
+     "RR_after": 1.049,
+     "RR_after_ci95": [
+      0.41,
+      2.339
+     ],
+     "R": 0.779,
+     "R_ci95": [
+      0.602,
+      0.94
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    },
+    "both_mantel_haenszel": {
+     "RR_open": 2.465,
+     "RR_open_ci95": [
+      1.175,
+      4.0
+     ],
+     "RR_after": 1.435,
+     "RR_after_ci95": [
+      0.694,
+      2.591
+     ],
+     "R": 0.582,
+     "R_ci95": [
+      0.454,
+      0.828
+     ],
+     "R_bootstrap_undefined_0_over_0": 0,
+     "R_bootstrap_share_inf": 0.0,
+     "R_bootstrap_share_zero": 0.0
+    }
+   }
+  }
+ },
+ "verdict_primary_reinjury": "not supported (inconclusive)",
+ "placebo_R_upper_below_1": false
+}
