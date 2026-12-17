@@ -4,6 +4,7 @@
  */
 import { windowStart } from '../../core/pressure';
 import type { World } from '../../shared/domain';
+import { realDate } from '../../shared/replay';
 import type { NumberKind, NumberRows } from '../../shared/views/board';
 import type { TouchRow as TouchView } from '../../shared/views/pressure';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
@@ -11,6 +12,7 @@ import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { currentAnswers } from '../store/ledger/answers';
 import { touchesSince } from '../store/ledger/touches';
 import type { AnswerRow, SoreSpotWithState, TouchRow } from '../store/rows';
+import { replayDatesFor } from '../sample/status';
 import { toAnswerViews } from './answerViews';
 
 export interface NumberRequest {
@@ -75,6 +77,7 @@ function oneRowPerChange(touches: readonly TouchRow[], sources: Sources): TouchV
 }
 
 export async function readNumberRows(request: NumberRequest): Promise<NumberRows> {
+  const clock = await replayDatesFor(request.world);
   const soreSpots = await soreSpotsOf(request);
   const ids = soreSpots.map((soreSpot) => soreSpot.id);
   const [touches, answers] = await Promise.all([
@@ -90,5 +93,9 @@ export async function readNumberRows(request: NumberRequest): Promise<NumberRows
   const rows = oneRowPerChange(newestFirst, sources).filter(
     (row) => request.kind === 'run_into' || row.answer?.kind === 'plan_changed',
   );
-  return { kind: request.kind, followUpId: request.followUpId, rows };
+  return {
+    kind: request.kind,
+    followUpId: request.followUpId,
+    rows: rows.map((row) => ({ ...row, at: realDate(row.at, clock) })),
+  };
 }

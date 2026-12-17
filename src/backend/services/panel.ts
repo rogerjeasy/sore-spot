@@ -1,9 +1,11 @@
 /** Everything the panel on one work item shows, in one read. */
 import type { Actor } from '../../shared/domain';
 import { formatDate } from '../../shared/format';
+import { realDate } from '../../shared/replay';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { IncidentPanel, PanelView } from '../../shared/views/panel';
 import { canEdit } from '../jira/viewerReader';
+import { replayDatesFor } from '../sample/status';
 import { findSoreSpot, findSoreSpotByIncident } from '../store/catalogue/soreSpots';
 import { findWorkItem } from '../store/catalogue/workItems';
 import { listWaitingOf } from '../store/ledger/waiting';
@@ -29,6 +31,7 @@ async function incidentPanel(
   const row = await findSoreSpotByIncident(issueId);
   const soreSpot = row ? await findSoreSpot(row.id) : undefined;
   if (!soreSpot) return undefined;
+  const clock = await replayDatesFor(soreSpot.world);
   const [followUps, canReview] = await Promise.all([
     loadFollowUps([soreSpot], settings),
     canEdit(issueId),
@@ -36,7 +39,7 @@ async function incidentPanel(
   return {
     soreSpotId: soreSpot.id,
     state: soreSpot.state,
-    stateAt: soreSpot.stateAt,
+    stateAt: realDate(soreSpot.stateAt, clock),
     world: soreSpot.world,
     unfinished: followUps.filter(isUnfinished).length,
     healedLine:

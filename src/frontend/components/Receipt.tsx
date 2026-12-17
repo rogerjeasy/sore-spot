@@ -44,6 +44,15 @@ const reinjuredSentence = ({ incidentKey, occurredAt, daysAfterHealing }: Reinju
     ? `${incidentKey} happened on ${formatDate(occurredAt)}, ${days(daysAfterHealing)} after this sore spot healed, on the same code. The follow-ups that healed it did not hold. ${incidentKey} has a sore spot of its own.`
     : `A later incident, whose story is not shared, hurt the same code ${days(daysAfterHealing)} after this sore spot healed. The follow-ups that healed it did not hold.`;
 
+/**
+ * "367 days: 11 February 2019 to 12 February 2020". A replayed incident that healed live says
+ * the days only: its two dates are on two clocks.
+ */
+const openFor = (receipt: HealingReceipt): string =>
+  receipt.daysOnly
+    ? days(receipt.tookDays)
+    : `${days(receipt.tookDays)}: ${formatDate(receipt.occurredAt)} to ${formatDate(receipt.healedAt)}`;
+
 const ReinjuredLine = ({ receipt }: { receipt: HealingReceipt }) =>
   receipt.reinjured ? <Text>{reinjuredSentence(receipt.reinjured)}</Text> : null;
 
@@ -61,10 +70,7 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
         </Inline>
       </Inline>
       <Stack space="space.075">
-        <Line
-          label="Open for"
-          value={`${days(receipt.tookDays)}: ${formatDate(receipt.occurredAt)} to ${formatDate(receipt.healedAt)}`}
-        />
+        <Line label="Open for" value={openFor(receipt)} />
         <Line label="Times hit while open" value={times(receipt.runInto)} />
         <Line
           label="Plans changed after a warning"

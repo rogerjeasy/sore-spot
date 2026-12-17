@@ -4,6 +4,7 @@ import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import { isReportedFile } from '../../shared/domain';
 import { evidenceLine } from '../../shared/evidenceWords';
+import { realReview } from '../../shared/replay';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
   RenameView,
@@ -14,6 +15,7 @@ import type {
   ReviewWords,
 } from '../../shared/views/review';
 import { canEdit } from '../jira/viewerReader';
+import { replayDatesFor } from '../sample/status';
 import { latestCard } from '../store/catalogue/cards';
 import { listEntries, listEntriesOf } from '../store/catalogue/footprint';
 import { renamesOf } from '../store/catalogue/renames';
@@ -112,6 +114,8 @@ export async function readReview(
   const soreSpot = await findSoreSpot(soreSpotId);
   if (!soreSpot) throw new UserError('This sore spot no longer exists.');
   if (!(await mayRead(soreSpot))) throw new UserError(restrictedLine(soreSpot.team));
+  // Set before the history is put into words: its lines name dates too.
+  const clock = await replayDatesFor(soreSpot.world);
   const [card, roles, entries, history, canDecide, decided, drafting, renames, receipt] =
     await Promise.all([
       latestCard(soreSpotId),
@@ -125,31 +129,34 @@ export async function readReview(
       receiptOf(soreSpot, settings),
     ]);
   const level = severityLevel(soreSpot, settings.priorityOrder);
-  return {
-    soreSpotId,
-    state: soreSpot.state,
-    world: soreSpot.world,
-    incident: toIncidentRef(soreSpot),
-    priorityName: soreSpot.priorityName,
-    answerAsked: isAnswerAsked(level, settings),
-    agentLine: agentLineAt(level, settings),
-    team: soreSpot.team,
-    audience: soreSpot.audience,
-    hasSecurityLevel: soreSpot.hasSecurityLevel,
-    stopgap: soreSpot.stopgap,
-    owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
-    words: toWords(card),
-    roles,
-    places: entries.filter((entry) => entry.status !== 'removed').map(toPlace),
-    history,
-    canDecide,
-    decided,
-    // The draft's words are the owner's working material: only someone who may decide sees them.
-    drafting: canDecide ? drafting : { ...drafting, latest: undefined, failed: undefined },
-    renames: renames.filter((row) => row.status === 'proposed').map(toRename),
-    extras: settings.extras,
-    receipt,
-  };
+  return realReview(
+    {
+      soreSpotId,
+      state: soreSpot.state,
+      world: soreSpot.world,
+      incident: toIncidentRef(soreSpot),
+      priorityName: soreSpot.priorityName,
+      answerAsked: isAnswerAsked(level, settings),
+      agentLine: agentLineAt(level, settings),
+      team: soreSpot.team,
+      audience: soreSpot.audience,
+      hasSecurityLevel: soreSpot.hasSecurityLevel,
+      stopgap: soreSpot.stopgap,
+      owner: toPerson(soreSpot.ownerAccountId, soreSpot.ownerName),
+      words: toWords(card),
+      roles,
+      places: entries.filter((entry) => entry.status !== 'removed').map(toPlace),
+      history,
+      canDecide,
+      decided,
+      // The draft's words are the owner's working material: only someone who may decide sees them.
+      drafting: canDecide ? drafting : { ...drafting, latest: undefined, failed: undefined },
+      renames: renames.filter((row) => row.status === 'proposed').map(toRename),
+      extras: settings.extras,
+      receipt,
+    },
+    clock,
+  );
 }
 
 /** Rows for the board's lists of sore spots: to review, open, and history. */

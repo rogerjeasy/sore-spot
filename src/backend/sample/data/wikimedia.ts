@@ -4,8 +4,9 @@
  * they touched, replayed as of one real day, 12 February 2020.
  *
  * The loader moves that day to today and every other day with it, as for any sample world.
- * So the ages and 30-day counts on Sore Spot's screens are those of the replay day, and the
- * dates on its screens are moved. Every Jira description keeps the real dates and links.
+ * So the ages and 30-day counts on Sore Spot's screens are those of the replay day. Screens
+ * say each stored date as the real day (src/shared/replay.ts), and a live event, such as a
+ * deployment recorded today, as today. Every Jira description keeps the real dates and links.
  * Not made or endorsed by Wikimedia. People are not named.
  */
 import { longDate } from '../dates';
