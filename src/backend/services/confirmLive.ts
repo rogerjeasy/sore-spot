@@ -162,11 +162,12 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
   if (offer.deployedBeforeDone) return true;
+  const withheld = offer.searchWithheld;
+  // A production rollback the search cannot place: a person's word does not settle it.
+  if (withheld && productionRollback(withheld)) return false;
   // A change record that reached production but cannot show it shipped the finished work.
   if (offer.evidenceKind === 'E5') return offer.evidenceState === 'unclear';
   if (offer.undatedDeployment) return true;
-  const withheld = offer.searchWithheld;
-  if (withheld && productionRollback(withheld)) return false;
   if (withheld) return offer.evidenceState !== 'rolled_back';
   return recordsUnavailable(item, settings);
 }

@@ -173,6 +173,20 @@ describe('a verdict the search withholds', () => {
     ).toBe(false);
   });
 
+  it('an unclear change record never overrules a production rollback the search withholds', async () => {
+    const offer = {
+      item,
+      counts: false,
+      mayDecide: true,
+      evidenceKind: 'E5' as const,
+      evidenceState: 'unclear' as const,
+    };
+    expect(await confirmOffered(offer, settings)).toBe(true);
+    expect(await confirmOffered({ ...offer, searchWithheld: PRODUCTION_ROLLBACK }, settings)).toBe(
+      false,
+    );
+  });
+
   it('asks Jira only for a done follow-up that awaits deployment, and a failure is no', async () => {
     jira.facts = MIXED;
     expect(
