@@ -92,11 +92,13 @@ const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
  * deployment yet, so that the first look comes long before the work is done. Not one deployed
  * long before Done, nor one reopened since it was done: the deployment from before would be
  * found again. Their owner confirms the fix is live, or a pipeline reports a new deployment.
+ * Nor one whose sore spots span repositories: only its owner's confirmation heals it.
  */
 function isWatched({ item, evaluation }: FollowUp): boolean {
   if (item.reopenedAt || item.declined) return false;
+  // Across repositories, only its owner's word heals it: a hit would be written in vain.
   if (evaluation.verdict === 'awaiting_deployment')
-    return evaluation.deployedBeforeDoneDays === undefined;
+    return evaluation.deployedBeforeDoneDays === undefined && !evaluation.spansRepositories;
   // A deployment or a rollback on record: only a new report or a person's word moves it on.
   return evaluation.verdict === 'not_done' && evaluation.evidence === undefined;
 }

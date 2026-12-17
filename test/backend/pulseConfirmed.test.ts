@@ -135,3 +135,21 @@ describe('the pulse does not search Jira for a follow-up reopened since it was d
     expect(world.evidence.map((row) => row.workItemId)).toEqual(['31']);
   });
 });
+
+describe('the pulse does not search Jira for a follow-up spanning repositories', () => {
+  it('a hit could never heal it: only its owner confirms it', async () => {
+    world.waiting = [
+      {
+        item: { id: '40', world: 'real' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment', spansRepositories: true },
+      },
+      {
+        item: { id: '41', world: 'real', deploymentLookedAt: '2026-12-01T00:00:00.000Z' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment' },
+      },
+    ];
+    await pulse();
+    expect(world.searched[0]).toEqual(['41']);
+    expect(world.evidence.map((row) => row.workItemId)).toEqual(['41']);
+  });
+});

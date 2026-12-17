@@ -167,6 +167,32 @@ describe('a sore spot spanning two repositories', () => {
     expect(db.states.get('s1')).toBe('open');
   });
 
+  it('one follow-up of two sore spots, each naming one repository, heals neither alone', async () => {
+    db.roles.push({
+      soreSpotId: 's2',
+      workItemId: 'W',
+      role: 'follow_up',
+      status: 'approved',
+      codeStatement: 'unknown',
+    });
+    db.places = [
+      { soreSpotId: 's1', repository: 'acme/app', status: 'approved' },
+      { soreSpotId: 's2', repository: 'acme/billing', status: 'approved' },
+    ];
+    db.states.set('s2', 'open');
+    db.evidence.push({
+      workItemId: 'W',
+      kind: 'E6',
+      state: 'successful',
+      at: '2026-12-02T00:00:00.000Z',
+      readHow: 'Reported by GitHub Actions',
+    });
+    await settleSoreSpots(['s1'], { cause: 'lifecycle' });
+    await settleSoreSpots(['s2'], { cause: 'lifecycle' });
+    expect(db.states.get('s1')).toBe('open');
+    expect(db.states.get('s2')).toBe('open');
+  });
+
   it('a sore spot naming one repository heals on its report, as before', async () => {
     db.places = db.places.slice(0, 1);
     await report('acme/app', 'successful', 77);

@@ -348,6 +348,20 @@ describe('receivePipelineDeployment', () => {
     state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 1 });
     expect((await receivePipelineDeployment(REQUEST, SCOPED)).recorded).toBe(1);
   });
+  it.each([
+    [
+      'another repository of the sore spot reported since',
+      { kind: 'E6', state: 'successful', deploymentSeq: 77 },
+    ],
+    ['its owner confirmed it live since', { kind: 'E4', state: 'successful' }],
+    ['Jira’s deployment search found it since', { kind: 'E1', state: 'successful' }],
+  ])('a rollback still takes back its own run when %s', async (_label, latest) => {
+    reportedBefore();
+    state.latest.set('10015', latest);
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
+    expect(reply).toMatchObject({ recorded: 1, refused: 0 });
+    expect(state.evidence[0]).toMatchObject({ kind: 'E6', state: 'rolled_back' });
+  });
   it('a rollback takes back its own report of that run, and settles as a rollback', async () => {
     reportedBefore();
     const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
@@ -437,6 +451,26 @@ describe('receivePipelineDeployment', () => {
       () => {
         reportedBefore();
         state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 5 });
+        state.ledger.push({
+          kind: 'pipeline_deployment',
+          detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 5 } },
+        });
+      },
+    ],
+    [
+      'a run this repository already rolled back, confirmed live since',
+      () => {
+        reportedBefore();
+        state.latest.set('10015', { kind: 'E4', state: 'successful' });
+        state.ledger.push({
+          kind: 'pipeline_rollback',
+          detail: {
+            followUpId: '10015',
+            repository: 'acme/app',
+            pipeline: { runId: 1 },
+            rollbackOf: 9_876_543_210,
+          },
+        });
       },
     ],
   ])('refuses a rollback of %s, and settles nothing', async (_label, arrange) => {
