@@ -28,7 +28,7 @@ export const WorldSwitch = ({
   if (present.length < 2)
     return <SampleTag world={board.world} label={wordsOfWorld(board.sampleWorld).tag} />;
   return (
-    <ButtonGroup label="Which records the board shows">
+    <ButtonGroup label="Which records this page shows">
       {present.map((summary) => (
         <Button
           key={summary.world}

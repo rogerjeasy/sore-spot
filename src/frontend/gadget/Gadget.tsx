@@ -58,7 +58,7 @@ export const Gadget = () => {
       </Disclosure>
       <Inline>
         <Button spacing="compact" onClick={() => open(`${ROUTE.board}?world=${data.world}`)}>
-          Open the board
+          Open Follow-ups in Sore Spot
         </Button>
       </Inline>
     </Stack>

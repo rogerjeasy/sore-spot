@@ -6,9 +6,9 @@ import { ROUTE } from '../links';
 
 const PAGES = [
   { title: 'Start here', route: ROUTE.start },
-  { title: 'The board', route: ROUTE.board },
+  { title: 'Follow-ups', route: ROUTE.board },
   { title: 'Check a change', route: ROUTE.check },
-  { title: 'Rules', route: ROUTE.rules },
+  { title: 'Settings', route: ROUTE.rules },
 ] as const;
 
 const isCurrent = (pathname: string, route: string): boolean =>

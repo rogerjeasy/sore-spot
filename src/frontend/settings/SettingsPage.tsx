@@ -144,13 +144,13 @@ const Save = ({ saved, canEdit, busy, onSave }: SaveProps) => (
   <>
     {saved ? (
       <Notice>
-        <Text>Saved. The new rules apply from the next check.</Text>
+        <Text>Saved. The new settings apply from the next check.</Text>
       </Notice>
     ) : null}
     {canEdit ? (
       <Inline>
         <LoadingButton appearance="primary" isLoading={busy} onClick={onSave}>
-          Save the rules
+          Save settings
         </LoadingButton>
       </Inline>
     ) : null}
@@ -169,7 +169,7 @@ export const SettingsPage = ({ openPairing = false }: { openPairing?: boolean })
   useEffect(() => {
     if (data) setTeam(data.team);
   }, [data]);
-  if (loading && !data) return <Loading label="Reading the rules" />;
+  if (loading && !data) return <Loading label="Reading the settings" />;
   if (!data || !team) return <Problem message={error} />;
   const parts: PartProps = {
     view: data,
@@ -186,11 +186,11 @@ export const SettingsPage = ({ openPairing = false }: { openPairing?: boolean })
     });
   return (
     <Section
-      title="Rules"
+      title="Settings"
       lead="How Sore Spot reads this site’s records, when it asks for an answer, and how far an agent may go alone."
     >
       {data.canEdit ? null : (
-        <Quiet>Only a Jira admin can change the rules. Everyone can read them.</Quiet>
+        <Quiet>Only a Jira admin can change these settings. Everyone can read them.</Quiet>
       )}
       {openPairing ? <PullRequestCheck defaultOpen /> : null}
       {/* The fields are uncontrolled: after a save they start again from what was stored. */}

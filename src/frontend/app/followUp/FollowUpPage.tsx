@@ -26,7 +26,7 @@ export const FollowUpPage = () => {
     <Stack space="space.200">
       <Inline space="space.100" shouldWrap>
         <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
-          Back to the board
+          Back to Follow-ups
         </Button>
         <Button onClick={ask('run_into')}>Open the work that hit it</Button>
         <Button onClick={ask('plans_changed')}>Open the plans that changed</Button>

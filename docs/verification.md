@@ -28,7 +28,7 @@ a Problem, and the root cause is fixed there. Nobody labels follow-ups.
    links, looks back five years, removes empty sore spots an older read left, and a single
    incident that cannot be read no longer stops it.
 2. **No follow-up was recognised.** _Fixed:_ a linked Problem is a follow-up by default, on
-   any Jira Service Management site. A Jira admin can change the work types under Rules.
+   any Jira Service Management site. A Jira admin can change the work types under Settings.
 3. **The read would have messaged the owners of years-old incidents on install day.**
    _Fixed:_ only a newly resolved incident tells its owner. The read's proposals wait on
    the board.

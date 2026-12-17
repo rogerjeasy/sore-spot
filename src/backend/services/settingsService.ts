@@ -118,7 +118,7 @@ function cleanDrafting(input: DraftingRules | undefined): DraftingRules {
 }
 
 export async function saveSettings(input: TeamSettings, by: Requester): Promise<SettingsView> {
-  if (!(await isJiraAdmin())) throw new UserError('Changing the rules needs a Jira admin.');
+  if (!(await isJiraAdmin())) throw new UserError('Changing the settings needs a Jira admin.');
   const settings = sanitize(input);
   if (settings.incidentTypes.length + settings.incidentLabels.length === 0) {
     throw new UserError('Name at least one work type or one label that marks an incident.');

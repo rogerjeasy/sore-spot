@@ -75,7 +75,7 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
       <ReinjuredLine receipt={receipt} />
       <Quiet>
         Counted from Sore Spot’s records. The target comes from Atlassian’s incident handbook unless
-        a Jira admin changed it under Rules.
+        a Jira admin changed it under Settings.
       </Quiet>
     </Stack>
   </Box>
