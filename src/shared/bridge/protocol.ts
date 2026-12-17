@@ -1,8 +1,8 @@
 /**
  * What a code host's companion (the Bitbucket app, or the GitHub Action) and Sore Spot say to
- * each other. The bridge accepts six requests and nothing else: a ping when an admin pairs, a
- * check, an answer, the files a merged pull request changed, the files past commits changed,
- * and a deployment a pipeline finished. Pure types and parsing, so every companion can share them.
+ * each other. The bridge accepts these requests and nothing else: a ping when an admin pairs, a
+ * check, an answer, the files a merged pull request changed, the keys and files past commits
+ * named and changed, the past commits that hit those files, and a deployment a pipeline finished. Pure types and parsing, so every companion can share them.
  */
 import type { AnswerKind, CheckOutcome } from '../domain';
 import { ANSWER_KINDS } from '../domain';
@@ -13,6 +13,8 @@ import type {
   BridgeBackfillRequest,
 } from './backfill';
 import { toBackfill, toBackfillKeys } from './backfill';
+import type { BridgeBackfillHitsReply, BridgeBackfillHitsRequest } from './historyHits';
+import { toBackfillHits } from './historyHits';
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 import { toDeployment } from './deployment';
 import { MAX_PATHS } from './batches';
@@ -26,6 +28,11 @@ export type {
   BridgeBackfillRequest,
 } from './backfill';
 export type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
+export type {
+  BridgeBackfillHitsReply,
+  BridgeBackfillHitsRequest,
+  HistoryChange,
+} from './historyHits';
 export { BridgeRequestError } from './read';
 
 export interface BridgeRename {
@@ -91,6 +98,7 @@ export type BridgeRequest =
   | BridgeFixFilesRequest
   | BridgeBackfillRequest
   | BridgeBackfillKeysRequest
+  | BridgeBackfillHitsRequest
   | BridgeDeploymentRequest;
 
 /** One sore spot on the pull request, in the form its audience allows. */
@@ -129,6 +137,7 @@ export type BridgeReply =
   | BridgeFixFilesReply
   | BridgeBackfillReply
   | BridgeBackfillKeysReply
+  | BridgeBackfillHitsReply
   | BridgeDeploymentReply;
 
 /** Atlassian account ids: "5b10ac8d82e05b22cc7d4ef5", "557058:f58131cb-...", "qm:...". */
@@ -216,7 +225,15 @@ const toFixFiles = (raw: Record<string, unknown>, shared: Shared): BridgeFixFile
   paths: shared.paths,
 });
 
-const KINDS = new Set(['check', 'answer', 'fix_files', 'backfill', 'backfill_keys', 'deployment']);
+const KINDS = new Set([
+  'check',
+  'answer',
+  'fix_files',
+  'backfill',
+  'backfill_keys',
+  'backfill_hits',
+  'deployment',
+]);
 
 /** Keeps only what a request may hold, whatever it carried. */
 export function parseBridgeRequest(body: string): BridgeRequest {
@@ -236,5 +253,6 @@ export function parseBridgeRequest(body: string): BridgeRequest {
   if (raw.kind === 'deployment') return toDeployment(raw, shared.repository);
   if (raw.kind === 'backfill') return toBackfill(raw, shared.repository);
   if (raw.kind === 'backfill_keys') return toBackfillKeys(raw, shared.repository);
+  if (raw.kind === 'backfill_hits') return toBackfillHits(raw, shared.repository);
   return raw.kind === 'check' ? toCheck(raw, shared) : toAnswer(raw, shared);
 }

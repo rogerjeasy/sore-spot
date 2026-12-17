@@ -6,6 +6,8 @@ import type { HealingOutcome } from './healing';
 export interface PressureCounts {
   /** Changes whose first touch on any of its sore spots fell in the window. */
   runInto: number;
+  /** Of them, past commits read from git history by backfill. Absent means none. */
+  fromHistory?: number;
   byPeople: number;
   byAgents: number;
   plansChanged: number;
@@ -93,5 +95,7 @@ export interface TouchRow {
   workItem?: WorkItemRef;
   incidentKey: string;
   place: string;
+  /** A past commit read from git history by backfill: it has no work item. */
+  fromHistory?: boolean;
   answer?: { kind: AnswerKind; line: string; unconfirmed: boolean };
 }

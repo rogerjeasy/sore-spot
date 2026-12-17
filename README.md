@@ -87,6 +87,10 @@ has the commands. One button removes a sample world.
   such as Wikimedia's `Bug: T216140`), and proposes them to each incident's owner. Merged
   pull requests and coding agents propose files the same way. Proposed files warn nobody
   until the owner approves them.
+- **Times hit, from day one.** The same run counts the past commits that changed those files
+  (400 days by default) as hits, so the ranking means something before the first pull request
+  is checked. Only each commit's id, time, hashed author and the known files it changed
+  cross; the pressure says "Includes N past changes read from git history by backfill".
 - **Healing from your pipeline:** Jira's deployment records, the GitHub Action, change
   records or the Teamwork Graph. Without one, the owner confirms by hand, and it says so.
 
@@ -124,7 +128,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,061 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,090 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go

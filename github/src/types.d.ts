@@ -76,6 +76,15 @@ export interface BackfillKeysReply {
   refs: string[];
 }
 
+export interface BackfillHitsReply {
+  kind: 'backfill_hits';
+  changesSeen: number;
+  hits: number;
+  already: number;
+  soreSpots: number;
+  ignored: number;
+}
+
 export interface DeploymentReply {
   kind: 'deployment';
   followUps: number;

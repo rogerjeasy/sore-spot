@@ -66,7 +66,15 @@ export const asCodeHost = (value: unknown): CodeHost | undefined =>
  * accounts, so only it answers; only the GitHub Action reports deployments and past commits.
  */
 const KINDS_OF: Record<CodeHost, ReadonlySet<string>> = {
-  github: new Set(['ping', 'check', 'fix_files', 'deployment', 'backfill', 'backfill_keys']),
+  github: new Set([
+    'ping',
+    'check',
+    'fix_files',
+    'deployment',
+    'backfill',
+    'backfill_keys',
+    'backfill_hits',
+  ]),
   bitbucket: new Set(['ping', 'check', 'answer', 'fix_files']),
 };
 

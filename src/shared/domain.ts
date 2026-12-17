@@ -96,8 +96,11 @@ export type EvidenceState = DeploymentState | 'elsewhere';
 /** Jira's three status categories, which is all the lifecycle rule needs of a status. */
 export type StatusCategory = 'todo' | 'in_progress' | 'done';
 
-/** Where a touch or an answer came from. */
-export type Surface = 'check_screen' | 'panel' | 'tool' | 'sample' | 'pull_request';
+/**
+ * Where a touch or an answer came from. history: a past commit, read from the repository's git
+ * history by the GitHub Action's backfill.
+ */
+export type Surface = 'check_screen' | 'panel' | 'tool' | 'sample' | 'pull_request' | 'history';
 
 /** How a sore spot came to exist. */
 export type Origin = 'event' | 'scan' | 'sample' | 'form';

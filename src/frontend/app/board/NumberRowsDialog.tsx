@@ -16,6 +16,7 @@ import type { World } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
 import type { NumberKind } from '../../../shared/views/board';
 import type { TouchRow } from '../../../shared/views/pressure';
+import { HISTORY_ROW } from '../../../shared/historyWords';
 import { ANSWER_WORD, LABEL } from '../../../shared/words';
 import { call } from '../../api';
 import { EmptyLine, Loading, Problem, Quiet, WorkItemLink } from '../../components/basics';
@@ -38,6 +39,7 @@ const TouchLine = ({ row }: { row: TouchRow }) => (
     <Inline space="space.100" alignBlock="baseline" shouldWrap>
       <Text color="color.text.subtle">{formatDate(row.at)}</Text>
       {row.workItem ? <WorkItemLink item={row.workItem} withTitle /> : null}
+      {row.fromHistory ? <Text>{HISTORY_ROW}</Text> : null}
       <Lozenge>{row.actorKind === 'agent' ? 'An agent' : 'A person'}</Lozenge>
     </Inline>
     <Quiet>{[row.incidentKey, row.place].filter(Boolean).join(' · ')}</Quiet>
@@ -47,7 +49,7 @@ const TouchLine = ({ row }: { row: TouchRow }) => (
         {row.answer.unconfirmed ? <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge> : null}
         <Text>{`“${row.answer.line}”`}</Text>
       </Inline>
-    ) : (
+    ) : row.fromHistory ? null : (
       <Quiet>No answer yet.</Quiet>
     )}
   </Stack>

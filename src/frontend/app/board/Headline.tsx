@@ -5,6 +5,7 @@
 import React from 'react';
 import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
 import { asksLine, compactLine, RANK_LINK, whyFirstLine } from '../../../shared/pressureWords';
+import { historyNote } from '../../../shared/historyWords';
 import type { BoardView } from '../../../shared/views/board';
 import { TargetMark } from '../../components/Target';
 import { Assign } from './Assign';
@@ -22,6 +23,11 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
           </Text>
           <Heading size="medium" as="h3">{`${first.followUp.key} ${first.followUp.title}`}</Heading>
           <Text weight="medium">{whyFirstLine(board.hurtsMost)}</Text>
+          {first.fromHistory ? (
+            <Text size="small" color="color.text.subtle">
+              {historyNote(first.fromHistory)}
+            </Text>
+          ) : null}
           <Inline space="space.100" alignBlock="center" shouldWrap>
             <TargetMark target={first.target} />
             <Text>{compactLine(first)}</Text>

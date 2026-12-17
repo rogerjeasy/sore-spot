@@ -151,6 +151,27 @@ export async function insert(
   return written > 0;
 }
 
+/**
+ * Many rows of one table in one statement, all with the same columns, as `insert` writes one.
+ * Returns how many were written: with `ignoreDuplicate`, a row already there is not counted.
+ */
+export async function insertMany(
+  table: string,
+  rows: readonly Writable[],
+  options: { ignoreDuplicate?: boolean } = {},
+): Promise<number> {
+  const [first] = rows;
+  if (!first) return 0;
+  const names = Object.keys(first);
+  const verb = options.ignoreDuplicate ? 'INSERT IGNORE' : 'INSERT';
+  const columns = names.map(toSnake).join(', ');
+  const values = rows.map(() => `(${placeholders(names.length)})`).join(', ');
+  return execute(
+    `${verb} INTO ${table} (${columns}) VALUES ${values}`,
+    rows.flatMap((row) => names.map((name) => toSqlValue(row[name]))),
+  );
+}
+
 function assignments(values: Writable, joiner: string): { text: string; params: SqlValue[] } {
   const names = Object.keys(values);
   return {

@@ -86,6 +86,15 @@ inputs:
       summary of an incident, fix or follow-up it already knows.
     required: false
     default: ''
+  history-days:
+    description: >-
+      For mode backfill, how many days back to count past hits: the commits that changed the
+      files of the fixes Sore Spot knows, other than the fix commits themselves, merges and
+      commits changing more than 200 files. Each counts as a hit on those sore spots. At most
+      1000; 0 counts none. Only each commit's id, time, a hash of its author and the known
+      files it changed are sent.
+    required: false
+    default: '400'
   dry-run:
     description: For mode backfill, true to print what would be sent, and send nothing.
     required: false

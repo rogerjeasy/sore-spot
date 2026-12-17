@@ -39,6 +39,10 @@ Jira's own rule on who may assign applies, and a refusal says why. A number at z
 drawn as a tile, and a count column at zero on every row is left out; each is said once in a
 sentence instead. On a site's own records where nothing has been hit yet, the board says
 where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
+Hits from history (backfill's past commits, below) count like any other hit within the 30
+days; where they make up part of a count, the follow-up's pressure and **Ship this next** say
+so ("Includes 36 past changes read from git history by backfill."), and the rows behind the
+number show each as "A past commit, from git history".
 
 Screens keep one family of words: sore spot, follow-up, stopgap, heal. Start here folds the
 first three into one sentence each ("Show the words used here").
@@ -261,6 +265,17 @@ workflow.
   which keys were sent is never listed. Run live on the demo fork of
   Wikimedia's `operations/puppet`, it read 60,000 commits since 2019 with 11,829 keys, of
   which 6 were known to Sore Spot, and proposed 19 files to their owners. A dry run prints what would be sent, and asks nothing.
+- **Hits from history.** Then backfill counts past hits, so "times hit" is not zero for a
+  month after install: the commits of the last `history-days` days (400 by default, at most
+  1,000) that changed the known fixes' files, leaving out the fix commits themselves, merges
+  and commits changing more than 200 files. Each commit sends only its id, its time, a hash
+  of its author salted with the repository's name, and the known files it changed. Sore Spot
+  hashes the author again with the site's secret and records one hit per commit on each open
+  sore spot of that repository whose approved or proposed places hold the file, marked
+  "history", never twice for the same commit. It makes no sore spot and approves nothing.
+  Hits before the incident, or after Sore Spot first saw a live hit on that sore spot, are left
+  out. The job summary gives counts only ("Counted 36 past changes to the files of 6 known
+  fixes since 2025-11-12.").
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
   records under the workflow's name, with the run's link, and kept as evidence E6. The
   ordinary healing rule decides; the follow-up must still be done. Sore Spot takes it only
@@ -353,7 +368,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,061 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,090 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

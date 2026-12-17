@@ -12,6 +12,12 @@ read, what they keep, and where it stays.
   read as the person looking at them, so it shows only what that person may already see.
 - In Bitbucket, where the companion app is installed and paired: a pull request's title,
   branch and changed file paths. It never reads file contents.
+- From the GitHub Action's backfill, run by hand in a team's own workflow: the Jira keys past
+  commits name, the file paths those commits changed, and then, for the files of the fixes
+  Sore Spot already knows, the past commits that changed them ("hits from history"). For each
+  such commit the Action sends only its id, its time, a one-way hash of its author made in
+  the workflow with the repository's name as salt, and which of those already-known file
+  paths it changed. Never the author's name or email, the commit message, or file contents.
 
 ## What Sore Spot keeps
 
@@ -29,7 +35,9 @@ In the app's own Forge SQL database and Forge storage, on the site where it is i
 
 Where a pull request's author is not an Atlassian account, such as a GitHub user, Sore Spot
 keeps only a one-way hash of their login, salted per site, to count distinct people; never
-the login itself.
+the login itself. A past commit's author arrives already hashed by the Action, and is hashed
+again with the site's salt before it is kept, the same way. Each past commit is kept as one
+hit, with its id, its time and the known file it changed.
 
 Sore Spot keeps no passwords, email addresses, or contents of source files.
 
