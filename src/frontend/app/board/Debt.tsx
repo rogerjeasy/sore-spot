@@ -32,7 +32,7 @@ function trendLine(points: readonly DebtPoint[]): string {
 const heldNote = (held: HeldCount): string =>
   held.of === 0
     ? `Counted once a sore spot has been healed for ${held.afterDays} days.`
-    : `Of ${held.of} healed at least ${held.afterDays} days ago, ${held.held} ${held.held === 1 ? 'was' : 'were'} not hurt again by a later incident on the same code. Open History for each receipt.`;
+    : `Of ${held.of} healed at least ${held.afterDays} days ago, ${held.held} ${held.held === 1 ? 'was' : 'were'} not hurt again by a later incident on the same code. Each one is on the Healed tab.`;
 
 export const Debt = ({ points, held }: { points: DebtPoint[]; held: HeldCount }) => {
   if (points.length < 4) return null;
@@ -46,14 +46,14 @@ export const Debt = ({ points, held }: { points: DebtPoint[]; held: HeldCount })
             yAccessor="count"
             colorAccessor="series"
             height={240}
-            title="Follow-up debt, week by week"
+            title="Not yet healed, week by week"
             subtitle="Sore spots not yet healed at the end of each week"
           />
           <Text size="small">{trendLine(points)}</Text>
           <Quiet>Read from incident dates and healings. Nothing is estimated.</Quiet>
         </Stack>
       </Box>
-      <Stat value={`${held.held} of ${held.of}`} label="cures held" note={heldNote(held)} />
+      <Stat value={`${held.held} of ${held.of}`} label="fixes held" note={heldNote(held)} />
     </Inline>
   );
 };

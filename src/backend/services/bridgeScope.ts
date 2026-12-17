@@ -27,7 +27,7 @@ const KIND_WORDS: Record<string, string> = {
 
 const refuse = (signer: Signer & { kind: 'scoped' }, what: string): never => {
   throw new BridgeRequestError(
-    `This pairing is for the ${SCOPE_WORDS[signer.host]} ${signer.scope} only, and ${what}. Pair it in Jira, under Rules.`,
+    `This pairing is for the ${SCOPE_WORDS[signer.host]} ${signer.scope} only, and ${what}. Pair it in Jira, under Sore Spot → Settings.`,
   );
 };
 

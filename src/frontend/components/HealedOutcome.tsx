@@ -3,13 +3,12 @@
  * and which stopgaps can go. Shown on a follow-up that counts.
  */
 import React from 'react';
-import { Inline, SectionMessage, Stack, Text } from '@forge/react';
+import { SectionMessage, Stack, Text } from '@forge/react';
 import { incidentDate, incidentTitle, plural } from '../../shared/format';
 import type { RelatedIncident } from '../../shared/views/card';
 import type { HealingOutcome } from '../../shared/views/healing';
 import { LABEL, SENTENCE } from '../../shared/words';
 import { Quiet, Row, WorkItemLink } from './basics';
-import { Mark } from './Mark';
 import { StopgapNoteView } from './StopgapNote';
 
 interface Props {
@@ -21,15 +20,11 @@ interface Props {
 const incidentLine = (incident: RelatedIncident): string =>
   `${incident.key} (${incidentDate(incident, true)}) · ${incidentTitle(incident)}`;
 
-type ListedState = 'healed' | 'open' | 'proposed';
-
-const Incidents = ({ items, state }: { items: RelatedIncident[]; state: ListedState }) => (
+/** The group's label says the state once, so each incident is listed without a lozenge. */
+const Incidents = ({ items }: { items: RelatedIncident[] }) => (
   <Stack space="space.050">
     {items.map((incident) => (
-      <Inline key={incident.key} space="space.075" alignBlock="center" shouldWrap>
-        <Mark state={state} />
-        <Text>{incidentLine(incident)}</Text>
-      </Inline>
+      <Text key={incident.key}>{incidentLine(incident)}</Text>
     ))}
   </Stack>
 );
@@ -46,17 +41,16 @@ const summaryOf = (outcome: HealingOutcome): string => {
 
 interface GroupProps {
   items: RelatedIncident[];
-  state: ListedState;
   label: string;
   why?: string;
   narrow: boolean;
 }
 
 /** One group of sore spots in one state, said only when there is one. */
-const Group = ({ items, state, label, why, narrow }: GroupProps) =>
+const Group = ({ items, label, why, narrow }: GroupProps) =>
   items.length ? (
     <Row label={label} narrow={narrow}>
-      <Incidents items={items} state={state} />
+      <Incidents items={items} />
       {why ? <Quiet>{why}</Quiet> : null}
     </Row>
   ) : null;
@@ -73,17 +67,15 @@ export const HealedOutcome = ({ outcome, onChanged, narrow = false }: Props) => 
     <Stack space="space.150">
       {summaryOf(outcome) ? <Text>{summaryOf(outcome)}</Text> : null}
       {changedAnything(outcome) ? null : <Text>{SENTENCE.nothingChangedYet}</Text>}
-      <Group items={outcome.healed} state="healed" label={LABEL.healed} narrow={narrow} />
+      <Group items={outcome.healed} label={LABEL.healed} narrow={narrow} />
       <Group
         items={outcome.stillOpen}
-        state="open"
         label={LABEL.stillOpenElsewhere}
         why={SENTENCE.stillOpenWhy}
         narrow={narrow}
       />
       <Group
         items={outcome.notYetReviewed}
-        state="proposed"
         label={LABEL.notYetReviewed}
         why={SENTENCE.notYetReviewedWhy}
         narrow={narrow}

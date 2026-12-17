@@ -52,7 +52,7 @@ modules:
       resolver:
         function: resolver
       render: native
-      title: Sore Spot rules
+      title: Sore Spot settings
       icon: resource:icons;sore-spot.svg
       useAsConfig: true
 

@@ -13,7 +13,7 @@ import { checkRoute, ROUTE } from '../../links';
 import { isBusy } from './DemoStatusLine';
 import { YourSite } from './FoundOnSite';
 import { HowItWorks } from './HowItWorks';
-import { Intro } from './Intro';
+import { Intro, WordsUsed } from './Intro';
 import { OtherWorld } from './OtherWorld';
 import { OwnIncident } from './OwnIncident';
 import { SampleWorld } from './SampleWorld';
@@ -74,6 +74,7 @@ export const StartPage = () => {
       <Stack space="space.200">
         <Intro />
         <HowItWorks />
+        <WordsUsed />
       </Stack>
       <YourSite
         view={data}

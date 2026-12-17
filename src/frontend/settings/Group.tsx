@@ -17,13 +17,15 @@ export interface PartProps {
 export const Group = ({
   title,
   summary,
+  defaultOpen,
   children,
 }: {
   title: string;
   summary?: string;
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) => (
-  <Fold title={title} summary={summary}>
+  <Fold title={title} summary={summary} defaultOpen={defaultOpen}>
     <Stack space="space.150">{children}</Stack>
   </Fold>
 );

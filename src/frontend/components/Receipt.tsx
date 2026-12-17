@@ -53,7 +53,7 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
     <Stack space="space.150">
       <Inline spread="space-between" alignBlock="center" shouldWrap>
         <Heading size="xsmall" as="h3">
-          The healing receipt
+          What it cost while open
         </Heading>
         <Inline space="space.075" shouldWrap>
           <TargetVerdict receipt={receipt} />
@@ -62,7 +62,7 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
       </Inline>
       <Stack space="space.075">
         <Line
-          label="The promise took"
+          label="Open for"
           value={`${days(receipt.tookDays)}: ${formatDate(receipt.occurredAt)} to ${formatDate(receipt.healedAt)}`}
         />
         <Line label="Times hit while open" value={times(receipt.runInto)} />
@@ -75,7 +75,7 @@ export const Receipt = ({ receipt }: { receipt: HealingReceipt }) => (
       <ReinjuredLine receipt={receipt} />
       <Quiet>
         Counted from Sore Spot’s records. The target comes from Atlassian’s incident handbook unless
-        a Jira admin changed it under Rules.
+        a Jira admin changed it under Settings.
       </Quiet>
     </Stack>
   </Box>

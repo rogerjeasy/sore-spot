@@ -8,7 +8,7 @@ the pull request check, how it is built and how to run it.
 
 | Place                         | Forge module                                     | What it is for                                                                                        |
 | ----------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Apps → Sore Spot              | `jira:globalPage`                                | Start here, the board, Check a change, the review of a sore spot, a follow-up's pressure, Rules       |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, a follow-up's pressure, Settings |
 | A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by pressure. Empty on linked incidents and alerts   |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below) |
@@ -30,6 +30,19 @@ either way.
 States have one set of colours on every screen: open red, waiting yellow, healed green,
 proposed grey.
 
+The board (the Follow-ups page) opens with **Ship this next**: the first follow-up, one line
+saying why it ranks first, computed from the published rule ("Labelled Low, yet changes hit
+its code 9 times in 30 days, more than any other follow-up."), and **Why it ranks first**,
+which opens its pressure. Each ranked row has **Why it ranks here**. The hero and every row
+also have **Assign**: a person picker that assigns the follow-up in Jira as the viewer, so
+Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
+drawn as a tile, and a count column at zero on every row is left out; each is said once in a
+sentence instead. On a site's own records where nothing has been hit yet, the board says
+where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
+
+Screens keep one family of words: sore spot, follow-up, stopgap, heal. Start here folds the
+first three into one sentence each ("Show the words used here").
+
 ## What a person sees, and what an agent is told
 
 "Check a change" shows one check twice: the card a person sees, and word for word the text
@@ -38,7 +51,12 @@ cannot drift apart.
 
 An agent can read a card and answer it. After a severe incident its answer stays
 **unconfirmed** until a named person stands behind it. Both limits are set by a Jira admin
-under Rules, and both lift by themselves when the sore spot heals.
+under Settings, and both lift by themselves when the sore spot heals.
+
+On a site's own records, that person is someone other than the one the agent works for. The
+confirmation is refused where it is recorded, not only hidden on screen, and the panel says
+"Someone other than <name> must confirm this: the agent works for them." On sample data the
+same person may confirm, so one person can try the whole loop alone, and the panel says so.
 
 An agent's reply is plain text. Its first line is the result: "Result: go ahead.", "answer
 needed", "waiting for a person to confirm", "waiting", "this is the follow-up", "hands off"
@@ -60,7 +78,9 @@ UTC)": it never names the person, because a pull request may be public.
 ## When the follow-up ships
 
 Until it ships, a follow-up done in Jira opens its panel with "Done, not deployed": "Done in
-Jira, not yet deployed to production. The warnings stay until it is."
+Jira, not yet deployed to production. The warnings stay until it is." Before that its lozenge
+says "Not deployed". Once it counts, "Shipped": "Deployed to production. Its sore spot
+healed.", or "Another follow-up of this incident is still open." when one is.
 
 The follow-up's panel says what its shipping changed: which sore spots healed, which work
 was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,
@@ -82,17 +102,17 @@ told only that a sore spot there healed, and whom to ask.
 
 Every open follow-up carries a target. Atlassian's incident handbook gives priority actions
 an SLO of four or eight weeks: four after a severe incident, eight otherwise. The board
-shows "Week 3 of 4" beside each one, or "5 months past its 4-week target" once late, and a Jira admin can change both numbers under Rules.
+shows "Week 3 of 4" beside each one, or "5 months past its 4-week target" once late, and a Jira admin can change both numbers under Settings.
 
-When a sore spot heals, it gets a **healing receipt**: how long the promise took against the
-target, how many times work hit it while it was open, how many plans changed, and how
+When a sore spot heals, its review shows **what it cost while open**: how long it was open
+against the target, how many times work hit it while it was open, how many plans changed, and how
 much waiting work was told to go ahead. Every line is a count from the records.
 
 Then Sore Spot keeps watching. If a later incident hurts the same code, the earlier sore
-spot is marked **did not hold**: on its receipt, on the Repeats tab, and on the new card,
+spot is marked **did not hold**: on its review, on the Repeats tab, and on the new card,
 which tells a person and an agent alike that the last fix did not hold here. A fix that goes
-30 days with no new incident on its code counts as **held**. The board charts follow-up debt
-week by week for the last year, and counts how many fixes held. All of it is read from
+30 days with no new incident on its code counts as **held**. The board charts the sore spots
+not yet healed, week by week for the last year, and counts how many fixes held. All of it is read from
 incident dates and healings, so a site sees its own history on the day it installs. Nothing
 is estimated.
 
@@ -126,7 +146,7 @@ shown, never counted, like a service. Naming the files is what makes it count.
 ## Beyond the loop
 
 Three of these are marked _(Extras)_: they are off until a Jira admin switches on Extras
-under Rules, so a new site sees only the loop. A decision already recorded stays visible
+under Settings, so a new site sees only the loop. A decision already recorded stays visible
 either way.
 
 - **Accepted and retired** _(Extras)_. A follow-up closed without being done can have its risk accepted
@@ -171,14 +191,14 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   answer, the files of a merged pull request, past commits' keys and then their files, and a
   pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
   older than five minutes, or seen before.
-- **One secret per repository.** A Jira admin pairs a named scope under Rules: one GitHub
+- **One secret per repository.** A Jira admin pairs a named scope under Settings: one GitHub
   repository, or one Bitbucket workspace. Its secret is shown once, kept encrypted, and good
   for that scope only: a request it signs is refused when it names another repository, comes
   from the other code host, or is a kind that code host never sends (GitHub never answers,
   Bitbucket never reports deployments), and it acts only on sore spots whose approved places
   name its repository, or none. Each pairing is renewed or removed alone. The site-wide secret
   paired before scopes existed keeps working for every code host until an admin removes it;
-  Rules shows it as "Shared secret (all code hosts)".
+  Settings shows it as "Shared secret (all code hosts)".
 - **Nobody is taken on a code host's word.** An account id from Bitbucket is kept only when
   Jira confirms an active person, and dropped when Jira cannot be asked. An answer is recorded
   only for a person Jira says can see the work item; otherwise it is refused, and the check
@@ -296,14 +316,14 @@ forge deploy -e development
 forge install -e development --product bitbucket --site https://bitbucket.org/<workspace>
 ```
 
-To pair: in Jira, Sore Spot, Rules, under "Pair a code host", name a Bitbucket workspace or
+To pair: in Jira, Sore Spot, Settings, under "Pair a code host", name a Bitbucket workspace or
 a GitHub repository. In Bitbucket, open Workspace settings, Forge apps, Sore Spot for
 Bitbucket, and paste the address and secret. In GitHub, keep them as two repository secrets;
 see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 952 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 972 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.

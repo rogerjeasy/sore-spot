@@ -132,8 +132,36 @@ const Site = ({ view, team, isDisabled, change }: PartProps) => {
   );
 };
 
-/** The team's rules. Everyone may read them; a Jira admin may change them. */
-export const SettingsPage = () => {
+interface SaveProps {
+  saved: boolean;
+  canEdit: boolean;
+  busy: boolean;
+  onSave: () => void;
+}
+
+/** What a save did, and the button, for a Jira admin. */
+const Save = ({ saved, canEdit, busy, onSave }: SaveProps) => (
+  <>
+    {saved ? (
+      <Notice>
+        <Text>Saved. The new settings apply from the next check.</Text>
+      </Notice>
+    ) : null}
+    {canEdit ? (
+      <Inline>
+        <LoadingButton appearance="primary" isLoading={busy} onClick={onSave}>
+          Save settings
+        </LoadingButton>
+      </Inline>
+    ) : null}
+  </>
+);
+
+/**
+ * The team's rules. Everyone may read them; a Jira admin may change them. A page that sends
+ * the reader here to pair a code host opens with pairing first, already unfolded.
+ */
+export const SettingsPage = ({ openPairing = false }: { openPairing?: boolean }) => {
   const { data, error, loading, setData } = useLoad(() => call('getSettings'));
   const [team, setTeam] = useState<TeamSettings>();
   const [saves, setSaves] = useState(0);
@@ -141,7 +169,7 @@ export const SettingsPage = () => {
   useEffect(() => {
     if (data) setTeam(data.team);
   }, [data]);
-  if (loading && !data) return <Loading label="Reading the rules" />;
+  if (loading && !data) return <Loading label="Reading the settings" />;
   if (!data || !team) return <Problem message={error} />;
   const parts: PartProps = {
     view: data,
@@ -158,12 +186,13 @@ export const SettingsPage = () => {
     });
   return (
     <Section
-      title="Rules"
+      title="Settings"
       lead="How Sore Spot reads this site’s records, when it asks for an answer, and how far an agent may go alone."
     >
       {data.canEdit ? null : (
-        <Quiet>Only a Jira admin can change the rules. Everyone can read them.</Quiet>
+        <Quiet>Only a Jira admin can change these settings. Everyone can read them.</Quiet>
       )}
+      {openPairing ? <PullRequestCheck defaultOpen /> : null}
       {/* The fields are uncontrolled: after a save they start again from what was stored. */}
       <Stack key={saves} space="space.150">
         <Records {...parts} />
@@ -173,19 +202,8 @@ export const SettingsPage = () => {
         <Site {...parts} />
       </Stack>
       <Problem message={failed ?? error} />
-      {saves > 0 ? (
-        <Notice>
-          <Text>Saved. The new rules apply from the next check.</Text>
-        </Notice>
-      ) : null}
-      {data.canEdit ? (
-        <Inline>
-          <LoadingButton appearance="primary" isLoading={busy} onClick={save}>
-            Save the rules
-          </LoadingButton>
-        </Inline>
-      ) : null}
-      <PullRequestCheck />
+      <Save saved={saves > 0} canEdit={data.canEdit} busy={busy} onSave={save} />
+      {openPairing ? null : <PullRequestCheck />}
     </Section>
   );
 };

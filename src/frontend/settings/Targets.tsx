@@ -13,7 +13,7 @@ const WEEKS: ReadonlyArray<Option<string>> = ['1', '2', '3', '4', '6', '8', '12'
 
 const ON_OFF: ReadonlyArray<Option<'on' | 'off'>> = [
   { label: 'Off: only the warning, the pressure and the healing', value: 'off' },
-  { label: 'On: also cure tests, renames, accepted and retired', value: 'on' },
+  { label: 'On: also proof tests, renames, accepted and retired', value: 'on' },
 ];
 
 export const Targets = ({ team, isDisabled, change }: PartProps) => (
@@ -38,7 +38,7 @@ export const Targets = ({ team, isDisabled, change }: PartProps) => (
       onChange={(value) => change({ targetWeeks: { ...team.targetWeeks, other: Number(value) } })}
     />
     <Quiet>
-      {`${TARGET_SOURCE} A target says how late a promise is, as "Week 3 of 4", or "5 months past its 4-week target". It never changes the order of the board, which follows what was counted.`}
+      {`${TARGET_SOURCE} A target says how late a follow-up is, as "Week 3 of 4", or "5 months past its 4-week target". It never changes the ranking, which follows what was counted.`}
     </Quiet>
     <Choice
       id="extras"

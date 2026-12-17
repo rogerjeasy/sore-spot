@@ -61,7 +61,7 @@ export const More = ({ board, onOpenReview, onOpenFollowUp, onChanged }: Props) 
       </Part>
     ) : null}
     {board.debt.length >= 4 ? (
-      <Part title="Follow-up debt, and cures that held">
+      <Part title="Sore spots not yet healed, and fixes that held">
         <Debt points={board.debt} held={board.held} />
       </Part>
     ) : null}

@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { Button, Inline, Stack, Text, useProductContext } from '@forge/react';
-import { plural } from '../../shared/format';
+import { gadgetTotalsLine } from '../../shared/pressureWords';
 import type { GadgetView } from '../../shared/views/board';
 import { EMPTY, SENTENCE } from '../../shared/words';
 import { call } from '../api';
@@ -22,9 +22,7 @@ const ROWS = 5;
 
 const Totals = ({ view }: { view: GadgetView }) => (
   <Inline space="space.100" alignBlock="center" spread="space-between" shouldWrap>
-    <Text weight="semibold">
-      {`${plural(view.numbers.unfinishedFollowUps, 'unfinished follow-up')} · ${plural(view.numbers.workWaiting, 'piece')} of work waiting`}
-    </Text>
+    <Text weight="semibold">{gadgetTotalsLine(view.numbers)}</Text>
     <SampleTag world={view.world} />
   </Inline>
 );
@@ -60,7 +58,7 @@ export const Gadget = () => {
       </Disclosure>
       <Inline>
         <Button spacing="compact" onClick={() => open(`${ROUTE.board}?world=${data.world}`)}>
-          Open the board
+          Open Follow-ups in Sore Spot
         </Button>
       </Inline>
     </Stack>

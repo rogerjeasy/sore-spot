@@ -4,6 +4,7 @@
  */
 import { formatDate, personName, plural } from './format';
 import type { AnswerView, CardView, CheckResult } from './views/card';
+import type { HealingOutcome } from './views/healing';
 
 /** A card that asks for an answer the change has not given. */
 const unanswered = (card: CardView): boolean =>
@@ -103,3 +104,42 @@ export function answerLines(answer: AnswerView, team: string, workItemKey?: stri
     answerStatusLine(status),
   ];
 }
+
+/** The panel's line on a follow-up that counts: deployed, and what that did to its sore spots. */
+export function shippedLine(outcome: HealingOutcome | undefined): string {
+  const deployed = 'Deployed to production.';
+  if (!outcome) return deployed;
+  if (outcome.stillOpen.length === 1)
+    return `${deployed} Another follow-up of this incident is still open.`;
+  if (outcome.stillOpen.length > 1)
+    return `${deployed} Other follow-ups of these incidents are still open.`;
+  if (outcome.notYetReviewed.length)
+    return `${deployed} Its sore spot heals once its incident’s owner reviews it.`;
+  if (outcome.healed.length === 1) return `${deployed} Its sore spot healed.`;
+  if (outcome.healed.length > 1)
+    return `${deployed} Its ${outcome.healed.length} sore spots healed.`;
+  return deployed;
+}
+
+/** The lozenge and line on a follow-up's own work item, in its three states. */
+export const FOLLOW_UP_VERDICT = {
+  shipped: 'Shipped',
+  doneInJira: 'Done, not deployed',
+  doneInJiraLine: 'Done in Jira, not yet deployed to production. The warnings stay until it is.',
+  notDeployed: 'Not deployed',
+  notDeployedLine:
+    'An incident is waiting on this. Deploy it to production and its sore spot heals.',
+} as const;
+
+/**
+ * Who may confirm an agent's answer. On a site's own records, never the person the agent works
+ * for: a second person stands behind it. On sample data that person may, to try the loop alone.
+ */
+export const CONFIRM_WHO = {
+  someoneElse: (name: string | undefined): string =>
+    name
+      ? `Someone other than ${name} must confirm this: the agent works for them.`
+      : 'Someone other than the person this agent works for must confirm this.',
+  sampleAlone:
+    'Sample data: you can confirm your own agent’s answer to try it alone. On your site’s records someone else must.',
+} as const;

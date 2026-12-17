@@ -50,7 +50,7 @@ const marksOf = (view: StartView): string => {
     ...marking.followUpLabels.slice(0, 1),
     ...marking.followUpTypes.slice(-1),
   ]);
-  return `Incidents: ${incident}. Follow-ups: linked work marked ${followUp}. Change this under Rules.`;
+  return `Incidents: ${incident}. Follow-ups: linked work marked ${followUp}. Change this under Settings.`;
 };
 
 const HowRead = ({ view }: { view: StartView }) => (
@@ -58,7 +58,7 @@ const HowRead = ({ view }: { view: StartView }) => (
     <Stack space="space.050">
       <Quiet>{marksOf(view)}</Quiet>
       {view.scan.capped ? (
-        <Quiet>Only the most recent incidents were read. The limit is set under Rules.</Quiet>
+        <Quiet>Only the most recent incidents were read. The limit is set under Settings.</Quiet>
       ) : null}
       {view.canScan ? null : <Quiet>A Jira admin can read the site again.</Quiet>}
     </Stack>

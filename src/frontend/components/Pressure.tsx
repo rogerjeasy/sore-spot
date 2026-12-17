@@ -79,7 +79,7 @@ const Ahead = ({ panel }: { panel: PressurePanel }) => (
 
 const Rank = ({ panel }: { panel: PressurePanel }) =>
   panel.rank > 0 ? (
-    <Text weight="medium">{`Rank on the board: ${panel.rank} of ${panel.of}. ${panel.labelCheck ?? ''}`}</Text>
+    <Text weight="medium">{`Rank among unfinished follow-ups: ${panel.rank} of ${panel.of}. ${panel.labelCheck ?? ''}`}</Text>
   ) : null;
 
 const explain = (status: DeploymentStatus): string =>

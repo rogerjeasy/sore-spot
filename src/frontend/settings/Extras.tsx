@@ -39,7 +39,7 @@ export const Extras = ({ team, isDisabled, change }: PartProps) => (
     />
     <Quiet>
       Once a week, each follow-up whose code was hit, or that work waits for, tells its assignee and
-      watchers its week, by Jira’s own email. At most twenty, the top of the board.
+      watchers its week, by Jira’s own email. At most twenty, the top of the ranking.
     </Quiet>
     <Choice
       id="drafting"

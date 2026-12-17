@@ -1,9 +1,19 @@
 /** The three answers, and the answer a change has already given. */
 import React, { useState } from 'react';
-import { Button, Inline, LoadingButton, Lozenge, Stack, Text, Textfield } from '@forge/react';
-import type { AnswerKind } from '../../../shared/domain';
+import {
+  Button,
+  Inline,
+  LoadingButton,
+  Lozenge,
+  Stack,
+  Text,
+  Textfield,
+  useProductContext,
+} from '@forge/react';
+import type { AnswerKind, World } from '../../../shared/domain';
 import { ANSWER_KINDS } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
+import { CONFIRM_WHO } from '../../../shared/verdictWords';
 import type { AnswerView, CardView } from '../../../shared/views/card';
 import {
   ANSWER_MEANING,
@@ -38,38 +48,56 @@ const byLine = (answer: AnswerView): string => {
   return `${actor} · ${formatDate(answer.at)}`;
 };
 
-/** An agent's answer after a severe incident stays unconfirmed until a person stands behind it. */
-const Confirmation = ({ answer, onChanged }: { answer: AnswerView; onChanged: () => void }) => {
+const confirmedLine = (answer: AnswerView): string | undefined =>
+  answer.confirmedBy?.name
+    ? `Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`
+    : undefined;
+
+interface ConfirmationProps {
+  answer: AnswerView;
+  world: World;
+  onChanged: () => void;
+}
+
+/**
+ * An agent's answer after a severe incident stays unconfirmed until a person stands behind it.
+ * On a site's own records that is someone other than the person the agent works for; the
+ * backend refuses them too. On sample data they may, to try the loop alone, and are told so.
+ */
+const Confirmation = ({ answer, world, onChanged }: ConfirmationProps) => {
   const { busy, error, run } = useRun();
+  const viewer = useProductContext()?.accountId;
   const confirm = async () => {
     if (await run(() => call('confirmAnswer', { answerId: answer.id }))) onChanged();
   };
   if (!answer.unconfirmed) {
-    return answer.confirmedBy?.name ? (
-      <Quiet>{`Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`}</Quiet>
-    ) : null;
+    const line = confirmedLine(answer);
+    return line ? <Quiet>{line}</Quiet> : null;
   }
+  const own = viewer !== undefined && answer.by.accountId === viewer;
+  const blocked = own && world !== 'sample';
   return (
     <Stack space="space.075">
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
-        <LoadingButton appearance="primary" spacing="compact" isLoading={busy} onClick={confirm}>
-          Confirm this answer
-        </LoadingButton>
+        {blocked ? null : (
+          <LoadingButton appearance="primary" spacing="compact" isLoading={busy} onClick={confirm}>
+            Confirm this answer
+          </LoadingButton>
+        )}
       </Inline>
-      <Quiet>A named person must confirm an agent’s answer before the change is merged.</Quiet>
+      {blocked ? (
+        <Text>{CONFIRM_WHO.someoneElse(answer.by.name)}</Text>
+      ) : (
+        <Quiet>A named person must confirm an agent’s answer before the change is merged.</Quiet>
+      )}
+      {own && !blocked ? <Quiet>{CONFIRM_WHO.sampleAlone}</Quiet> : null}
       <Problem message={error} />
     </Stack>
   );
 };
 
-export const CurrentAnswer = ({
-  answer,
-  onChanged,
-}: {
-  answer: AnswerView;
-  onChanged: () => void;
-}) => (
+export const CurrentAnswer = ({ answer, world, onChanged }: ConfirmationProps) => (
   <Stack space="space.075">
     <Inline space="space.100" alignBlock="center" shouldWrap>
       <Lozenge appearance={ANSWER_APPEARANCE[answer.kind]}>{ANSWER_WORD[answer.kind]}</Lozenge>
@@ -77,7 +105,7 @@ export const CurrentAnswer = ({
     </Inline>
     <Text>{`“${answer.line}”`}</Text>
     <Quiet>{byLine(answer)}</Quiet>
-    <Confirmation answer={answer} onChanged={onChanged} />
+    <Confirmation answer={answer} world={world} onChanged={onChanged} />
   </Stack>
 );
 
@@ -165,7 +193,7 @@ export const AnswerSection = (props: AnswerProps) => {
   if (card.currentAnswer && !changing) {
     return (
       <Stack space="space.075">
-        <CurrentAnswer answer={card.currentAnswer} onChanged={onChanged} />
+        <CurrentAnswer answer={card.currentAnswer} world={card.world} onChanged={onChanged} />
         {workItemKey ? (
           <Inline>
             <Button appearance="subtle" spacing="compact" onClick={() => setChanging(true)}>

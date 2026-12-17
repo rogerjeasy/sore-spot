@@ -105,7 +105,7 @@ const Actions = ({ view, busy, readOnly, onApprove }: ActionsProps) => {
         </LoadingButton>
       )}
       <Button appearance="subtle" onClick={() => navigate(ROUTE.board)}>
-        Back to the board
+        Back to Follow-ups
       </Button>
     </Inline>
   );

@@ -12,7 +12,7 @@ import { Quiet } from './basics';
 export const targetLabel = (target: TargetStatus): string => lateness(target);
 
 const TIP =
-  'The target comes from Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks. A Jira admin can change it under Rules.';
+  'The target comes from Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks. A Jira admin can change it under Settings.';
 
 /** A lozenge: calm while within the target, plain red once past it. */
 export const TargetMark = ({ target }: { target: TargetStatus }) => (

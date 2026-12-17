@@ -9,7 +9,7 @@ the incident's fix touched _sore_ until that follow-up is **deployed to producti
 - **Warn.** Anyone about to change sore code, a person or a coding agent, gets one short
   card: what happened, the stopgap that must keep working, and the follow-up that would end
   the warning.
-- **Weigh.** Every time work hits sore code, it counts against the follow-up. The board ranks
+- **Weigh.** Every time work hits sore code, it counts against the follow-up. The Follow-ups page ranks
   follow-ups by a published rule, and two Jira fields carry the counts, so Jira's own search
   sorts by them.
 - **Heal.** When the follow-up's production deployment is recorded in Jira, the warning
@@ -66,7 +66,7 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
 1. **Load "Wikimedia public record, replayed".** Five real incidents, their real
    Phabricator follow-ups and 86 real later changes by 17 people, as of 12 February 2020,
    each linked to its public source, created as a real Jira project labelled sample data.
-2. **Open the board.** T216140, labelled Low, ranks first. Open the same ranking in Jira's
+2. **Open Follow-ups.** T216140, labelled Low, ranks first. Open the same ranking in Jira's
    own search: the two Sore Spot fields sort it.
 3. **Check the change Start here names** (a real Gerrit change, in review that day) and
    answer "Waiting". Then **record T216140's production deployment**: its sore spot heals
@@ -90,7 +90,7 @@ has the commands. One button removes a sample world.
 - **Healing from your pipeline:** Jira's deployment records, the GitHub Action, change
   records or the Teamwork Graph. Without one, the owner confirms by hand, and it says so.
 
-Optional companions, paired under Sore Spot → Rules → Pair a code host:
+Optional companions, paired under Sore Spot → Settings → Pair a code host:
 **[Sore Spot for GitHub](github/README.md)**, a GitHub Action (pull request check, a merged
 fix's files, `backfill`, production deployments), and
 **[Sore Spot for Bitbucket][install-bitbucket]** (merge check, a merged fix's files).
@@ -99,7 +99,7 @@ fix's files, `backfill`, production deployments), and
 
 | Place | Forge module | What it does |
 | --- | --- | --- |
-| Apps → Sore Spot | `jira:globalPage` | Start here, the board, Check a change, the review |
+| Apps → Sore Spot | `jira:globalPage` | Start here, Follow-ups (the ranking), Check a change, Settings, the review |
 | A work item | `jira:issueContext` | The card, the answer, what the work waits for |
 | Jira's backlog and JQL | `jira:customField` × 2 | "Times hit (30 days)" and "Work waiting" |
 | A dashboard | `jira:dashboardGadget` | What hurts most, beside the team's other numbers: the site's own records, or the public sample |
@@ -124,7 +124,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 952 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 972 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go

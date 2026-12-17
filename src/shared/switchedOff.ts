@@ -58,7 +58,7 @@ const drafting: Rule = ({ drafting: rules }) =>
     : {
         key: 'drafting',
         title: 'Drafting by Forge’s model is off',
-        line: 'The incident owner writes the words on the card. Everything else works the same. An admin can turn drafting on under Rules.',
+        line: 'The incident owner writes the words on the card. Everything else works the same. An admin can turn drafting on under Settings.',
       };
 
 const digest: Rule = ({ weeklyDigest }) =>
@@ -67,7 +67,7 @@ const digest: Rule = ({ weeklyDigest }) =>
     : {
         key: 'digest',
         title: 'The weekly summary is off',
-        line: 'Nobody is sent a weekly summary. The board shows the same numbers at any time. An admin can turn it on under Rules.',
+        line: 'Nobody is sent a weekly summary. The Follow-ups page shows the same numbers at any time. An admin can turn it on under Settings.',
       };
 
 /** Never detectable from inside the app, so always said. */
@@ -83,7 +83,7 @@ const pullRequests: Rule = (_settings, { pullRequestCheckPaired }) =>
     : {
         key: 'pull-request-check',
         title: 'No pull request check is paired',
-        line: 'Changes are checked by agents and on “Check a change”, and nothing holds a merge. A Jira admin can pair a code host, Bitbucket or GitHub, under Rules.',
+        line: 'Changes are checked by agents and on “Check a change”, and nothing holds a merge. A Jira admin can pair a code host, Bitbucket or GitHub, under Settings.',
       };
 
 const RULES: Rule[] = [deployments, codeHost, services, drafting, digest, pullRequests];

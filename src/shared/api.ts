@@ -87,6 +87,11 @@ export interface Api {
     result: Done;
   };
   handToAgent: { payload: { followUpId: string; agentAccountId: string }; result: Done };
+  /** Assigns a ranked follow-up, as the viewer. */
+  assignFollowUp: {
+    payload: { followUpId: string; accountId: string; name?: string };
+    result: Done;
+  };
   /** Every file one merged pull request proposed, approved at once by the owner. */
   approvePullRequestFiles: {
     payload: { soreSpotId: string; pullRequest: string };

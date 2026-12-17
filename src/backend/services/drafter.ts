@@ -31,12 +31,12 @@ const MAX_TOKENS = 600;
 export async function requestDraft(soreSpotId: string, by: Requester): Promise<void> {
   const soreSpot = await requireOwner(soreSpotId);
   const { drafting } = await readSettings();
-  if (!drafting.on) throw new UserError('Drafting is switched off in the rules. Write the words.');
+  if (!drafting.on) throw new UserError('Drafting is switched off in Settings. Write the words.');
   const drafts = await draftsOf(soreSpot.id);
   if (drafts.some((draft) => draft.status === 'pending'))
     throw new UserError('A draft is already being written.');
   if (drafts.length >= drafting.perSoreSpot)
-    throw new UserError('This sore spot has had all the drafts the rules allow. Write the words.');
+    throw new UserError('This sore spot has had all the drafts Settings allow. Write the words.');
   // Two requests at once both see the same count; only one may claim the next number.
   if (!(await claimOnce(`draft:${soreSpot.id}:${drafts.length + 1}`)))
     throw new UserError('A draft is already being written.');

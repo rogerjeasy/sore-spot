@@ -1,5 +1,5 @@
 /** The lines that put a follow-up's pressure into words, wherever it is listed. */
-import { age, byWhom, formatDate, personName, plural, times } from './format';
+import { age, byWhom, formatDate, personName, plural, times, wordFor } from './format';
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
 
@@ -35,3 +35,110 @@ export const acceptedUnnamed = (accepted: NonNullable<CardStory['accepted']>): s
 
 export const acceptedLine = (accepted: NonNullable<CardStory['accepted']>): string =>
   `${personName(accepted.by)} accepted the risk until ${formatDate(accepted.until)}. Nothing is asked until then; on that date the sore spot opens again.`;
+
+/** The board's numbers: the words under each tile, and one sentence for the ones at zero. */
+export const BOARD_NUMBER = {
+  unfinished: (count: number): string => `unfinished ${wordFor(count, 'follow-up')}`,
+  waiting: (count: number): string => `${wordFor(count, 'work item')} waiting on a follow-up`,
+  plansChanged: (count: number): string =>
+    `${wordFor(count, 'plan')} changed after a warning, 30 days`,
+} as const;
+
+const ZERO_NUMBER = {
+  unfinished: 'no follow-up is unfinished',
+  waiting: 'no work item is waiting on a follow-up',
+  plansChanged: 'no plan changed after a warning in the last 30 days',
+} as const;
+
+export type BoardNumberName = keyof typeof ZERO_NUMBER;
+
+/** A number at zero is left out as a tile and said once here: "No work item is waiting…". */
+export function zeroNumbersLine(names: readonly BoardNumberName[]): string {
+  if (names.length === 0) return '';
+  const said = names.map((name) => ZERO_NUMBER[name]).join(', and ');
+  return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
+}
+
+/** The dashboard gadget's one line of totals; a total at zero is left out. */
+export function gadgetTotalsLine(numbers: {
+  unfinishedFollowUps: number;
+  workWaiting: number;
+}): string {
+  return [
+    plural(numbers.unfinishedFollowUps, 'unfinished follow-up'),
+    numbers.workWaiting > 0
+      ? `${plural(numbers.workWaiting, 'work item')} waiting on a follow-up`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+interface RankReason {
+  value: (pressure: FollowUpPressure) => number;
+  said: (count: number) => string;
+  more: string;
+}
+
+/** The published rule's measures, in its order, each said the way a lead would say it. */
+const RANK_REASONS: readonly RankReason[] = [
+  { value: (p) => p.incidents, said: (n) => `${plural(n, 'incident')} share it`, more: 'more' },
+  {
+    value: (p) => p.cameBack,
+    said: (n) => `its incident came back ${times(n)} since it opened`,
+    more: 'more',
+  },
+  {
+    value: (p) => p.workWaiting,
+    said: (n) => `${plural(n, 'work item')} ${wordFor(n, 'waits', 'wait')} on it`,
+    more: 'more',
+  },
+  {
+    value: (p) => p.runInto,
+    said: (n) => `changes hit its code ${times(n)} in 30 days`,
+    more: 'more',
+  },
+  { value: (p) => p.ageDays, said: (n) => `it has been open ${age(n)}`, more: 'longer' },
+];
+
+const capitalised = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+/**
+ * Why the first follow-up ranks first, in one line: the first measure of the published rule
+ * on which it beats the second, and its label when the label says otherwise. Computed from
+ * the counts, never written by hand.
+ */
+export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
+  const [first, second] = rows;
+  if (!first) return '';
+  if (!second) return 'It is the only unfinished follow-up.';
+  const reason = RANK_REASONS.find((each) => each.value(first) !== each.value(second));
+  if (!reason) return `It ties with ${second.followUp.key} on every count, and is older.`;
+  const value = reason.value(first);
+  const others = rows.slice(1).map(reason.value);
+  const than = others.every((other) => value > other)
+    ? `${reason.more} than any other follow-up`
+    : `${reason.more} than ${second.followUp.key}, ranked second`;
+  const said = `${reason.said(value)}, ${than}.`;
+  return first.labelCheck && first.priorityName
+    ? `Labelled ${first.priorityName}, yet ${said}`
+    : capitalised(said);
+}
+
+/** The link from a ranked follow-up to its pressure: what the reader will find there. */
+export const RANK_LINK = { first: 'Why it ranks first', here: 'Why it ranks here' } as const;
+
+/** "Assign" from the ranking: a lead gives a follow-up to someone, as themselves, in Jira. */
+export const ASSIGN = {
+  button: 'Assign',
+  label: 'Assign to',
+  placeholder: 'Search for a person',
+  choose: 'Choose a person to assign it to.',
+  done: (key: string, name?: string): string =>
+    name ? `${key} is assigned to ${name}.` : `${key} is assigned.`,
+  notAllowed: (key: string): string =>
+    `Jira does not let you assign ${key}. Assigning needs the "Assign work items" permission in its project; ask a project admin.`,
+  notAssignable: (key: string): string =>
+    `Jira would not assign ${key} to that person: they cannot be assigned work in its project.`,
+  unknown: 'This work item is not a follow-up Sore Spot knows.',
+} as const;

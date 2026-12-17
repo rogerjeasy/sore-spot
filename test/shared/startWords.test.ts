@@ -1,9 +1,11 @@
 /** Start here says what a remove takes away, and where a project can come from. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   noProjectLine,
   removeOwnWhat,
   removeSampleWhat,
+  ROVO,
   scanLead,
   scanLine,
 } from '../../src/shared/startWords';
@@ -88,5 +90,16 @@ describe('the scan in words, never a row of zeros', () => {
 
   it('says a failed read and what to do', () => {
     expect(scanLine(scan({ status: 'failed' }))).toContain('could not be read');
+  });
+});
+
+describe('the way in without Rovo', () => {
+  it('counts the MCP server’s tools as manifest.yml declares them', () => {
+    const manifest = readFileSync(new URL('../../manifest.yml', import.meta.url), 'utf8');
+    const mcp = manifest.split('rovo:mcp:')[1]?.split('rovo:skill:')[0] ?? '';
+    const tools = mcp.split('tools:')[1]?.match(/^\s+- [a-z-]+$/gm) ?? [];
+    const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+    expect(tools.length).toBeGreaterThan(0);
+    expect(ROVO.without).toContain(`the same ${words[tools.length]} tools`);
   });
 });

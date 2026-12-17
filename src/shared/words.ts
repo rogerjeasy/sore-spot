@@ -8,11 +8,31 @@ export const PRODUCT_NAME = 'Sore Spot';
 
 /** The one definition, said the same way on every page. */
 export const DEFINITION =
-  'A sore spot is code an incident touched whose promised fix has not shipped yet. Sore Spot warns anyone who changes it, counts each time, and goes quiet when the fix is deployed.';
+  'A sore spot is code an incident touched whose follow-up has not shipped yet. Sore Spot warns anyone who changes it, counts each time, and goes quiet when the follow-up is deployed to production.';
 
 /** The promise, in one line: the first thing Start here says. */
 export const PROMISE =
   'An incident is over when its follow-up ships. Until then, the code says so.';
+
+/** The three words every screen uses, one plain sentence each, on Start here. */
+export const WORDS_USED = {
+  /** As it reads after "Show" or "Hide". */
+  fold: 'the words used here',
+  words: [
+    {
+      word: 'Sore spot',
+      line: 'Code an incident touched. It stays marked until the incident’s follow-up is deployed to production.',
+    },
+    {
+      word: 'Follow-up',
+      line: 'The work item agreed after an incident to remove its cause for good.',
+    },
+    {
+      word: 'Stopgap',
+      line: 'The quick fix that holds until the follow-up ships. It must keep working until then.',
+    },
+  ],
+} as const;
 
 /** The loop in three steps, one short line each. */
 export const HOW_IT_WORKS = [
@@ -101,7 +121,8 @@ export const AGENT_LINE_WORD: Record<AgentLine, string> = {
 
 export const AGENT_LINE_MEANING: Record<AgentLine, string> = {
   tell: 'The agent reads the card, answers, and carries on.',
-  confirm: 'A named person must confirm the agent’s answer before the change is merged.',
+  confirm:
+    'Someone other than the person the agent works for must confirm its answer before the change is merged.',
   hands_off:
     'The agent may not change the code at all. It gives the work to a person, whose own answer is the only one that counts.',
 };
@@ -178,6 +199,9 @@ export const SENTENCE = {
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
   nobodyRanIntoYet:
     'Nothing has hit these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
+  /** The same, on a site's own records: where hits come from, and the one step that starts them. */
+  nobodyHitYetOnSite:
+    'Nothing has hit these yet. Hits are counted when a pull request or a coding agent checks a change to their files. Pair GitHub or Bitbucket in Settings; on GitHub, run backfill once to name each fix’s files.',
   noneReviewedYet:
     'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
   linkedNotFollowUp:
@@ -190,11 +214,8 @@ export const SENTENCE = {
 export const zeroColumnsLine = (names: readonly string[]): string =>
   `${names.join(' and ')}: zero for every follow-up here, so the column is left out.`;
 
-/** What to do next on Start here, when the site's own counts are still zero. */
-export const NEXT_STEP = {
-  noCountsYet:
-    'Next: open the board and review one sore spot. Its counts start once a change is checked against one of its files.',
-} as const;
+/** The button that goes to pairing a code host, wherever a page points there. */
+export const PAIR_BUTTON = 'Pair GitHub or Bitbucket';
 
 export const EMPTY = {
   board:

@@ -68,7 +68,12 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
       <TabPanel>
         <Stack space="space.100">
           <Box paddingBlockStart="space.100" />
-          <HurtsMost rows={board.hurtsMost} onOpen={followUp} backlogSearch={board.backlogSearch} />
+          <HurtsMost
+            rows={board.hurtsMost}
+            onOpen={followUp}
+            backlogSearch={board.backlogSearch}
+            onPair={() => navigate(ROUTE.pairing)}
+          />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>
           </Disclosure>
@@ -105,7 +110,7 @@ export const BoardPage = () => {
   if (!data) return <Problem message={error} />;
   return (
     <Section
-      title="The board"
+      title="Follow-ups"
       lead="Which unfinished follow-up to ship next, counted at the code. It ranks work, never people."
       aside={<WorldSwitch board={data} onChoose={setWorld} />}
     >

@@ -168,7 +168,8 @@ const Pairings = ({ view, busy, onRenew, onRemove }: PairingsProps) => (
   </Stack>
 );
 
-export const PullRequestCheck = () => {
+/** Opened at once when a page sent the reader here to pair a code host. */
+export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
   const { data, error, loading, setData } = useLoad(() => call('getBridge'));
   const [pairing, setPairing] = useState<BridgePairing>();
   const { busy, error: failed, run } = useRun();
@@ -186,7 +187,10 @@ export const PullRequestCheck = () => {
       setData(await call('unpairBridge', { id }));
     });
   return (
-    <Group title="The pull request check, in a code host: Bitbucket or GitHub">
+    <Group
+      title="The pull request check, in a code host: Bitbucket or GitHub"
+      defaultOpen={defaultOpen}
+    >
       <Text>{bridgeStatusLine(data)}</Text>
       <Quiet>
         The Bitbucket companion app, or the GitHub Action, checks each pull request with the same

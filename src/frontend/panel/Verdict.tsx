@@ -7,6 +7,7 @@ import React from 'react';
 import type { LozengeProps } from '@forge/react';
 import { Inline, Lozenge, Stack, Text } from '@forge/react';
 import { plural } from '../../shared/format';
+import { FOLLOW_UP_VERDICT, shippedLine } from '../../shared/verdictWords';
 import type { PanelView } from '../../shared/views/panel';
 import { SampleTag } from '../components/basics';
 import { STATE_APPEARANCE } from '../components/Mark';
@@ -26,20 +27,20 @@ const answerAsked = (view: PanelView): boolean =>
 function followUpVerdict(pressure: NonNullable<PanelView['pressure']>): Said {
   if (pressure.done)
     return {
-      word: 'Shipped',
+      word: FOLLOW_UP_VERDICT.shipped,
       appearance: 'success',
-      line: 'This follow-up is deployed: it counts toward healing.',
+      line: shippedLine(pressure.outcome),
     };
   if (pressure.doneInJira)
     return {
-      word: 'Done, not deployed',
+      word: FOLLOW_UP_VERDICT.doneInJira,
       appearance: 'moved',
-      line: 'Done in Jira, not yet deployed to production. The warnings stay until it is.',
+      line: FOLLOW_UP_VERDICT.doneInJiraLine,
     };
   return {
-    word: 'Follow-up',
+    word: FOLLOW_UP_VERDICT.notDeployed,
     appearance: 'removed',
-    line: 'An incident is waiting on this. Deploy it to production and its sore spot heals.',
+    line: FOLLOW_UP_VERDICT.notDeployedLine,
   };
 }
 
