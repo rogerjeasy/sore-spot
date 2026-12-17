@@ -145,7 +145,8 @@ Every feature in detail: [docs/features.md](docs/features.md).
   through a queue of effects, each with a unique key and run under one claim at a time. Effects
   run at least once: a comment carries its effect's id and is not posted again, a deployment
   record is replaced by its own sequence number, and a notification may, rarely, go twice. An
-  effect that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
+  effect that fails five times is given up and listed for a Jira admin, in plain words; a digest
+  email refused because the site has outgoing email off is given up at once and said once. The two number fields are written directly: writing the same number again
   changes nothing.
 - **One secret per repository.** Bridge requests are signed (HMAC-SHA256), refused after five
   minutes or if seen before. An answer through the bridge counts only for a person Jira

@@ -68,7 +68,14 @@ saying why it ranks first, computed from the published rule ("Labelled Low, yet 
 its code 9 times in 30 days, more than any other follow-up."), its facts in one line that
 leave out that measure and any count at zero, so each fact is said once ("3 years past its
 4-week target · open 3 years · labelled Highest"), and **Why it ranks first**,
-which opens why it ranks and what it costs, with **Assign** on the same line. The first tab, **Ranked**, lists
+which opens why it ranks and what it costs, with **Assign** on the same line. That page says
+first, in one sentence, how the follow-up compares with the next one on the measure of the rule
+that separates them: "Ranks 1 of 3: above MOBL-28 because its incident came back on 101
+separate days, against none for MOBL-28.", or "…above ITO-9592 by age only, open 5 years
+against 20 months." (`src/shared/rankWords.ts`). Its lozenges use the short form ("3 years
+late", "came back on 101 days"), the target bar says its value ("Week 157 of a 4-week target"),
+and "Open the work that hit it" and "Open the plans that changed" are offered only when there
+is something to open. The first tab, **Ranked**, lists
 every unfinished follow-up; each row has one action, its follow-up's key and title, which opens
 why it ranks, where **Assign** sits beside the buttons at the top. **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
@@ -88,7 +95,11 @@ was installed, from its own records only: follow-ups shipped, the median days fr
 to production for those, sore spots healed by them, and work items told to go ahead. A zero
 is left out, and when nothing shipped it says so in one line. The sample board leaves it out,
 since a sample's past is moved to today.
-The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board names the next step
+The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. While sore
+spots wait for their owner's review, Ranked says how many ("4 sore spots wait for their owner's
+review. Until then they warn nobody.") with one button, **Review 4 new sore spots**, that opens
+them; a review, while it waits or just after it is approved, leads **Back to the sore spots to
+review**. Each is still reviewed one at a time, by its own incident's owner. On a site's own records where nothing has been hit yet, the board names the next step
 from the same records as Start here's first week (`src/shared/nothingHit.ts`): files waiting
 for the viewer first ("Approve files for 7 incidents"); else, with no code host paired, **Pair
 GitHub or Bitbucket**, which opens Settings at pairing; once paired, "Run backfill once on
@@ -139,7 +150,10 @@ site**, so the board needs no glossary. Start here has three parts:
 **Your site** (what the reading of the site found, and its one action), the sample world, and,
 folded, **Make your own incident** and **More** (how it works, the six words, asking an
 agent, the Fernhill sample and what is off on this site). Where the reading of the site found
-unfinished follow-ups, its one primary button is **Review 12 new sore spots**, which
+unfinished follow-ups, its counts say what they count ("4 incidents with an unfinished
+follow-up"; the board's "3 unfinished follow-ups, from 4 incidents", since incidents may share a
+follow-up; the tab "Sore spots (4 to review)"), and its one primary button is **Review 12 new
+sore spots**, which
 opens the board's list to review, and the sample world is folded under it ("Or try it on
 Wikimedia's public record") with no primary button of its own.
 
@@ -393,7 +407,17 @@ either way.
 - **Repeats.** A new incident on an earlier sore spot's footprint is listed with the earlier
   answers, on the board's Repeats tab.
 - **Needs a look.** Files and services every recent change answered "not affected" (noisy), files no
-  check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing.
+  check has met for 90 days, and, for a Jira admin, changes in Jira that keep failing, each
+  with Jira's refusal in plain words ("The work item is gone, or Sore Spot cannot see it."),
+  never its JSON, and the real number of tries ("Tried 3 times, then stopped"). When Jira
+  refuses the weekly digest because the site has outgoing email off, the email is given up at
+  once, digest emails stop for six days, and the list says so once ("Weekly digest not sent")
+  instead of a row for each (`src/shared/jiraErrorWords.ts`).
+- **Healed tab.** Done in Jira is not healed, so a sore spot whose follow-ups were done before
+  Sore Spot was installed is listed apart, under "Closed before Sore Spot was installed", and
+  one that ended on Done with no code to deploy says "Done in Jira, no code to deploy". Neither
+  is held to the target or asked whether it held. The tab counts only the others
+  (`endedHow`, `src/shared/historyWords.ts`).
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
   as a comment (the same brief the `get-cure-brief` tool returns). An agent assigned sore work is told once what it must not undo.
 - **The proof** _(Extras)_. The test that shows a fix works keeps a quiet note after healing.
@@ -674,7 +698,8 @@ A few choices worth knowing:
   its effect's id as a comment property and is not posted again, a deployment record is
   replaced by its own sequence number, and a notification may, rarely, go twice. An effect
   that fails is tried again from the queue after one minute, then four, then fifteen, and one
-  that fails five times is given up and listed for a Jira admin. The two number fields are written directly: writing the same number again
+  that fails five times is given up and listed for a Jira admin, in plain words; a digest
+  email refused because the site has outgoing email off is given up at once and said once. The two number fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
