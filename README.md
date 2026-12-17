@@ -188,8 +188,11 @@ features: [friction.md](friction.md).
 - **A workflow runs from the pull request's branch.** Whoever can push a branch can edit the
   Sore Spot workflow in it and skip the check or send a report with the repository's secret.
   Protect `.github/workflows/` with `CODEOWNERS`, require the check through a ruleset with
-  required workflows, and keep deploy secrets in a protected environment
-  ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). The old
+  required workflows, and make the pairing's deployment secret, kept only in the protected
+  `production` environment: once a pairing has one, a deployment signed with the check's
+  secret is refused, so a branch cannot report production
+  ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). A pairing
+  without one reports deployments with its one secret, as before. The old
   site-wide secret names no person and is bound to the repository each request names; pair
   each repository on its own instead.
 - **A deployment shortly before Done still counts.** One more than 7 days before the

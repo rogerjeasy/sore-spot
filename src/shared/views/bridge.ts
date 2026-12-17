@@ -14,6 +14,13 @@ export interface ScopedPairingView {
    * key and whom to ask. Absent on a pairing made before the setting existed: taken as public.
    */
   publicRepository?: boolean;
+  /**
+   * When a deployment secret of its own was made for this pairing (GitHub only). Then only that
+   * secret reports a deployment, and it reports nothing else: kept in a protected environment,
+   * it is out of reach of a branch, which needs the check's secret on every pull request.
+   */
+  deploySecretAt?: string;
+  deploySecretBy?: string;
 }
 
 export interface BridgeView {
@@ -31,4 +38,11 @@ export interface BridgePairing extends BridgeView {
   made: ScopedPairingView;
   url: string;
   secret: string;
+}
+
+/** Shown once, when a deployment secret is made: what an admin keeps as a GitHub environment secret. */
+export interface BridgeDeployPairing extends BridgeView {
+  made: ScopedPairingView;
+  url: string;
+  deploySecret: string;
 }

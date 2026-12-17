@@ -1,6 +1,11 @@
 /** How the Settings page names each pairing, and what an admin does with a new secret. */
 import { formatDate } from '../format';
-import type { BridgePairing, BridgeView, ScopedPairingView } from '../views/bridge';
+import type {
+  BridgeDeployPairing,
+  BridgePairing,
+  BridgeView,
+  ScopedPairingView,
+} from '../views/bridge';
 import { SCOPE_WORDS } from './scope';
 
 export const SHARED_LINE = 'Shared secret (all code hosts) — pair each repository to limit it';
@@ -37,5 +42,20 @@ export function pastingSteps(pairing: BridgePairing): string[] {
     `In GitHub, open ${pairing.made.scope}'s Settings, then Secrets and variables, then Actions. Make two repository secrets: SORE_SPOT_BRIDGE_URL with the address, and SORE_SPOT_BRIDGE_SECRET with the secret.`,
     'The Action must send this repository as its repository: leave its "repository" input empty, or set it to this name.',
     only,
+    'This secret checks every pull request, so every branch’s workflow can read it. Make a deployment secret too (below), so that only the protected production environment can report a deployment.',
   ];
 }
+
+/** Whether a GitHub pairing's deployments are reported with a secret of their own. */
+export function deploySecretLine(pairing: ScopedPairingView): string {
+  if (!pairing.deploySecretAt)
+    return 'Deployments are reported with the same secret as the checks: any branch could report one. Make a deployment secret, kept in the protected production environment.';
+  return `Deployments are reported with a deployment secret of its own, ${whenAndWho(pairing.deploySecretAt, pairing.deploySecretBy).replace('Paired on', 'made on')}`;
+}
+
+/** Where a new deployment secret goes, step by step. */
+export const deployPastingSteps = (pairing: BridgeDeployPairing): string[] => [
+  `In GitHub, open ${pairing.made.scope}'s Settings, then Environments, then production (make it if it is missing, and limit its deployment branches to the protected main branch). Add an environment secret: SORE_SPOT_DEPLOY_SECRET with this secret.`,
+  'In the deploy job, which runs in that environment ("environment: production"), set the Action’s input "bridge-secret: ${{ secrets.SORE_SPOT_DEPLOY_SECRET }}". The address stays the same.',
+  'A deployment signed with the checks’ secret is refused from now on, and this secret reports deployments only. Making a new one retires this one.',
+];

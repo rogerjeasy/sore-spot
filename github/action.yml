@@ -13,7 +13,9 @@ inputs:
     description: The bridge address Jira showed when a Jira admin paired a code host. Keep it as a secret.
     required: true
   bridge-secret:
-    description: The bridge secret Jira showed once, at pairing. Keep it as a secret.
+    description: >-
+      The bridge secret Jira showed once, at pairing. Keep it as a secret. In a deploy job, the
+      pairing's deployment secret, kept as a secret of the protected production environment.
     required: true
   mode:
     description: >-

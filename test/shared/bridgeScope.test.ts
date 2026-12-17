@@ -1,6 +1,12 @@
 /** What one pairing may speak for, and how the Settings page names it. */
 import { describe, expect, it } from 'vitest';
-import { bridgeStatusLine, pastingSteps, SHARED_LINE } from '../../src/shared/bridge/pairingWords';
+import {
+  bridgeStatusLine,
+  deployPastingSteps,
+  deploySecretLine,
+  pastingSteps,
+  SHARED_LINE,
+} from '../../src/shared/bridge/pairingWords';
 import {
   addressFor,
   isInScope,
@@ -9,7 +15,11 @@ import {
   pairingIdInUrl,
 } from '../../src/shared/bridge/scope';
 import { BRIDGE_HEADER, bridgeHeaders } from '../../src/shared/bridge/signature';
-import type { BridgePairing, ScopedPairingView } from '../../src/shared/views/bridge';
+import type {
+  BridgeDeployPairing,
+  BridgePairing,
+  ScopedPairingView,
+} from '../../src/shared/views/bridge';
 
 const ID = '0123456789abcdef';
 
@@ -109,5 +119,25 @@ describe('pairing words', () => {
     expect(steps).toMatch(/good for acme\/api only/);
     const bitbucket = { ...made, made: { ...PAIRING, host: 'bitbucket', scope: 'acme' } };
     expect(pastingSteps(bitbucket as BridgePairing)[0]).toMatch(/acme workspace's settings/);
+  });
+  it('recommends a deployment secret for a GitHub repository, kept in its production environment', () => {
+    const made = { made: PAIRING, url: 'u', secret: 's' } as BridgePairing;
+    expect(pastingSteps(made).join(' ')).toMatch(/Make a deployment secret/);
+    expect(deploySecretLine(PAIRING)).toMatch(
+      /^Deployments are reported with the same secret as the checks: any branch could report one/,
+    );
+    const kept = { ...PAIRING, deploySecretAt: '2026-12-17T10:00:00.000Z', deploySecretBy: 'Dana' };
+    expect(deploySecretLine(kept)).toMatch(
+      /^Deployments are reported with a deployment secret of its own, made on .* by Dana\./,
+    );
+    const steps = deployPastingSteps({
+      made: kept,
+      url: 'u',
+      deploySecret: 'd',
+    } as BridgeDeployPairing).join(' ');
+    expect(steps).toMatch(/Environments, then production/);
+    expect(steps).toMatch(/SORE_SPOT_DEPLOY_SECRET/);
+    expect(steps).toMatch(/bridge-secret: \$\{\{ secrets.SORE_SPOT_DEPLOY_SECRET \}\}/);
+    expect(steps).toMatch(/refused from now on/);
   });
 });

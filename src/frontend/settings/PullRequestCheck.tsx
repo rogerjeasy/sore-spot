@@ -4,98 +4,28 @@
  * Jira admin pairs each GitHub repository or Bitbucket workspace, with a secret of its own.
  */
 import React, { useState } from 'react';
-import {
-  CodeBlock,
-  Inline,
-  Label,
-  LoadingButton,
-  SectionMessage,
-  Select,
-  Stack,
-  Text,
-  Textfield,
-} from '@forge/react';
+import { Inline, Label, LoadingButton, Select, Stack, Text, Textfield } from '@forge/react';
 import {
   bridgeStatusLine,
+  deploySecretLine,
   pairingName,
   pairingWhen,
-  pastingSteps,
   SHARED_LINE,
 } from '../../shared/bridge/pairingWords';
 import type { CodeHost } from '../../shared/bridge/scope';
 import { SCOPE_WORDS } from '../../shared/bridge/scope';
-import type { BridgePairing, BridgeView, ScopedPairingView } from '../../shared/views/bridge';
+import type {
+  BridgeDeployPairing,
+  BridgePairing,
+  BridgeView,
+  ScopedPairingView,
+} from '../../shared/views/bridge';
 import { call } from '../api';
 import { Loading, Problem, Quiet } from '../components/basics';
-import { ConfirmButton } from '../components/ConfirmButton';
 import { useLoad } from '../hooks/useLoad';
 import { useRun } from '../hooks/useRun';
 import { Group } from './Group';
-import { PublicRepository } from './PublicRepository';
-
-/** Shown once: the secret is never read back. */
-const Pasted = ({ pairing }: { pairing: BridgePairing }) => (
-  <SectionMessage appearance="warning" title="Copy these now: the secret is not shown again">
-    <Stack space="space.100">
-      {pastingSteps(pairing).map((line) => (
-        <Text key={line}>{line}</Text>
-      ))}
-      <Text>The address:</Text>
-      <CodeBlock text={pairing.url} language="text" showLineNumbers={false} shouldWrapLongLines />
-      <Text>The secret:</Text>
-      <CodeBlock text={pairing.secret} language="text" showLineNumbers={false} />
-    </Stack>
-  </SectionMessage>
-);
-
-const REMOVE_WORDS = {
-  button: 'Remove',
-  title: 'Remove this pairing?',
-  confirm: 'Remove',
-  cancel: 'Keep it',
-};
-
-interface RowProps {
-  name: string;
-  when: string;
-  canEdit: boolean;
-  busy: boolean;
-  onRenew?: () => void;
-  onRemove: () => void;
-  isPublic?: boolean;
-  /** Absent for a pairing of many repositories: it is always public. */
-  onPublic?: (isPublic: boolean) => void;
-}
-
-const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...rest }: RowProps) => (
-  <Inline space="space.150" alignBlock="center" shouldWrap>
-    <Stack space="space.025">
-      <Text weight="semibold">{name}</Text>
-      <Quiet>{when}</Quiet>
-      <PublicRepository
-        id={name}
-        isPublic={rest.isPublic !== false}
-        canEdit={canEdit}
-        busy={busy}
-        onChange={rest.onPublic}
-      />
-    </Stack>
-    {canEdit && onRenew ? (
-      <LoadingButton appearance="subtle" isLoading={busy} onClick={onRenew}>
-        New secret
-      </LoadingButton>
-    ) : null}
-    {canEdit ? (
-      <ConfirmButton
-        words={REMOVE_WORDS}
-        what={`${name}: its requests are refused from now on, and its checks pass and say nothing was checked.`}
-        appearance="subtle"
-        isLoading={busy}
-        onConfirm={onRemove}
-      />
-    ) : null}
-  </Inline>
-);
+import { PairingRow, Pasted, PastedDeploy } from './PairingParts';
 
 const HOST_OPTIONS = (['github', 'bitbucket'] as const).map((host) => ({
   label: SCOPE_WORDS[host],
@@ -153,9 +83,19 @@ interface PairingsProps {
   onRenew: (pairing: ScopedPairingView) => void;
   onRemove: (id: string) => void;
   onPublic: (id: string, isPublic: boolean) => void;
+  onDeploySecret: (id: string) => void;
 }
 
-const Pairings = ({ view, busy, onRenew, onRemove, onPublic }: PairingsProps) => (
+const deployOf = (pairing: ScopedPairingView, onDeploySecret: (id: string) => void) =>
+  pairing.host === 'github'
+    ? {
+        line: deploySecretLine(pairing),
+        made: Boolean(pairing.deploySecretAt),
+        onMake: () => onDeploySecret(pairing.id),
+      }
+    : undefined;
+
+const Pairings = ({ view, busy, onRenew, onRemove, onPublic, onDeploySecret }: PairingsProps) => (
   <Stack space="space.100">
     {view.shared ? (
       <PairingRow
@@ -179,27 +119,48 @@ const Pairings = ({ view, busy, onRenew, onRemove, onPublic }: PairingsProps) =>
         onPublic={
           pairing.host === 'github' ? (isPublic) => onPublic(pairing.id, isPublic) : undefined
         }
+        deploy={deployOf(pairing, onDeploySecret)}
       />
     ))}
   </Stack>
 );
 
+const About = () => (
+  <Quiet>
+    The Bitbucket companion app, or the GitHub Action, checks each pull request with the same check
+    as everywhere else, and holds the merge while an answer is needed. A merged pull request
+    proposes its files to the incident’s owner. On GitHub, a deploy workflow can also report a
+    production deployment, and the ordinary healing rule decides: give each GitHub repository a
+    deployment secret, kept in its protected production environment, so that a branch cannot report
+    one. Each GitHub repository or Bitbucket workspace is paired with a secret of its own, good for
+    it alone, and reaches Sore Spot through one public address that accepts only signed requests.
+    Because of that address, Sore Spot is not eligible for “Runs on Atlassian”.
+  </Quiet>
+);
+
 /** Opened at once when a page sent the reader here to pair a code host. */
 export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolean }) => {
   const { data, error, loading, setData } = useLoad(() => call('getBridge'));
-  const [pairing, setPairing] = useState<BridgePairing>();
+  // What was just made, shown once: a pairing's secret, or a deployment secret.
+  const [shown, setShown] = useState<{ pairing?: BridgePairing; deploy?: BridgeDeployPairing }>({});
   const { busy, error: failed, run } = useRun();
   if (loading && !data) return <Loading label="Reading the pairing" />;
   if (!data) return <Problem message={error} />;
   const pair = (host: CodeHost, scope: string) =>
     void run(async () => {
       const made = await call('pairBridge', { host, scope });
-      setPairing(made);
+      setShown({ pairing: made });
+      setData(made);
+    });
+  const makeDeploySecret = (id: string) =>
+    void run(async () => {
+      const made = await call('issueDeploySecret', { id });
+      setShown({ deploy: made });
       setData(made);
     });
   const remove = (id: string) =>
     void run(async () => {
-      setPairing(undefined);
+      setShown({});
       setData(await call('unpairBridge', { id }));
     });
   const setPublic = (id: string, publicRepository: boolean) =>
@@ -211,23 +172,17 @@ export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolea
     >
       <Text>{bridgeStatusLine(data)}</Text>
       <Quiet>Each change here applies at once: “Save settings” does not cover it.</Quiet>
-      <Quiet>
-        The Bitbucket companion app, or the GitHub Action, checks each pull request with the same
-        check as everywhere else, and holds the merge while an answer is needed. A merged pull
-        request proposes its files to the incident’s owner. On GitHub, a deploy workflow can also
-        report a production deployment, and the ordinary healing rule decides. Each GitHub
-        repository or Bitbucket workspace is paired with a secret of its own, good for it alone, and
-        reaches Sore Spot through one public address that accepts only signed requests. Because of
-        that address, Sore Spot is not eligible for “Runs on Atlassian”.
-      </Quiet>
+      <About />
       <Pairings
         view={data}
         busy={busy}
         onRenew={(each) => pair(each.host, each.scope)}
         onRemove={remove}
         onPublic={setPublic}
+        onDeploySecret={makeDeploySecret}
       />
-      {pairing ? <Pasted pairing={pairing} /> : null}
+      {shown.pairing ? <Pasted pairing={shown.pairing} /> : null}
+      {shown.deploy ? <PastedDeploy pairing={shown.deploy} /> : null}
       <Problem message={failed} />
       {data.canEdit ? (
         <PairForm busy={busy} onPair={pair} />

@@ -37,6 +37,21 @@ const refuse = (signer: Signer & { kind: 'scoped' }, what: string): never => {
   );
 };
 
+/**
+ * A pairing with a deployment secret: that secret reports deployments and nothing else, and a
+ * deployment signed with the check's secret, which every branch's workflow holds, is refused.
+ */
+function requireRightSecret(signer: Signer & { kind: 'scoped' }, kind: BridgeRequest['kind']) {
+  if (signer.deploySecret === 'signed' && kind !== 'deployment')
+    throw new BridgeRequestError(
+      `This is the deployment secret of the ${SCOPE_WORDS[signer.host]} ${signer.scope}: it reports deployments only. Sign ${KIND_WORDS[kind] ?? 'this request'} with the pairing's own secret.`,
+    );
+  if (signer.deploySecret === 'kept' && kind === 'deployment')
+    throw new BridgeRequestError(
+      `The pairing of the ${SCOPE_WORDS[signer.host]} ${signer.scope} has a deployment secret of its own: a deployment signed with the secret the checks use is refused. In the deploy job, set bridge-secret to the deployment secret, kept as a secret of the protected production environment.`,
+    );
+}
+
 /** Refuses what a scoped secret may not say. Returns what its request is bound to. */
 export function requireInScope(
   signer: Signer,
@@ -52,6 +67,7 @@ export function requireInScope(
     refuse(signer, `${SCOPE_WORDS[signer.host]} pairings do not send ${KIND_WORDS[request.kind]}`);
   if (!isInScope(signer, request.repository, declaredHost ?? signer.host))
     refuse(signer, `the request names ${request.repository}`);
+  requireRightSecret(signer, request.kind);
   // A GitHub pairing is one repository; a Bitbucket workspace holds many.
   return { repository: request.repository, singleRepository: signer.host === 'github' };
 }

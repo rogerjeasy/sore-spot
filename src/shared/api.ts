@@ -7,7 +7,7 @@ import type { AnswerKind, DeploymentState, World } from './domain';
 import type { TeamSettings } from './settings';
 import type { BoardView, GadgetView, NumberKind, NumberRows } from './views/board';
 import type { CodeHost } from './bridge/scope';
-import type { BridgePairing, BridgeView } from './views/bridge';
+import type { BridgeDeployPairing, BridgePairing, BridgeView } from './views/bridge';
 import type { CheckResult } from './views/card';
 import type { ChainView } from './views/chain';
 import type { PanelView } from './views/panel';
@@ -111,6 +111,8 @@ export interface Api {
   getBridge: { payload: undefined; result: BridgeView };
   /** Pairs one GitHub repository or Bitbucket workspace, or renews its secret. */
   pairBridge: { payload: { host: CodeHost; scope: string }; result: BridgePairing };
+  /** Makes a GitHub pairing's deployment secret, or a new one: shown once. */
+  issueDeploySecret: { payload: { id: string }; result: BridgeDeployPairing };
   /** Removes one pairing; "shared" removes the site-wide secret. */
   unpairBridge: { payload: { id: string }; result: BridgeView };
   /** Says whether a pairing's repository is public: then its cards say only whom to ask. */

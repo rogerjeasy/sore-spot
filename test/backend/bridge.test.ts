@@ -152,7 +152,7 @@ vi.mock('@forge/api', () => ({
 }));
 
 const { bridge } = await import('../../src/backend/surfaces/bridge');
-const { isPublicSigner, pairBridge, readBridge, setBridgePublic, unpairBridge } =
+const { isPublicSigner, issueDeploySecret, pairBridge, readBridge, setBridgePublic, unpairBridge } =
   await import('../../src/backend/services/bridgePairing');
 
 const post = (
@@ -668,5 +668,94 @@ describe('someone a code host names who is not an Atlassian account', () => {
     await bridge(post({ ...CHECK, login: 'octocat' }, secret, naming));
     expect(world.checks[0]).toMatchObject({ accountId: ADA });
     expect(world.checks[0]?.externalId).toBeUndefined();
+  });
+});
+
+describe('a deployment secret of its own', () => {
+  const pairAcme = () => pairBridge({ host: 'github', scope: 'acme/api' }, { name: 'Dana' });
+  const DEPLOYMENT = {
+    kind: 'deployment',
+    repository: 'acme/api',
+    keys: ['FERN-15'],
+    state: 'successful',
+    environment: { name: 'production', type: 'production' },
+    pipeline: { provider: 'GitHub Actions', name: 'workflow Deploy', runId: 12 },
+  };
+  const naming = (id: string) => ({ headers: { [BRIDGE_HEADER.pairing]: id } });
+
+  it('without one, the pairing’s secret still reports a deployment, as before', async () => {
+    const { made, secret } = await pairAcme();
+    expect((await bridge(post(DEPLOYMENT, secret, naming(made.id)))).statusCode).toBe(200);
+    expect((await readBridge()).pairings[0]?.deploySecretAt).toBeUndefined();
+  });
+  it('is shown once, for the same address, and the Settings page says one is kept', async () => {
+    const { made, url } = await pairAcme();
+    const issued = await issueDeploySecret(made.id, { name: 'Dana' });
+    expect(issued.deploySecret).toMatch(/^[0-9a-f]{64}$/);
+    expect(issued.url).toBe(url);
+    expect(issued.made.deploySecretAt).toBeDefined();
+    expect((await readBridge()).pairings[0]?.deploySecretAt).toBe(issued.made.deploySecretAt);
+  });
+  it('once made, only it reports a deployment: the check’s secret is refused for one', async () => {
+    const { made, secret } = await pairAcme();
+    const { deploySecret } = await issueDeploySecret(made.id, {});
+    const withCheckSecret = await bridge(post(DEPLOYMENT, secret, naming(made.id)));
+    expect(withCheckSecret.statusCode).toBe(400);
+    expect(bodyOf(withCheckSecret).error).toMatch(
+      /has a deployment secret of its own: a deployment signed with the secret the checks use is refused/,
+    );
+    const signed = await bridge(post(DEPLOYMENT, deploySecret, naming(made.id)));
+    expect(signed.statusCode).toBe(200);
+    const found = { ...DEPLOYMENT, pipeline: { ...DEPLOYMENT.pipeline, runId: 13 } };
+    expect((await bridge(post(found, deploySecret))).statusCode).toBe(200);
+  });
+  it('reports deployments and nothing else', async () => {
+    const { made, secret } = await pairAcme();
+    const { deploySecret } = await issueDeploySecret(made.id, {});
+    const check = await bridge(post(CHECK, deploySecret, naming(made.id)));
+    expect(check.statusCode).toBe(400);
+    expect(bodyOf(check).error).toMatch(/reports deployments only/);
+    expect(world.checks).toHaveLength(0);
+    expect((await bridge(post({ kind: 'ping' }, deploySecret, naming(made.id)))).statusCode).toBe(
+      200,
+    );
+    expect((await bridge(post(CHECK, secret, naming(made.id)))).statusCode).toBe(200);
+  });
+  it('is held to the pairing’s repository, like its other secret', async () => {
+    const { made } = await pairAcme();
+    const { deploySecret } = await issueDeploySecret(made.id, {});
+    const elsewhere = { ...DEPLOYMENT, repository: 'acme/web' };
+    const response = await bridge(post(elsewhere, deploySecret, naming(made.id)));
+    expect(response.statusCode).toBe(400);
+  });
+  it('a new one replaces the old; renewing the check’s secret keeps it', async () => {
+    const { made } = await pairAcme();
+    const first = await issueDeploySecret(made.id, {});
+    const second = await issueDeploySecret(made.id, {});
+    expect((await bridge(post(DEPLOYMENT, first.deploySecret, naming(made.id)))).statusCode).toBe(
+      401,
+    );
+    await pairAcme();
+    expect((await readBridge()).pairings[0]?.deploySecretAt).toBeDefined();
+    expect((await bridge(post(DEPLOYMENT, second.deploySecret, naming(made.id)))).statusCode).toBe(
+      200,
+    );
+  });
+  it('goes with its pairing when the pairing is removed', async () => {
+    const { made } = await pairAcme();
+    const { deploySecret } = await issueDeploySecret(made.id, {});
+    await unpairBridge(made.id);
+    expect(world.secrets.has(`bridge-deploy-secret:${made.id}`)).toBe(false);
+    expect((await bridge(post(DEPLOYMENT, deploySecret, naming(made.id)))).statusCode).toBe(401);
+  });
+  it('is made by a Jira admin, for a GitHub repository only', async () => {
+    const { made } = await pairAcme();
+    const workspace = await pairBridge({ host: 'bitbucket', scope: 'acme' }, {});
+    await expect(issueDeploySecret(workspace.made.id, {})).rejects.toThrow(
+      /Only a GitHub repository reports deployments/,
+    );
+    await expect(issueDeploySecret('0123456789abcdef', {})).rejects.toThrow(/already removed/);
+    world.admin = false;
+    await expect(issueDeploySecret(made.id, {})).rejects.toThrow(/Only a Jira admin/);
   });
 });

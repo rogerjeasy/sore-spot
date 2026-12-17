@@ -60,6 +60,21 @@ secret**, and make:
 | `SORE_SPOT_BRIDGE_URL`    | the address from Jira |
 | `SORE_SPOT_BRIDGE_SECRET` | the secret from Jira  |
 
+**Then a deployment secret, for the deploy job alone (recommended).** The check runs on every
+pull request, so every branch's workflow can read `SORE_SPOT_BRIDGE_SECRET`: a branch that
+edits its own workflow could use it to report a production deployment that never happened. So
+in Jira, on the pairing's row, choose **Make a deployment secret**. Jira shows it once. In
+GitHub, open **Settings → Environments → production** (make it if it is missing), limit its
+**deployment branches** to the protected main branch, and add an **environment secret**
+`SORE_SPOT_DEPLOY_SECRET` with it. A job that does not run in the `production` environment,
+which a branch cannot do, never sees it.
+
+From then on Sore Spot refuses a deployment signed with `SORE_SPOT_BRIDGE_SECRET`, and refuses
+anything but a deployment signed with the deployment secret. The address is the same; the
+deploy job only sets `bridge-secret` to the deployment secret (below). A pairing with no
+deployment secret reports deployments with its one secret, as before. **New deployment
+secret** retires the old one.
+
 ### 3. Add the workflow
 
 > **Pin the action.** The examples use `@v1`, the release tag the Action will have. It is
@@ -124,7 +139,8 @@ jobs:
         if: success()
         with:
           bridge-url: ${{ secrets.SORE_SPOT_BRIDGE_URL }}
-          bridge-secret: ${{ secrets.SORE_SPOT_BRIDGE_SECRET }}
+          # The production environment's own secret: no branch can read it.
+          bridge-secret: ${{ secrets.SORE_SPOT_DEPLOY_SECRET }}
           mode: deployment
           environment: production
 ```
@@ -201,8 +217,11 @@ the plan allows:
   change to the workflow needs someone who owns it;
 - require the check through a **ruleset with required workflows** (Rules → Rulesets), so the
   workflow that runs is the one on the main branch, not the one in the pull request;
-- keep the deploy job's secrets in an **environment** that only the protected branch may use
-  (Settings → Environments, deployment branches), so a branch cannot report a deployment;
+- make the pairing's **deployment secret** and keep it only as an environment secret of the
+  protected `production` environment (Settings → Environments, deployment branches): once a
+  pairing has one, Sore Spot refuses a deployment signed with the repository secret that every
+  branch's workflow holds, so a branch cannot report a deployment. Without one, any branch
+  that can edit its workflow can;
 - give each repository its own pairing, never the shared secret, so a leaked secret speaks
   for one repository only.
 
@@ -389,7 +408,7 @@ repository's reach.
 | Input                   | Default               | What it is                                                    |
 | ----------------------- | --------------------- | ------------------------------------------------------------- |
 | `bridge-url`            |                       | The address from Jira's pairing. Keep it as a secret.         |
-| `bridge-secret`         |                       | The secret from Jira's pairing. Keep it as a secret.          |
+| `bridge-secret`         |                       | The pairing's secret; for deployment, its deployment secret   |
 | `mode`                  | `check`               | `check`, `fix-files`, `deployment` or `backfill`              |
 | `environment`           | `production`          | For `deployment`: the environment's name                      |
 | `environment-type`      | from the name         | `production`, `staging`, `testing`, `development`, `unmapped` |

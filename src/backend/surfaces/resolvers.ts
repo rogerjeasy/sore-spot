@@ -18,7 +18,13 @@ import { acceptRisk, retireSoreSpot } from '../services/acceptance';
 import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
 import { readSettingsView, saveSettings } from '../services/settingsService';
-import { pairBridge, readBridge, setBridgePublic, unpairBridge } from '../services/bridgePairing';
+import {
+  issueDeploySecret,
+  pairBridge,
+  readBridge,
+  setBridgePublic,
+  unpairBridge,
+} from '../services/bridgePairing';
 import { requestScanByViewer } from '../services/siteScan';
 import { openCleanupTask } from '../services/stopgaps';
 import {
@@ -212,6 +218,8 @@ const handlers: Handlers = {
   saveSettings: async (payload, caller) => saveSettings(payload, await caller.named()),
   getBridge: () => readBridge(),
   pairBridge: async (payload, caller) => pairBridge(payload, await caller.named()),
+  issueDeploySecret: async (payload, caller) =>
+    issueDeploySecret(String(payload?.id ?? ''), await caller.named()),
   unpairBridge: (payload) => unpairBridge(String(payload?.id ?? '')),
   setBridgePublic: (payload) =>
     setBridgePublic(String(payload?.id ?? ''), payload?.publicRepository !== false),

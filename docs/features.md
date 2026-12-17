@@ -326,7 +326,14 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   default). A file that names its repository by name alone, such as `puppet`, says nothing of
   the owner, so it matches only a pairing for one GitHub repository of that name, never a
   Bitbucket workspace or the site-wide secret, which speak for many. Each pairing is renewed
-  or removed alone; two admins changing pairings at once each keep their change (a short lock,
+  or removed alone. A GitHub pairing may also hold a **deployment secret** (Settings, "Make a
+  deployment secret", shown once), meant to be kept only as an environment secret of the
+  protected `production` environment: the check's secret is on every pull request's run, so
+  any branch could sign a deployment with it. Once a pairing has a deployment secret, a
+  deployment signed with the check's secret is refused, and the deployment secret signs
+  deployments only; the bridge tries both and keeps the one that signed. A pairing without
+  one reports deployments as before, and Settings recommends making one. Two admins changing
+  pairings at once each keep their change (a short lock,
   freed by its holder only well inside its 30 seconds, so it never frees another change's). The site-wide secret paired before scopes existed keeps working for
   every code host until an admin removes it; Settings shows it as "Shared secret (all code
   hosts)". Every repository that holds it could write anything, so it is held to less than a
@@ -510,7 +517,8 @@ forge install -e development --product bitbucket --site https://bitbucket.org/<w
 
 To pair: in Jira, Sore Spot, Settings, under "Pair a code host", name a Bitbucket workspace or
 a GitHub repository. In Bitbucket, open Workspace settings, Forge apps, Sore Spot for
-Bitbucket, and paste the address and secret. In GitHub, keep them as two repository secrets;
+Bitbucket, and paste the address and secret. In GitHub, keep them as two repository secrets,
+and the pairing's deployment secret as a secret of the protected `production` environment;
 see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
