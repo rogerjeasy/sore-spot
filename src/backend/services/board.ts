@@ -1,5 +1,7 @@
 /** The board: what hurts most, what is waiting, what awaits review, and what healed. */
 import { countProposals } from './proposals';
+import { isBridgePaired } from './bridgePairing';
+import { backfillRan } from '../store/support/firstWeek';
 import { readRecurrence } from './recurrence';
 import { readDemoStatus, replayDatesFor } from '../sample/status';
 import { isStaleWaiting, waitedDays } from '../../core/attention';
@@ -126,6 +128,19 @@ function markReinjured(repeats: readonly RepeatItem[], healing: Healing): Repeat
   });
 }
 
+/**
+ * On this site's own board: proposals waiting for the viewer, and the two facts Start here's
+ * first week reads about the code host. A failure reads as not yet done.
+ */
+async function readSiteOwn(): Promise<Pick<BoardView, 'proposalsWaiting' | 'codeHost'>> {
+  const [proposalsWaiting, paired, backfilled] = await Promise.all([
+    countProposals('real').catch(() => 0),
+    isBridgePaired().catch(() => false),
+    backfillRan().catch(() => false),
+  ]);
+  return { proposalsWaiting, codeHost: { paired, backfillRan: backfilled } };
+}
+
 const byNewest = (a: SoreSpotWithState, b: SoreSpotWithState): number =>
   b.stateAt.localeCompare(a.stateAt);
 
@@ -135,12 +150,12 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   const world = preferredWorld(worlds, asked);
   // Set before any line is put into words: the history's lines name dates too.
   const clock = await replayDatesFor(world);
-  const [book, healing, changed, recurrence, proposalsWaiting] = await Promise.all([
+  const [book, healing, changed, recurrence, own] = await Promise.all([
     loadPressure(world, settings, new Date(), 'viewer'),
     readHealing(world),
     readNumberRows({ kind: 'plans_changed', world }),
     world === 'real' ? readRecurrence() : Promise.resolve(undefined),
-    world === 'real' ? countProposals('real').catch(() => 0) : Promise.resolve(undefined),
+    world === 'real' ? readSiteOwn() : Promise.resolve(undefined),
   ]);
   const { ranked, linked } = splitNoise(book, settings);
   const all = healing.soreSpots;
@@ -182,7 +197,7 @@ export async function readBoard(asked?: World): Promise<BoardView> {
       debt: debtOf(healing),
       held: heldCount(healing),
       recurrence,
-      proposalsWaiting,
+      ...own,
       backlogSearch: pressureSearchUrl(
         settings.site.pressureFields,
         ranked.map((row) => row.followUp.key.split('-')[0] ?? ''),

@@ -207,9 +207,6 @@ export const SENTENCE = {
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
   nobodyRanIntoYet:
     'Nothing has hit these yet: counts start when changes are checked. Try Check a change, or connect a coding agent.',
-  /** The same, on a site's own records: where hits come from, and the one step that starts them. */
-  nobodyHitYetOnSite:
-    'Nothing has hit these yet. Hits are counted when a pull request or a coding agent checks a change to their files. Pair GitHub or Bitbucket in Settings; on GitHub, run backfill once to name each fix’s files.',
   noneReviewedYet:
     'None of these has been reviewed yet. Until its incident’s owner approves the words, nobody changing the code is warned. Review one under Sore spots.',
   linkedNotFollowUp:

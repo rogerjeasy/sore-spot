@@ -82,6 +82,7 @@ const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
             onPair={() => navigate(ROUTE.pairing)}
             onCameBack={onCameBack}
             proposals={board.proposalsWaiting}
+            codeHost={board.codeHost}
             onProposals={() => navigate(ROUTE.proposals)}
           />
           <Disclosure what="how this is ranked">

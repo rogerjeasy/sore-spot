@@ -107,6 +107,11 @@ export interface BoardView {
   debt: DebtPoint[];
   /** Proposals of files waiting for this viewer. On this site's own board only. */
   proposalsWaiting?: number;
+  /**
+   * Whether a code host is paired and backfill ran, read from the same records as Start here,
+   * so the board's empty state names the next step. On this site's own board only.
+   */
+  codeHost?: { paired: boolean; backfillRan: boolean };
   /** This site's incidents that keep coming back. Never for the sample world. */
   recurrence?: RecurrenceView;
   held: HeldCount;

@@ -11,7 +11,8 @@ import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import { countCell, RANKED_COLUMNS } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { PROPOSALS } from '../../../shared/proposalWords';
-import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
+import { nothingHitNext } from '../../../shared/nothingHit';
+import { EMPTY, LABEL, SENTENCE } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
@@ -127,22 +128,31 @@ interface WaitingProps {
   onPair?: () => void;
   proposals?: number;
   onProposals?: () => void;
+  /** Whether a code host is paired and backfill ran, as Start here reads them. */
+  codeHost?: { paired: boolean; backfillRan: boolean };
 }
 
-/** On a site's own records, nothing hit yet: hits come from a paired code host. */
-const NothingHitOnSite = ({ onPair, proposals, onProposals }: WaitingProps) => (
-  <Stack space="space.075">
-    <Text>{SENTENCE.nobodyHitYetOnSite}</Text>
-    <ProposalsWaiting count={proposals} onOpen={onProposals} />
-    {onPair && !proposals ? (
-      <Inline>
-        <Button appearance="primary" onClick={onPair}>
-          {PAIR_BUTTON}
-        </Button>
-      </Inline>
-    ) : null}
-  </Stack>
-);
+/**
+ * On a site's own records, nothing hit yet: the next step, read from the same records as Start
+ * here, so a step it marks done is never asked for again.
+ */
+const NothingHitOnSite = ({ onPair, proposals, onProposals, codeHost }: WaitingProps) => {
+  const next = nothingHitNext({ ...codeHost, proposals });
+  const onClick =
+    next.action === 'pair' ? onPair : next.action === 'proposals' ? onProposals : undefined;
+  return (
+    <Stack space="space.075">
+      <Text>{next.line}</Text>
+      {next.button && onClick ? (
+        <Inline>
+          <Button appearance="primary" onClick={onClick}>
+            {next.button}
+          </Button>
+        </Inline>
+      ) : null}
+    </Stack>
+  );
+};
 
 interface ZeroLineProps extends WaitingProps {
   rows: FollowUpPressure[];
@@ -170,6 +180,7 @@ interface Props {
   /** Proposals of files waiting for the viewer, and the page that approves them. */
   proposals?: number;
   onProposals?: () => void;
+  codeHost?: WaitingProps['codeHost'];
 }
 
 /** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
@@ -190,6 +201,7 @@ export const HurtsMost = ({
   onCameBack,
   proposals,
   onProposals,
+  codeHost,
 }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const cells = (p: FollowUpPressure): ReactNode[] => [
@@ -211,7 +223,13 @@ export const HurtsMost = ({
       {allProposed && !nothingHit(rows) ? (
         <ProposalsWaiting count={proposals} onOpen={onProposals} />
       ) : null}
-      <ZeroLine rows={rows} onPair={onPair} proposals={proposals} onProposals={onProposals} />
+      <ZeroLine
+        rows={rows}
+        onPair={onPair}
+        proposals={proposals}
+        onProposals={onProposals}
+        codeHost={codeHost}
+      />
       <Table
         columns={[...RANKED_COLUMNS]}
         widths={WIDTHS}

@@ -21,7 +21,7 @@ const any = async (query: string, params: string[]): Promise<boolean> =>
   (await select(toId, `${query}${limitTo(1)}`, params)).length > 0;
 
 /** Backfill ran: past commits proposed a file, or counted as a hit, on this site. */
-const backfillRan = async (): Promise<boolean> =>
+export const backfillRan = async (): Promise<boolean> =>
   (await any(
     `SELECT f.id FROM footprint_entry f JOIN sore_spot s ON s.id = f.sore_spot_id
       WHERE s.world = 'real' AND f.reason LIKE ?`,
