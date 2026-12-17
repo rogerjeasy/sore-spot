@@ -12,10 +12,10 @@ import type { Actor, AnswerKind, World } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
 import { SENTENCE } from '../../shared/words';
 import { setClock } from '../clock';
-import { incidentAccess } from '../jira/viewerReader';
 import { sampleWorldFor } from '../sample/status';
 import { giveAnswer } from '../services/answers';
 import { readBoard } from '../services/board';
+import { mayRead } from '../services/readers';
 import { check } from '../services/check';
 import { findSoreSpotOfIncident, reportFixFiles } from '../services/fixFiles';
 import { readReview } from '../services/reviewView';
@@ -131,12 +131,10 @@ export const listWaiting = tool(async (payload) => {
 export const unfinishedFromIncident = tool(async (payload) => {
   const key = text(payload.incident).toUpperCase() || payload.context?.jira?.issueKey;
   if (!key) throw new UserError('Name the incident, by its key.');
-  const soreSpot = await findSoreSpotOfIncident(key);
+  const found = await findSoreSpotOfIncident(key);
+  // Whoever may not open the incident learns nothing, not even that a sore spot exists.
+  const soreSpot = found && (await mayRead(found)) ? found : undefined;
   if (!soreSpot) return `No sore spot is recorded for ${key}. ${SENTENCE.notSafe}`;
-  const limited = soreSpot.audience === 'limited';
-  if (limited && (await incidentAccess(soreSpot.incidentId)) !== 'can_read') {
-    return `A restricted incident left a sore spot here. Ask: ${soreSpot.team}.`;
-  }
   const review = await readReview(soreSpot.id, await readSettings());
   return renderUnfinished(review, await sampleWorldFor(review.world));
 });

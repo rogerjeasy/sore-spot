@@ -11,7 +11,7 @@ import { readHurtsMost } from '../services/gadget';
 import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
 import { readPanel } from '../services/panel';
-import { readPressurePanel } from '../services/pressurePanel';
+import { readFollowUpPage } from '../services/followUpPage';
 import { acceptRisk, retireSoreSpot } from '../services/acceptance';
 import { approveReview } from '../services/review';
 import { readReview } from '../services/reviewView';
@@ -37,7 +37,6 @@ import { agentsFor, handToAgent } from '../services/handOff';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { decideRepositoryPlace } from '../services/repositoryPlaces';
 import { UserError } from '../services/workItems';
-import { findWorkItem } from '../store/catalogue/workItems';
 import { readSettings } from '../store/support/settings';
 import type { Caller, Handlers } from './resolverKit';
 import { defineResolver } from './resolverKit';
@@ -178,8 +177,7 @@ const handlers: Handlers = {
     });
   },
   getFollowUp: async (payload) => {
-    const item = await findWorkItem(payload.followUpId);
-    const panel = item ? await readPressurePanel(item, await readSettings()) : undefined;
+    const panel = await readFollowUpPage(payload.followUpId);
     if (!panel) throw new UserError('This work item is not a follow-up of any sore spot.');
     return panel;
   },
