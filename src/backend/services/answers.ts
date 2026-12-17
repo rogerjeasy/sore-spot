@@ -17,6 +17,7 @@ import { actorHash } from '../requester';
 import type { Requester } from '../requester';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import {
+  agentAnsweredFor,
   currentAnswersOfChange,
   findAnswer,
   recordAnswer,
@@ -78,15 +79,23 @@ function refuseHandsOff(soreSpot: SoreSpotWithState, actor: Actor, settings: Eff
     );
 }
 
-/** At "confirm", an agent's answer waits for a named person. A person's never does. */
-function needsConfirmation(
+/**
+ * At "confirm", an agent's answer waits for a named person. So does the answer of the person
+ * it works for, on a work item where their agent answered: otherwise they could give the same
+ * answer themselves and step around the confirmation. On sample data a person's answer stands,
+ * so one person can try the loop alone. Anywhere else a person's own answer stands at once.
+ */
+async function needsConfirmation(
   soreSpot: SoreSpotWithState,
   actor: Actor,
+  changeKey: string,
   settings: EffectiveSettings,
-): boolean {
-  if (actor.kind !== 'agent') return false;
+): Promise<boolean> {
   const level = severityLevel(soreSpot, settings.priorityOrder);
-  return isAnswerAsked(level, settings) && agentLineAt(level, settings) === 'confirm';
+  if (!isAnswerAsked(level, settings) || agentLineAt(level, settings) !== 'confirm') return false;
+  if (actor.kind === 'agent') return true;
+  if (soreSpot.world === 'sample' || !actor.accountId) return false;
+  return agentAnsweredFor(changeKey, actor.accountId);
 }
 
 async function chooseFollowUp(
@@ -187,6 +196,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const previous = (await currentAnswersOfChange(changeKey)).find(
     (row) => row.soreSpotId === soreSpot.id,
   );
+  const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
   await ensureTouch(input, change, soreSpot);
   const answer = await recordAnswer({
     soreSpotId: soreSpot.id,
@@ -198,7 +208,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     byAccountId: input.by.accountId,
     byName: input.by.name,
     actorKind: input.actor.kind,
-    neededConfirmation: needsConfirmation(soreSpot, input.actor, settings),
+    neededConfirmation,
     followUpId: followUp?.item.id,
     surface: input.surface,
     world: soreSpot.world,
@@ -243,7 +253,11 @@ export async function confirmAnswer(answerId: string, by: Requester): Promise<vo
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
   if (isOwnAnswerOnRealRecords(answer, by))
-    throw new UserError(CONFIRM_WHO.someoneElse(answer.byName));
+    throw new UserError(
+      answer.actorKind === 'person'
+        ? CONFIRM_WHO.ownAnswer(answer.byName)
+        : CONFIRM_WHO.someoneElse(answer.byName),
+    );
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }

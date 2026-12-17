@@ -148,6 +148,11 @@ export const CONFIRM_WHO = {
       : 'Someone other than the person this agent works for must confirm this.',
   sampleAlone:
     'Sample data: you can confirm your own agent’s answer to try it alone. On your site’s records someone else must.',
+  /** A person answered where their own agent had answered: theirs waits for someone else too. */
+  afterOwnAgent:
+    'Your answer is recorded. Your agent also answered on this work item, so someone else must confirm your answer before it counts.',
+  ownAnswer: (name: string | undefined): string =>
+    `Someone other than ${name ?? 'the person who answered'} must confirm this: their agent also answered on this work item.`,
 } as const;
 
 /**

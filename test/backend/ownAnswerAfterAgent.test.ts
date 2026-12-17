@@ -1,0 +1,132 @@
+/**
+ * Where an agent's answer needs another person, the person it works for cannot step around
+ * that by answering the same thing themselves: on a work item where their agent answered,
+ * their own answer waits for someone else's confirmation too. On sample data it stands, so one
+ * person can try the loop alone.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AnswerRow } from '../../src/backend/store/rows';
+
+const state = vi.hoisted(() => ({
+  line: 'confirm' as string,
+  world: 'real' as string,
+  agentAnswered: [] as Array<{ changeKey: string; accountId: string }>,
+  recorded: [] as Array<Partial<AnswerRow>>,
+  confirmed: [] as unknown[],
+  answer: undefined as Partial<AnswerRow> | undefined,
+}));
+
+vi.mock('../../src/core/severity', () => ({ severityLevel: () => 'p1' }));
+vi.mock('../../src/core/threshold', () => ({
+  isAnswerAsked: () => true,
+  agentLineAt: () => state.line,
+}));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({ priorityOrder: [] }),
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpot: async (id: string) => ({
+    id,
+    state: 'open',
+    world: state.world,
+    team: 'Payments',
+    incidentKey: 'INC-1',
+  }),
+}));
+vi.mock('../../src/backend/services/workItems', () => ({
+  UserError: class UserError extends Error {},
+  nameWorkItem: async (key: string) => ({ item: { id: '10', itemKey: key, title: 'Tidy' } }),
+}));
+vi.mock('../../src/backend/services/changes', () => ({
+  changeKeyOf: (id: string) => `jira:${id}`,
+}));
+vi.mock('../../src/backend/store/ledger/answers', () => ({
+  currentAnswersOfChange: async () => [],
+  agentAnsweredFor: async (changeKey: string, accountId: string) =>
+    state.agentAnswered.some(
+      (each) => each.changeKey === changeKey && each.accountId === accountId,
+    ),
+  recordAnswer: async (row: Partial<AnswerRow>) => {
+    state.recorded.push(row);
+    return { ...row, id: `a${state.recorded.length}` };
+  },
+  findAnswer: async () => state.answer,
+  recordConfirmation: async (row: unknown) => {
+    state.confirmed.push(row);
+    return true;
+  },
+}));
+vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
+vi.mock('../../src/backend/store/ledger/waiting', () => ({ recordWaitingEntry: async () => true }));
+vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
+vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async () => [],
+  isUnfinished: () => true,
+}));
+vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
+vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
+
+const { giveAnswer, confirmAnswer } = await import('../../src/backend/services/answers');
+
+const INES = { accountId: 'ines', name: 'Inès Duarte' };
+const answerBy = (kind: 'agent' | 'person') =>
+  giveAnswer({
+    soreSpotId: 's1',
+    workItemKey: 'PAY-9',
+    kind: 'not_affected',
+    line: 'Only the docs changed.',
+    actor: { kind, accountId: 'ines' },
+    by: INES,
+    surface: kind === 'agent' ? 'tool' : 'panel',
+    readers: ['user'],
+  } as never);
+
+beforeEach(() => {
+  state.line = 'confirm';
+  state.world = 'real';
+  state.agentAnswered = [];
+  state.recorded = [];
+  state.confirmed = [];
+});
+
+describe('a person’s own answer where their agent answered', () => {
+  it('needs someone else’s confirmation, as the agent’s did', async () => {
+    state.agentAnswered = [{ changeKey: 'jira:10', accountId: 'ines' }];
+    const given = await answerBy('person');
+    expect(given.neededConfirmation).toBe(true);
+  });
+  it('and they cannot confirm it themselves', async () => {
+    state.answer = {
+      id: 'a1',
+      workItemId: '10',
+      actorKind: 'person',
+      byAccountId: 'ines',
+      byName: 'Inès Duarte',
+      neededConfirmation: true,
+      world: 'real',
+    };
+    await expect(confirmAnswer('a1', INES)).rejects.toThrow(
+      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item.',
+    );
+    await confirmAnswer('a1', { accountId: 'tom', name: 'Tom Okafor' });
+    expect(state.confirmed).toHaveLength(1);
+  });
+  it('stands at once where no agent of theirs answered on the work item', async () => {
+    state.agentAnswered = [{ changeKey: 'jira:10', accountId: 'someone-else' }];
+    expect((await answerBy('person')).neededConfirmation).toBe(false);
+  });
+  it('stands at once where an agent’s answer needs no person', async () => {
+    state.line = 'answer';
+    state.agentAnswered = [{ changeKey: 'jira:10', accountId: 'ines' }];
+    expect((await answerBy('person')).neededConfirmation).toBe(false);
+  });
+  it('stands at once on sample data', async () => {
+    state.world = 'sample';
+    state.agentAnswered = [{ changeKey: 'jira:10', accountId: 'ines' }];
+    expect((await answerBy('person')).neededConfirmation).toBe(false);
+  });
+  it('the agent’s own answer still needs confirmation', async () => {
+    expect((await answerBy('agent')).neededConfirmation).toBe(true);
+  });
+});
