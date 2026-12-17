@@ -14,10 +14,14 @@ const world = vi.hoisted(() => ({
   /** How long settling one batch takes. */
   perBatch: 0,
   fieldsKnown: true,
+  /** Settling fails outright, or the site cannot be examined. */
+  settleFails: false,
+  siteFails: false,
 }));
 
 vi.mock('../../src/backend/jira/site', () => ({
   detectSite: async () => {
+    if (world.siteFails) throw new Error('Jira is down');
     world.refreshed += 1;
     return {};
   },
@@ -47,6 +51,7 @@ vi.mock('../../src/backend/services/fieldLookup', () => ({
 }));
 vi.mock('../../src/backend/services/lifecycle', () => ({
   settleSoreSpots: async (ids: string[]) => {
+    if (world.settleFails) throw new Error('the store refused');
     world.settled.push([...ids]);
     world.clock += world.perBatch;
     return [];
@@ -69,6 +74,9 @@ const ids = (count: number) =>
 beforeEach(() => {
   Object.assign(world, { settled: [], queued: [], refreshed: 0, clock: 0, perBatch: 0 });
   world.fieldsKnown = true;
+  world.settleFails = false;
+  world.siteFails = false;
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(Date, 'now').mockImplementation(() => world.clock);
 });
 
@@ -107,5 +115,21 @@ describe('the daily sweep', () => {
     world.fieldsKnown = false;
     await sweep();
     expect(world.queued.some((job) => (job as { type: string }).type === 'fields')).toBe(false);
+  });
+
+  it('still retries Jira’s writes, fields and marks when settling fails', async () => {
+    world.living = ids(3);
+    world.settleFails = true;
+    await sweep();
+    expect(world.queued).toContainEqual({ type: 'effect', effectId: 'e1' });
+    expect(world.queued.some((job) => (job as { type: string }).type === 'mark')).toBe(true);
+  });
+
+  it('settles every sore spot when the site cannot be examined', async () => {
+    world.living = ids(3);
+    world.siteFails = true;
+    await sweep();
+    expect(world.settled.flat()).toHaveLength(3);
+    expect(world.queued).toContainEqual({ type: 'effect', effectId: 'e1' });
   });
 });

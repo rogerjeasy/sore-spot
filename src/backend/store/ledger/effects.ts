@@ -12,7 +12,7 @@ import type { EffectRow } from '../rows';
 
 const toRow = createMapper<EffectRow>({ json: ['detail'] });
 const MAX_ERROR_LENGTH = 500;
-/** Tries before an effect is failed for good. The first is the queue's, the rest the sweep's. */
+/** Tries before an effect is failed for good: the queue's, retried after a delay, and the sweep's. */
 export const MAX_EFFECT_ATTEMPTS = 5;
 /** A claim older than this belongs to a run that died: the effect may be claimed again. */
 const STALE_CLAIM_MS = 15 * 60 * 1000;

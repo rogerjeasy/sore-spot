@@ -2,7 +2,8 @@
  * The Jira writer (architecture, section 4.6). Every change Sore Spot makes in Jira
  * because of a fact in the ledger goes through here: requested once, run from the queue,
  * and recorded when done. Each run first takes the effect's one claim, so two runs never
- * write the same change. An effect that fails is retried by the sweep, a few times at most.
+ * write the same change. An effect that fails is tried again from the queue after a delay, and
+ * by the sweep, a few times at most.
  */
 import type { DeploymentRecord } from '../jira/deployments';
 import { submitDeployment } from '../jira/deployments';
@@ -15,6 +16,7 @@ import {
   findEffect,
   markEffectDone,
   markEffectFailed,
+  MAX_EFFECT_ATTEMPTS,
   requestEffect,
 } from '../store/ledger/effects';
 
@@ -68,6 +70,13 @@ function run(effect: Effect, effectId: string): Promise<unknown> {
 const describe = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+/** The queue holds a job back for at most fifteen minutes. */
+const MAX_DELAY_SECONDS = 900;
+
+/** One minute after the first failure, then four, then the queue's longest wait. */
+export const retryDelay = (tries: number): number =>
+  Math.min(MAX_DELAY_SECONDS, 60 * 4 ** Math.max(0, tries - 1));
+
 /**
  * Runs one requested effect, if this run can claim it. A finished, failed or claimed effect
  * is left alone, so a queued job and the sweep never both write it.
@@ -81,6 +90,9 @@ export async function runEffect(effectId: string): Promise<void> {
     await markEffectDone(effectId);
   } catch (error) {
     await markEffectFailed(effectId, describe(error));
-    console.warn(`effect ${row.kind} failed (try ${row.attempts + 1}): ${effectId}`);
+    const tries = row.attempts + 1;
+    console.warn(`effect ${row.kind} failed (try ${tries}): ${effectId}`);
+    // Tried again soon, not only by tomorrow's sweep, each time a little later.
+    if (tries < MAX_EFFECT_ATTEMPTS) await enqueue({ type: 'effect', effectId }, retryDelay(tries));
   }
 }
