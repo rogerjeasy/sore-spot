@@ -211,6 +211,10 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   says to answer in Jira. It is that person's own answer: a confirmation of an agent's answer
   is given only on a Jira screen. A GitHub pairing never names a person.
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
+- **A public repository hears only whom to ask.** Each pairing has "This repository is
+  public", on by default and for pairings made before it existed: every card on its pull
+  requests then gives the incident's key and whom to ask, never the story. A Jira admin turns
+  it off for a private repository, and shared sore spots' cards are sent in full.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and

@@ -38,6 +38,7 @@ export const SHARED_PAIRING = 'shared';
 interface PairingState {
   pairedAt: string;
   pairedBy?: string;
+  publicRepository?: boolean;
 }
 
 interface Pairings {
@@ -96,6 +97,23 @@ export async function candidateSigners(named: {
   ];
 }
 
+/** A pairing made before the setting existed is taken as public: the safe default. */
+const isPublic = (pairing: { publicRepository?: boolean }): boolean =>
+  pairing.publicRepository !== false;
+
+/**
+ * Whether the pairing that signed a request writes where the public reads, as a public
+ * repository's pull request does. Then every card takes its restricted form on the bridge.
+ */
+export async function isPublicSigner(signer: Signer): Promise<boolean> {
+  if (signer.kind === 'shared') {
+    const shared = await readShared();
+    return shared ? isPublic(shared) : true;
+  }
+  const pairing = (await readScoped()).find((each) => each.id === signer.id);
+  return pairing ? isPublic(pairing) : true;
+}
+
 export async function readBridge(): Promise<BridgeView> {
   const [shared, pairings, canEdit] = await Promise.all([
     readShared(),
@@ -104,7 +122,13 @@ export async function readBridge(): Promise<BridgeView> {
   ]);
   return {
     paired: Boolean(shared) || pairings.length > 0,
-    shared: shared ? { pairedAt: shared.pairedAt, pairedBy: shared.pairedBy } : undefined,
+    shared: shared
+      ? {
+          pairedAt: shared.pairedAt,
+          pairedBy: shared.pairedBy,
+          publicRepository: isPublic(shared),
+        }
+      : undefined,
     pairings,
     canEdit,
   };
@@ -147,6 +171,8 @@ export async function pairBridge(
     scope,
     pairedAt: new Date().toISOString(),
     pairedBy: by.name,
+    // A new pairing is taken to be public until an admin says otherwise; a renewal keeps it.
+    publicRepository: earlier ? isPublic(earlier) : true,
   };
   const secret = newBridgeSecret();
   await kvs.setSecret(secretKeyOf(made.id), secret);
@@ -170,5 +196,23 @@ export async function unpairBridge(id: string): Promise<BridgeView> {
     throw new UserError('This pairing was already removed.');
   await kvs.deleteSecret(secretKeyOf(id));
   await writeScoped(pairings.filter((each) => each.id !== id));
+  return readBridge();
+}
+
+/** Says whether a pairing's repository is public; "shared" is the site-wide pairing. */
+export async function setBridgePublic(id: string, publicRepository: boolean): Promise<BridgeView> {
+  await requireAdmin();
+  if (id === SHARED_PAIRING) {
+    const shared = await readShared();
+    if (!shared) throw new UserError('This pairing was already removed.');
+    await kvs.set(SHARED_STATE_KEY, { ...shared, publicRepository } satisfies PairingState);
+    return readBridge();
+  }
+  const pairings = await readScoped();
+  if (!pairings.some((each) => each.id === id))
+    throw new UserError('This pairing was already removed.');
+  await writeScoped(
+    pairings.map((each) => (each.id === id ? { ...each, publicRepository } : each)),
+  );
   return readBridge();
 }

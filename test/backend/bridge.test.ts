@@ -12,7 +12,7 @@ const world = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   secrets: new Map<string, unknown>(),
   admin: true,
-  checks: [] as Array<{ accountId?: string; by: unknown }>,
+  checks: [] as Array<{ accountId?: string; by: unknown; publicRepository?: boolean }>,
   answers: [] as Array<{ accountId?: string; by: unknown }>,
   people: new Map<
     string,
@@ -42,8 +42,12 @@ vi.mock('@forge/kvs', () => ({
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ isJiraAdmin: async () => world.admin }));
 vi.mock('../../src/backend/services/pullRequestCheck', () => ({
-  checkPullRequest: async (request: { accountId?: string }, by: unknown) => {
-    world.checks.push({ accountId: request.accountId, by });
+  checkPullRequest: async (
+    request: { accountId?: string },
+    by: unknown,
+    options?: { publicRepository?: boolean },
+  ) => {
+    world.checks.push({ accountId: request.accountId, by, ...options });
     return { kind: 'check', outcome: 'nothing', passes: true, summary: '', cards: [] };
   },
   answerPullRequest: async (request: { accountId?: string }, by: unknown) => {
@@ -123,7 +127,7 @@ vi.mock('@forge/api', () => ({
 }));
 
 const { bridge } = await import('../../src/backend/surfaces/bridge');
-const { pairBridge, readBridge, unpairBridge } =
+const { pairBridge, readBridge, setBridgePublic, unpairBridge } =
   await import('../../src/backend/services/bridgePairing');
 
 const post = (
@@ -336,6 +340,7 @@ describe('the site-wide secret, paired before scopes existed', () => {
     expect((await readBridge()).shared).toEqual({
       pairedAt: '2026-12-01T10:00:00.000Z',
       pairedBy: 'Dana',
+      publicRepository: true,
     });
     const view = await unpairBridge('shared');
     expect(view).toMatchObject({ paired: false, shared: undefined, pairings: [] });
@@ -452,5 +457,41 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
   it('the shared secret is bound to nothing, as before', async () => {
     await bridge(post(FIX_FILES));
     expect(world.bindings).toEqual([undefined]);
+  });
+});
+
+describe('a public repository', () => {
+  const pairAcme = () => pairBridge({ host: 'github', scope: 'acme/api' }, {});
+
+  it('is what a new pairing is taken to be: its cards say only whom to ask', async () => {
+    const { made, secret } = await pairAcme();
+    expect(made.publicRepository).toBe(true);
+    await bridge(post(CHECK, secret));
+    expect(world.checks[0]?.publicRepository).toBe(true);
+  });
+  it('sends full cards once an admin says the repository is not public', async () => {
+    const { made, secret } = await pairAcme();
+    const view = await setBridgePublic(made.id, false);
+    expect(view.pairings[0]?.publicRepository).toBe(false);
+    await bridge(post(CHECK, secret));
+    expect(world.checks[0]?.publicRepository).toBe(false);
+  });
+  it('keeps its setting when its secret is renewed', async () => {
+    const { made } = await pairAcme();
+    await setBridgePublic(made.id, false);
+    expect((await pairAcme()).made.publicRepository).toBe(false);
+  });
+  it('is what a pairing made before the setting is taken to be, the shared secret too', async () => {
+    await bridge(post(CHECK));
+    expect(world.checks[0]?.publicRepository).toBe(true);
+    await setBridgePublic('shared', false);
+    expect((await readBridge()).shared?.publicRepository).toBe(false);
+    await bridge(post({ ...CHECK, paths: ['b.ts'] }));
+    expect(world.checks[1]?.publicRepository).toBe(false);
+  });
+  it('is set by a Jira admin only', async () => {
+    const { made } = await pairAcme();
+    world.admin = false;
+    await expect(setBridgePublic(made.id, false)).rejects.toThrow(/Only a Jira admin/);
   });
 });

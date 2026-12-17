@@ -1,7 +1,8 @@
 /**
  * The check, called from a pull request through the bridge. It is the same check as every
  * other surface. The bridge carries no viewer, so the app reads and every limited sore spot
- * takes its restricted form, whoever opened the pull request (architecture, 10.8).
+ * takes its restricted form, whoever opened the pull request (architecture, 10.8). Where the
+ * pairing says the repository is public, every sore spot does: anyone may read its comments.
  */
 import type {
   BridgeAnswerRequest,
@@ -22,13 +23,18 @@ const personOf = (accountId?: string): Actor => ({ kind: 'person', accountId });
 
 type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'>;
 
+/** Where the check's reply is written: a public repository's pull request is read by anyone. */
+export interface Where {
+  publicRepository: boolean;
+}
+
 /** Where the answer is given in Jira: the work item, whose Sore Spot panel takes it. */
 async function workItemLink(key: string | undefined): Promise<string | undefined> {
   const { baseUrl } = (await readSettings()).site;
   return key && baseUrl.startsWith('https://') ? `${baseUrl}/browse/${key}` : undefined;
 }
 
-async function checkChange(change: Change): Promise<BridgeCheckReply> {
+async function checkChange(change: Change, where: Where): Promise<BridgeCheckReply> {
   const result = await check({
     actor: personOf(change.accountId),
     surface: 'pull_request',
@@ -37,6 +43,7 @@ async function checkChange(change: Change): Promise<BridgeCheckReply> {
     paths: change.paths,
     readers: READERS,
     publicOnly: true,
+    publicRepository: where.publicRepository,
   });
   const reply = toBridgeReply(result);
   return { ...reply, workItemLink: await workItemLink(reply.workItemKey) };
@@ -51,15 +58,17 @@ async function proposeRenames(request: BridgeCheckRequest, by: Requester): Promi
 export async function checkPullRequest(
   request: BridgeCheckRequest,
   by: Requester,
+  where: Where,
 ): Promise<BridgeCheckReply> {
   await proposeRenames(request, by);
-  return checkChange(request);
+  return checkChange(request, where);
 }
 
 /** A person answers on the pull request; the merge check reads the new result. */
 export async function answerPullRequest(
   request: BridgeAnswerRequest,
   by: Requester,
+  where: Where,
 ): Promise<BridgeCheckReply> {
   await giveAnswer({
     soreSpotId: request.soreSpotId,
@@ -71,5 +80,5 @@ export async function answerPullRequest(
     surface: 'pull_request',
     readers: READERS,
   });
-  return checkChange(request);
+  return checkChange(request, where);
 }

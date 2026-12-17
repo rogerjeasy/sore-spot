@@ -9,13 +9,18 @@ export interface ScopedPairingView {
   scope: string;
   pairedAt: string;
   pairedBy?: string;
+  /**
+   * The check's cards are written where the public may read them: each says only the incident's
+   * key and whom to ask. Absent on a pairing made before the setting existed: taken as public.
+   */
+  publicRepository?: boolean;
 }
 
 export interface BridgeView {
   /** At least one pairing, of any kind, exists. */
   paired: boolean;
   /** The site-wide secret paired before scopes existed: good for every code host, until removed. */
-  shared?: { pairedAt?: string; pairedBy?: string };
+  shared?: { pairedAt?: string; pairedBy?: string; publicRepository?: boolean };
   pairings: ScopedPairingView[];
   /** Only a Jira admin may pair or unpair. */
   canEdit: boolean;

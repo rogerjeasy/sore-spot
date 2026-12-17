@@ -26,7 +26,7 @@ import {
 } from '../../shared/bridge/signature';
 import { setClock } from '../clock';
 import type { Signer } from '../services/bridgePairing';
-import { candidateSigners } from '../services/bridgePairing';
+import { candidateSigners, isPublicSigner } from '../services/bridgePairing';
 import type { ScopeBinding } from '../services/bridgeScope';
 import { requireInScope, requireSoreSpotInScope, takesAccountId } from '../services/bridgeScope';
 import { receiveBackfill, receiveBackfillKeys } from '../services/backfill';
@@ -114,13 +114,15 @@ async function handle(
   if (request.kind === 'deployment') return receivePipelineDeployment(request);
   // The account id the body names is replaced by the one Jira vouches for, or by none.
   const said = takesAccountId(signer) ? request.accountId : undefined;
+  // A public repository's pull request is read by anyone: its cards say only whom to ask.
+  const where = { publicRepository: await isPublicSigner(signer) };
   if (request.kind === 'check') {
     const by = await knownPerson(said);
-    return checkPullRequest({ ...request, accountId: by.accountId }, by);
+    return checkPullRequest({ ...request, accountId: by.accountId }, by, where);
   }
   await requireSoreSpotInScope(request.soreSpotId, binding);
   const by = await answeringPerson(said, request.workItemKey);
-  return answerPullRequest({ ...request, accountId: by.accountId }, by);
+  return answerPullRequest({ ...request, accountId: by.accountId }, by, where);
 }
 
 export async function bridge(request: WebTriggerRequest): Promise<WebTriggerResponse> {
