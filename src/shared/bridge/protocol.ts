@@ -77,6 +77,11 @@ export interface BridgeCheckRequest extends Signed, OnPullRequest {
    * request being the one an answer binds to: one passing batch never stands for the rest.
    */
   batches?: number;
+  /**
+   * Which of `batches` this request is, from 1: the waiting note is cleared only when the final
+   * batch of a head commit passes and every batch of that head passed.
+   */
+  batch?: number;
 }
 
 export interface BridgeAnswerRequest extends Signed, OnPullRequest {

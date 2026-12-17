@@ -1,7 +1,9 @@
 /**
  * The merge check. It passes when nothing is asked of the change, or what is asked is
- * answered. It fails open, and says so, whenever Sore Spot cannot be asked: a check that
- * blocks every merge when Jira is unreachable would be switched off by the next team.
+ * answered. It fails open, and says so, only when Sore Spot cannot be reached (no reply in
+ * time, the network, or a 5xx): a check that blocks every merge when Jira is down would be
+ * switched off by the next team. Everything else holds the merge: Sore Spot refusing the check
+ * (a 4xx), a reply that is not a check, and a pull request Bitbucket would not give.
  */
 import { combineCheckReplies, pathBatches } from '../../../src/shared/bridge/batches';
 import type { BridgeCheckReply } from '../../../src/shared/bridge/protocol';
@@ -9,16 +11,16 @@ import { PlainError } from '../shared/api';
 import { WORDS } from '../shared/words';
 
 type PathBatch = ReturnType<typeof pathBatches>[number];
-import { callBridge } from './bridgeClient';
+import { BridgeUnreachable, callBridge } from './bridgeClient';
 import type { Pairing } from './pairing';
 import { readPairing } from './pairing';
 import type { PullRequestChange, PullRequestRef } from './pullRequest';
-import { readChange } from './pullRequest';
+import { readChange, shortSha } from './pullRequest';
 
 export interface MergeCheckEvent {
   workspace?: { uuid?: string };
   repository?: { uuid?: string };
-  pullrequest?: { id?: number };
+  pullrequest?: { id?: number; source?: { commit?: { hash?: string } } };
 }
 
 interface MergeCheckResult {
@@ -26,11 +28,18 @@ interface MergeCheckResult {
   message: string;
 }
 
+/** The head commit the event names, when it names one: the commit this merge check is for. */
+function headOf(event: MergeCheckEvent): { headSha?: string } {
+  const headSha = shortSha(event.pullrequest?.source?.commit?.hash);
+  return headSha ? { headSha } : {};
+}
+
 export function refOf(event: MergeCheckEvent): PullRequestRef {
-  const ref = {
+  const ref: PullRequestRef = {
     workspaceId: event.workspace?.uuid ?? '',
     repositoryId: event.repository?.uuid ?? '',
     pullRequestId: Number(event.pullrequest?.id),
+    ...headOf(event),
   };
   if (!ref.workspaceId || !ref.repositoryId || !Number.isInteger(ref.pullRequestId))
     throw new Error('The merge check named no pull request.');
@@ -45,8 +54,18 @@ export class TooManyFiles extends PlainError {
 }
 
 /**
+ * What every request of a change names: its pull request, the commit checked, and who made it.
+ * An answer given while it waits stands for this pull request, and an agent's for this commit.
+ */
+export const pullRequestFields = (change: PullRequestChange) => ({
+  pullRequest: change.pullRequestId,
+  ...(change.headSha ? { headSha: change.headSha } : {}),
+});
+
+/**
  * The change's check, 500 paths a request, one after another, put back together: every card,
  * and the worst result wins (src/shared/bridge/batches.ts). A small change is one request.
+ * Each says which batch it is, of how many: only a whole change clears the pull request's wait.
  */
 export async function checkChange(
   pairing: Pairing,
@@ -55,19 +74,44 @@ export async function checkChange(
 ): Promise<BridgeCheckReply> {
   if (change.cut) throw new TooManyFiles();
   const replies: BridgeCheckReply[] = [];
-  for (const [index, batch] of pathBatches(change.paths, change.renames).entries())
+  const all = pathBatches(change.paths, change.renames);
+  for (const [index, batch] of all.entries())
     replies.push(
-      index === 0 && first
-        ? await first(batch)
-        : await callBridge<BridgeCheckReply>(pairing, {
-            kind: 'check',
-            repository: change.repository,
-            ...batch,
-            workItemKey: change.workItemKey,
-            accountId: change.authorAccountId,
-          }),
+      checkReply(
+        index === 0 && first
+          ? await first(batch)
+          : await callBridge<BridgeCheckReply>(pairing, {
+              kind: 'check',
+              repository: change.repository,
+              ...batch,
+              workItemKey: change.workItemKey,
+              accountId: change.authorAccountId,
+              ...pullRequestFields(change),
+              ...(change.byAgent ? { byAgent: change.byAgent } : {}),
+              batch: index + 1,
+              batches: all.length,
+            }),
+      ),
     );
   return combineCheckReplies(replies);
+}
+
+/** A reply that is not a check, as Sore Spot sends one, is never read as a pass. */
+export class UnreadableReply extends PlainError {
+  constructor() {
+    super(WORDS.unreadableReply);
+  }
+}
+
+function checkReply(reply: unknown): BridgeCheckReply {
+  const check = reply as Partial<BridgeCheckReply> | undefined;
+  const isCheck =
+    check?.kind === 'check' &&
+    typeof check.passes === 'boolean' &&
+    typeof check.summary === 'string' &&
+    Array.isArray(check.cards);
+  if (!isCheck) throw new UnreadableReply();
+  return check as BridgeCheckReply;
 }
 
 /** The same request the card makes: the pull request's change, as its author's. */
@@ -77,18 +121,23 @@ export async function checkPullRequest(ref: PullRequestRef): Promise<BridgeCheck
   return checkChange(pairing, await readChange(ref));
 }
 
+/** Why the merge is held when no check came back: in Sore Spot's words, or this app's. */
+function heldBecause(error: unknown): string {
+  if (error instanceof TooManyFiles || error instanceof UnreadableReply) return error.message;
+  if (error instanceof PlainError)
+    return `Sore Spot: not checked. ${error.message} ${WORDS.refused}`;
+  return WORDS.notRead;
+}
+
 export async function mergeCheck(event: MergeCheckEvent): Promise<MergeCheckResult> {
   try {
     const reply = await checkPullRequest(refOf(event));
     if (!reply) return { success: true, message: WORDS.notPaired };
     return { success: reply.passes, message: reply.summary };
   } catch (error) {
-    // Not a failure to ask: the change is too large to see whole, and part of it must not pass.
-    if (error instanceof TooManyFiles) return { success: false, message: error.message };
-    console.error(
-      'merge check could not ask Sore Spot',
-      error instanceof Error ? error.message : error,
-    );
-    return { success: true, message: WORDS.couldNotCheck };
+    console.error('merge check not made', error instanceof Error ? error.message : error);
+    // Only Sore Spot out of reach lets the merge through, and says so.
+    if (error instanceof BridgeUnreachable) return { success: true, message: WORDS.couldNotCheck };
+    return { success: false, message: heldBecause(error) };
   }
 }
