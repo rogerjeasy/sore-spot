@@ -58,6 +58,27 @@ export const keysIn = (texts) => [
   ...new Set(texts.flatMap((text) => ((text ?? '').match(KEY) ?? []).filter(isKey))),
 ];
 
+/** One key at the start of a subject: "WMR-6 ...", "[WMR-6] ...", "WMR-6: ...", "WMR-6, ...". */
+const LEADING = new RegExp(`^\\[?(${KEY.source})\\]?[:,]?(?:\\s+|$|(?=\\[))`);
+
+/**
+ * The keys a commit subject opens with, in order: "WMR-110: raise the pool (see WMR-6)" names
+ * WMR-110 alone. A key further on is a mention, not the change itself.
+ * @param {string | undefined | null} subject
+ * @returns {string[]}
+ */
+export function leadingKeys(subject) {
+  /** @type {string[]} */
+  const keys = [];
+  let rest = (subject ?? '').trim();
+  for (let match = LEADING.exec(rest); match; match = LEADING.exec(rest)) {
+    const key = match[1] ?? '';
+    if (isKey(key) && !keys.includes(key)) keys.push(key);
+    rest = rest.slice(match[0].length);
+  }
+  return keys;
+}
+
 /**
  * The work item a check is for: the first key of the title, as Jira reads it, else the branch.
  * @param {string | undefined} title
