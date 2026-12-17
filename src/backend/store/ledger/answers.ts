@@ -78,6 +78,13 @@ export async function bindToPullRequest(
   );
 }
 
+/**
+ * The newest answer of a change given while no pull request waited, one per sore spot: it
+ * stands for no pull request, but takes back an older one given for it.
+ */
+export const currentUnboundAnswers = (changeKey: string): Promise<AnswerRow[]> =>
+  select(toAnswer, latestWhere('a.change_key = ? AND a.pull_request IS NULL'), [changeKey]);
+
 /** The current answers given for one work item, one per sore spot. */
 export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.work_item_id = ?'), [workItemId]);

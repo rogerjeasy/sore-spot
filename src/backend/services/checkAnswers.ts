@@ -17,6 +17,7 @@ import {
   confirmationsOf,
   currentAnswersApplyingTo,
   currentAnswersOfChange,
+  currentUnboundAnswers,
 } from '../store/ledger/answers';
 import type { AnswerRow, ConfirmationRow } from '../store/rows';
 import { notePassingBatch, notePullRequest } from '../store/support/pullRequests';
@@ -47,12 +48,24 @@ export interface CheckedAt {
   pullRequest?: string;
 }
 
+/**
+ * Per sore spot, the answer that speaks for this check. For a pull request: the newest given for
+ * it, unless an answer given while no pull request waited is newer. That one never grants the
+ * pull request a pass, but it takes back the older one: it is chosen, and asks again
+ * (forNoPullRequest). An answer for another pull request never touches this one's.
+ */
 async function rowsOf(changeKey: string, pullRequest: string | undefined): Promise<AnswerRow[]> {
-  const [latest, applying] = await Promise.all([
+  const [latest, applying, unbound] = await Promise.all([
     currentAnswersOfChange(changeKey),
     pullRequest ? currentAnswersApplyingTo(changeKey, pullRequest) : [],
+    pullRequest ? currentUnboundAnswers(changeKey) : [],
   ]);
-  const chosen = new Map([...latest, ...applying].map((row) => [row.soreSpotId, row]));
+  const chosen = new Map(latest.map((row) => [row.soreSpotId, row]));
+  const newestUnbound = new Map(unbound.map((row) => [row.soreSpotId, row]));
+  for (const own of applying) {
+    const newer = newestUnbound.get(own.soreSpotId);
+    chosen.set(own.soreSpotId, newer && newer.at > own.at ? newer : own);
+  }
   return [...chosen.values()];
 }
 

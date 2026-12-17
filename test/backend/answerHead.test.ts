@@ -47,6 +47,8 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () => latest(state.rows).map(asAnswer),
   currentAnswersApplyingTo: async (_key: string, pullRequest: string) =>
     latest(state.rows.filter((row) => row.pullRequest === pullRequest)).map(asAnswer),
+  currentUnboundAnswers: async () =>
+    latest(state.rows.filter((row) => row.pullRequest === undefined)).map(asAnswer),
   confirmationsOf: async (ids: readonly string[]) =>
     state.confirmations.filter((row) => ids.includes(row.answerId)),
   // As the statement does: an unbound answer takes this pull request, never a head commit.
