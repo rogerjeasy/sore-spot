@@ -10,7 +10,13 @@ import type { AnswerRow } from '../../src/backend/store/rows';
 const state = vi.hoisted(() => ({
   line: 'confirm' as string,
   world: 'real' as string,
-  agentAnswered: [] as Array<{ changeKey: string; accountId: string }>,
+  agentAnswered: [] as Array<{
+    changeKey: string;
+    soreSpotId?: string;
+    accountId: string;
+    at?: string;
+  }>,
+  touched: [] as string[],
   recorded: [] as Array<Partial<AnswerRow>>,
   confirmed: [] as unknown[],
   answer: undefined as Partial<AnswerRow> | undefined,
@@ -47,9 +53,17 @@ vi.mock('../../src/backend/services/changes', () => ({
 }));
 vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () => [],
-  agentAnsweredFor: async (changeKey: string, accountId: string) =>
+  agentAnsweredFor: async (asked: {
+    changeKey: string;
+    soreSpotId: string;
+    accountId: string;
+    since: string;
+  }) =>
     state.agentAnswered.some(
-      (each) => each.changeKey === changeKey && each.accountId === accountId,
+      (each) =>
+        each.accountId === asked.accountId &&
+        (each.changeKey === asked.changeKey ||
+          (each.soreSpotId === asked.soreSpotId && (each.at ?? '') >= asked.since)),
     ),
   recordAnswer: async (row: Partial<AnswerRow>) => {
     state.recorded.push(row);
@@ -61,7 +75,10 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
     return true;
   },
 }));
-vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
+vi.mock('../../src/backend/store/ledger/touches', () => ({
+  recordTouch: async () => true,
+  placesTouched: async () => state.touched,
+}));
 vi.mock('../../src/backend/store/ledger/waiting', () => ({
   recordWaitingEntry: async () => true,
   listWaitingOf: async () => [],
@@ -97,6 +114,7 @@ beforeEach(() => {
   state.recorded = [];
   state.confirmed = [];
   state.roles = [];
+  state.touched = [];
 });
 
 describe('a person’s own answer where their agent answered', () => {
@@ -178,5 +196,30 @@ describe('the follow-up’s fix: the quick answer of a sore spot’s own follow-
       readers: ['user'],
     } as never);
     expect(given.neededConfirmation).toBe(true);
+  });
+});
+
+describe('the rule holds across work items: per person and sore spot, for 30 days', () => {
+  const recently = new Date(Date.now() - 5 * 86_400_000).toISOString();
+  const long = new Date(Date.now() - 40 * 86_400_000).toISOString();
+  it('their agent answered this sore spot on another work item: theirs needs someone else', async () => {
+    state.agentAnswered = [
+      { changeKey: 'jira:77', soreSpotId: 's1', accountId: 'ines', at: recently },
+    ];
+    expect((await answerBy('person')).neededConfirmation).toBe(true);
+  });
+  it('not for another sore spot, nor more than 30 days ago', async () => {
+    state.agentAnswered = [
+      { changeKey: 'jira:77', soreSpotId: 's2', accountId: 'ines', at: recently },
+      { changeKey: 'jira:78', soreSpotId: 's1', accountId: 'ines', at: long },
+    ];
+    expect((await answerBy('person')).neededConfirmation).toBe(false);
+  });
+});
+
+describe('an answer keeps the places it was given for', () => {
+  it('records every place the change has touched on this sore spot, sorted', async () => {
+    state.touched = ['e2', 'e1', 'e2'];
+    expect((await answerBy('person')).places).toEqual(['e1', 'e2']);
   });
 });

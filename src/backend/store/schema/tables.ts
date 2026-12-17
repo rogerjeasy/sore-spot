@@ -219,6 +219,16 @@ const LEDGER: Record<string, string> = {
     'KEY ix_touch_at (at)',
     'KEY ix_touch_item (work_item_id)',
   ]),
+  // Every footprint entry a change has matched on a sore spot, each once: written by each check,
+  // never changed. An answer keeps the ones known when it was given (answer.places).
+  touch_place: table('touch_place', [
+    `id ${ID} PRIMARY KEY`,
+    `sore_spot_id ${ID}`,
+    'change_key VARCHAR(96) NOT NULL',
+    `entry_id ${ID}`,
+    `at ${TIME} NOT NULL`,
+    'UNIQUE KEY uq_touch_place (sore_spot_id, change_key, entry_id)',
+  ]),
   answer: table('answer', [
     `id ${ID} PRIMARY KEY`,
     `sore_spot_id ${ID}`,

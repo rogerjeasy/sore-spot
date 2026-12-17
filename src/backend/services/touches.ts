@@ -6,7 +6,7 @@ import type { Actor, Surface } from '../../shared/domain';
 import { enqueue } from '../jobs/queue';
 import { actorHash } from '../requester';
 import { listRolesOf } from '../store/catalogue/workItems';
-import { recordTouch } from '../store/ledger/touches';
+import { recordTouch, recordTouchPlaces } from '../store/ledger/touches';
 import type { CardRequest } from './cards';
 import { changeKeyOf } from './changes';
 import type { NamedWorkItem } from './workItems';
@@ -47,6 +47,16 @@ export async function recordTouches(
     (request) => request.counts !== false && request.entries.length > 0,
   );
   if (touching.length === 0) return;
+  // Every place matched, on every check: an answer is given for these (answers.ts).
+  await Promise.all(
+    touching.map((request) =>
+      recordTouchPlaces(
+        request.soreSpot.id,
+        changeKeyOf(change.item.id),
+        request.entries.map((entry) => entry.id),
+      ),
+    ),
+  );
   const hash = await actorHash(context.actor);
   const written = await Promise.all(
     touching.map((request) =>

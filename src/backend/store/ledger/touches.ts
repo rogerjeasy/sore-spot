@@ -10,6 +10,36 @@ export type NewTouch = Omit<TouchRow, 'id' | 'at'> & { at?: string };
 export const recordTouch = (touch: NewTouch): Promise<boolean> =>
   insert('touch', { ...touch, id: newId(), at: touch.at ?? nowIso() }, { ignoreDuplicate: true });
 
+/**
+ * Every footprint entry a check found this change matching on a sore spot, each kept once.
+ * Written, never changed: what an answer is given for is read from it.
+ */
+export async function recordTouchPlaces(
+  soreSpotId: string,
+  changeKey: string,
+  entryIds: readonly string[],
+): Promise<void> {
+  const at = nowIso();
+  const rows = [...new Set(entryIds)].map((entryId) => ({
+    id: newId(),
+    soreSpotId,
+    changeKey,
+    entryId,
+    at,
+  }));
+  if (rows.length > 0) await insertMany('touch_place', rows, { ignoreDuplicate: true });
+}
+
+/** The footprint entries this change has matched on this sore spot, in any check so far. */
+export async function placesTouched(soreSpotId: string, changeKey: string): Promise<string[]> {
+  const rows = await select(
+    createMapper<{ entryId: string }>(),
+    'SELECT entry_id FROM touch_place WHERE sore_spot_id = ? AND change_key = ?',
+    [soreSpotId, changeKey],
+  );
+  return rows.map((row) => row.entryId);
+}
+
 /** Rows a statement writes at most: a request's hits go in a few statements, not hundreds. */
 const ROWS_PER_STATEMENT = 100;
 

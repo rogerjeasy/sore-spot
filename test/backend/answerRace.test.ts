@@ -92,7 +92,10 @@ vi.mock('../../src/backend/store/ledger/waiting', () => ({
     return [...latest.values()].filter((row) => row.kind === 'added');
   },
 }));
-vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
+vi.mock('../../src/backend/store/ledger/touches', () => ({
+  recordTouch: async () => true,
+  placesTouched: async () => [],
+}));
 vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
 vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
 vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));

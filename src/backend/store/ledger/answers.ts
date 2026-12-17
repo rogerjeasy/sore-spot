@@ -7,6 +7,7 @@ import type { AnswerRow, ConfirmationRow } from '../rows';
 
 const toAnswer = createMapper<AnswerRow>({
   booleans: ['neededConfirmation'],
+  json: ['places'],
   ignore: ['recency'],
 });
 const toConfirmation = createMapper<ConfirmationRow>();
@@ -47,12 +48,22 @@ export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> 
 export const currentAnswersOfWorkItem = (workItemId: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.work_item_id = ?'), [workItemId]);
 
-/** Has an agent working for this person answered on this change, for any sore spot? */
-export async function agentAnsweredFor(changeKey: string, accountId: string): Promise<boolean> {
+/**
+ * Has an agent working for this person answered on this change, for any sore spot, or for this
+ * sore spot on any change since then? The second holds across work items, so a person cannot
+ * step around their agent's confirmation by answering under another work item.
+ */
+export async function agentAnsweredFor(asked: {
+  changeKey: string;
+  soreSpotId: string;
+  accountId: string;
+  since: string;
+}): Promise<boolean> {
   const rows = await select(
     toAnswer,
-    "SELECT * FROM answer WHERE change_key = ? AND actor_kind = 'agent' AND by_account_id = ? LIMIT 1",
-    [changeKey, accountId],
+    `SELECT * FROM answer WHERE actor_kind = 'agent' AND by_account_id = ?
+       AND (change_key = ? OR (sore_spot_id = ? AND at >= ?)) LIMIT 1`,
+    [asked.accountId, asked.changeKey, asked.soreSpotId, asked.since],
   );
   return rows.length > 0;
 }

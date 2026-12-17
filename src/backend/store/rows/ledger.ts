@@ -65,6 +65,12 @@ export interface AnswerRow {
   surface: Surface;
   world: World;
   at: string;
+  /**
+   * The footprint entries the change had matched on this sore spot when the answer was given,
+   * sorted. The answer stands only while what the change matches stays within them. Absent on
+   * an answer from before they were kept: it stands only where no sore file is matched.
+   */
+  places?: string[];
 }
 
 export interface ConfirmationRow {

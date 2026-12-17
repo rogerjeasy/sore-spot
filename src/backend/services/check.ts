@@ -55,10 +55,17 @@ export interface CheckInput {
   publicRepository?: boolean;
 }
 
+/** The change's current answer for a sore spot, with the places it was given for. */
+interface GivenAnswer {
+  view: AnswerView;
+  /** Absent on an answer from before places were kept. */
+  places?: readonly string[];
+}
+
 interface Context {
   input: CheckInput;
   settings: EffectiveSettings;
-  answers: Map<string, AnswerView>;
+  answers: Map<string, GivenAnswer>;
   /** The incidents the viewer may open, asked of Jira once for the whole check. */
   browsable?: Set<string>;
 }
@@ -105,16 +112,27 @@ async function formOf(soreSpot: SoreSpotWithState, context: Context) {
 }
 
 /** The current answer this change has given, per sore spot. */
-async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string, AnswerView>> {
+async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string, GivenAnswer>> {
   if (!change) return new Map();
   const rows = await currentAnswersOfChange(changeKeyOf(change.item.id));
   const views = await toAnswerViews(rows);
   return new Map(
     rows.flatMap((row) => {
       const view = views.get(row.id);
-      return view ? [[row.soreSpotId, view] as const] : [];
+      return view ? [[row.soreSpotId, { view, places: row.places }] as const] : [];
     }),
   );
+}
+
+/**
+ * An answer belongs to the places it was given for, not to the work item: a push that reaches
+ * more of the sore code, or another pull request named after the same work item, is asked
+ * again. It stands while every place the change matches now was among them. A check that
+ * matches no file, as the panel's, leaves it standing.
+ */
+export function answerCovers(given: GivenAnswer, matched: readonly string[]): boolean {
+  const places = new Set(given.places ?? []);
+  return matched.every((entryId) => places.has(entryId));
 }
 
 async function toRequest(found: Found, context: Context): Promise<CardRequest> {
@@ -127,7 +145,16 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     ? 'nothing'
     : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
   const form = await formOf(soreSpot, context);
-  const answer = context.answers.get(soreSpot.id);
+  const given = context.answers.get(soreSpot.id);
+  // A note at the planning moment asks nothing, so there is nothing to ask again.
+  const covers =
+    given === undefined ||
+    found.planningOnly ||
+    answerCovers(
+      given,
+      found.entries.map((entry) => entry.id),
+    );
+  const answer = covers ? given?.view : undefined;
   return {
     soreSpot,
     entries: found.entries,
@@ -135,6 +162,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     form,
     asked,
     ...(found.isCure ? { cure: true } : {}),
+    ...(covers ? {} : { answerOutgrown: true }),
     answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
   };
 }

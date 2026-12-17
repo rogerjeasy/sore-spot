@@ -95,6 +95,10 @@ export const ANSWER_MEANING: Record<AnswerKind, string> = {
   follow_up_fix: 'This change is the follow-up’s own fix for this sore spot.',
 };
 
+/** An answer given for fewer places than the change touches now asks again (check.ts). */
+export const ANSWER_OUTGROWN =
+  'The change now touches more of this code than when it was answered.';
+
 /** The line a quick "the follow-up's fix" answer records when none is typed. */
 export const FOLLOW_UP_FIX_LINE = 'This is the follow-up’s fix.';
 

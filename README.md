@@ -112,7 +112,7 @@ fix's files, `backfill`, production deployments), and
 | Rovo and coding agents    | `rovo:agent`, `rovo:mcp`, `rovo:skill`, `action` × 8 | 7 agent tools (check, answer, pressure, waiting work, what an incident left unfinished, report a fix's files, a follow-up's brief); the eighth `action` is Automation's deployment hint |
 | The Teamwork Graph        | `requestTeamworkGraph`, as the viewer                | The chain at review: the fix's pull requests and deployments, sample work items included                                                                                                |
 | The pull request check    | `webtrigger` (signed)                                | The bridge the GitHub Action and the Bitbucket app call                                                                                                                                 |
-| Background                | `trigger`, `scheduledTrigger`, `consumer`, `sql`     | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (22 tables)                                                                                                          |
+| Background                | `trigger`, `scheduledTrigger`, `consumer`, `sql`     | Events, a five-minute pulse, a daily sweep, a job queue, Forge SQL (23 tables)                                                                                                          |
 | Settings → Apps           | `jira:adminPage`                                     | What marks an incident and a follow-up; when an answer is asked                                                                                                                         |
 
 Every feature in detail: [docs/features.md](docs/features.md).

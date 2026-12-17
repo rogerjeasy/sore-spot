@@ -29,6 +29,8 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'v004_add_work_item_reopened_at',
     'ALTER TABLE work_item ADD COLUMN reopened_at VARCHAR(24) NULL',
   ],
+  // An answer stands for the places it was given for: their footprint entries, as JSON.
+  ['v005_add_answer_places', 'ALTER TABLE answer ADD COLUMN places TEXT NULL'],
 ];
 
 const migrations = CHANGES.reduce(
@@ -43,7 +45,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v009';
+const SCHEMA_FLAG = 'schema:v010';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

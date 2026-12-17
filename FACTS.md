@@ -21,7 +21,7 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 | `custom_fields` | 2 | `manifest.yml`, `jira:customField` |
 | `times_hit_field` | Sore Spot: times hit (30 days) | `manifest.yml`, `jira:customField` `sore-spot-run-into` |
 | `work_waiting_field` | Sore Spot: work waiting | `manifest.yml`, `jira:customField` `sore-spot-work-waiting` |
-| `sql_tables` | 22 | `src/backend/store/schema/tables.ts` |
+| `sql_tables` | 23 | `src/backend/store/schema/tables.ts` |
 | `effect_max_attempts` | 5 | `src/backend/store/ledger/effects.ts`, `MAX_EFFECT_ATTEMPTS` |
 | `bridge_max_age_minutes` | 5 | `src/shared/bridge`: a signed request older than five minutes is refused |
 | `history_days` | 400 | `github/src/pastHits.mjs`, `DEFAULT_HISTORY_DAYS`: backfill's hits from history, by default |

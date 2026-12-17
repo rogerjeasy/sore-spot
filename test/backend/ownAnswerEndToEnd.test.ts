@@ -68,10 +68,12 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
       latest.set(row.soreSpotId, row);
     return [...latest.values()];
   },
-  agentAnsweredFor: async (changeKey: string, accountId: string) =>
+  agentAnsweredFor: async (asked: { changeKey: string; soreSpotId: string; accountId: string }) =>
     db.answers.some(
       (row) =>
-        row.changeKey === changeKey && row.actorKind === 'agent' && row.byAccountId === accountId,
+        (row.changeKey === asked.changeKey || row.soreSpotId === asked.soreSpotId) &&
+        row.actorKind === 'agent' &&
+        row.byAccountId === asked.accountId,
     ),
   findAnswer: async (id: string) => db.answers.find((row) => row.id === id),
   recordConfirmation: async (row: Omit<ConfirmationRow, 'id' | 'at'>) => {
@@ -82,7 +84,10 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
     db.confirmations.filter((row) => ids.includes(row.answerId)),
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({ findWorkItems: async () => [] }));
-vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
+vi.mock('../../src/backend/store/ledger/touches', () => ({
+  recordTouch: async () => true,
+  placesTouched: async () => [],
+}));
 vi.mock('../../src/backend/store/ledger/waiting', () => ({
   recordWaitingEntry: async () => true,
   listWaitingOf: async () => [],

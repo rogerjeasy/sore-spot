@@ -36,6 +36,8 @@ export interface CardRequest {
   asked: Asked;
   /** The change is this sore spot's own approved follow-up: "the follow-up's fix" may answer. */
   cure?: boolean;
+  /** The change's answer was given for fewer places than it touches now: it is asked again. */
+  answerOutgrown?: boolean;
   answer?: AnswerView;
 }
 

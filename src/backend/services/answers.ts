@@ -7,7 +7,7 @@
 import { severityLevel } from '../../core/severity';
 import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import type { Actor, AnswerKind, Surface } from '../../shared/domain';
-import { ANSWER_KINDS } from '../../shared/domain';
+import { ANSWER_KINDS, DAY_MS } from '../../shared/domain';
 import { CONFIRM_WHO } from '../../shared/verdictWords';
 import { FOLLOW_UP_FIX_LINE } from '../../shared/words';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -24,7 +24,7 @@ import {
   recordAnswer,
   recordConfirmation,
 } from '../store/ledger/answers';
-import { recordTouch } from '../store/ledger/touches';
+import { placesTouched, recordTouch } from '../store/ledger/touches';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { followCurrentAnswer } from './answerWaiting';
@@ -79,11 +79,16 @@ function refuseHandsOff(soreSpot: SoreSpotWithState, actor: Actor, settings: Eff
     );
 }
 
+/** How long an agent's answer on a sore spot binds the person it works for, on any work item. */
+export const OWN_AGENT_DAYS = 30;
+
 /**
  * At "confirm", an agent's answer waits for a named person. So does the answer of the person
- * it works for, on a work item where their agent answered: otherwise they could give the same
- * answer themselves and step around the confirmation. On sample data a person's answer stands,
- * so one person can try the loop alone. Anywhere else a person's own answer stands at once.
+ * it works for, on a work item where their agent answered, or on any work item when their agent
+ * answered this sore spot in the last OWN_AGENT_DAYS days: otherwise they could give the same
+ * answer themselves, here or under another work item, and step around the confirmation. On
+ * sample data a person's answer stands, so one person can try the loop alone. Anywhere else a
+ * person's own answer stands at once.
  */
 async function needsConfirmation(
   soreSpot: SoreSpotWithState,
@@ -95,7 +100,13 @@ async function needsConfirmation(
   if (!isAnswerAsked(level, settings) || agentLineAt(level, settings) !== 'confirm') return false;
   if (actor.kind === 'agent') return true;
   if (soreSpot.world === 'sample' || !actor.accountId) return false;
-  return agentAnsweredFor(changeKey, actor.accountId);
+  const since = new Date(Date.now() - OWN_AGENT_DAYS * DAY_MS).toISOString();
+  return agentAnsweredFor({
+    changeKey,
+    soreSpotId: soreSpot.id,
+    accountId: actor.accountId,
+    since,
+  });
 }
 
 /**
@@ -169,6 +180,8 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const changeKey = changeKeyOf(change.item.id);
   const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
   await ensureTouch(input, change, soreSpot);
+  // What the answer is given for: every place the change has matched here so far.
+  const places = [...new Set(await placesTouched(soreSpot.id, changeKey))].sort();
   const answer = await recordAnswer({
     soreSpotId: soreSpot.id,
     changeKey,
@@ -183,6 +196,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     followUpId: followUp?.item.id,
     surface: input.surface,
     world: soreSpot.world,
+    places,
   });
   await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);
