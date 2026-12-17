@@ -5,9 +5,11 @@
  * requests cannot be read, nothing is recorded: it is refused, to be tried again.
  */
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
+import type { Surface } from '../../shared/domain';
 import type { AnswerRow } from '../store/rows';
 import type { WaitingPullRequest } from '../store/support/pullRequests';
 import { waitingNotes } from '../store/support/pullRequests';
+import { tokenOf } from './seenTokens';
 import { UserError } from './workItems';
 
 /**
@@ -23,16 +25,19 @@ export async function waitingOn(workItemId: string): Promise<WaitingPullRequest[
   }
 }
 
-/** The head commits a screen showed, by pull request. Absent: no screen, as an agent's tool. */
-export type SeenHeads = Readonly<Record<string, string>>;
+/** The tokens of the head commits a screen showed (seenTokens.ts). Absent: no screen. */
+export type SeenHeads = readonly string[];
 
 /**
  * A screen stands behind the head commit it showed. A pull request that has moved on since, or
  * one whose head the screen did not send, is refused: nobody saw what would be recorded.
  */
-export function requireSeen(waiting: WaitingPullRequest, seen: SeenHeads | undefined): void {
+export async function requireSeen(
+  waiting: WaitingPullRequest,
+  seen: SeenHeads | undefined,
+): Promise<void> {
   if (seen === undefined || !waiting.headSha) return;
-  if (seen[waiting.pullRequest] !== waiting.headSha)
+  if (!seen.includes(await tokenOf(waiting.pullRequest, waiting.headSha)))
     throw new UserError(PULL_REQUEST_CHOICE.newCommits);
 }
 
@@ -61,7 +66,7 @@ export async function bindingOf(
   seen: SeenHeads | undefined,
 ): Promise<WaitingPullRequest | undefined> {
   const bound = chooseAmong(await waitingOn(workItemId), chosen);
-  if (bound) requireSeen(bound, seen);
+  if (bound) await requireSeen(bound, seen);
   return bound;
 }
 
@@ -91,7 +96,7 @@ export async function confirmationBinding(
   for (const answer of answers) {
     const waits = byName.get(answer.pullRequest ?? bound?.pullRequest ?? '');
     if (!waits) continue;
-    requireSeen(waits, seen);
+    await requireSeen(waits, seen);
     if (waits.headSha) heads.set(answer.id, waits.headSha);
   }
   return { ...(bound ? { pullRequest: bound.pullRequest } : {}), unbound, heads };
@@ -101,18 +106,20 @@ export async function confirmationBinding(
  * For a screen: the pull requests to choose among, when several wait, and the head commit each
  * waits at, which the screen sends back with an answer or a confirmation. Unreadable: none.
  */
-export async function choicesOn(
-  workItemId: string,
-): Promise<{ choices?: string[]; heads?: Record<string, string> }> {
+export async function choicesOn(workItemId: string): Promise<ScreenWaiting> {
   try {
     const waiting = await waitingNotes(workItemId);
     const names = waiting.map((each) => each.pullRequest).sort();
-    const heads = Object.fromEntries(
-      waiting.flatMap((each) => (each.headSha ? [[each.pullRequest, each.headSha]] : [])),
+    const withHead = waiting.flatMap((each) =>
+      each.headSha ? [{ pullRequest: each.pullRequest, headSha: each.headSha }] : [],
+    );
+    const heads = Object.fromEntries(withHead.map((each) => [each.pullRequest, each.headSha]));
+    const tokens = await Promise.all(
+      withHead.map((each) => tokenOf(each.pullRequest, each.headSha)),
     );
     return {
       ...(names.length > 1 ? { choices: names } : {}),
-      ...(Object.keys(heads).length ? { heads } : {}),
+      ...(tokens.length ? { heads, tokens } : {}),
     };
   } catch {
     // The answer itself reads them again, and is refused if they still cannot be read.
@@ -120,8 +127,33 @@ export async function choicesOn(
   }
 }
 
-/** What only a screen is told: the pull requests to choose among, and the heads they wait at. */
-export const screenFields = (choices?: string[], heads?: Record<string, string>) => ({
-  ...(choices ? { pullRequestsWaiting: choices } : {}),
-  ...(heads ? { waitingHeads: heads } : {}),
+/** What a screen is told of the waiting pull requests: names, heads, and their tokens. */
+export interface ScreenWaiting {
+  choices?: string[];
+  heads?: Record<string, string>;
+  tokens?: string[];
+}
+
+/**
+ * What only a screen is told: the pull requests to choose among, the heads they wait at, and the
+ * tokens it sends back. A viewer shown only restricted cards gets the tokens and no heads by
+ * pull request name.
+ */
+export const screenFields = (waiting: ScreenWaiting, restrictedOnly: boolean) => ({
+  ...(waiting.choices ? { pullRequestsWaiting: waiting.choices } : {}),
+  ...(waiting.heads && !restrictedOnly ? { waitingHeads: waiting.heads } : {}),
+  ...(waiting.tokens ? { waitingTokens: waiting.tokens } : {}),
 });
+
+/**
+ * A screen showing cards names the pull requests to choose among, when several wait, and the
+ * head commit each waits at. Nothing for a pull request's check or an agent's.
+ */
+export const screenWaitingFor = (
+  workItemId: string | undefined,
+  surface: Surface,
+  cards: number,
+): Promise<ScreenWaiting> =>
+  workItemId && cards > 0 && (surface === 'panel' || surface === 'check_screen')
+    ? choicesOn(workItemId)
+    : Promise.resolve({});

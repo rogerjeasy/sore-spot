@@ -52,6 +52,8 @@ interface Props {
   pullRequests?: readonly string[];
   /** The head commit each waiting pull request is at, sent back with the confirmation. */
   heads?: Readonly<Record<string, string>>;
+  /** A token per waiting pull request and head, sent back so the server knows what was seen. */
+  tokens?: readonly string[];
 }
 
 export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
@@ -74,7 +76,7 @@ export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
       const payload = {
         answerIds,
         ...chosenOf(pullRequests, chosen),
-        seenHeads: { ...props.heads },
+        seen: [...(props.tokens ?? [])],
       };
       setSaid((await call('confirmAnswers', payload)).message);
     });

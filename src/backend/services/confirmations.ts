@@ -66,7 +66,7 @@ export async function confirmAnswersOnWorkItem(
   by: Requester,
   screen: { forPullRequest?: string; seen?: SeenHeads } = {},
 ): Promise<ConfirmedAll> {
-  const { forPullRequest, seen = {} } = screen;
+  const { forPullRequest, seen = [] } = screen;
   const ids = [...new Set(answerIds)].slice(0, MAX_AT_ONCE);
   if (ids.length === 0) throw new UserError(CONFIRM_ALL.none);
   const current = await currentAnswersOfChange(changeKeyOf(workItemId));
@@ -146,7 +146,7 @@ export async function confirmAgain(
     : undefined;
   if (!latest || !waits?.headSha || latest.headSha === waits.headSha)
     throw new UserError(CONFIRM_AGAIN_NOTHING);
-  requireSeen(waits, seen);
+  await requireSeen(waits, seen);
   await recordConfirmation({
     answerId,
     byAccountId: by.accountId,
@@ -154,6 +154,10 @@ export async function confirmAgain(
     headSha: waits.headSha,
   });
 }
+
+/** A first confirmation of an answer that has one: refused, never recorded twice. */
+const ALREADY_CONFIRMED =
+  'This answer is already confirmed. Reload the work item: if its pull request has new commits, confirm it again there.';
 
 /** Nothing to confirm again: never confirmed, or its pull request is at the confirmed head. */
 const CONFIRM_AGAIN_NOTHING =
@@ -163,9 +167,11 @@ export async function confirmAnswer(
   answerId: string,
   by: Requester,
   forPullRequest?: string,
-  seen: SeenHeads = {},
+  seen: SeenHeads = [],
 ): Promise<void> {
   const answer = await mayConfirm(answerId, by);
+  // Confirmed once already: only confirming again, at a new head, adds another.
+  if ((await confirmationsOf([answerId])).length > 0) throw new UserError(ALREADY_CONFIRMED);
   // Confirmed while a pull request's check waits: it stands for that pull request from now on,
   // unless it was given for one already. Read first, so it is never left unbound or re-bound.
   const { pullRequest, heads } = await confirmationBinding(

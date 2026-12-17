@@ -121,9 +121,10 @@ export async function agentAnsweredFor(asked: {
 export async function recordConfirmation(
   confirmation: Omit<ConfirmationRow, 'id' | 'at'>,
 ): Promise<boolean> {
+  // No head commit is written as an empty one: the key holds one per answer and head.
   return insert(
     'confirmation',
-    { ...confirmation, id: newId(), at: nowIso() },
+    { ...confirmation, headSha: confirmation.headSha ?? '', id: newId(), at: nowIso() },
     { ignoreDuplicate: true },
   );
 }
@@ -132,5 +133,7 @@ export async function confirmationsOf(answerIds: readonly string[]): Promise<Con
   if (answerIds.length === 0) return [];
   // Oldest first: an answer confirmed again has several, and the newest is read last.
   const query = `SELECT * FROM confirmation WHERE answer_id IN (${placeholders(answerIds.length)}) ORDER BY at, id`;
-  return select(toConfirmation, query, [...answerIds]);
+  const rows = await select(toConfirmation, query, [...answerIds]);
+  // An empty head commit is none.
+  return rows.map(({ headSha, ...row }) => (headSha ? { ...row, headSha } : row));
 }

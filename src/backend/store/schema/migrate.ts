@@ -53,6 +53,13 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
     'ALTER TABLE confirmation ADD UNIQUE KEY uq_confirmation_head (answer_id, head_sha)',
   ],
   ['v011_drop_confirmation_once', 'ALTER TABLE confirmation DROP INDEX uq_confirmation'],
+  // No head commit is an empty one, never NULL: the key then holds one confirmation per answer
+  // with none, as the old key did. Existing rows first (at most one per answer, by the old key).
+  ['v012_fill_confirmation_head', "UPDATE confirmation SET head_sha = '' WHERE head_sha IS NULL"],
+  [
+    'v013_confirmation_head_not_null',
+    "ALTER TABLE confirmation MODIFY COLUMN head_sha VARCHAR(64) NOT NULL DEFAULT ''",
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -67,7 +74,7 @@ const migrations = CHANGES.reduce(
 const ready = perInstallation<Promise<void>>();
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v016';
+const SCHEMA_FLAG = 'schema:v018';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {

@@ -132,6 +132,7 @@ const Body = ({
       onChanged={reload}
       pullRequests={view.check.pullRequestsWaiting}
       heads={view.check.waitingHeads}
+      tokens={view.check.waitingTokens}
     />
     {view.incident ? <IncidentSection incident={view.incident} open={open} /> : null}
     {view.proofs.length ? <Proofs notes={view.proofs} /> : null}
@@ -148,6 +149,7 @@ const Body = ({
         confirmedTogether
         pullRequests={view.check.pullRequestsWaiting}
         heads={view.check.waitingHeads}
+        tokens={view.check.waitingTokens}
       />
     ))}
     {view.check.moreCount > 0 ? (

@@ -51,6 +51,8 @@ interface ConfirmationProps {
   pullRequests?: readonly string[];
   /** The head commit each waiting pull request is at, sent back with a confirmation. */
   heads?: Readonly<Record<string, string>>;
+  /** A token per waiting pull request and head, sent back so the server knows what was seen. */
+  tokens?: readonly string[];
 }
 
 /** The button that confirms one answer, after the pull request it is for, if several wait. */
@@ -63,7 +65,7 @@ const ConfirmOne = ({ answer, onChanged, ...props }: ConfirmationProps) => {
     const payload = {
       answerId: answer.id,
       ...chosenOf(pullRequests, chosen),
-      seenHeads: { ...props.heads },
+      seen: [...(props.tokens ?? [])],
     };
     if (await run(() => call('confirmAnswer', payload))) onChanged();
   };
@@ -92,13 +94,12 @@ const ConfirmOne = ({ answer, onChanged, ...props }: ConfirmationProps) => {
  * An answer confirmed at an older head of its pull request, which has new commits: a person
  * confirms it again at the head shown, under the same rights as the first confirmation.
  */
-const ConfirmAgain = ({ answer, onChanged }: ConfirmationProps) => {
+const ConfirmAgain = ({ answer, onChanged, tokens }: ConfirmationProps) => {
   const { busy, error, run } = useRun();
   const at = answer.confirmAgainAt;
   if (!at || !answer.pullRequest) return null;
-  const pullRequest = answer.pullRequest;
   const confirm = async () => {
-    const payload = { answerId: answer.id, seenHeads: { [pullRequest]: at } };
+    const payload = { answerId: answer.id, seen: [...(tokens ?? [])] };
     if (await run(() => call('confirmAgain', payload))) onChanged();
   };
   return (

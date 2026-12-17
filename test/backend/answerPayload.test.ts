@@ -28,12 +28,12 @@ describe('an answer from a screen', () => {
       followUpId: 'f1',
       covers: ['e1'],
       // Always an object: a screen that sent none is refused where a head waits.
-      seenHeads: {},
+      seen: [],
     });
   });
   it('keeps the pull request a person chose, only as text, for the server to look up', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
-    const read = { ...payload, seenHeads: {} };
+    const read = { ...payload, seen: [] };
     expect(answerFromScreen({ ...payload, forPullRequest: 'acme/app#12' } as never)).toEqual({
       ...read,
       forPullRequest: 'acme/app#12',
@@ -43,12 +43,13 @@ describe('an answer from a screen', () => {
   });
   it('leaves out what is not given', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
-    expect(answerFromScreen(payload as never)).toEqual({ ...payload, seenHeads: {} });
+    expect(answerFromScreen(payload as never)).toEqual({ ...payload, seen: [] });
   });
-  it('keeps the head commits the screen showed', () => {
+  it('keeps the tokens of the head commits the screen showed, and nothing else', () => {
     const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
-    expect(
-      answerFromScreen({ ...payload, seenHeads: { 'acme/app#12': 'abcdef12' } } as never),
-    ).toMatchObject({ seenHeads: { 'acme/app#12': 'abcdef12' } });
+    const token = 'ab'.repeat(16);
+    expect(answerFromScreen({ ...payload, seen: [token, 'acme/app#12'] } as never)).toMatchObject({
+      seen: [token],
+    });
   });
 });

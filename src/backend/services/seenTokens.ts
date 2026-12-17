@@ -1,0 +1,25 @@
+/**
+ * What a screen sends back of the head commits it showed: an opaque token per waiting pull
+ * request and head, a keyed hash, so a restricted card never names a pull request and a screen
+ * cannot make up a head it was not shown. The key is the installation's own, kept encrypted.
+ */
+import { createHmac, randomBytes } from 'node:crypto';
+import { kvs } from '@forge/kvs';
+
+const KEY = 'seen-head-key';
+/** A token: the first 32 hex characters of the keyed hash. */
+export const SEEN_TOKEN = /^[0-9a-f]{32}$/;
+
+async function keyOf(): Promise<string> {
+  const kept = await kvs.getSecret<string>(KEY);
+  if (typeof kept === 'string' && kept) return kept;
+  const made = randomBytes(32).toString('hex');
+  await kvs.setSecret(KEY, made);
+  return made;
+}
+
+/** The token of one pull request at one head commit. */
+export async function tokenOf(pullRequest: string, headSha: string): Promise<string> {
+  const key = await keyOf();
+  return createHmac('sha256', key).update(`${pullRequest}\n${headSha}`).digest('hex').slice(0, 32);
+}

@@ -74,6 +74,7 @@ const WhatYouSee = ({ result, onChanged, onOpenReview }: Props) => {
           onOpenReview={onOpenReview}
           pullRequests={check.pullRequestsWaiting}
           heads={check.waitingHeads}
+          tokens={check.waitingTokens}
         />
       ))}
       {check.healed?.map((note) => (

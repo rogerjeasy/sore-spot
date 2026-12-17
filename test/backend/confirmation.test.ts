@@ -13,6 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/backend/store/ledger/answers', () => ({
+  confirmationsOf: async () => [],
   findAnswer: async () => state.answer,
   recordConfirmation: async (row: unknown) => {
     state.recorded.push(row);

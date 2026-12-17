@@ -32,6 +32,8 @@ export interface AnswerProps {
   pullRequests?: readonly string[];
   /** The head commit each waiting pull request is at, sent back with an answer. */
   heads?: Readonly<Record<string, string>>;
+  /** A token per waiting pull request and head, sent back so the server knows what was seen. */
+  tokens?: readonly string[];
 }
 
 interface FormProps extends AnswerProps {
@@ -61,7 +63,8 @@ const KindChoice = ({ card, kind, onChoose }: KindChoiceProps) => (
   </Inline>
 );
 
-const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests, heads }: FormProps) => {
+const AnswerForm = (props: FormProps) => {
+  const { card, workItemKey, onChanged, onCancel, pullRequests, heads } = props;
   const [kind, setKind] = useState<AnswerKind>();
   const [line, setLine] = useState('');
   const [chosen, setChosen] = useState<string>();
@@ -77,7 +80,7 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel, pullRequests, head
       line,
       covers,
       ...chosenOf(pullRequests, chosen),
-      seenHeads: { ...heads },
+      seen: [...(props.tokens ?? [])],
     };
     if (await run(() => call('giveAnswer', input))) onChanged();
   };
@@ -151,6 +154,7 @@ export const AnswerSection = (props: AnswerProps) => {
           confirmedTogether={props.confirmedTogether}
           pullRequests={props.pullRequests}
           heads={props.heads}
+          tokens={props.tokens}
         />
         {workItemKey ? (
           <Inline>

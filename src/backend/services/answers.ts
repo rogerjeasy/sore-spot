@@ -54,8 +54,8 @@ export interface AnswerInput {
   pullRequest?: string;
   /** The head commit of the pull request it is given on, when the bridge says so. */
   headSha?: string;
-  /** The head commits the screen showed (AnswerInput); absent from an agent's tool. */
-  seenHeads?: Readonly<Record<string, string>>;
+  /** The tokens of the head commits the screen showed (AnswerInput); absent from a tool. */
+  seen?: readonly string[];
   /**
    * A screen's choice, when several pull requests wait: only taken if it is one of them.
    * Never the same as `pullRequest`, which only the bridge sets.
@@ -223,7 +223,7 @@ async function boundTo(
 ): Promise<{ pullRequest?: string; headSha?: string }> {
   const bound = input.pullRequest
     ? { pullRequest: input.pullRequest, headSha: input.headSha }
-    : await bindingOf(change.item.id, input.forPullRequest, input.seenHeads);
+    : await bindingOf(change.item.id, input.forPullRequest, input.seen);
   if (!bound) return {};
   return { pullRequest: bound.pullRequest, ...(bound.headSha ? { headSha: bound.headSha } : {}) };
 }

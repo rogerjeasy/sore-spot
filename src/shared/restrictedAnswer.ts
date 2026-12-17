@@ -9,5 +9,6 @@ export const restrictedAnswer = (answer: AnswerView): AnswerView => ({
   waitingFor: undefined,
   covers: undefined,
   pullRequest: undefined,
+  confirmAgainAt: undefined,
   ...(answer.pullRequest ? { boundToPullRequest: true } : {}),
 });

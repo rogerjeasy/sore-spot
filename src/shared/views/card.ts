@@ -205,6 +205,8 @@ export interface CheckResult {
    * a confirmation names the one it is for. The server takes only one of these.
    */
   pullRequestsWaiting?: string[];
-  /** On a screen: the head commit each waiting pull request is at, sent back with an answer. */
+  /** On a screen with a full card: the head commit each waiting pull request is at, to show. */
   waitingHeads?: Record<string, string>;
+  /** On a screen: a token per waiting pull request and head, sent back with an answer. */
+  waitingTokens?: string[];
 }

@@ -59,6 +59,7 @@ vi.mock('../../src/backend/services/changes', () => ({
   changeKeyOf: (id: string) => `jira:${id}`,
 }));
 vi.mock('../../src/backend/store/ledger/answers', () => ({
+  confirmationsOf: async () => [],
   currentAnswersOfChange: async () => [],
   agentAnsweredFor: async (asked: {
     changeKey: string;

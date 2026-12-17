@@ -181,6 +181,8 @@ export function offerConfirmAgain(
     const now = given?.pullRequest ? heads?.[given.pullRequest] : undefined;
     if (!request.answer || !given?.confirmed || !now || given.confirmed.headSha === now)
       return request;
+    // A restricted card never names a head commit of its pull request.
+    if (request.form === 'restricted') return request;
     return { ...request, answer: { ...request.answer, confirmAgainAt: now } };
   });
 }

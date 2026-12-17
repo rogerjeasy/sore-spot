@@ -1,6 +1,7 @@
 /**
  * A person stands behind the head commit they saw, never one pushed while they read. The screen
- * sends back the head commits it was shown; the server refuses when the waiting pull request has
+ * sends back opaque tokens of the head commits it was shown, which name no pull request; the
+ * server refuses when the waiting pull request has
  * moved on, or when the screen sent none while the pull request has one. An answer confirmed at
  * an older head may be confirmed again at the current one, under the same rights.
  */
@@ -30,17 +31,27 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   bindToPullRequest: async () => undefined,
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => state.canEdit }));
+const secrets = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@forge/kvs', () => ({
+  kvs: {
+    getSecret: async (key: string) => secrets.get(key),
+    setSecret: async (key: string, value: unknown) => void secrets.set(key, value),
+  },
+}));
 
 const { bindingOf, confirmationBinding } =
   await import('../../src/backend/services/pullRequestBinding');
 const { confirmAgain, confirmAnswer } = await import('../../src/backend/services/confirmations');
-const { seenHeadsOf } = await import('../../src/backend/surfaces/answerPayload');
+const { seenOf } = await import('../../src/backend/surfaces/answerPayload');
+const { tokenOf } = await import('../../src/backend/services/seenTokens');
 const { PULL_REQUEST_CHOICE } = await import('../../src/shared/answerWords');
 
 const OLD = 'aaaaaaa1';
 const NEW = 'bbbbbbb2';
 const TOM = { accountId: 'tom', name: 'Tom Okafor' };
 const PR = 'acme/app#12';
+/** What a screen that showed this head sends back. */
+const seenAt = async (headSha: string) => [await tokenOf(PR, headSha)];
 
 beforeEach(() => {
   state.waiting = [{ pullRequest: PR, headSha: NEW }];
@@ -61,18 +72,18 @@ beforeEach(() => {
 
 describe('an answer given on a screen', () => {
   it('binds at the head the person saw', async () => {
-    expect(await bindingOf('10', undefined, { [PR]: NEW })).toEqual({
+    expect(await bindingOf('10', undefined, await seenAt(NEW))).toEqual({
       pullRequest: PR,
       headSha: NEW,
     });
   });
   it('is refused when new commits arrived since the screen was opened', async () => {
-    await expect(bindingOf('10', undefined, { [PR]: OLD })).rejects.toThrow(
+    await expect(bindingOf('10', undefined, await seenAt(OLD))).rejects.toThrow(
       PULL_REQUEST_CHOICE.newCommits,
     );
   });
   it('is refused when the screen sent no head while the pull request has one', async () => {
-    await expect(bindingOf('10', undefined, {})).rejects.toThrow(PULL_REQUEST_CHOICE.newCommits);
+    await expect(bindingOf('10', undefined, [])).rejects.toThrow(PULL_REQUEST_CHOICE.newCommits);
   });
   it('an agent’s tool, which has no screen, is not asked for one', async () => {
     expect(await bindingOf('10', undefined, undefined)).toMatchObject({ headSha: NEW });
@@ -86,23 +97,23 @@ describe('an answer given on a screen', () => {
 
 describe('a confirmation', () => {
   it('records the head the person saw', async () => {
-    await confirmAnswer('a1', TOM, undefined, { [PR]: NEW });
+    await confirmAnswer('a1', TOM, undefined, await seenAt(NEW));
     expect(state.recorded[0]).toMatchObject({ answerId: 'a1', headSha: NEW });
   });
   it('is refused, recording nothing, when the pull request moved on', async () => {
-    await expect(confirmAnswer('a1', TOM, undefined, { [PR]: OLD })).rejects.toThrow(
+    await expect(confirmAnswer('a1', TOM, undefined, await seenAt(OLD))).rejects.toThrow(
       PULL_REQUEST_CHOICE.newCommits,
     );
-    await expect(confirmAnswer('a1', TOM, undefined, {})).rejects.toThrow(
+    await expect(confirmAnswer('a1', TOM, undefined, [])).rejects.toThrow(
       PULL_REQUEST_CHOICE.newCommits,
     );
     expect(state.recorded).toEqual([]);
   });
   it('binding answers checks the head of the pull request they bind to', async () => {
     await expect(
-      confirmationBinding('10', [{ id: 'a2' }], undefined, { [PR]: OLD }),
+      confirmationBinding('10', [{ id: 'a2' }], undefined, await seenAt(OLD)),
     ).rejects.toThrow(PULL_REQUEST_CHOICE.newCommits);
-    const ok = await confirmationBinding('10', [{ id: 'a2' }], undefined, { [PR]: NEW });
+    const ok = await confirmationBinding('10', [{ id: 'a2' }], undefined, await seenAt(NEW));
     expect(ok.heads.get('a2')).toBe(NEW);
   });
 });
@@ -112,40 +123,72 @@ describe('confirming again at the current head', () => {
     state.confirmations = [{ answerId: 'a1', headSha: OLD, at: '2026-12-01T00:00:00.000Z' }];
   });
   it('records a new confirmation at the head the person saw', async () => {
-    await confirmAgain('a1', TOM, { [PR]: NEW });
+    await confirmAgain('a1', TOM, await seenAt(NEW));
     expect(state.recorded).toEqual([
       { answerId: 'a1', byAccountId: 'tom', byName: 'Tom Okafor', headSha: NEW },
     ]);
   });
   it('is refused when the pull request moved on again', async () => {
-    await expect(confirmAgain('a1', TOM, { [PR]: OLD })).rejects.toThrow(
+    await expect(confirmAgain('a1', TOM, await seenAt(OLD))).rejects.toThrow(
       PULL_REQUEST_CHOICE.newCommits,
     );
     expect(state.recorded).toEqual([]);
   });
   it('keeps the rights of a first confirmation', async () => {
     await expect(
-      confirmAgain('a1', { accountId: 'ines', name: 'Inès Duarte' }, { [PR]: NEW }),
+      confirmAgain('a1', { accountId: 'ines', name: 'Inès Duarte' }, await seenAt(NEW)),
     ).rejects.toThrow();
     state.canEdit = false;
-    await expect(confirmAgain('a1', TOM, { [PR]: NEW })).rejects.toThrow(/right to edit/);
+    await expect(confirmAgain('a1', TOM, await seenAt(NEW))).rejects.toThrow(/right to edit/);
     expect(state.recorded).toEqual([]);
   });
   it('is refused for an answer never confirmed, or one already at the current head', async () => {
     state.confirmations = [];
-    await expect(confirmAgain('a1', TOM, { [PR]: NEW })).rejects.toThrow();
+    await expect(confirmAgain('a1', TOM, await seenAt(NEW))).rejects.toThrow();
     state.confirmations = [{ answerId: 'a1', headSha: NEW, at: '2026-12-01T00:00:00.000Z' }];
-    await expect(confirmAgain('a1', TOM, { [PR]: NEW })).rejects.toThrow();
+    await expect(confirmAgain('a1', TOM, await seenAt(NEW))).rejects.toThrow();
     expect(state.recorded).toEqual([]);
   });
 });
 
 describe('the head commits a screen sends back', () => {
-  it('keeps only pull requests named with a commit', () => {
-    expect(seenHeadsOf({ seenHeads: { [PR]: NEW, 'acme/app#13': 'not a sha', x: 5 } })).toEqual({
-      [PR]: NEW,
+  it('are tokens that name no pull request, one per pull request and head', async () => {
+    const token = await tokenOf(PR, NEW);
+    expect(token).toMatch(/^[0-9a-f]{32}$/);
+    expect(token).not.toContain('acme');
+    expect(await tokenOf(PR, OLD)).not.toBe(token);
+    expect(await tokenOf('acme/app#13', NEW)).not.toBe(token);
+    expect(await tokenOf(PR, NEW)).toBe(token);
+  });
+  it('keeps only what reads as a token', async () => {
+    const token = await tokenOf(PR, NEW);
+    expect(seenOf({ seen: [token, 'acme/app#12', 5] })).toEqual([token]);
+    expect(seenOf({})).toEqual([]);
+    expect(seenOf(undefined)).toEqual([]);
+  });
+});
+
+describe('a first confirmation', () => {
+  it('is refused for an answer already confirmed: only confirming again adds one', async () => {
+    state.confirmations = [{ answerId: 'a1', headSha: OLD, at: '2026-12-01T00:00:00.000Z' }];
+    await expect(confirmAnswer('a1', TOM, undefined, await seenAt(NEW))).rejects.toThrow(
+      /already confirmed/,
+    );
+    expect(state.recorded).toEqual([]);
+  });
+});
+
+describe('what a screen is told of the waiting pull requests', () => {
+  it('names them, with their heads, only where a card is shown in full', async () => {
+    const { screenFields } = await import('../../src/backend/services/pullRequestBinding');
+    const waiting = { choices: [PR, 'acme/app#13'], heads: { [PR]: NEW }, tokens: ['t1'] };
+    expect(screenFields(waiting, false)).toEqual({
+      pullRequestsWaiting: [PR, 'acme/app#13'],
+      waitingHeads: { [PR]: NEW },
+      waitingTokens: ['t1'],
     });
-    expect(seenHeadsOf({})).toEqual({});
-    expect(seenHeadsOf(undefined)).toEqual({});
+    const restricted = screenFields(waiting, true);
+    expect(restricted.waitingHeads).toBeUndefined();
+    expect(restricted.waitingTokens).toEqual(['t1']);
   });
 });

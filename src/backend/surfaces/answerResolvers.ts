@@ -7,7 +7,7 @@ import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import { giveAnswer } from '../services/answers';
 import { confirmAgain, confirmAnswer, confirmAnswersOnWorkItem } from '../services/confirmations';
 import { UserError } from '../services/workItems';
-import { answerFromScreen, chosenPullRequest, seenHeadsOf } from './answerPayload';
+import { answerFromScreen, chosenPullRequest, seenOf } from './answerPayload';
 import type { Handlers } from './resolverKit';
 
 export const answerHandlers: Pick<
@@ -37,12 +37,12 @@ export const answerHandlers: Pick<
       payload.answerId,
       await caller.named(),
       chosenPullRequest(payload),
-      seenHeadsOf(payload),
+      seenOf(payload),
     );
     return { message: 'Confirmed. The answer now stands with your name behind it.' };
   },
   confirmAgain: async (payload, caller) => {
-    await confirmAgain(payload.answerId, await caller.named(), seenHeadsOf(payload));
+    await confirmAgain(payload.answerId, await caller.named(), seenOf(payload));
     return { message: 'Confirmed again, at the commit you saw.' };
   },
   confirmAnswers: async (payload, caller) => {
@@ -52,7 +52,7 @@ export const answerHandlers: Pick<
       caller.issue.id,
       payload?.answerIds ?? [],
       await caller.named(),
-      { forPullRequest: chosenPullRequest(payload), seen: seenHeadsOf(payload) },
+      { forPullRequest: chosenPullRequest(payload), seen: seenOf(payload) },
     );
     return { message: CONFIRM_ALL.done(done.confirmed, caller.issue.key, done.leftForSomeoneElse) };
   },

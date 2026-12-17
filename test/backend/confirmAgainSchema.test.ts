@@ -15,3 +15,14 @@ describe('the confirmation table', () => {
     );
   });
 });
+
+describe('a confirmation with no head commit', () => {
+  it('is kept as an empty head, so the key holds one per answer, existing rows first', () => {
+    const update = source.indexOf("UPDATE confirmation SET head_sha = '' WHERE head_sha IS NULL");
+    const notNull = source.indexOf(
+      "ALTER TABLE confirmation MODIFY COLUMN head_sha VARCHAR(64) NOT NULL DEFAULT ''",
+    );
+    expect(update).toBeGreaterThan(0);
+    expect(notNull).toBeGreaterThan(update);
+  });
+});
