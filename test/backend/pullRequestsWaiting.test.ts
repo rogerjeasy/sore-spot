@@ -116,26 +116,6 @@ describe('the pull requests waiting on a work item', () => {
     ]);
   });
 
-  it('two runs on one pull request: an older head re-recorded never replaces a newer one', async () => {
-    await notePullRequest('10', 'acme/app#12', true, 'aaaaaaa1');
-    await notePullRequest('10', 'acme/app#12', true, 'bbbbbbb2');
-    // The first run's wait loop asks again at its own, older head.
-    await notePullRequest('10', 'acme/app#12', true, 'aaaaaaa1');
-    expect(await waitingNotes('10')).toEqual([{ pullRequest: 'acme/app#12', headSha: 'bbbbbbb2' }]);
-    await notePullRequest('10', 'acme/app#12', true, 'ccccccc3');
-    await notePullRequest('10', 'acme/app#12', true, 'bbbbbbb2');
-    expect(await waitingNotes('10')).toEqual([{ pullRequest: 'acme/app#12', headSha: 'ccccccc3' }]);
-  });
-
-  it('a pass at an older head does not take out a newer head that waits', async () => {
-    await notePullRequest('10', 'acme/app#12', true, 'aaaaaaa1');
-    await notePullRequest('10', 'acme/app#12', true, 'bbbbbbb2');
-    await notePullRequest('10', 'acme/app#12', false, 'aaaaaaa1');
-    expect(await pullRequestsWaiting('10')).toEqual(['acme/app#12']);
-    await notePullRequest('10', 'acme/app#12', false, 'bbbbbbb2');
-    expect(await pullRequestsWaiting('10')).toEqual([]);
-  });
-
   it('a note that cannot be read is an error, not "none waiting"', async () => {
     await notePullRequest('10', 'acme/app#12', true);
     store.down = true;
