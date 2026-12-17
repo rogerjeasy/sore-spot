@@ -141,24 +141,19 @@ describe('the ready-made checks', () => {
     expect(exampleNote(instance, true)).toBe('Same change.');
   });
 
-  it('gives every button its own label', () => {
+  it('gives every button one verb and its own short label, short enough never to be cut', () => {
     const labels = exampleButtons([
       vcl,
       instance,
       trial('gerrit/gerrit.config.erb'),
-      trial('varnish/upload.vcl'),
+      trial('varnish/upload-frontend.inc.vcl.erb'),
     ]);
-    expect(labels).toEqual([
-      'Check wikimedia_vcl.pp',
-      'Check instance.pp',
-      'Try gerrit.config.erb',
-      'Try upload.vcl',
-    ]);
-    // A long file name is cut at its first dot, so the button is never cut off.
-    expect(exampleButtons([trial('a/upload-frontend.inc.vcl.erb'), trial('b/c.py')])).toEqual([
-      'Try upload-frontend',
-      'Try c.py',
-    ]);
-    expect(exampleButtons([vcl, trial('a/b.py')])).toEqual(['Check WMR-27', 'Try it']);
+    expect(labels).toEqual(['Check wikimedia', 'Check instance', 'Check gerrit', 'Check upload']);
+    for (const label of labels) expect(label.length).toBeLessThanOrEqual(16);
+    // Two files that start alike keep the next part, so no two buttons read the same.
+    expect(exampleButtons([trial('a/upload-frontend.vcl'), trial('b/upload-backend.vcl')])).toEqual(
+      ['Check upload-frontend', 'Check upload-backend'],
+    );
+    expect(exampleButtons([vcl, trial('a/b.py')])).toEqual(['Check wikimedia', 'Check b']);
   });
 });

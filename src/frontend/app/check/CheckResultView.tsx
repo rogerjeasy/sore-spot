@@ -59,7 +59,7 @@ const WhatYouSee = ({ result, onChanged, onOpenReview }: Props) => {
   const check = result.you;
   return (
     <Stack space="space.150">
-      <Heading size="xsmall" as="h3">
+      <Heading size="xsmall" as="h2">
         What you see
       </Heading>
       <Outcome check={check} />
@@ -89,7 +89,7 @@ const WhatYouSee = ({ result, onChanged, onOpenReview }: Props) => {
 /** Word for word what a coding agent receives for the same files. No agent is running here. */
 const WhatAnAgentReceives = ({ text }: { text: string }) => (
   <Stack space="space.150">
-    <Heading size="xsmall" as="h3">
+    <Heading size="xsmall" as="h2">
       What an agent receives
     </Heading>
     <Box xcss={sunken}>
