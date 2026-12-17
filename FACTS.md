@@ -118,15 +118,18 @@ From `docs/verification.md`.
 
 ## Live runs (17 December 2026, demo site `one-atlas-srwp`, project WMR, fork `rogerjeasy/operations-puppet`)
 
-| Fact                  | Value       | Source                                                                                                                          |
-| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `github_check_run`    | 49931670975 | PR #5 (WMR-109): the check failed with both cards; passed after a person confirmed both answers in Jira. `docs/verification.md` |
-| `github_deploy_run`   | 49943265173 | Deploy run 5, after PR #6 (WMR-6 = T216140) merged: it healed WMR-1's sore spot. `docs/verification.md`                         |
-| `backfill_run`        | 49944779281 | One real `backfill` run (not a dry run) on the fork                                                                             |
-| `backfill_commits`    | 60,000      | Commits that run read, since 2019-01-01                                                                                         |
-| `backfill_keys`       | 11,829      | Keys in those commits that name files still in the repository                                                                   |
-| `backfill_known_keys` | 6           | Of those keys, the ones Sore Spot knew; files were sent for these only                                                          |
-| `backfill_files`      | 19          | Files proposed to their incidents' owners to approve                                                                            |
+| Fact                    | Value       | Source                                                                                                                                                                                                                         |
+| ----------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `film_check_run`        | 49984287428 | The film's run: PR #7 (WMR-110), the required check waited from 05:31 and passed once a person confirmed the answer in Jira. Its commit carried no agent trailer or label, so the check treated the pull request as a person's |
+| `film_deploy_run`       | 49988534102 | The film's run: after PR #8 (a first step toward T216140; WMR-6 was marked Done for the film) merged, the deploy job reported production and WMR-6's sore spot healed. Its "production" is a GitHub Pages page                 |
+| `github_check_run`      | 49931670975 | An earlier run: PR #5 (WMR-109): the check failed with both cards; passed after a person confirmed both answers in Jira. `docs/verification.md`                                                                                |
+| `github_deploy_run`     | 49943265173 | An earlier run: deploy run 5, after PR #6 (WMR-6 = T216140) merged: it healed WMR-1's sore spot. `docs/verification.md`                                                                                                        |
+| `backfill_run`          | 49944779281 | One real `backfill` run (not a dry run) on the fork                                                                                                                                                                            |
+| `backfill_commits`      | 60,000      | Commits that run read, since 2019-01-01                                                                                                                                                                                        |
+| `backfill_keys`         | 11,829      | Keys in those commits that name files still in the repository                                                                                                                                                                  |
+| `backfill_known_keys`   | 6           | Of those keys, the ones Sore Spot knew; files were sent for these only                                                                                                                                                         |
+| `real_site_repeat_days` | 101         | Production site's own records, Follow-ups board, 17 December 2026: the top follow-up's incident came back on 101 separate days (161 alerts with the same title, which may be one alert repeating)                              |
+| `backfill_files`        | 19          | Files proposed to their incidents' owners to approve                                                                                                                                                                           |
 
 ## Retired wording
 
