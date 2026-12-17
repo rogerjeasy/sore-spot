@@ -7,6 +7,8 @@ export interface PullRequest {
   title?: string;
   html_url?: string;
   merged?: boolean;
+  /** When it was merged; null while it is open. */
+  merged_at?: string | null;
   /** How many files the pull request changes, as the event says: GitHub lists at most 3,000. */
   changed_files?: number;
   head?: { ref?: string; sha?: string };
@@ -38,9 +40,9 @@ export interface PullCommit {
 export interface GitHubEvent {
   action?: string;
   pull_request?: PullRequest;
-  head_commit?: { message?: string } | null;
-  commits?: Array<{ message?: string }>;
-  workflow_run?: { head_branch?: string; display_title?: string };
+  head_commit?: { id?: string; message?: string } | null;
+  commits?: Array<{ id?: string; message?: string }>;
+  workflow_run?: { head_branch?: string; head_sha?: string; display_title?: string };
 }
 
 export interface ChangedFile {

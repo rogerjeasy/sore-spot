@@ -558,14 +558,21 @@ describe('mode deployment', () => {
     await runMode(deps({ INPUT_MODE: 'deployment' }, {}));
     expect(world.sent[0]).toMatchObject({ keys: ['FERN-16'] });
   });
-  it('a rollback without the run it takes back is a mistake in the workflow', async () => {
+  it('a rollback without the run it takes back is sent: Sore Spot finds the run', async () => {
+    world.reply = REPLY;
     const code = await runMode(
       deps({ INPUT_MODE: 'deployment', INPUT_STATE: 'rolled_back' }, PUSH),
     );
+    expect(code).toBe(0);
+    expect(world.sent[0]).toMatchObject({ keys: ['FERN-15'], state: 'rolled_back' });
+    expect(world.sent[0]?.rollbackOf).toBeUndefined();
+  });
+  it('a state that is neither is a mistake in the workflow', async () => {
+    const code = await runMode(deps({ INPUT_MODE: 'deployment', INPUT_STATE: 'deployed' }, PUSH));
     expect(code).toBe(1);
     expect(world.sent).toHaveLength(0);
   });
-  it('a revert of the follow-up’s fix is not reported as its deployment', async () => {
+  it('a revert of the follow-up’s fix is reported as its rollback, never as its deployment', async () => {
     world.reply = REPLY;
     const revert = {
       head_commit: {
@@ -574,9 +581,11 @@ describe('mode deployment', () => {
       },
     };
     expect(await runMode(deps({ INPUT_MODE: 'deployment' }, revert))).toBe(0);
-    expect(world.sent).toHaveLength(0);
+    expect(world.sent).toEqual([
+      expect.objectContaining({ keys: ['WMR-6'], state: 'rolled_back' }),
+    ]);
     expect(world.log.join('\n')).toMatch(
-      /1 work item is named only in revert commits, so it was not reported as deployed/,
+      /1 work item is named only in revert commits: reported as rolled back/,
     );
     expect(world.log.join('\n')).not.toMatch(/WMR-6/);
   });
@@ -589,8 +598,9 @@ describe('mode deployment', () => {
       ],
     };
     await runMode(deps({ INPUT_MODE: 'deployment' }, event));
-    expect(world.sent).toHaveLength(1);
-    expect(world.sent[0]).toMatchObject({ keys: ['WMR-7'] });
+    expect(world.sent).toHaveLength(2);
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-7'], state: 'successful' });
+    expect(world.sent[1]).toMatchObject({ keys: ['WMR-6'], state: 'rolled_back' });
   });
   it('a key also named by a commit that is not a revert is reported', async () => {
     world.reply = REPLY;
@@ -617,7 +627,9 @@ describe('mode deployment', () => {
       { title: 'Revert "FERN-16 Fix payouts"', head: { ref: 'revert-12-FERN-16-fix' } },
     ];
     await runMode(deps({ INPUT_MODE: 'deployment' }, {}));
-    expect(world.sent).toHaveLength(0);
+    expect(world.sent).toEqual([
+      expect.objectContaining({ keys: ['FERN-16'], state: 'rolled_back' }),
+    ]);
   });
   it('a rollback report keeps the keys its revert names', async () => {
     world.reply = REPLY;
@@ -659,12 +671,18 @@ describe('mode deployment', () => {
       },
     };
     await runMode(deps({ INPUT_MODE: 'deployment' }, merged));
-    expect(world.sent).toHaveLength(0);
+    expect(world.sent).toEqual([
+      expect.objectContaining({ keys: ['WMR-6'], state: 'rolled_back' }),
+    ]);
+    world.sent = [];
     const byBranch = {
       head_commit: { message: 'Merge pull request #13 from acme/revert-12-WMR-6-fix' },
     };
     await runMode(deps({ INPUT_MODE: 'deployment' }, byBranch));
-    expect(world.sent).toHaveLength(0);
+    expect(world.sent).toEqual([
+      expect.objectContaining({ keys: ['WMR-6'], state: 'rolled_back' }),
+    ]);
+    world.sent = [];
     const reapplied = {
       head_commit: {
         message:
@@ -681,7 +699,9 @@ describe('mode deployment', () => {
       head_commit: { message: 'Revert "WMR-6 the fix"' },
     };
     await runMode(deps({ INPUT_MODE: 'deployment' }, event));
-    expect(world.sent).toHaveLength(0);
+    expect(world.sent).toEqual([
+      expect.objectContaining({ keys: ['WMR-6'], state: 'rolled_back' }),
+    ]);
   });
   it('the last mention of a key decides: reverted, then reapplied, is deployed', async () => {
     world.reply = REPLY;
