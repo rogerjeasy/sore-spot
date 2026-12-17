@@ -17,6 +17,7 @@ import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { listWaitingFor } from '../store/ledger/waiting';
 import type { SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { toWaitingItems } from './board';
+import type { Withheld } from './confirmLive';
 import { confirmOffered, searchWithheldFor, withheldLine } from './confirmLive';
 import { isOwnDemoRecord } from './demoRecords';
 import type { FollowUp } from './followUps';
@@ -131,7 +132,7 @@ const reasonFor = (reason: string | undefined, verdict: string): string | undefi
 /** "Confirm it is live" (E4), for this follow-up and this viewer. */
 function confirmFor(
   subject: Subject,
-  context: { may: boolean; withheld: boolean },
+  context: { may: boolean; withheld: Withheld | undefined },
   settings: EffectiveSettings,
 ): Promise<boolean> {
   const { evaluation } = subject.followUp;
@@ -160,7 +161,7 @@ async function deploymentStatus(
   const evidence = evaluation.evidence;
   const withheld = await searchWithheldFor(subject.item, evaluation, settings);
   const refused = refusal(subject, settings, { may, demo });
-  const reason = withheld ? withheldLine(subject.item.itemKey, refused) : refused;
+  const reason = withheld ? withheldLine(subject.item.itemKey, refused, withheld) : refused;
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
   const canConfirm = await confirmFor(subject, { may, withheld }, settings);
   return {

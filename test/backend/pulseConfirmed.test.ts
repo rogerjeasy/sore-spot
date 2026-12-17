@@ -1,0 +1,90 @@
+/** A follow-up confirmed live by a person is watched for a later rollback, as E1 is. */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const world = vi.hoisted(() => ({
+  followUps: [] as unknown[],
+  rolledBackStrict: new Set<string>(),
+  anyRollback: new Set<string>(),
+  asked: [] as string[][],
+  evidence: [] as Array<Record<string, unknown>>,
+  settled: [] as Array<[string, string]>,
+}));
+
+vi.mock('../../src/backend/jira/deployments', () => ({
+  findDeployed: async () => new Set(),
+  findRolledBack: async () => world.rolledBackStrict,
+  findAnyRollback: async (ids: string[]) => {
+    world.asked.push(ids);
+    return new Set(ids.filter((id) => world.anyRollback.has(id)));
+  },
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  listSoreSpots: async (filter: { states: string[] }) =>
+    filter.states.includes('healed') ? [{ id: 's1', stateAt: new Date().toISOString() }] : [],
+  findSoreSpots: async () => [],
+}));
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  listRolesOfWorkItems: async () => [],
+}));
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  recordEvidence: async (row: Record<string, unknown>) => void world.evidence.push(row),
+}));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({ site: { hasDeploymentInfo: true } }),
+}));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async (soreSpots: unknown[]) => (soreSpots.length ? world.followUps : []),
+}));
+vi.mock('../../src/backend/services/acceptance', () => ({ dueForReview: async () => [] }));
+vi.mock('../../src/backend/services/deploymentChanges', () => ({
+  watchChangeRecords: async () => [],
+}));
+vi.mock('../../src/backend/services/lifecycle', () => ({
+  settleForWorkItem: async (id: string, cause: string) => void world.settled.push([id, cause]),
+  settleSoreSpots: async () => [],
+}));
+vi.mock('../../src/backend/services/confirmLive', () => ({ ROLLBACK_ON_RECORD: 1 }));
+
+const { pulse } = await import('../../src/backend/services/pulse');
+
+const confirmed = (id: string, deploymentSeq: number) => ({
+  item: { id, world: 'real' },
+  evaluation: { counts: true, verdict: 'deployed', evidence: { kind: 'E4', deploymentSeq } },
+});
+
+beforeEach(() => {
+  Object.assign(world, {
+    followUps: [],
+    rolledBackStrict: new Set(),
+    anyRollback: new Set(),
+    asked: [],
+    evidence: [],
+    settled: [],
+  });
+});
+
+describe('the pulse watches a confirmation for a later rollback', () => {
+  it('a rollback found after the confirmation reopens it', async () => {
+    world.followUps = [confirmed('10', 0)];
+    world.anyRollback = new Set(['10']);
+    await pulse();
+    expect(world.evidence).toEqual([
+      expect.objectContaining({ workItemId: '10', kind: 'E1', state: 'rolled_back' }),
+    ]);
+    expect(world.settled).toContainEqual(['10', 'rollback']);
+  });
+
+  it('nothing is recorded while the search finds no rollback', async () => {
+    world.followUps = [confirmed('10', 0)];
+    await pulse();
+    expect(world.asked).toEqual([['10']]);
+    expect(world.evidence).toEqual([]);
+  });
+
+  it('one confirmed over a rollback already on record is not taken back by that rollback', async () => {
+    world.followUps = [confirmed('10', 1)];
+    world.anyRollback = new Set(['10']);
+    await pulse();
+    expect(world.evidence).toEqual([]);
+  });
+});

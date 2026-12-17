@@ -7,7 +7,8 @@
  */
 import type { EvidenceKind, EvidenceState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import { isSearchWithheld } from '../jira/deployments';
+import type { SearchFacts } from '../../core/deploymentSearch';
+import { searchWithheldFacts } from '../jira/deployments';
 import { canEdit } from '../jira/viewerReader';
 import type { Requester } from '../requester';
 import { findSoreSpots } from '../store/catalogue/soreSpots';
@@ -45,8 +46,25 @@ interface Offer {
   /** Its state: a recorded rollback is not overruled by a person's word either. */
   evidenceState?: EvidenceState;
   /** Jira's search finds a production deployment and a success, and withholds a verdict. */
-  searchWithheld?: boolean;
+  searchWithheld?: Withheld;
 }
+
+/** A verdict the search withheld, with what it says of rollbacks. */
+export type Withheld = Pick<SearchFacts, 'rolledBack' | 'onlyProduction'>;
+
+/**
+ * Every deployment on record is to production, and one was rolled back: whichever came last
+ * decides, and the search cannot say which. A person's word does not settle that.
+ */
+const productionRollback = (withheld: Withheld): boolean =>
+  withheld.rolledBack && withheld.onlyProduction;
+
+/**
+ * Kept as the confirmation's deployment number: a rollback was already on record when the person
+ * confirmed, so a later one cannot be told from it. Zero: none was, and any rollback the search
+ * finds later takes the confirmation back.
+ */
+export const ROLLBACK_ON_RECORD = 1;
 
 /**
  * Jira's search sees a production deployment and a success of this done follow-up, and cannot
@@ -57,13 +75,14 @@ export async function searchWithheldFor(
   item: WorkItemRow,
   evaluation: { counts: boolean; verdict: string },
   settings: EffectiveSettings,
-): Promise<boolean> {
-  if (evaluation.counts || evaluation.verdict !== 'awaiting_deployment') return false;
-  if (!settings.site.hasDeploymentInfo) return false;
+): Promise<Withheld | undefined> {
+  if (evaluation.counts || evaluation.verdict !== 'awaiting_deployment') return undefined;
+  if (!settings.site.hasDeploymentInfo) return undefined;
   try {
-    return await isSearchWithheld(item.id);
+    const facts = await searchWithheldFacts(item.id);
+    return facts && { rolledBack: facts.rolledBack, onlyProduction: facts.onlyProduction };
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -71,14 +90,23 @@ export async function searchWithheldFor(
  * Jira's search found a deployment to production and one that succeeded, and could not tell
  * that they are the same: the panel says so, and whoever may decide can confirm it is live.
  */
-export const withheldLine = (key: string, refused: string | undefined): string =>
-  [
-    `Jira has a deployment of ${key} to production and a deployment that succeeded, but other deployments failed or went elsewhere, so its search cannot tell that production’s succeeded.`,
-    'Whoever may edit the incident can confirm it is live.',
-    refused,
-  ]
-    .filter(Boolean)
-    .join(' ');
+export function withheldLine(key: string, refused: string | undefined, withheld: Withheld): string {
+  const lines = productionRollback(withheld)
+    ? [
+        `Jira has a deployment of ${key} to production that succeeded and one that was rolled back, and its search cannot tell which came last.`,
+        'It heals on a deployment to production after the rollback.',
+      ]
+    : [
+        `Jira has a deployment of ${key} to production and a deployment that succeeded, but other deployments failed or went elsewhere, so its search cannot tell that production’s succeeded.`,
+        ...(withheld.rolledBack
+          ? ['A deployment of it was also rolled back, perhaps in production.']
+          : []),
+        withheld.rolledBack
+          ? 'Whoever may edit the incident can confirm it is live, if production runs the fix now.'
+          : 'Whoever may edit the incident can confirm it is live.',
+      ];
+  return [...lines, refused].filter(Boolean).join(' ');
+}
 
 /**
  * Whether "Confirm it is live" is offered on this follow-up. Not where a change record was read
@@ -91,7 +119,9 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
   if (offer.evidenceKind === 'E5') return false;
-  if (offer.searchWithheld && offer.evidenceState !== 'rolled_back') return true;
+  const withheld = offer.searchWithheld;
+  if (withheld && productionRollback(withheld)) return false;
+  if (withheld) return offer.evidenceState !== 'rolled_back';
   return recordsUnavailable(item, settings);
 }
 
@@ -110,7 +140,9 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     counts: followUp?.evaluation.counts ?? false,
     evidenceKind: followUp?.evaluation.evidence?.kind,
     evidenceState: followUp?.evaluation.evidence?.state,
-    searchWithheld: followUp ? await searchWithheldFor(item, followUp.evaluation, settings) : false,
+    searchWithheld: followUp
+      ? await searchWithheldFor(item, followUp.evaluation, settings)
+      : undefined,
     may: rights.some(Boolean),
   };
 }
@@ -156,6 +188,7 @@ export async function confirmLive(
     readHow: line,
     byAccountId: by.accountId,
     byName: by.name,
+    deploymentSeq: subject.searchWithheld?.rolledBack ? ROLLBACK_ON_RECORD : 0,
     world: subject.item.world,
   });
   return settleForWorkItem(subject.item.id, 'lifecycle');

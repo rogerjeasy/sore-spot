@@ -1,53 +1,115 @@
 /**
  * Healing that stalls on a mixed deployment history: the panel says why, and whoever may
  * decide is offered the owner's confirmation (E4), even on a site with deployment information.
+ * Never over a rollback in production: a person's word does not overrule it.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { WorkItemRow } from '../../src/backend/store/rows';
 import type { EffectiveSettings } from '../../src/shared/settings';
 
-const jira = vi.hoisted(() => ({ withheld: false, searched: 0, fails: false }));
+const jira = vi.hoisted(() => ({
+  facts: undefined as unknown,
+  searched: 0,
+  fails: false,
+  evidence: [] as Array<Record<string, unknown>>,
+}));
 
 vi.mock('../../src/backend/jira/deployments', () => ({
-  isSearchWithheld: async () => {
+  searchWithheldFacts: async () => {
     jira.searched += 1;
     if (jira.fails) throw new Error('Jira is down');
-    return jira.withheld;
+    return jira.facts;
   },
 }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ canEdit: async () => true }));
 vi.mock('../../src/backend/services/demoRecords', () => ({ isOwnDemoRecord: async () => false }));
 vi.mock('../../src/backend/store/ledger/effects', () => ({ hasFailedEffect: async () => false }));
-vi.mock('../../src/backend/store/support/settings', () => ({ readSettings: async () => ({}) }));
-vi.mock('../../src/backend/services/followUps', () => ({ loadFollowUps: async () => [] }));
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({ testPipelineOn: false, site: { hasDeploymentInfo: true } }),
+}));
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({
+  findWorkItem: async () => item,
+  listRolesOfWorkItems: async () => [{ role: 'follow_up', soreSpotId: 's1' }],
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpots: async () => [{ id: 's1', incidentId: '1', world: 'real' }],
+}));
+vi.mock('../../src/backend/store/ledger/decisions', () => ({ recordDecision: async () => ({}) }));
+vi.mock('../../src/backend/store/ledger/evidence', () => ({
+  recordEvidence: async (row: Record<string, unknown>) => void jira.evidence.push(row),
+}));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async () => [
+    { item, evaluation: { counts: false, verdict: 'awaiting_deployment' } },
+  ],
+}));
 vi.mock('../../src/backend/services/lifecycle', () => ({ settleForWorkItem: async () => [] }));
 
-const { confirmOffered, searchWithheldFor, withheldLine } =
+const { confirmLive, confirmOffered, ROLLBACK_ON_RECORD, searchWithheldFor, withheldLine } =
   await import('../../src/backend/services/confirmLive');
 
-const item = { id: '10', itemKey: 'OPS-1', statusCategory: 'done', declined: false } as WorkItemRow;
+const item = {
+  id: '10',
+  itemKey: 'OPS-1',
+  statusCategory: 'done',
+  declined: false,
+  world: 'real',
+} as WorkItemRow;
 const settings = {
   testPipelineOn: false,
   site: { hasDeploymentInfo: true },
 } as unknown as EffectiveSettings;
 const waiting = { counts: false, verdict: 'awaiting_deployment' };
+const MIXED = { production: true, successful: true, rolledBack: false, onlyProduction: false };
+const PRODUCTION_ROLLBACK = { ...MIXED, rolledBack: true, onlyProduction: true };
+const ROLLBACK_ELSEWHERE = { ...MIXED, rolledBack: true, onlyProduction: false };
 
 beforeEach(() => {
-  Object.assign(jira, { withheld: false, searched: 0, fails: false });
+  Object.assign(jira, { facts: undefined, searched: 0, fails: false, evidence: [] });
 });
 
 describe('a verdict the search withholds', () => {
   it('offers the confirmation on a site with deployment information', async () => {
     const offer = { item, counts: false, mayDecide: true };
     expect(await confirmOffered(offer, settings)).toBe(false);
-    jira.withheld = true;
+    jira.facts = MIXED;
     const searchWithheld = await searchWithheldFor(item, waiting, settings);
-    expect(searchWithheld).toBe(true);
+    expect(searchWithheld).toEqual({ rolledBack: false, onlyProduction: false });
     expect(await confirmOffered({ ...offer, searchWithheld }, settings)).toBe(true);
   });
 
+  it('never over a production rollback the search still sees', async () => {
+    jira.facts = PRODUCTION_ROLLBACK;
+    const searchWithheld = await searchWithheldFor(item, waiting, settings);
+    const offer = { item, counts: false, mayDecide: true, searchWithheld };
+    expect(await confirmOffered(offer, settings)).toBe(false);
+    await expect(confirmLive('10', 'I checked production', { name: 'Pat' })).rejects.toThrow(
+      'last resort',
+    );
+    expect(jira.evidence).toEqual([]);
+    expect(withheldLine('OPS-1', undefined, searchWithheld!)).toContain(
+      'one that was rolled back, and its search cannot tell which came last',
+    );
+  });
+
+  it('a rollback that may have been elsewhere is said, and the confirmation keeps it', async () => {
+    jira.facts = ROLLBACK_ELSEWHERE;
+    const searchWithheld = await searchWithheldFor(item, waiting, settings);
+    expect(withheldLine('OPS-1', undefined, searchWithheld!)).toContain(
+      'A deployment of it was also rolled back, perhaps in production.',
+    );
+    await confirmLive('10', 'I checked production', { name: 'Pat' });
+    expect(jira.evidence[0]).toMatchObject({ kind: 'E4', deploymentSeq: ROLLBACK_ON_RECORD });
+  });
+
+  it('a confirmation with no rollback on record is watched for one', async () => {
+    jira.facts = MIXED;
+    await confirmLive('10', 'I checked production', { name: 'Pat' });
+    expect(jira.evidence[0]).toMatchObject({ kind: 'E4', deploymentSeq: 0 });
+  });
+
   it('not to whoever may not decide, nor over a change record or a recorded rollback', async () => {
-    const offer = { item, counts: false, mayDecide: true, searchWithheld: true };
+    const offer = { item, counts: false, mayDecide: true, searchWithheld: MIXED };
     expect(await confirmOffered({ ...offer, mayDecide: false }, settings)).toBe(false);
     expect(await confirmOffered({ ...offer, evidenceKind: 'E5' as const }, settings)).toBe(false);
     expect(
@@ -56,19 +118,19 @@ describe('a verdict the search withholds', () => {
   });
 
   it('asks Jira only for a done follow-up that awaits deployment, and a failure is no', async () => {
-    jira.withheld = true;
-    expect(await searchWithheldFor(item, { counts: true, verdict: 'deployed' }, settings)).toBe(
-      false,
-    );
+    jira.facts = MIXED;
+    expect(
+      await searchWithheldFor(item, { counts: true, verdict: 'deployed' }, settings),
+    ).toBeUndefined();
     const noInfo = { site: { hasDeploymentInfo: false } } as unknown as EffectiveSettings;
-    expect(await searchWithheldFor(item, waiting, noInfo)).toBe(false);
+    expect(await searchWithheldFor(item, waiting, noInfo)).toBeUndefined();
     expect(jira.searched).toBe(0);
     jira.fails = true;
-    expect(await searchWithheldFor(item, waiting, settings)).toBe(false);
+    expect(await searchWithheldFor(item, waiting, settings)).toBeUndefined();
   });
 
   it('the panel says why the follow-up still waits, and who can confirm', () => {
-    const line = withheldLine('OPS-1', undefined);
+    const line = withheldLine('OPS-1', undefined, MIXED);
     expect(line).toContain('cannot tell that production’s succeeded');
     expect(line).toContain('can confirm it is live');
   });

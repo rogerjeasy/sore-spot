@@ -21,6 +21,11 @@ export interface DeploymentEvidence {
   readHow: string;
   /** The named person behind a hand-recorded deployment or a confirmation. */
   by?: { accountId?: string; name?: string };
+  /**
+   * The deployment it is about: a pipeline's run, the test pipeline's sequence; for a person's
+   * confirmation (E4), whether a rollback was already on record when they confirmed.
+   */
+  deploymentSeq?: number;
 }
 
 export interface FollowUpFact {

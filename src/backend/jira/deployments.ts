@@ -171,14 +171,24 @@ export const findRolledBack = async (issueIds: readonly string[]): Promise<Set<s
   );
 
 /**
- * True when Jira's search finds a deployment of this work item to production and one that
- * succeeded, but cannot tell that production's succeeded, so no verdict is given.
+ * What Jira's search says of this work item, when it finds a deployment to production and one
+ * that succeeded but cannot tell that production's succeeded, so no verdict is given. Undefined
+ * otherwise. The facts go with it: a rollback on record must not be confirmed over.
  */
-export async function isSearchWithheld(issueId: string): Promise<boolean> {
+export async function searchWithheldFacts(issueId: string): Promise<SearchFacts | undefined> {
   const candidates = await idsMatching([issueId], `${PRODUCTION} AND ${state('successful')}`);
-  if (!candidates.has(issueId)) return false;
-  return isWithheld((await factsOf([issueId]))(issueId));
+  if (!candidates.has(issueId)) return undefined;
+  const facts = (await factsOf([issueId]))(issueId);
+  return isWithheld(facts) ? facts : undefined;
 }
+
+/**
+ * Which of these work items have a production deployment and a rollback on record, clause by
+ * clause: maybe the same deployment, maybe not. For a follow-up confirmed live by a person, any
+ * such hit takes the confirmation back: a rollback is never overlooked on a guess.
+ */
+export const findAnyRollback = (issueIds: readonly string[]): Promise<Set<string>> =>
+  idsMatching(issueIds, `${PRODUCTION} AND ${state('rolled_back')}`);
 
 /** Work items with any production deployment on record, up to a small limit. */
 export async function findAnyDeployed(limit = 50): Promise<string[]> {

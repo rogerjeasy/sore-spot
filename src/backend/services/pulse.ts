@@ -6,7 +6,7 @@
  */
 import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
-import { findDeployed, findRolledBack } from '../jira/deployments';
+import { findAnyRollback, findDeployed, findRolledBack } from '../jira/deployments';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
 import { listRolesOfWorkItems } from '../store/catalogue/workItems';
 import { recordEvidence } from '../store/ledger/evidence';
@@ -15,11 +15,14 @@ import { readSettings } from '../store/support/settings';
 import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { dueForReview } from './acceptance';
+import { ROLLBACK_ON_RECORD } from './confirmLive';
 import { watchChangeRecords } from './deploymentChanges';
 import { settleForWorkItem, settleSoreSpots } from './lifecycle';
 
 const E1_SUCCESS = 'Jira’s search found a successful deployment to production for this work item.';
 const E1_ROLLBACK = 'Jira’s search found that the production deployment was rolled back.';
+const E4_ROLLBACK =
+  'Jira’s search found a rollback beside a production deployment, after the follow-up was confirmed live.';
 
 const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
   ...new Map(followUps.map((followUp) => [followUp.item.id, followUp])).values(),
@@ -53,16 +56,32 @@ async function findRollbacks(settings: EffectiveSettings): Promise<string[]> {
   // by hand is rolled back by hand.
   const watched = followUps.filter((followUp) => followUp.evaluation.evidence?.kind === 'E1');
   const rolledBack = await findRolledBack(watched.map((followUp) => followUp.item.id));
-  for (const { item } of watched.filter((followUp) => rolledBack.has(followUp.item.id))) {
+  await recordRollbacks(watched, rolledBack, E1_ROLLBACK);
+  // A person's confirmation (E4) is watched too: any rollback the search finds beside a
+  // production deployment takes it back, unless one was on record when they confirmed.
+  const confirmed = followUps.filter(({ evaluation }) => {
+    const evidence = evaluation.evidence;
+    return evidence?.kind === 'E4' && evidence.deploymentSeq !== ROLLBACK_ON_RECORD;
+  });
+  const undone = await findAnyRollback(confirmed.map((followUp) => followUp.item.id));
+  await recordRollbacks(confirmed, undone, E4_ROLLBACK);
+  return [...rolledBack, ...undone];
+}
+
+async function recordRollbacks(
+  followUps: readonly FollowUp[],
+  rolledBack: ReadonlySet<string>,
+  readHow: string,
+): Promise<void> {
+  for (const { item } of followUps.filter((followUp) => rolledBack.has(followUp.item.id))) {
     await recordEvidence({
       workItemId: item.id,
       kind: 'E1',
       state: 'rolled_back',
-      readHow: E1_ROLLBACK,
+      readHow,
       world: item.world,
     });
   }
-  return [...rolledBack];
 }
 
 /** An accepted risk is looked at again on its review date: the sore spot opens again. */
