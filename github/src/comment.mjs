@@ -2,32 +2,24 @@
 /**
  * The pull request comment: one per pull request, found again by a hidden marker, rewritten
  * on every check. Plain markdown. Every word that came from Jira is shown as text, never as
- * markup, a link or a mention.
+ * markup, a link or a mention. In order: the result, how to answer when an answer is needed,
+ * then one collapsed block a sore spot.
  */
+import { cardBlock } from './cards.mjs';
+import { plain } from './plain.mjs';
+
+export { plain } from './plain.mjs';
 
 export const MARKER = '<!-- sore-spot-check -->';
 
-const ANSWERS = {
-  not_affected: 'Not affected',
-  plan_changed: 'Plan changed',
-  waiting: 'Waiting',
-};
-
-/** Zero width: breaks a link or a mention without changing what a person reads. */
-const ZERO_WIDTH = '\u200b';
-
 /**
- * Text from Jira, shown as text: no markup, no links, no images, and no one is notified by an
- * "@". GitHub turns a bare "https://..." or "www...." into a link, so both are broken too.
- * @param {string} text
+ * @typedef {object} CommentContext
+ * @property {string} repository
+ * @property {string} sha
+ * @property {number} fileCount
+ * @property {{ minutes: number; ranOut?: boolean }} [wait] The check waits this long for a
+ *   person to confirm in Jira; ranOut once it waited and nobody did.
  */
-export const plain = (text) =>
-  String(text)
-    .replace(/[\\`*_[\]<>|~#&()!]/g, (character) => `\\${character}`)
-    .replace(/@/g, `@${ZERO_WIDTH}`)
-    .replace(/:\/\//g, `://${ZERO_WIDTH}`)
-    .replace(/www\./gi, (www) => `${www.slice(0, 3)}${ZERO_WIDTH}.`)
-    .replace(/\s*\n\s*/g, ' ');
 
 /**
  * The work item's link, only when it is plainly a Jira site's: https, on atlassian.net, and
@@ -47,35 +39,41 @@ export function jiraLink(link, key) {
   }
 }
 
-/** @param {import('./types').BridgeCard['answer']} answer */
-function answerLine(answer) {
-  if (!answer) return [];
-  const kind = ANSWERS[/** @type {keyof typeof ANSWERS} */ (answer.kind)] ?? plain(answer.kind);
-  const confirmed = answer.unconfirmed
-    ? ' (not yet confirmed by a person)'
-    : answer.confirmedOn
-      ? ` (confirmed by a person in Jira, ${plain(answer.confirmedOn)})`
-      : '';
-  return [`**Answer given:** ${kind}: “${plain(answer.line)}”${confirmed}`];
+/**
+ * Every sore spot that asks for an answer has one, and what is missing is a person's
+ * confirmation in Jira: the one case the check can wait for.
+ * @param {import('./types').CheckReply} reply
+ */
+export const awaitingConfirmation = (reply) =>
+  reply.outcome === 'answer_needed' &&
+  Boolean(reply.workItemKey) &&
+  reply.cards.every((card) => !card.answerable || card.answer) &&
+  reply.cards.some((card) => card.answer?.unconfirmed);
+
+const RE_RUN = 're-run this job (Re-run jobs, on the check)';
+
+/**
+ * What happens after the answer: the check waits for a confirmation, or is re-run by hand.
+ * @param {import('./types').CheckReply} reply
+ * @param {CommentContext['wait']} wait
+ */
+function afterAnswer(reply, wait) {
+  if (!wait?.minutes || !awaitingConfirmation(reply))
+    return `Then ${RE_RUN}, and it checks again with the answer.`;
+  const minutes = `${wait.minutes} ${wait.minutes === 1 ? 'minute' : 'minutes'}`;
+  return wait.ranOut
+    ? `This check waited ${minutes} and no person confirmed. Once one does, ${RE_RUN}.`
+    : `This check waits up to ${minutes} for the confirmation, and passes by itself once a person gives it. After that, ${RE_RUN}.`;
 }
 
 /**
- * @param {import('./types').BridgeCard} card
- * @param {number} index
- * @param {number} count
+ * @param {import('./types').CheckReply} reply
+ * @param {CommentContext['wait']} wait
  */
-const cardBlock = (card, index, count) =>
-  [
-    count > 1 ? `#### Sore spot ${index + 1} of ${count}` : '#### The sore spot',
-    ...card.lines.map(plain),
-    ...answerLine(card.answer),
-  ].join('\n\n');
-
-/** @param {import('./types').CheckReply} reply */
-function howToAnswer(reply) {
+function howToAnswer(reply, wait) {
   if (!reply.workItemKey) {
     return [
-      '### What to do',
+      '#### What to do',
       'Name the Jira work item in the pull request title or branch, such as `FERN-22 Fix payouts`. Editing the title checks again.',
     ];
   }
@@ -83,19 +81,17 @@ function howToAnswer(reply) {
   const key = plain(reply.workItemKey);
   const link = jiraLink(reply.workItemLink, reply.workItemKey);
   const where = link ? `[${key}](${link})` : key;
+  const first = awaitingConfirmation(reply)
+    ? `A person confirms the answer in Jira, on the Sore Spot panel of ${where}, or gives another: Not affected, Plan changed or Waiting, with a reason.`
+    : `Answer in Jira, on the Sore Spot panel of ${where}: Not affected, Plan changed or Waiting, with a reason.`;
   return [
-    '### How to answer',
-    `Answer in Jira, on the Sore Spot panel of ${where}: Not affected, Plan changed or Waiting, with a reason. The answer is given there, by a named person: a GitHub account is not a Jira account.`,
-    'Then re-run this job (Re-run jobs, on the check), and it checks again with the answer.',
+    '#### How to answer',
+    `${first} The answer is given there, by a named person: a GitHub account is not a Jira account.`,
+    afterAnswer(reply, wait),
   ];
 }
 
-/**
- * @param {object} context
- * @param {string} context.repository
- * @param {string} context.sha
- * @param {number} context.fileCount
- */
+/** @param {CommentContext} context */
 const footer = ({ repository, sha, fileCount }) =>
   `<sub>Checked ${fileCount} ${fileCount === 1 ? 'file' : 'files'} of ${repository} at ${sha.slice(0, 7)}. Re-running this job checks again. A sore spot of a restricted incident says only whom to ask.</sub>`;
 
@@ -115,7 +111,7 @@ export function leadOf(reply) {
 /**
  * The comment for a check's reply.
  * @param {import('./types').CheckReply} reply
- * @param {{ repository: string; sha: string; fileCount: number }} context
+ * @param {CommentContext} context
  */
 export function checkComment(reply, context) {
   const title = reply.passes ? 'Sore Spot: passes' : 'Sore Spot: does not pass yet';
@@ -123,8 +119,8 @@ export function checkComment(reply, context) {
     MARKER,
     `### ${title}`,
     plain(leadOf(reply)),
+    ...(reply.passes ? [] : howToAnswer(reply, context.wait)),
     ...reply.cards.map((card, index) => cardBlock(card, index, reply.cards.length)),
-    ...(reply.passes ? [] : howToAnswer(reply)),
     footer(context),
   ].join('\n\n');
 }
@@ -134,7 +130,7 @@ export function checkComment(reply, context) {
  * passes because the workflow set fail-open.
  * @param {string} why
  * @param {boolean} passes
- * @param {{ repository: string; sha: string; fileCount: number }} context
+ * @param {CommentContext} context
  */
 export const notCheckedComment = (why, passes, context) =>
   [
