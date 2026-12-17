@@ -171,7 +171,13 @@ const RULES: Rule[] = [
   {
     name: 'before the fix, of 16',
     pattern: /\b(\w+)\*{0,2}\s+of\s+16\b/gi,
-    allowed: () => [num('before_fix_sore_spot_trial2'), num('before_fix_nothing_trial2'), 8, 16],
+    allowed: () => [
+      num('before_fix_sore_spot_trial2'),
+      num('before_fix_nothing_trial2'),
+      num('reintroduced_sore_spot_trial2'),
+      8,
+      16,
+    ],
   },
   {
     name: 'Wikimedia world changes',

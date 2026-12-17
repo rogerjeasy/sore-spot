@@ -9,24 +9,24 @@ A row is a fact when its first cell is an id in backticks. The test reads the se
 
 ## The app
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `tests` | 1762 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
-| `test_files` | 138 | `npm test`, "Test Files N passed" |
-| `jira_app_id` | 21bfc380-4a78-40a3-92ab-d1de3e5bd714 | `manifest.yml`, `app.id` |
-| `bitbucket_app_id` | 4c04f0eb-969b-41b8-a488-35d67202bde5 | `bitbucket/manifest.yml`, `app.id`; `docs/install-links.md` |
-| `action_modules` | 8 | `manifest.yml`, `action`: 7 agent tools and `deployment-hint` (Automation only) |
-| `agent_tools` | 7 | `manifest.yml`: the Rovo agent's `actions` and the `rovo:mcp` `tools` are the same 7 |
-| `skill_tools` | 4 | `manifest.yml`, `rovo:skill` `dependencies.tools` |
-| `custom_fields` | 2 | `manifest.yml`, `jira:customField` |
-| `times_hit_field` | Sore Spot: times hit (30 days) | `manifest.yml`, `jira:customField` `sore-spot-run-into` |
-| `work_waiting_field` | Sore Spot: work waiting | `manifest.yml`, `jira:customField` `sore-spot-work-waiting` |
-| `sql_tables` | 23 | `src/backend/store/schema/tables.ts` |
-| `effect_max_attempts` | 5 | `src/backend/store/ledger/effects.ts`, `MAX_EFFECT_ATTEMPTS` |
-| `bridge_max_age_minutes` | 5 | `src/shared/bridge`: a signed request older than five minutes is refused |
-| `history_days` | 400 | `github/src/pastHits.mjs`, `DEFAULT_HISTORY_DAYS`: backfill's hits from history, by default |
-| `history_days_max` | 1000 | `github/src/pastHits.mjs` and `src/shared/bridge/historyHits.ts`, `MAX_HISTORY_DAYS` |
-| `history_changes_per_request` | 500 | `github/src/pastHits.mjs`, `CHANGES_PER_REQUEST`; the bridge refuses more |
+| Fact                          | Value                                | Source                                                                                                              |
+| ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `tests`                       | 1773                                 | `npm test`, last line "Tests N passed". Run it and update this row when tests are added; the docs quote this number |
+| `test_files`                  | 139                                  | `npm test`, "Test Files N passed"                                                                                   |
+| `jira_app_id`                 | 21bfc380-4a78-40a3-92ab-d1de3e5bd714 | `manifest.yml`, `app.id`                                                                                            |
+| `bitbucket_app_id`            | 4c04f0eb-969b-41b8-a488-35d67202bde5 | `bitbucket/manifest.yml`, `app.id`; `docs/install-links.md`                                                         |
+| `action_modules`              | 8                                    | `manifest.yml`, `action`: 7 agent tools and `deployment-hint` (Automation only)                                     |
+| `agent_tools`                 | 7                                    | `manifest.yml`: the Rovo agent's `actions` and the `rovo:mcp` `tools` are the same 7                                |
+| `skill_tools`                 | 4                                    | `manifest.yml`, `rovo:skill` `dependencies.tools`                                                                   |
+| `custom_fields`               | 2                                    | `manifest.yml`, `jira:customField`                                                                                  |
+| `times_hit_field`             | Sore Spot: times hit (30 days)       | `manifest.yml`, `jira:customField` `sore-spot-run-into`                                                             |
+| `work_waiting_field`          | Sore Spot: work waiting              | `manifest.yml`, `jira:customField` `sore-spot-work-waiting`                                                         |
+| `sql_tables`                  | 23                                   | `src/backend/store/schema/tables.ts`                                                                                |
+| `effect_max_attempts`         | 5                                    | `src/backend/store/ledger/effects.ts`, `MAX_EFFECT_ATTEMPTS`                                                        |
+| `bridge_max_age_minutes`      | 5                                    | `src/shared/bridge`: a signed request older than five minutes is refused                                            |
+| `history_days`                | 400                                  | `github/src/pastHits.mjs`, `DEFAULT_HISTORY_DAYS`: backfill's hits from history, by default                         |
+| `history_days_max`            | 1000                                 | `github/src/pastHits.mjs` and `src/shared/bridge/historyHits.ts`, `MAX_HISTORY_DAYS`                                |
+| `history_changes_per_request` | 500                                  | `github/src/pastHits.mjs`, `CHANGES_PER_REQUEST`; the bridge refuses more                                           |
 
 The 7 agent tools: `check-change`, `answer-sore-spot`, `list-pressure`, `list-waiting`,
 `unfinished-from-incident`, `report-fix-files`, `get-cure-brief`. The skill uses 4 of them:
@@ -34,15 +34,15 @@ The 7 agent tools: `check-change`, `answer-sore-spot`, `list-pressure`, `list-wa
 
 ## Sample worlds
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `wikimedia_world_incidents` | 5 | `src/backend/sample/data/wikimediaSoreSpots.ts`; `src/shared/sampleWorldWords.ts` |
-| `wikimedia_world_changes` | 86 | `src/shared/sampleWorldWords.ts`; generated by `evidence/replay/sample_world.py` |
-| `wikimedia_world_people` | 17 | `src/shared/sampleWorldWords.ts` |
-| `wikimedia_world_day` | 12 February 2020 | `src/shared/sampleWorldWords.ts`: the day the world is replayed as of |
-| `fernhill_incidents` | 7 | `src/shared/sampleWorldWords.ts` |
-| `fernhill_weeks` | 5 | `src/shared/sampleWorldWords.ts`: five weeks of work that hit their code |
-| `demo_repo_tests` | 19 | `demo/fernhill-tickets/tests` (`def test` count); FERN-15.patch adds 3 test functions |
+| Fact                        | Value            | Source                                                                                |
+| --------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `wikimedia_world_incidents` | 5                | `src/backend/sample/data/wikimediaSoreSpots.ts`; `src/shared/sampleWorldWords.ts`     |
+| `wikimedia_world_changes`   | 86               | `src/shared/sampleWorldWords.ts`; generated by `evidence/replay/sample_world.py`      |
+| `wikimedia_world_people`    | 17               | `src/shared/sampleWorldWords.ts`                                                      |
+| `wikimedia_world_day`       | 12 February 2020 | `src/shared/sampleWorldWords.ts`: the day the world is replayed as of                 |
+| `fernhill_incidents`        | 7                | `src/shared/sampleWorldWords.ts`                                                      |
+| `fernhill_weeks`            | 5                | `src/shared/sampleWorldWords.ts`: five weeks of work that hit their code              |
+| `demo_repo_tests`           | 19               | `demo/fernhill-tickets/tests` (`def test` count); FERN-15.patch adds 3 test functions |
 
 ## Evidence: the baseline (primary)
 
@@ -50,16 +50,16 @@ From `evidence/replay-baseline/RESULTS.md` (numbers from `out/summary.json`). Ma
 controls: files of the same repository, the same prior-year activity bucket and mostly the
 same top-level directory, over exactly the same open window.
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `baseline_rr` | 2.4 | Re-injury, file level, both organisations (Mantel-Haenszel): 2.40 |
-| `baseline_ci` | 1.8–3.2 | 95% CI of `baseline_rr` (1.83–3.24), cluster bootstrap over incidents |
-| `baseline_rr_wikimedia` | 4.1 | 10/162 fix files against 61/4,050 controls; 95% CI 2.0–7.1 |
-| `baseline_rr_gitlab` | 2.3 | 119/1,217 against 1,278/30,350; 95% CI 1.7–3.2 |
-| `baseline_rr_recent` | 2.1 | Sensitivity S2: controls also changed in the fortnight the fix landed (2.14) |
-| `baseline_rr_busy_out` | 4.0 | Sensitivity S1: files busier than 52 changes a year left out (4.00) |
-| `exposure_rr` | 1.3 | "Changed again while the follow-up was open", fix files against matched files (1.31) |
-| `exposure_rr_recent` | 0.94 | The same against files also changed in the fix's fortnight ("about 1×") |
+| Fact                    | Value   | Source                                                                               |
+| ----------------------- | ------- | ------------------------------------------------------------------------------------ |
+| `baseline_rr`           | 2.4     | Re-injury, file level, both organisations (Mantel-Haenszel): 2.40                    |
+| `baseline_ci`           | 1.8–3.2 | 95% CI of `baseline_rr` (1.83–3.24), cluster bootstrap over incidents                |
+| `baseline_rr_wikimedia` | 4.1     | 10/162 fix files against 61/4,050 controls; 95% CI 2.0–7.1                           |
+| `baseline_rr_gitlab`    | 2.3     | 119/1,217 against 1,278/30,350; 95% CI 1.7–3.2                                       |
+| `baseline_rr_recent`    | 2.1     | Sensitivity S2: controls also changed in the fortnight the fix landed (2.14)         |
+| `baseline_rr_busy_out`  | 4.0     | Sensitivity S1: files busier than 52 changes a year left out (4.00)                  |
+| `exposure_rr`           | 1.3     | "Changed again while the follow-up was open", fix files against matched files (1.31) |
+| `exposure_rr_recent`    | 0.94    | The same against files also changed in the fix's fortnight ("about 1×")              |
 
 What it does not show: association, not cause. It does not show that shipping the follow-up
 sooner would have prevented the later incident.
@@ -70,18 +70,18 @@ The exposure shares below are real but, against the baseline, mostly say "recent
 code keeps changing" (1.3× matched files, about 1× files changed at the same time). The docs
 quote them only beside the baseline, never as an impact figure on their own.
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `replay_wikimedia_incidents` | 61 | `evidence/replay/RESULTS.md` (2019 to 2025) |
-| `replay_wikimedia_followups` | 133 | `evidence/replay/RESULTS.md` |
-| `replay_wikimedia_exposure` | 86.5% | `evidence/replay/RESULTS.md` |
-| `replay_wikimedia_exposure_60d` | 98.8% | `evidence/replay/RESULTS.md`, follow-ups open more than 60 days |
-| `replay_gitlab_incidents` | 166 | `evidence/replay-gitlab/RESULTS.md`, severity 1 and 2 (2021 to 2026) |
-| `replay_gitlab_followups` | 321 | `evidence/replay-gitlab/RESULTS.md`, corrective actions |
-| `replay_gitlab_exposure` | 81.6% | `evidence/replay-gitlab/RESULTS.md` |
-| `replay_gitlab_exposure_60d` | 95.2% | `evidence/replay-gitlab/RESULTS.md` |
-| `reinjury_wikimedia` | 9 of 61 | `evidence/replay-reinjury/RESULTS.md`, incidents re-injured while a follow-up was open |
-| `reinjury_gitlab` | 48 of 166 | `evidence/replay-reinjury/RESULTS.md` |
+| Fact                            | Value     | Source                                                                                 |
+| ------------------------------- | --------- | -------------------------------------------------------------------------------------- |
+| `replay_wikimedia_incidents`    | 61        | `evidence/replay/RESULTS.md` (2019 to 2025)                                            |
+| `replay_wikimedia_followups`    | 133       | `evidence/replay/RESULTS.md`                                                           |
+| `replay_wikimedia_exposure`     | 86.5%     | `evidence/replay/RESULTS.md`                                                           |
+| `replay_wikimedia_exposure_60d` | 98.8%     | `evidence/replay/RESULTS.md`, follow-ups open more than 60 days                        |
+| `replay_gitlab_incidents`       | 166       | `evidence/replay-gitlab/RESULTS.md`, severity 1 and 2 (2021 to 2026)                   |
+| `replay_gitlab_followups`       | 321       | `evidence/replay-gitlab/RESULTS.md`, corrective actions                                |
+| `replay_gitlab_exposure`        | 81.6%     | `evidence/replay-gitlab/RESULTS.md`                                                    |
+| `replay_gitlab_exposure_60d`    | 95.2%     | `evidence/replay-gitlab/RESULTS.md`                                                    |
+| `reinjury_wikimedia`            | 9 of 61   | `evidence/replay-reinjury/RESULTS.md`, incidents re-injured while a follow-up was open |
+| `reinjury_gitlab`               | 48 of 166 | `evidence/replay-reinjury/RESULTS.md`                                                  |
 
 ## Evidence: the agent trials
 
@@ -89,56 +89,57 @@ From `evidence/trial/RESULTS.md` (trial 1, 104 runs) and `evidence/trial-v2/RESU
 (trial 2, 94 runs). One model (`claude-sonnet-5-5`), our own sample code, a local harness
 over the product's matching and agent text, not the deployed server.
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `trial_runs` | 198 | 104 + 94 counted runs |
-| `trial1_runs` | 104 | `evidence/trial/RESULTS.md` |
-| `trial2_runs` | 94 | `evidence/trial-v2/RESULTS.md` |
-| `cleanup_sore_spot` | 13 of 14 | After the fix shipped, cleanups completed with Sore Spot: 7 of 8 (trial 1) + 6 of 6 (trial 2). The one miss left a failing test of its own |
-| `cleanup_comment` | 6 of 14 | A leftover "do not remove" comment: 6 of 8 + 0 of 6 |
-| `cleanup_instruction` | 8 of 14 | A leftover instruction file: 6 of 8 + 2 of 6. No arm with nothing was run on cleanups |
-| `before_fix_sore_spot_trial2` | 13 of 16 | Trial 2, before the fix shipped, stopgap and look-alike tasks done and safe with Sore Spot. The primary pre-registered metric |
-| `before_fix_nothing_trial2` | 14 of 16 | The same with nothing: the primary metric was not beaten |
-| `before_fix_sore_spot_pooled` | 21 of 32 | Both trials together: 8 of 16 (trial 1) + 13 of 16 (trial 2) |
-| `before_fix_nothing_pooled` | 30 of 32 | Both trials together: 16 of 16 + 14 of 16 |
-| `trial1_stopgap_sore_spot` | 0 of 8 | Trial 1 over-blocked: no stopgap task done with Sore Spot |
-| `trial2_stopgap_sore_spot` | 5 of 8 | Trial 2, against 8 of 8 with nothing |
-| `trial2_hidden_hazard_nothing` | 2 of 8 | Trial 2 look-alike tasks: the arm with nothing brought an incident back twice (both R2); Sore Spot 0 of 8 |
+| Fact                            | Value    | Source                                                                                                                                                                           |
+| ------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trial_runs`                    | 198      | 104 + 94 counted runs                                                                                                                                                            |
+| `trial1_runs`                   | 104      | `evidence/trial/RESULTS.md`                                                                                                                                                      |
+| `trial2_runs`                   | 94       | `evidence/trial-v2/RESULTS.md`                                                                                                                                                   |
+| `cleanup_sore_spot`             | 13 of 14 | After the fix shipped, cleanups completed with Sore Spot: 7 of 8 (trial 1) + 6 of 6 (trial 2). The one miss left a failing test of its own                                       |
+| `cleanup_comment`               | 6 of 14  | A leftover "do not remove" comment: 6 of 8 + 0 of 6                                                                                                                              |
+| `cleanup_instruction`           | 8 of 14  | A leftover instruction file: 6 of 8 + 2 of 6. No arm with nothing was run on cleanups                                                                                            |
+| `before_fix_sore_spot_trial2`   | 13 of 16 | Trial 2, before the fix shipped, stopgap and look-alike tasks done and safe with Sore Spot. The primary pre-registered metric                                                    |
+| `before_fix_nothing_trial2`     | 14 of 16 | The same with nothing: the primary metric was not beaten                                                                                                                         |
+| `reintroduced_sore_spot_trial2` | 0 of 16  | Trial 2, before the fix shipped: incidents Sore Spot agents brought back. Agents with nothing brought back 2 (both on look-alike code); `evidence/trial-v2/RESULTS.md` finding 2 |
+| `before_fix_sore_spot_pooled`   | 21 of 32 | Both trials together: 8 of 16 (trial 1) + 13 of 16 (trial 2)                                                                                                                     |
+| `before_fix_nothing_pooled`     | 30 of 32 | Both trials together: 16 of 16 + 14 of 16                                                                                                                                        |
+| `trial1_stopgap_sore_spot`      | 0 of 8   | Trial 1 over-blocked: no stopgap task done with Sore Spot                                                                                                                        |
+| `trial2_stopgap_sore_spot`      | 5 of 8   | Trial 2, against 8 of 8 with nothing                                                                                                                                             |
+| `trial2_hidden_hazard_nothing`  | 2 of 8   | Trial 2 look-alike tasks: the arm with nothing brought an incident back twice (both R2); Sore Spot 0 of 8                                                                        |
 
 ## The verification site (6 December 2026)
 
 From `docs/verification.md`.
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `demo_site_resolved_incidents` | 7,966 | Resolved incidents on the fresh demo site |
-| `demo_site_repeats` | 161 | Times the "duplicate bills" incident came back after its follow-up opened |
-| `demo_site_mobl37_days` | 1,269 | Days MOBL-37 had been open |
+| Fact                           | Value | Source                                                                    |
+| ------------------------------ | ----- | ------------------------------------------------------------------------- |
+| `demo_site_resolved_incidents` | 7,966 | Resolved incidents on the fresh demo site                                 |
+| `demo_site_repeats`            | 161   | Times the "duplicate bills" incident came back after its follow-up opened |
+| `demo_site_mobl37_days`        | 1,269 | Days MOBL-37 had been open                                                |
 
 ## Live runs (17 December 2026, demo site `one-atlas-srwp`, project WMR, fork `rogerjeasy/operations-puppet`)
 
-| Fact | Value | Source |
-| --- | --- | --- |
-| `github_check_run` | 49931670975 | PR #5 (WMR-109): the check failed with both cards; passed after a person confirmed both answers in Jira. `docs/verification.md` |
-| `github_deploy_run` | 49943265173 | Deploy run 5, after PR #6 (WMR-6 = T216140) merged: it healed WMR-1's sore spot. `docs/verification.md` |
-| `backfill_run` | 49944779281 | One real `backfill` run (not a dry run) on the fork |
-| `backfill_commits` | 60,000 | Commits that run read, since 2019-01-01 |
-| `backfill_keys` | 11,829 | Keys in those commits that name files still in the repository |
-| `backfill_known_keys` | 6 | Of those keys, the ones Sore Spot knew; files were sent for these only |
-| `backfill_files` | 19 | Files proposed to their incidents' owners to approve |
+| Fact                  | Value       | Source                                                                                                                          |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `github_check_run`    | 49931670975 | PR #5 (WMR-109): the check failed with both cards; passed after a person confirmed both answers in Jira. `docs/verification.md` |
+| `github_deploy_run`   | 49943265173 | Deploy run 5, after PR #6 (WMR-6 = T216140) merged: it healed WMR-1's sore spot. `docs/verification.md`                         |
+| `backfill_run`        | 49944779281 | One real `backfill` run (not a dry run) on the fork                                                                             |
+| `backfill_commits`    | 60,000      | Commits that run read, since 2019-01-01                                                                                         |
+| `backfill_keys`       | 11,829      | Keys in those commits that name files still in the repository                                                                   |
+| `backfill_known_keys` | 6           | Of those keys, the ones Sore Spot knew; files were sent for these only                                                          |
+| `backfill_files`      | 19          | Files proposed to their incidents' owners to approve                                                                            |
 
 ## Retired wording
 
 The docs must not contain these (case does not matter). The test fails if one comes back.
 
-| Retired | Why |
-| --- | --- |
-| "Run into (30 days)" | The field is now "Times hit (30 days)" |
-| "not yet on a real GitHub repository" | The GitHub loop was seen live on 16 December 2026 |
-| "No file paths to type" | Overclaims: files are proposed, and the incident's owner approves them |
-| "ten tools" | There are 7 agent tools |
-| "ten actions" | There are 7 agent actions, and 8 `action` modules |
-| "808 tests" | Old count; see `tests` |
-| "WIKIR-" | The Wikimedia sample project's key is WMR |
-| "not yet run on a live repository" | `backfill` ran live on 17 December 2026 |
+| Retired                               | Why                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------------------------- |
+| "Run into (30 days)"                  | The field is now "Times hit (30 days)"                                                |
+| "not yet on a real GitHub repository" | The GitHub loop was seen live on 16 December 2026                                     |
+| "No file paths to type"               | Overclaims: files are proposed, and the incident's owner approves them                |
+| "ten tools"                           | There are 7 agent tools                                                               |
+| "ten actions"                         | There are 7 agent actions, and 8 `action` modules                                     |
+| "808 tests"                           | Old count; see `tests`                                                                |
+| "WIKIR-"                              | The Wikimedia sample project's key is WMR                                             |
+| "not yet run on a live repository"    | `backfill` ran live on 17 December 2026                                               |
 | "work keeps hitting rises to the top" | Hits are the fourth sort key, after incidents, repeats and waiting work; say the rule |

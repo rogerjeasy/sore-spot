@@ -44,10 +44,13 @@ describe('the head commit', () => {
     expect(await fullSha(REF, WHOLE.slice(0, 12))).toBe(WHOLE);
     expect(net.calls[0]).toContain(`/commit/${WHOLE.slice(0, 12)}`);
   });
-  it('sends no head when it cannot resolve one, or the answer is another commit', async () => {
+  it('throws when it cannot resolve one, or the answer is another commit: the merge is held', async () => {
     net.reply = { hash: 'f'.repeat(40) };
-    expect(await fullSha(REF, WHOLE.slice(0, 12))).toBeUndefined();
+    await expect(fullSha(REF, WHOLE.slice(0, 12))).rejects.toThrow();
     net.ok = false;
-    expect(await fullSha(REF, WHOLE.slice(0, 12))).toBeUndefined();
+    await expect(fullSha(REF, WHOLE.slice(0, 12))).rejects.toThrow();
+  });
+  it('a pull request with no head named sends none', async () => {
+    expect(await fullSha(REF, undefined)).toBeUndefined();
   });
 });

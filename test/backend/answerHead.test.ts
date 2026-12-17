@@ -186,6 +186,19 @@ describe('an answer and the head commit it was confirmed at', () => {
     expect(state.rows[0]?.headSha).toBeUndefined();
   });
 
+  it('on an agent’s pull request, a check that names no head asks again: it fails closed', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#7', headSha: OLD, at: '2026-10-04' }];
+    state.confirmations = [{ answerId: 'r1', headSha: OLD }];
+    const result = await fromPullRequest('acme/app#7', undefined, 'agent');
+    expect(result.outcome).toBe('answer_needed');
+    expect(result.cards[0]).toMatchObject({ answerNewCommits: true });
+    expect((await fromPullRequest('acme/app#7', undefined, 'unknown')).outcome).toBe(
+      'answer_needed',
+    );
+    // A person's pull request is not bound to a head, so a missing one changes nothing.
+    expect((await fromPullRequest('acme/app#7', undefined, 'person')).outcome).toBe('note');
+  });
+
   it('a head the check filled in is never taken as the head a person confirmed', async () => {
     state.rows = [
       { id: 'r1', pullRequest: 'acme/app#7', headSha: OLD, at: '2026-10-04', needs: true },

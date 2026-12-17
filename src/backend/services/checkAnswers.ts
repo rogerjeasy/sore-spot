@@ -134,10 +134,13 @@ const forOtherPullRequest = (given: GivenAnswer, pullRequest: string | undefined
 
 /**
  * New commits since it was confirmed, on a pull request an agent made or may have made. A head
- * that is not known asks again too: it fails closed.
+ * that is not known, on either side, asks again too: it fails closed. A check that names no
+ * pull request (the panel, an older Action) is not bound to a head at all.
  */
 const hasNewCommits = (given: GivenAnswer, now: Now): boolean =>
-  now.byAgent === true && now.headSha !== undefined && given.headSha !== now.headSha;
+  now.byAgent === true &&
+  now.pullRequest !== undefined &&
+  (now.headSha === undefined || given.headSha !== now.headSha);
 
 type AskedAgain = Pick<
   CardRequest,

@@ -164,22 +164,20 @@ async function agentFlag(
 
 /**
  * The whole hash of the pull request's head commit. An abbreviated one is resolved through the
- * commit API; if that fails, no head is sent, and an agent's pull request is asked again.
+ * commit API. One that cannot be resolved throws, so the merge is held: an answer is never
+ * checked without the head it was confirmed at.
  */
 export async function fullSha(
   ref: PullRequestRef,
   hash: string | undefined,
 ): Promise<string | undefined> {
   if (!hash || isFullSha(hash)) return hash;
-  try {
-    const commit = await getJson<{ hash?: string }>(
-      route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/commit/${hash}`,
-    );
-    const whole = commitHash(commit.hash);
-    return whole && isFullSha(whole) && whole.startsWith(hash) ? whole : undefined;
-  } catch {
-    return undefined;
-  }
+  const commit = await getJson<{ hash?: string }>(
+    route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/commit/${hash}`,
+  );
+  const whole = commitHash(commit.hash);
+  if (whole && isFullSha(whole) && whole.startsWith(hash)) return whole;
+  throw new Error(`Bitbucket did not name the whole head commit ${hash}.`);
 }
 
 export async function readChange(ref: PullRequestRef): Promise<PullRequestChange> {
