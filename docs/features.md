@@ -96,6 +96,14 @@ unfinished follow-ups, its one primary button is **Review the 12 proposed sore s
 opens the board's list to review, and the sample world is folded under it ("Or try it on
 Wikimedia's public record") with no primary button of its own.
 
+Under **Your site**, once the reading found something, **Your first week** lists five steps,
+each ticked from the site's own records, never from clicks, and each with one button or link:
+"Scan your incidents (done: 12 found)", "Pair GitHub or Bitbucket", "Run backfill once" (done
+once past commits proposed a file or counted as a hit), "Review proposed files (7 waiting)"
+(done once nothing waits and a person approved some), and "Turn on coding-agent tools" (done
+once an agent checked a change or reported files here). It goes once every step is done
+(`src/shared/firstWeek.ts`).
+
 A sample world is stored with its dates moved to today, so ages and 30-day counts read as on
 its story's day. A screen never shows a moved date: a date from the story is shown as the day
 it was (11 February 2019), and something done since the load, such as a deployment recorded

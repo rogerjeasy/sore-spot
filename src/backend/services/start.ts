@@ -25,6 +25,7 @@ import { readableIds } from './readers';
 import { scanSummary } from './siteScan';
 import { readRecurrence } from './recurrence';
 import { countProposals } from './proposals';
+import { readFirstWeekRecords } from '../store/support/firstWeek';
 import { UserError } from './workItems';
 
 const MAX_TEXT = 200;
@@ -55,6 +56,7 @@ export async function readStart(): Promise<StartView> {
     recurrence,
     admin,
     waiting,
+    records,
   ] = await Promise.all([
     scanView(),
     readDemoStatus('sample'),
@@ -65,11 +67,18 @@ export async function readStart(): Promise<StartView> {
     readRecurrence(),
     isJiraAdmin(),
     countProposals('real').catch(() => 0),
+    readFirstWeekRecords().catch(() => undefined),
   ]);
   const [sampleSteps, ownSteps] = await Promise.all([sampleProgress(sample), ownProgress(own)]);
   return {
     scan,
     proposalsWaiting: waiting,
+    firstWeek: records && {
+      scan: { status: scan.status, incidentsFound: scan.incidentsFound },
+      proposalsWaiting: waiting,
+      paired: pullRequestCheckPaired,
+      ...records,
+    },
     recurrence,
     sample,
     own,

@@ -1,4 +1,5 @@
 /** "Start here": what was found on the site, the sample world, and the visitor's own incident. */
+import type { FirstWeekFacts } from '../firstWeek';
 import type { ReplayClock } from '../replay';
 import type { SwitchedOffNote } from '../switchedOff';
 import type { WorkItemRef } from './card';
@@ -85,6 +86,8 @@ export interface StartView {
   scan: ScanView;
   /** Proposals of files waiting for this viewer, on incidents they may edit. */
   proposalsWaiting: number;
+  /** The first week on this site: five steps, each done or not from the records. */
+  firstWeek?: FirstWeekFacts;
   /** The site's incidents that keep coming back, read at the last scan. */
   recurrence?: RecurrenceView;
   sample: DemoStatus;

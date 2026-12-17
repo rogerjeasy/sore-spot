@@ -11,6 +11,7 @@ import { usePolling } from '../../hooks/usePolling';
 import { useRun } from '../../hooks/useRun';
 import { checkRoute, ROUTE } from '../../links';
 import { isBusy } from './DemoStatusLine';
+import { FirstWeek } from './FirstWeek';
 import { YourSite } from './FoundOnSite';
 import { More } from './More';
 import { OwnIncident } from './OwnIncident';
@@ -75,6 +76,18 @@ export const StartPage = () => {
         onOpenProposals={() => navigate(ROUTE.proposals)}
         onOpenFollowUp={(id) => navigate(ROUTE.followUp(id))}
       />
+      {data.firstWeek ? (
+        <FirstWeek
+          facts={data.firstWeek}
+          busy={busy}
+          canScan={data.canScan}
+          onAction={(action) =>
+            action === 'scan'
+              ? act('scanSite')()
+              : navigate(action === 'proposals' ? ROUTE.proposals : ROUTE.pairing)
+          }
+        />
+      ) : null}
       <SampleWorld
         {...sample}
         progress={data.sampleProgress}
