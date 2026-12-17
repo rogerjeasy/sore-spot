@@ -309,7 +309,10 @@ the healing: which incident, on what day, which follow-up counted and the record
 go, and the cleanup task if one was opened. It asks nothing and still says that it does not
 mean the code is safe. A rollback on record takes the line away at once, and a later incident
 on the same files replaces it with its own card. A viewer who may not open the incident is
-told only that a sore spot there healed, and whom to ask.
+told only that a sore spot there healed, and whom to ask. On any card a person sees, a
+follow-up they may not open in Jira is not named, nor its title or owner: the card says "And 1
+follow-up you cannot open." (asked of Jira as the viewer, like the pressure board; a failed
+search names none).
 
 ## Did the fix hold?
 
@@ -531,9 +534,10 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   secret cover many repositories, so they always send the short form. A public repository's
   comment names the work item by its key, without a link to the Jira site. A card that would be
   shown in full elsewhere also says the files that matched (already public in that repository)
-  and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production." No
-  title, story or name crosses; a limited incident's card says only whom to ask. Answers use
-  the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
+  and each unfinished follow-up's key and status: "Follow-up WMR-6: not yet in production."
+  A follow-up with a security level is never named there, only counted ("1 more follow-up is
+  not named here"); if Jira cannot be read, none is named. No title, story or name crosses;
+  a limited incident's card says only whom to ask. Answers use the panel's labels, "The follow-up's fix" included (`publicCardLines`, `src/shared/cardWords.ts`).
 - **It fails open only when it could not connect to Sore Spot at all, and says so.** The
   Bitbucket merge check passes unchecked, and says so, only when no connection was made: an
   unknown host, a refused connection, an unreachable host or network, or a connect timeout.

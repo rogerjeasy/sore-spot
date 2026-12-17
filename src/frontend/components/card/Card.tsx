@@ -39,6 +39,7 @@ import {
   ServicesOnly,
   WhyHere,
 } from './parts';
+import { hiddenFollowUpsLine } from '../../../shared/cardWords';
 
 export interface CardProps extends AnswerProps {
   /**
@@ -53,11 +54,12 @@ export interface CardProps extends AnswerProps {
 }
 
 const StillOpen = ({ story }: { story: CardStory }) =>
-  story.stillOpen.length ? (
+  story.stillOpen.length || story.hiddenFollowUps ? (
     <Row label={LABEL.stillOpen}>
       {story.stillOpen.map((line) => (
         <OpenFollowUp key={line.id} line={line} />
       ))}
+      {story.hiddenFollowUps ? <Quiet>{hiddenFollowUpsLine(story.hiddenFollowUps)}</Quiet> : null}
     </Row>
   ) : null;
 

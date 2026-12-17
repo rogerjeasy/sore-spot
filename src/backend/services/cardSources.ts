@@ -23,7 +23,9 @@ import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
-import { readableIds } from './readers';
+import { searchIssues } from '../jira/issues';
+import { chunks } from '../jobs/budget';
+import { IDS_PER_SEARCH, readableIds, visibleToViewer } from './readers';
 import { groupBy, toWorkItemRef } from './refs';
 
 export interface CardRequest {
@@ -64,6 +66,10 @@ export interface Sources {
   /** The terms of each accepted sore spot in the batch. */
   acceptances: Map<string, AcceptanceTerms>;
   healedBefore: Map<string, HealedBefore>;
+  /** Per sore spot, the follow-ups the person looking may not open: counted, never named. */
+  hiddenFollowUps: Map<string, number>;
+  /** The follow-ups a public pull request comment may name: none with a security level. */
+  publicNameable: Set<string>;
   now: Date;
 }
 
@@ -137,6 +143,51 @@ async function acceptancesOf(
   return found;
 }
 
+/**
+ * The follow-ups a card may name to the person looking: those Jira lets them open, asked as
+ * them, as the pressure board does. A failed search names none. The rest are counted.
+ */
+async function forViewer(
+  followUps: readonly FollowUp[],
+  options: SourceOptions,
+): Promise<{ shown: FollowUp[]; hidden: Map<string, number> }> {
+  if (!options.viewer || followUps.length === 0)
+    return { shown: [...followUps], hidden: new Map() };
+  const may = new Set((await visibleToViewer(followUps, [])).followUps.map((f) => f.item.id));
+  const hidden = new Map<string, number>();
+  for (const followUp of followUps.filter((each) => !may.has(each.item.id)))
+    hidden.set(followUp.soreSpotId, (hidden.get(followUp.soreSpotId) ?? 0) + 1);
+  return { shown: followUps.filter((each) => may.has(each.item.id)), hidden };
+}
+
+/**
+ * The follow-ups a public pull request comment may name by key: read as the app, only those
+ * with no security level. Asked only for cards that go to a public repository; a failed read
+ * names none.
+ */
+async function publicNameableOf(
+  requests: readonly CardRequest[],
+  followUps: readonly FollowUp[],
+): Promise<Set<string>> {
+  const inPublic = new Set(requests.filter((r) => r.publicShareable).map((r) => r.soreSpot.id));
+  const ids = [
+    ...new Set(followUps.filter((f) => inPublic.has(f.soreSpotId)).map((f) => f.item.id)),
+  ].filter((id) => /^\d+$/.test(id));
+  try {
+    const found = [];
+    for (const batch of chunks(ids, IDS_PER_SEARCH))
+      found.push(
+        ...(await searchIssues(`id in (${batch.join(', ')})`, {
+          as: 'app',
+          limit: batch.length,
+        })),
+      );
+    return new Set(found.filter((issue) => !issue.hasSecurityLevel).map((issue) => issue.id));
+  } catch {
+    return new Set();
+  }
+}
+
 export async function loadSources(
   requests: readonly CardRequest[],
   settings: EffectiveSettings,
@@ -153,9 +204,12 @@ export async function loadSources(
     Promise.all(worlds.map((world) => loadPressure(world, settings, now))),
     listEntriesOf(ids),
   ]);
+  const { shown, hidden } = await forViewer(followUps, options);
   return {
     cards: new Map(cards.map((card) => [card.soreSpotId, card])),
-    followUps: groupBy(followUps, (followUp) => followUp.soreSpotId),
+    followUps: groupBy(shown, (followUp) => followUp.soreSpotId),
+    hiddenFollowUps: hidden,
+    publicNameable: await publicNameableOf(requests, shown),
     roles,
     fixes: await fixesOf(roles),
     books: new Map(books.map((book) => [book.world, book])),

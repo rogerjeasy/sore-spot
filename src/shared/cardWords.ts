@@ -53,8 +53,17 @@ export function publicCardLines(facts: PublicCardFacts | undefined): string[] {
     ({ key, doneInJira }) =>
       `Follow-up ${key}: ${doneInJira ? 'done in Jira, not yet in production' : 'not yet in production'}.`,
   );
-  return [...files, ...followUps];
+  const unnamed = facts.unnamedFollowUps
+    ? [
+        `${facts.unnamedFollowUps === 1 ? '1 more follow-up is' : `${facts.unnamedFollowUps} more follow-ups are`} not named here.`,
+      ]
+    : [];
+  return [...files, ...followUps, ...unnamed];
 }
+
+/** "And 1 follow-up you cannot open.": counted on a card, never named. */
+export const hiddenFollowUpsLine = (hidden: number): string =>
+  `And ${hidden === 1 ? '1 follow-up' : `${hidden} follow-ups`} you cannot open.`;
 
 /** "Hit 10 times in 30 days", and the work waiting for it only when there is some. */
 export function followUpCounts(line: Pick<FollowUpLine, 'runInto' | 'waiting'>): string {

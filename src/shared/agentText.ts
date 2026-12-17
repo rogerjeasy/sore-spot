@@ -4,7 +4,7 @@
  * Sore Spot gives the facts and asks for an answer. It does not tell the agent what to do.
  */
 import { age, asSentence, incidentDate, incidentTitle, personName, plural, times } from './format';
-import type { CardView, CheckResult, FollowUpLine } from './views/card';
+import type { CardStory, CardView, CheckResult, FollowUpLine } from './views/card';
 import { ANSWER_NEW_COMMITS, ANSWER_OTHER_PULL_REQUEST, ANSWER_OUTGROWN } from './answerWords';
 import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, awaitingConfirmation, CONFIRM_ALL, verdictLine } from './verdictWords';
@@ -12,7 +12,7 @@ import { matchedLine } from './placeWords';
 import { acceptedLine, acceptedUnnamed } from './pressureWords';
 import { HEALED, healedBeforeLine, healedNoteLine } from './healingWords';
 import { sampleNoteOf } from './sampleWorldWords';
-import { publicCardLines } from './cardWords';
+import { hiddenFollowUpsLine, publicCardLines } from './cardWords';
 
 /** A note asks nothing: the agent carries on. Trial 1 showed agents stopping on notes. */
 const AGENT_GO_AHEAD = 'Do the work you were asked for, keeping what "Watch for" says.';
@@ -44,6 +44,12 @@ function stillOpenLine(line: FollowUpLine, options: StoryOptions = NAMED): strin
     ? 'done in Jira but not yet deployed to production'
     : `open ${age(line.ageDays)}`;
   return `Still open: ${line.key} ${line.title}, ${state}, ${ownerOf(line, options)}. ${pressure}.`;
+}
+
+/** The open follow-ups the reader may open, then how many more they may not, unnamed. */
+function followUpStoryLines(story: CardStory, options: StoryOptions): string[] {
+  const hidden = story.hiddenFollowUps ? [hiddenFollowUpsLine(story.hiddenFollowUps)] : [];
+  return [...story.stillOpen.map((line) => stillOpenLine(line, options)), ...hidden];
 }
 
 function restrictedLines(card: CardView): string[] {
@@ -83,7 +89,7 @@ function storyLines(card: CardView, options: StoryOptions = NAMED): string[] {
     lines.push(
       `Stopgap, the only protection until the follow-up ships: ${asSentence(story.stopgap)}`,
     );
-  lines.push(...story.stillOpen.map((line) => stillOpenLine(line, options)));
+  lines.push(...followUpStoryLines(story, options));
   lines.push(`Ask: ${card.team}.`);
   return lines;
 }

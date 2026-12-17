@@ -113,8 +113,15 @@ function storyOf(request: CardRequest, sources: Sources): CardStory {
     servicesOnly: !sources.withFiles.has(soreSpot.id),
     accepted: acceptedOf(sources.acceptances.get(soreSpot.id)),
     healedBefore: sources.healedBefore.get(soreSpot.id),
+    ...hiddenOf(soreSpot, sources),
   };
 }
+
+/** Follow-ups the person looking may not open: how many, never which. */
+const hiddenOf = (soreSpot: SoreSpotWithState, sources: Sources) => {
+  const hidden = sources.hiddenFollowUps.get(soreSpot.id) ?? 0;
+  return hidden > 0 ? { hiddenFollowUps: hidden } : {};
+};
 
 /** A public repository's card: the files it matched, and each unfinished follow-up's status. */
 function publicFactsOf(request: CardRequest, sources: Sources): PublicCardFacts {
@@ -124,9 +131,13 @@ function publicFactsOf(request: CardRequest, sources: Sources): PublicCardFacts 
   const open = followUpLines(request.soreSpot, sources).filter(
     (line) => !line.done && !line.declined,
   );
+  // Read as the app: a follow-up with a security level is never named in public.
+  const named = open.filter((line) => sources.publicNameable.has(line.id));
+  const unnamed = open.length - named.length;
   return {
     files: [...new Set(files)],
-    followUps: open.map((line) => ({ key: line.key, doneInJira: Boolean(line.doneInJira) })),
+    followUps: named.map((line) => ({ key: line.key, doneInJira: Boolean(line.doneInJira) })),
+    ...(unnamed > 0 ? { unnamedFollowUps: unnamed } : {}),
   };
 }
 

@@ -9,7 +9,12 @@ import {
   incidentTitle,
 } from '../../../shared/format';
 import { matchedLine } from '../../../shared/placeWords';
-import { compactStillOpen, followUpCounts, moreOpenLine } from '../../../shared/cardWords';
+import {
+  compactStillOpen,
+  followUpCounts,
+  hiddenFollowUpsLine,
+  moreOpenLine,
+} from '../../../shared/cardWords';
 import { cardHeadLine } from '../../../shared/verdictWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
 import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
@@ -94,11 +99,13 @@ export const OpenFollowUp = ({
 /** At the panel's width: the open follow-up that matters most, and how many more there are. */
 export const TopStillOpen = ({ story }: { story: CardStory }) => {
   const { top, more } = compactStillOpen(story.stillOpen);
-  if (!top) return null;
+  const hidden = story.hiddenFollowUps ?? 0;
+  if (!top && !hidden) return null;
   return (
     <Row label={LABEL.stillOpen} narrow>
-      <OpenFollowUp line={top} compact />
+      {top ? <OpenFollowUp line={top} compact /> : null}
       {more > 0 ? <Quiet>{moreOpenLine(more)}</Quiet> : null}
+      {hidden > 0 ? <Quiet>{hiddenFollowUpsLine(hidden)}</Quiet> : null}
     </Row>
   );
 };

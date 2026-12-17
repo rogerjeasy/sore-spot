@@ -91,6 +91,8 @@ export interface CardStory {
   accepted?: { until: string; by?: PersonRef };
   /** This code healed once before, after an earlier incident, and was hurt again. */
   healedBefore?: HealedBefore;
+  /** Follow-ups the person looking may not open in Jira: counted here, never named. */
+  hiddenFollowUps?: number;
 }
 
 export interface AnswerView {
@@ -156,6 +158,8 @@ export interface CardView {
 export interface PublicCardFacts {
   files: string[];
   followUps: Array<{ key: string; doneInJira: boolean }>;
+  /** Unfinished follow-ups not named in public: one with a security level, or unread. */
+  unnamedFollowUps?: number;
 }
 
 /** A follow-up that counted toward a healing: "FERN-15", "deployed to production (sample data)". */
