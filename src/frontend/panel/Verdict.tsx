@@ -22,6 +22,27 @@ const answerAsked = (view: PanelView): boolean =>
     (card) => card.state === 'open' && card.asked !== 'nothing' && !card.currentAnswer,
   );
 
+/** On a follow-up's own work item: shipped, done but not deployed, or still to ship. */
+function followUpVerdict(pressure: NonNullable<PanelView['pressure']>): Said {
+  if (pressure.done)
+    return {
+      word: 'Shipped',
+      appearance: 'success',
+      line: 'This follow-up is deployed: it counts toward healing.',
+    };
+  if (pressure.doneInJira)
+    return {
+      word: 'Done, not deployed',
+      appearance: 'moved',
+      line: 'Done in Jira, not yet deployed to production. The warnings stay until it is.',
+    };
+  return {
+    word: 'Follow-up',
+    appearance: 'removed',
+    line: 'An incident is waiting on this. Deploy it to production and its sore spot heals.',
+  };
+}
+
 /** In order: what this work item is waiting for, what it is, then what its change touches. */
 export function verdictOf(view: PanelView): Said | undefined {
   const { pressure, incident, waiting, check } = view;
@@ -31,24 +52,7 @@ export function verdictOf(view: PanelView): Said | undefined {
       appearance: 'moved',
       line: `Waiting for ${waiting.map((item) => item.waitingFor.key).join(', ')} to ship. You are told here when it does.`,
     };
-  if (pressure?.done)
-    return {
-      word: 'Shipped',
-      appearance: 'success',
-      line: 'This follow-up is deployed: it counts toward healing.',
-    };
-  if (pressure?.doneInJira)
-    return {
-      word: 'Done, not deployed',
-      appearance: 'moved',
-      line: 'Done in Jira, not yet deployed to production. The warnings stay until it is.',
-    };
-  if (pressure)
-    return {
-      word: 'Follow-up',
-      appearance: 'removed',
-      line: 'An incident is waiting on this. Deploy it to production and its sore spot heals.',
-    };
+  if (pressure) return followUpVerdict(pressure);
   if (incident)
     return {
       word: incident.state === 'healed' ? 'Healed' : 'Sore spot',
