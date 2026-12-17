@@ -185,6 +185,24 @@ describe('noteChangeRecords: evidence E5', () => {
     expect(Date.parse(String(state.evidence[0]?.at))).toBeGreaterThan(Date.parse(later));
   });
 
+  it('a newer reading on record, then only an older Test change: elsewhere, and current', async () => {
+    const testResolved = '2026-12-05T09:00:00.000Z';
+    state.changes.set('f1', [{ ...TEST, resolvedAt: testResolved }]);
+    state.held = [
+      { workItemId: 'f1', kind: 'E5', state: 'successful', deploymentSeq: 181, at: RESOLVED },
+    ];
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E5', state: 'elsewhere' })]);
+    expect(Date.parse(String(state.evidence[0]?.at))).toBeGreaterThan(Date.parse(RESOLVED));
+  });
+
+  it('an older Test change with nothing newer on record keeps its own date', async () => {
+    const testResolved = '2026-12-05T09:00:00.000Z';
+    state.changes.set('f1', [{ ...TEST, resolvedAt: testResolved }]);
+    await noteChangeRecords(['s1'], 'app');
+    expect(state.evidence).toEqual([expect.objectContaining({ at: testResolved })]);
+  });
+
   it('a confirmation made after the change was resolved stands: nothing is recorded', async () => {
     state.changes.set('f1', [PRODUCTION]);
     const later = '2026-12-12T09:00:00.000Z';

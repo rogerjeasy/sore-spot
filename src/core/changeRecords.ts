@@ -192,17 +192,24 @@ function resolvedBy(change: ReadChange, now: number): string | undefined {
   return Number.isNaN(resolved) ? undefined : new Date(Math.min(resolved, now)).toISOString();
 }
 
-/** The evidence on record is dated after `at`: a row dated `at` would hide behind it. */
+/** The evidence on record is dated at or after `at`: a row dated `at` would not be current. */
 const isNewerThan = (held: HeldEvidence | undefined, at: string): boolean =>
-  Date.parse(held?.at ?? '') > Date.parse(at);
+  Date.parse(held?.at ?? '') >= Date.parse(at);
+
+/** Now, and strictly after the evidence on record, so a new reading is always the current one. */
+function currentAt(held: HeldEvidence | undefined, now: number): string {
+  const heldAt = Date.parse(held?.at ?? '');
+  return new Date(Number.isNaN(heldAt) ? now : Math.max(now, heldAt + 1)).toISOString();
+}
 
 /**
  * Dates a verdict for the record. A change record is dated by its resolution, never by when it
  * was read: a scaffolding change that reached production 200 days before Done heals nothing on
  * its own (core/lifecycle.ts). One with no date is "unclear", like a deployment Jira's search
- * cannot date. Evidence is current by date, so a change dated before the reading on record
- * would hide behind it: then the long-before-Done rule is applied here, and the evidence dated
- * now. A person's confirmation given after the change stays.
+ * cannot date. Evidence is current by date, so a change dated at or before the reading on
+ * record would hide behind it: then it is dated now (just after that reading), and for a change
+ * to production the long-before-Done rule is applied here first. A person's confirmation given
+ * after the change stays.
  */
 export function datedChangeEvidence(
   verdict: ChangeVerdict,
@@ -210,9 +217,10 @@ export function datedChangeEvidence(
   doneAt: string | undefined,
   now: number = Date.now(),
 ): ChangeEvidence | undefined {
-  const today = new Date(now).toISOString();
+  const today = currentAt(held, now);
   const at = resolvedBy(verdict.change, now);
-  if (verdict.state === 'elsewhere') return { state: 'elsewhere', at: at ?? today };
+  if (verdict.state === 'elsewhere')
+    return { state: 'elsewhere', at: at && !isNewerThan(held, at) ? at : today };
   if (at === undefined) return { state: 'unclear', at: today, undated: true };
   if (!isNewerThan(held, at)) return { state: 'successful', at };
   if (held?.kind === 'E4') return undefined;
