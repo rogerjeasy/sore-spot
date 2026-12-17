@@ -55,9 +55,9 @@ The app's four pages are UI Kit tabs: **Start here**, **Follow-ups**, **Check a 
 open straight on their card, with no title that repeats the tab, each card the page's full
 width. A sore spot's review and a follow-up's "why it ranks" open under Follow-ups.
 
-Settings is two cards, because it saves two ways: **Rules (Save below)**, five sections saved
-together by one button, and **Pull request check (each change applies at once)**, the pairings
-and each repository's choices. A page that sends the reader to pairing opens Settings with the
+Settings is two cards, because it saves two ways: **Rules**, five sections saved together by
+one button, **Save rules**, and **Pull request check**, the pairings and each repository's
+choices, where each change saves as it is made. Each card's lead says which. A page that sends the reader to pairing opens Settings with the
 second card first.
 
 Small text inside a grey (sunken) box, such as **Ship this next** or a ready-made check, takes
