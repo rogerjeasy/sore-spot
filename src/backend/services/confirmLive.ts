@@ -5,6 +5,7 @@
  * Jira's search sees a production deployment and a success and cannot tell they are one.
  * It is a named person's statement, and every screen says "confirmed live by", never "deployed".
  */
+import type { FollowUpEvaluation } from '../../core/lifecycle';
 import type { EvidenceKind, EvidenceState } from '../../shared/domain';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { SearchFacts } from '../../core/deploymentSearch';
@@ -57,6 +58,11 @@ interface Offer {
    * before the search was first asked, or before the follow-up was reopened (see pulse.ts).
    */
   undatedDeployment?: boolean;
+  /**
+   * Its sore spot's approved places name more than one repository: a deployment record speaks
+   * for one, so only a person's confirmation heals it (core/lifecycle.ts).
+   */
+  spansRepositories?: boolean;
 }
 
 /** A verdict the search withheld, with what it says of rollbacks. */
@@ -166,12 +172,21 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
   if (offer.deployedBeforeDone) return true;
+  if (offer.spansRepositories) return offer.evidenceState !== 'rolled_back';
   // A change record that reached production but cannot show it shipped the finished work.
   if (offer.evidenceKind === 'E5') return offer.evidenceState === 'unclear';
   if (offer.undatedDeployment) return true;
   if (withheld) return offer.evidenceState !== 'rolled_back';
   return recordsUnavailable(item, settings);
 }
+
+/** What the rule's evaluation says towards the offer: why only a person can say it is live. */
+export const offerFlagsOf = (
+  evaluation: Pick<FollowUpEvaluation, 'deployedBeforeDoneDays' | 'spansRepositories'> | undefined,
+): Pick<Offer, 'deployedBeforeDone' | 'spansRepositories'> => ({
+  deployedBeforeDone: evaluation?.deployedBeforeDoneDays !== undefined,
+  spansRepositories: evaluation?.spansRepositories === true,
+});
 
 async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
   const item = await findWorkItem(followUpId);
@@ -191,7 +206,7 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     item,
     soreSpots,
     counts: followUp?.evaluation.counts ?? false,
-    deployedBeforeDone: followUp?.evaluation.deployedBeforeDoneDays !== undefined,
+    ...offerFlagsOf(followUp?.evaluation),
     evidenceKind: followUp?.evaluation.evidence?.kind,
     evidenceState: followUp?.evaluation.evidence?.state,
     searchWithheld: followUp
@@ -221,12 +236,13 @@ export async function confirmLive(
       searchWithheld: subject.searchWithheld,
       deployedBeforeDone: subject.deployedBeforeDone,
       undatedDeployment: subject.undatedDeployment,
+      spansRepositories: subject.spansRepositories,
     },
     settings,
   );
   if (!offered)
     throw new UserError(
-      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, Jira’s records of it are unclear or undated, or its last deployment came long before it was done.',
+      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, Jira’s records of it are unclear or undated, its last deployment came long before it was done, or its sore spot spans several repositories.',
     );
   if (!how.trim()) throw new UserError('Say in one line how you know it is live.');
   const line = `Confirmed live by ${by.name ?? 'a named person'}: “${how.trim()}”`;

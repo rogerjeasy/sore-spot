@@ -3,10 +3,6 @@
  * left to evaluate goes on in a queued job; so does its watch for rollbacks.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('../../src/backend/services/pipelineCoverage', () => ({
-  recheckCoverageAtDone: async () => false,
-  awaitingRepositories: async () => new Set(),
-}));
 
 const world = vi.hoisted(() => ({
   clock: 0,

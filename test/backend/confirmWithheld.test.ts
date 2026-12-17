@@ -118,6 +118,26 @@ describe('a deployment long before Done', () => {
   });
 });
 
+describe('a sore spot spanning several repositories', () => {
+  it('offers its owner the confirmation, done, whatever a pipeline reported', async () => {
+    const offer = { item, counts: false, mayDecide: true, spansRepositories: true };
+    expect(await confirmOffered(offer, settings)).toBe(true);
+    expect(
+      await confirmOffered({ ...offer, evidenceKind: 'E6', evidenceState: 'successful' }, settings),
+    ).toBe(true);
+    expect(await confirmOffered({ ...offer, mayDecide: false }, settings)).toBe(false);
+  });
+  it('never over a rollback on record', async () => {
+    const offer = { item, counts: false, mayDecide: true, spansRepositories: true };
+    expect(
+      await confirmOffered(
+        { ...offer, evidenceKind: 'E6', evidenceState: 'rolled_back' },
+        settings,
+      ),
+    ).toBe(false);
+  });
+});
+
 describe('a verdict the search withholds', () => {
   it('offers the confirmation on a site with deployment information', async () => {
     const offer = { item, counts: false, mayDecide: true };

@@ -33,27 +33,7 @@ export function historyLine(request: BridgeDeploymentRequest, key: string): stri
   return `${key}: ${reportLine(request)}, to ${request.environment.name}${commit}${undone}.${link}`;
 }
 
-/** "Reported by ...; 1 other repository its sore spot names has not reported, so it heals nothing yet" */
-export function partialLine(request: BridgeDeploymentRequest, awaiting: number): string {
-  const others =
-    awaiting === 1
-      ? 'another repository its sore spot names has not reported'
-      : `${awaiting} other repositories its sore spot names have not reported`;
-  return `${reportLine(request)}; ${others}, so it heals nothing yet`;
-}
-
-/** How a report is written down: whose pairing signed it, and how many repositories are awaited. */
-export interface WriteDown {
-  singleRepository?: boolean;
-  awaiting?: number;
-}
-
-export async function writeDown(
-  subject: Subject,
-  request: BridgeDeploymentRequest,
-  how: WriteDown = {},
-): Promise<void> {
-  const awaiting = how.awaiting ?? 0;
+export async function writeDown(subject: Subject, request: BridgeDeploymentRequest): Promise<void> {
   const reason = historyLine(request, subject.item.itemKey);
   const kind = request.state === 'successful' ? 'pipeline_deployment' : 'pipeline_rollback';
   for (const soreSpot of subject.soreSpots) {
@@ -64,7 +44,6 @@ export async function writeDown(
       detail: {
         followUpId: subject.item.id,
         repository: request.repository,
-        singleRepository: how.singleRepository === true,
         pipeline: request.pipeline,
         environment: request.environment,
         rollbackOf: request.rollbackOf,
@@ -74,14 +53,11 @@ export async function writeDown(
     });
   }
   // Evidence E6: a pipeline's report. Its run is its sequence, so a retry and a rollback know it.
-  // A partial one, with repositories still to report, is "unclear": it heals nothing. Its words
-  // name no repository it waits for, which may be another sore spot's.
-  const partial = request.state === 'successful' && awaiting > 0;
   await recordEvidence({
     workItemId: subject.item.id,
     kind: 'E6',
-    state: partial ? 'unclear' : request.state,
-    readHow: partial ? partialLine(request, awaiting) : reportLine(request),
+    state: request.state,
+    readHow: reportLine(request),
     deploymentSeq: sequenceOf(request),
     world: subject.item.world,
   });

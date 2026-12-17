@@ -1,9 +1,5 @@
 /** A follow-up confirmed live by a person is watched for a later rollback, as E1 is. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('../../src/backend/services/pipelineCoverage', () => ({
-  recheckCoverageAtDone: async () => false,
-  awaitingRepositories: async () => new Set(),
-}));
 
 const world = vi.hoisted(() => ({
   followUps: [] as unknown[],

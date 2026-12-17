@@ -7,8 +7,12 @@ import { SENTENCE } from './words';
 
 type Evaluated = Pick<
   FollowUpEvaluation,
-  'verdict' | 'evidence' | 'doneAt' | 'deployedBeforeDoneDays'
+  'verdict' | 'evidence' | 'doneAt' | 'deployedBeforeDoneDays' | 'spansRepositories'
 >;
+
+/** Across repositories, a deployment record heals nothing alone (core/lifecycle.ts). */
+export const SPANS_REPOSITORIES_LINE =
+  'Its sore spot spans several repositories, and a deployment record speaks for one: its owner confirms the fix is live.';
 
 /** A deployment long before Done does not heal on its own (core/lifecycle.ts). */
 export const deployedBeforeDoneLine = (days: number): string =>
@@ -126,6 +130,7 @@ function deployedLine(evaluation: Evaluated): string {
 function awaitingLine(evaluation: Evaluated): string {
   if (evaluation.deployedBeforeDoneDays !== undefined)
     return deployedBeforeDoneLine(evaluation.deployedBeforeDoneDays);
+  if (evaluation.spansRepositories) return SPANS_REPOSITORIES_LINE;
   const state = evaluation.evidence?.state;
   const kind = evaluation.evidence?.kind;
   // A change record says how far it got; a pipeline's partial report what it still waits for.

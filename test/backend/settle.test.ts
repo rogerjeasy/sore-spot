@@ -7,10 +7,6 @@ import { evaluateFollowUp } from '../../src/core/lifecycle';
 import type { FollowUpFact } from '../../src/core/lifecycle';
 import type { FollowUp } from '../../src/backend/services/followUps';
 import type { TransitionRow, WaitingEntryRow } from '../../src/backend/store/rows';
-vi.mock('../../src/backend/services/pipelineCoverage', () => ({
-  recheckCoverageAtDone: async () => false,
-  awaitingRepositories: async () => new Set(),
-}));
 
 const state = vi.hoisted(() => ({
   followUps: [] as unknown[],

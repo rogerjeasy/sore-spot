@@ -25,7 +25,6 @@ const db = vi.hoisted(() => ({
 
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   findWorkItemByKey: async (key: string) => (key === ITEM.itemKey ? ITEM : undefined),
-  findWorkItem: async (id: string) => (id === ITEM.id ? ITEM : undefined),
   findWorkItems: async (ids: string[]) => (ids.includes(ITEM.id) ? [ITEM] : []),
   saveWorkItem: async () => undefined,
   listRolesOf: async (ids: string[]) => db.roles.filter((role) => ids.includes(role.soreSpotId!)),

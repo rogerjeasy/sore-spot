@@ -17,7 +17,6 @@ import type { FollowUp } from './followUps';
 import { loadFollowUps } from './followUps';
 import { isAcceptanceActive, readAcceptance } from './acceptanceTerms';
 import { settleWaiting } from './healing';
-import { recheckCoverageAtDone } from './pipelineCoverage';
 
 export interface Settled {
   soreSpotId: string;
@@ -118,8 +117,6 @@ export async function settleForWorkItem(
   workItemId: string,
   cause: TransitionCause,
 ): Promise<Settled[]> {
-  // Done may have come after a pipeline's last report: its coverage is judged again first.
-  await recheckCoverageAtDone(workItemId);
   const roles = await listRolesOfWorkItems([workItemId]);
   const soreSpotIds = [...new Set(roles.map((role) => role.soreSpotId))];
   return settleSoreSpots(soreSpotIds, { cause });

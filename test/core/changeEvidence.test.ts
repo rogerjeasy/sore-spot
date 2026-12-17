@@ -219,15 +219,17 @@ describe('the words for a deployment long before Done', () => {
   });
 });
 
-describe('a pipeline’s partial report in words', () => {
-  it('says what it still waits for', () => {
-    const readHow =
-      'Reported by GitHub Actions, acme/app workflow Deploy run 42; another repository its sore spot names has not reported, so it heals nothing yet';
+describe('a sore spot spanning repositories, in words', () => {
+  it('says its owner confirms the fix is live', () => {
     const evaluation = evaluateFollowUp(
-      fact({ evidence: { kind: 'E6', state: 'unclear', at: AFTER, readHow } }),
+      fact({
+        spansRepositories: true,
+        evidence: { kind: 'E6', state: 'successful', at: AFTER, readHow: 'Reported' },
+      }),
       { ...SITE, hasDeploymentInfo: true },
     );
-    expect(evaluation.counts).toBe(false);
-    expect(evidenceLine(evaluation)).toBe(readHow);
+    expect(evidenceLine(evaluation)).toBe(
+      'Its sore spot spans several repositories, and a deployment record speaks for one: its owner confirms the fix is live.',
+    );
   });
 });
