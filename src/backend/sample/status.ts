@@ -8,6 +8,9 @@ import { sayReplayDates } from '../../shared/format';
 import type { ReplayClock } from '../../shared/replay';
 import type { DemoKind, DemoStatus, SampleWorldId } from '../../shared/views/start';
 import { JiraError } from '../jira/client';
+import { listSoreSpots } from '../store/catalogue/soreSpots';
+import { inferReplayClock } from './legacyReplay';
+import { sampleWorldOf } from './worlds';
 
 const keyOf = (kind: DemoKind): string => `demo:${kind}`;
 const ABSENT: DemoStatus = { state: 'absent' };
@@ -65,7 +68,24 @@ export const sampleWorldFor = (world: World): Promise<SampleWorldId | undefined>
  * site's own records. Dates the server puts into words during the reading follow it.
  */
 export async function replayDatesFor(world: World): Promise<ReplayClock | undefined> {
-  const clock = world === 'sample' ? (await readDemoStatus('sample')).replay : undefined;
+  const clock = world === 'sample' ? await sampleClock() : undefined;
   sayReplayDates(clock);
   return clock;
+}
+
+/**
+ * The loaded sample's clock: as stored, or, for a world loaded before it was stored, worked
+ * out from its stored incidents and load time. Only a loaded world is read this way.
+ */
+async function sampleClock(): Promise<ReplayClock | undefined> {
+  const status = await readDemoStatus('sample');
+  if (status.replay || status.state !== 'ready') return status.replay;
+  const story = sampleWorldOf(status.world);
+  const stored = await listSoreSpots({ world: 'sample' });
+  return inferReplayClock({
+    storyToday: story.storyToday,
+    storyDays: story.soreSpots.map((soreSpot) => soreSpot.occurredOn),
+    storedDates: stored.map((soreSpot) => soreSpot.occurredAt),
+    loadedAt: status.since,
+  });
 }
