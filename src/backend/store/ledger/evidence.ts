@@ -22,3 +22,16 @@ export async function latestEvidence(workItemIds: readonly string[]): Promise<Ev
     ) ranked WHERE recency = 1`;
   return select(toRow, query, [...workItemIds]);
 }
+
+/** Each work item's first production deployment on or after a day, in one world. */
+export const firstDeployedSince = (world: string, since: string): Promise<EvidenceRow[]> =>
+  select(
+    toRow,
+    `SELECT * FROM (
+      SELECT e.*, ROW_NUMBER() OVER (
+        PARTITION BY e.work_item_id ORDER BY e.at ASC, e.id ASC
+      ) AS recency
+      FROM deployment_evidence e WHERE e.world = ? AND e.state = 'successful' AND e.at >= ?
+    ) ranked WHERE recency = 1`,
+    [world, since],
+  );

@@ -10,7 +10,9 @@ import {
   SHOW_ROWS,
   zeroNumbersLine,
 } from '../../../shared/pressureWords';
+import type { SinceInstall } from '../../../core/sinceInstall';
 import { wordsOfWorld } from '../../../shared/sampleWorldWords';
+import { sinceInstallLines } from '../../../shared/sinceInstallWords';
 import type { BoardView } from '../../../shared/views/board';
 import { Quiet, SampleTag } from '../../components/basics';
 import { Stat, StatRow } from '../../components/Stat';
@@ -119,6 +121,30 @@ export const Numbers = ({ board, onAsk, onTab }: Props) => {
         </StatRow>
       ) : null}
       {zeros ? <Quiet>{zeros}</Quiet> : null}
+      {board.sinceInstall ? <SinceInstallTiles view={board.sinceInstall} /> : null}
+    </Stack>
+  );
+};
+
+/**
+ * What changed since Sore Spot was installed, for whoever asks whether it earns its keep:
+ * counts from its own records, a zero left out, and one plain line when nothing shipped.
+ */
+const SinceInstallTiles = ({ view }: { view: SinceInstall }) => {
+  const words = sinceInstallLines(view);
+  return (
+    <Stack space="space.075">
+      <Text size="small" weight="semibold" color="color.text.subtle">
+        {words.title}
+      </Text>
+      {words.tiles.length ? (
+        <StatRow>
+          {words.tiles.map((tile) => (
+            <Stat key={tile.label} compact value={tile.value} label={tile.label} />
+          ))}
+        </StatRow>
+      ) : null}
+      {words.none ? <Quiet>{words.none}</Quiet> : null}
     </Stack>
   );
 };

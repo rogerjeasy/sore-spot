@@ -20,6 +20,7 @@ import { findWorkItems } from '../store/catalogue/workItems';
 import type { SoreSpotWithState, WaitingEntryRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { historyOf } from './history';
+import { readSinceInstall } from './sinceInstall';
 import { readNumberRows } from './numberRows';
 import type { PressureBook } from './pressure';
 import { loadPressure } from './pressure';
@@ -147,21 +148,26 @@ export async function readBoard(asked?: World): Promise<BoardView> {
   // Accepted sore spots are still open business; retired ones are history, like healed ones.
   const speaking = [...inState('open'), ...inState('accepted')];
   const ended = [...healed, ...inState('retired')].sort(byNewest);
-  const [waiting, toReview, open, history, stopgaps, repeats, attention] = await Promise.all([
-    toWaitingItems(book.waiting),
-    toListItems(inState('proposed'), settings),
-    toListItems(speaking, settings),
-    toHistory(ended, settings, healing),
-    readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
-    readRepeats(world, settings),
-    readAttention(world, settings),
-  ]);
+  const [waiting, toReview, open, history, stopgaps, repeats, attention, since] = await Promise.all(
+    [
+      toWaitingItems(book.waiting),
+      toListItems(inState('proposed'), settings),
+      toListItems(speaking, settings),
+      toHistory(ended, settings, healing),
+      readStopgapNotes(healed.slice(0, HISTORY_LIMIT)),
+      readRepeats(world, settings),
+      readAttention(world, settings),
+      // A sample's past is moved to today, so "since install" means something on real records only.
+      world === 'real' ? readSinceInstall(settings.site.installedAt, all) : undefined,
+    ],
+  );
   return realBoard(
     {
       world,
       worlds,
       sampleWorld: sample.world,
       numbers: numbersOf({ ...book, rows: ranked }, changed.rows.length),
+      sinceInstall: since,
       hurtsMost: ranked,
       linked,
       waiting,

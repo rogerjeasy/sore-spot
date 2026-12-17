@@ -46,3 +46,11 @@ export const listWaitingOf = (workItemId: string): Promise<WaitingEntryRow[]> =>
 /** Pairs this work item was let off, by a shipping, an answer changed or its own ending. */
 export const listReleasedOf = (workItemId: string): Promise<WaitingEntryRow[]> =>
   select(toRow, latest('w.work_item_id = ?', 'released'), [workItemId]);
+
+/** Every release from a waiting list on or after a day, in one world. */
+export const listReleasedSince = (world: World, since: string): Promise<WaitingEntryRow[]> =>
+  select(
+    toRow,
+    "SELECT * FROM waiting_entry WHERE world = ? AND kind = 'released' AND at >= ? ORDER BY at",
+    [world, since],
+  );

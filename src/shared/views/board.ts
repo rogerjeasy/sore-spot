@@ -1,4 +1,5 @@
 /** The board: three numbers and four lists (description, section 8.7). */
+import type { SinceInstall } from '../../core/sinceInstall';
 import type { SampleWorldId } from './start';
 import type { AnswerKind, World } from '../domain';
 import type { StopgapNote } from './healing';
@@ -89,6 +90,8 @@ export interface BoardView {
   /** Which sample world is loaded, to name it on the switch. */
   sampleWorld?: SampleWorldId;
   numbers: BoardNumbers;
+  /** On this site's own board: what changed since Sore Spot was installed. Counts only. */
+  sinceInstall?: SinceInstall;
   hurtsMost: FollowUpPressure[];
   /** Linked work that is itself an incident or a monitoring alert: listed apart, never ranked. */
   linked: FollowUpPressure[];
