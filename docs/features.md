@@ -311,11 +311,13 @@ of this module). It leads with what the open panel leads with: this work item's 
 order: "Waiting on WMR-6" (or "Waiting on a follow-up" where the sore spot is limited: the
 lozenge is read as the app); a follow-up's "Shipped", "Done, not deployed" or "Not deployed"; an
 incident's "To review", "Sore spot" or "Healed"; then, on work that only touched sore spots,
-"Answer needed", "To confirm", "Answered · 1 open", or "Sore spot" ("2 sore spots"). Sore spots
-other incidents left on the same files never outrank this work item's own state: after
-"Shipped", "Healed" or "To review" they are counted, as in "Shipped · 1 other open" or "Shipped ·
-answer needed". Nothing shows when none applies. Two to four words, beside the one-word label
-"Code" (Forge requires a label, and Jira draws the lozenge over the end of a longer one). The
+"Answer needed", "To confirm", "Answered", or "Sore spot" ("2 sore spots"). Sore spots
+other incidents left on the same files never outrank this work item's own state, except when
+they ask something of the reader: after "Shipped", "Healed" or "To review", an answer or a
+confirmation still needed on the same files shows as "Answer needed" or "To confirm"; a count
+of other open sore spots is left to the open panel. Nothing shows when none applies. About
+twelve characters at most, because Jira reserves the lozenge's width and squeezes the title
+and the one-word label beside it: "Code" (Forge requires a label, and Jira draws the lozenge over the end of a longer one). The
 status is chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
 for it on the first render and each time the panel is collapsed. Done alone
 counts only when the incident's owner said at review that the follow-up has no code to
