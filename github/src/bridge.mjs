@@ -80,7 +80,7 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
   if (response.status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
   if (response.status === 401)
     throw new BridgeNotAccepted(
-      'Sore Spot did not accept the signature. Pair again in Jira (Rules, Pair a code host), and update both secrets.',
+      'Sore Spot did not accept the signature. Pair again in Jira (Settings, Pair a code host), and update both secrets.',
     );
   if (!response.ok) throw new BridgeUnreachable(`Sore Spot answered ${response.status}.`);
   try {

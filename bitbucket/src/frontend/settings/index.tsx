@@ -26,8 +26,8 @@ const statusLine = (view: PairingView): string =>
 const Steps = () => (
   <Stack space="space.050">
     <Text>
-      1. In Jira, open Apps, Sore Spot, Rules. Under “Pair a code host”, choose Bitbucket workspace,
-      name this workspace, and pair.
+      1. In Jira, open Apps, Sore Spot, Settings. Under “Pair a code host”, choose Bitbucket
+      workspace, name this workspace, and pair.
     </Text>
     <Text>
       2. Paste the address and the secret it shows below, and pair. The secret is good for this

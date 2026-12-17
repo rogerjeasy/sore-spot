@@ -34,7 +34,9 @@ export function toPairing(url: string, secret: string): Pairing {
   }
   const onForge = HOSTS.some((host) => parsed.hostname.endsWith(host));
   if (parsed.protocol !== 'https:' || !onForge)
-    throw new PlainError('That is not a Sore Spot address. Copy it from Sore Spot’s Rules page.');
+    throw new PlainError(
+      'That is not a Sore Spot address. Copy it from Sore Spot’s Settings page.',
+    );
   if (!/^[0-9a-f]{64}$/.test(secret.trim()))
     throw new PlainError('That is not a Sore Spot secret. Pair again in Jira and copy it.');
   return { url: parsed.toString(), secret: secret.trim() };
