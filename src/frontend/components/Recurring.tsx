@@ -7,23 +7,20 @@ import React, { useState } from 'react';
 import { Box, Button, HorizontalBarChart, Inline, Lozenge, Stack, Text } from '@forge/react';
 import { age, formatDate, plural, times } from '../../shared/format';
 import { matchedByTitle } from '../../shared/pressureWords';
+import { chartLabel, fullTitlesLine, RECURRING_CHART } from '../../shared/startWords';
 import type { RecurrenceItem, RecurrenceView } from '../../shared/views/recurrence';
 import { Quiet } from './basics';
 import { sunken } from './styles';
 
-const SHORT = 44;
 const CHART_ROWS = 6;
-
-const shortTitle = (title: string): string =>
-  title.length > SHORT ? `${title.slice(0, SHORT - 1).trimEnd()}…` : title;
 
 const cameBack = (item: RecurrenceItem): number => item.followUp?.cameBackSince ?? 0;
 
 const toRows = (items: readonly RecurrenceItem[]) =>
   items.slice(0, CHART_ROWS).map((item) => ({
-    kind: shortTitle(item.title),
+    kind: chartLabel(item.title),
     count: cameBack(item),
-    series: 'Came back after its follow-up was opened',
+    series: RECURRING_CHART.series,
   }));
 
 const ageOf = (iso: string): number =>
@@ -90,6 +87,7 @@ export const Recurring = ({ view, onOpenFollowUp }: Props) => {
   const others = view.items.filter((item) => !item.followUp);
   const otherCount = view.withoutFollowUp ?? others.length;
   if (lead.length === 0 && otherCount === 0) return null;
+  const fullTitles = fullTitlesLine(lead.slice(0, CHART_ROWS).map((item) => item.title));
   return (
     <Stack space="space.150">
       {lead.length ? (
@@ -98,13 +96,14 @@ export const Recurring = ({ view, onOpenFollowUp }: Props) => {
           xAccessor="kind"
           yAccessor="count"
           colorAccessor="series"
-          colorPalette={[{ key: 'Came back after its follow-up was opened', value: '#C9372C' }]}
+          colorPalette={[{ key: RECURRING_CHART.series, value: '#C9372C' }]}
           // Title, subtitle, legend and axis take about 140px; below that the bars get no room.
           height={140 + 48 * Math.min(lead.length, CHART_ROWS)}
           title="Incidents that came back while their follow-up was unfinished"
           subtitle="Each bar counts repeats after the follow-up was opened to stop them"
         />
       ) : null}
+      {fullTitles ? <Quiet>{fullTitles}</Quiet> : null}
       {lead.slice(0, 2).map((item) => (
         <Worst key={item.title} item={item} onOpen={onOpenFollowUp} />
       ))}

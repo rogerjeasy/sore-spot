@@ -14,6 +14,7 @@ import {
   whyFirstLine,
   zeroNumbersLine,
 } from '../../src/shared/pressureWords';
+import { countCell, RANKED_COLUMNS } from '../../src/shared/tableWords';
 import type { FollowUpPressure } from '../../src/shared/views/pressure';
 
 describe('the board’s numbers', () => {
@@ -233,5 +234,23 @@ describe('a follow-up’s pressure in one line', () => {
       'Until it is in production, agents changing its 2 files and 1 service need a person’s sign-off.',
     );
     expect(asksLine(row('T1', { agentsMustAskIn: 0 }))).toBe('');
+  });
+});
+
+describe('the ranked table', () => {
+  it('has the same columns on every board, and leaves a zero cell empty', () => {
+    expect(RANKED_COLUMNS).toEqual([
+      'Rank',
+      'Follow-up',
+      'Open',
+      'Owner',
+      'Label',
+      'Incidents',
+      'Times hit (30 days)',
+      'Work waiting',
+      'Plans changed',
+    ]);
+    expect(countCell(0)).toBe('');
+    expect(countCell(3)).toBe('3');
   });
 });

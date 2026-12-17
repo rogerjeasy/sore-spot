@@ -117,3 +117,27 @@ export const MORE = {
     return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
   },
 } as const;
+
+/**
+ * The chart of incidents that came back: its legend in two words, and each bar's label short
+ * enough that the chart does not cut it. A label that had to be shortened keeps its full
+ * title, said under the chart.
+ */
+export const RECURRING_CHART = {
+  series: 'Came back',
+  /** Past this many characters the chart's axis cuts a label itself. */
+  labelMax: 28,
+} as const;
+
+export function chartLabel(title: string, max: number = RECURRING_CHART.labelMax): string {
+  if (title.length <= max) return title;
+  const cut = title.slice(0, max - 1);
+  const atWord = cut.lastIndexOf(' ');
+  return `${(atWord > max / 2 ? cut.slice(0, atWord) : cut).trimEnd()}…`;
+}
+
+/** The bars' titles in full, top to bottom, when any label had to be shortened; else nothing. */
+export function fullTitlesLine(titles: readonly string[]): string {
+  if (titles.every((title) => chartLabel(title) === title)) return '';
+  return `The bars in full, top to bottom: ${titles.map((title) => `“${title}”`).join('; ')}.`;
+}

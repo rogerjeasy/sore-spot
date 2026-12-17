@@ -44,8 +44,9 @@ every unfinished follow-up; each row has **Why WMR-6 ranks here** and **Assign W
 for its follow-up so a screen reader can tell the rows' buttons apart (UI Kit's Button takes no
 label of its own). **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
-drawn as a tile, and is said once in a sentence instead; a count column at zero on every row
-is simply not drawn. A count at zero is left out of every facts line, on the board, the
+drawn as a tile, and is said once in a sentence instead. The ranked table has the same
+columns on every board, a site's own or a sample's; a count at zero, or a follow-up with no
+owner, leaves its cell empty. A count at zero is left out of every facts line, on the board, the
 gadget and the panel: never "Hit 0 times" or "0 waiting". A hit count always carries its
 window, on the board, the gadget, the panel and in agent text: "Hit 9 times in 30 days". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:

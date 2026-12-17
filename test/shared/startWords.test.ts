@@ -2,8 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  chartLabel,
+  fullTitlesLine,
   MORE,
   noProjectLine,
+  RECURRING_CHART,
   removeOwnWhat,
   removeSampleWhat,
   ROVO,
@@ -114,5 +117,26 @@ describe('“More” at the foot of Start here', () => {
       'How it works and the words it uses, asking an agent and what is off on this site.',
     );
     expect(MORE.switchedOff(1)).toBe('1 thing off on this site');
+  });
+});
+
+describe('the chart of incidents that came back', () => {
+  it('keeps its legend to two words, so the chart does not cut it', () => {
+    expect(RECURRING_CHART.series).toBe('Came back');
+  });
+
+  it('shortens a long title at a word, within what the axis shows', () => {
+    const long = 'Billing system is sending duplicate bills to customers';
+    expect(chartLabel(long)).toBe('Billing system is sending…');
+    expect(chartLabel(long).length).toBeLessThanOrEqual(RECURRING_CHART.labelMax);
+    expect(chartLabel('Checkout down')).toBe('Checkout down');
+  });
+
+  it('says every title in full under the chart when any was shortened', () => {
+    const long = 'Billing system is sending duplicate bills to customers';
+    expect(fullTitlesLine([long, 'Checkout down'])).toBe(
+      'The bars in full, top to bottom: “Billing system is sending duplicate bills to customers”; “Checkout down”.',
+    );
+    expect(fullTitlesLine(['Checkout down'])).toBe('');
   });
 });

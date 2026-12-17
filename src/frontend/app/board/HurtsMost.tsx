@@ -1,12 +1,13 @@
 /**
- * The ranked list of unfinished follow-ups. A count that is zero on every row is not drawn:
- * no column of zeros, and no sentence about it either.
+ * The ranked list of unfinished follow-ups. Its columns are the same on every board, a site's
+ * own or a sample's; a count at zero leaves its cell empty.
  */
 import React from 'react';
 import type { ReactNode } from 'react';
 import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
 import { matchedByTitle, RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
+import { countCell, RANKED_COLUMNS } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
@@ -42,7 +43,7 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
  */
 const IncidentsCell = ({ pressure }: { pressure: FollowUpPressure }) => (
   <Stack space="space.025">
-    <Text weight="semibold">{String(pressure.incidents)}</Text>
+    <Text weight="semibold">{countCell(pressure.incidents)}</Text>
     {pressure.cameBack ? (
       <>
         <Inline>
@@ -65,6 +66,7 @@ const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
 
 /** The count first, in bold, and who did it under it, so the numbers line up down the column. */
 const HitCell = ({ pressure }: { pressure: FollowUpPressure }) => {
+  if (pressure.runInto === 0) return null;
   const [count, ...by] = runIntoLine(pressure).split(', ');
   return (
     <Inline space="space.075" alignBlock="baseline" shouldWrap>
@@ -74,34 +76,18 @@ const HitCell = ({ pressure }: { pressure: FollowUpPressure }) => {
   );
 };
 
-interface Column {
-  title: string;
-  cell: (pressure: FollowUpPressure) => ReactNode;
-  /** A count column: hidden when it is zero on every row. */
-  count?: (pressure: FollowUpPressure) => number;
-  width?: number;
-}
+/** A count, bold, or nothing at zero. */
+const Count = ({ count }: { count: number }) => <Text weight="semibold">{countCell(count)}</Text>;
 
-const COUNTS: Column[] = [
-  {
-    title: 'Work waiting',
-    cell: (p) => <Text weight="semibold">{String(p.workWaiting)}</Text>,
-    count: (p) => p.workWaiting,
-  },
-  {
-    title: 'Times hit (30 days)',
-    cell: (p) => <HitCell pressure={p} />,
-    count: (p) => p.runInto,
-  },
-  {
-    title: 'Plans changed',
-    cell: (p) => <Text weight="semibold">{String(p.plansChanged)}</Text>,
-    count: (p) => p.plansChanged,
-  },
-];
+/** The owner, or an empty cell: no owner is not a fact worth a word on every row. */
+const OwnerCell = ({ pressure }: { pressure: FollowUpPressure }) =>
+  pressure.owner?.name || pressure.owner?.accountId ? <Person person={pressure.owner} /> : null;
 
-const isAllZero = (column: Column, rows: readonly FollowUpPressure[]): boolean =>
-  column.count !== undefined && rows.every((pressure) => column.count?.(pressure) === 0);
+/** Rank is narrow and the follow-up wide; the rest share what is left. */
+const WIDTHS = [5, 30, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
+
+const nothingHit = (rows: readonly FollowUpPressure[]): boolean =>
+  rows.every((pressure) => pressure.runInto === 0);
 
 /** On a site's own records, nothing hit yet: hits come from a paired code host. */
 const NothingHitOnSite = ({ onPair }: { onPair?: () => void }) => (
@@ -119,23 +105,17 @@ const NothingHitOnSite = ({ onPair }: { onPair?: () => void }) => (
 
 interface ZeroLineProps {
   rows: FollowUpPressure[];
-  same?: string;
   onPair?: () => void;
 }
 
-/**
- * Times hit is zero everywhere: nothing has been checked yet, which is worth saying. Any other
- * column at zero on every row is simply not drawn.
- */
-const ZeroLine = ({ rows, same, onPair }: ZeroLineProps) => {
-  const runInto = COUNTS[1] as Column;
-  if (rows.length && isAllZero(runInto, rows))
-    return rows[0]?.world === 'real' ? (
-      <NothingHitOnSite onPair={onPair} />
-    ) : (
-      <Text>{SENTENCE.nobodyRanIntoYet}</Text>
-    );
-  return same ? <Quiet>{same}</Quiet> : null;
+/** Times hit is zero everywhere: nothing has been checked yet, which is worth saying. */
+const ZeroLine = ({ rows, onPair }: ZeroLineProps) => {
+  if (rows.length === 0 || !nothingHit(rows)) return null;
+  return rows[0]?.world === 'real' ? (
+    <NothingHitOnSite onPair={onPair} />
+  ) : (
+    <Text>{SENTENCE.nobodyRanIntoYet}</Text>
+  );
 };
 
 interface Props {
@@ -157,57 +137,29 @@ const InJira = ({ href }: { href?: string }) =>
     </Text>
   ) : null;
 
-/** A column that says the same on every row is said once, above the table, instead. */
-const noOwner = (rows: readonly FollowUpPressure[]): boolean =>
-  rows.length > 1 && rows.every((pressure) => !pressure.owner?.name && !pressure.owner?.accountId);
-
-const oneIncidentEach = (rows: readonly FollowUpPressure[]): boolean =>
-  rows.length > 1 && rows.every((pressure) => pressure.incidents === 1 && !pressure.cameBack);
-
-const sameOnEveryRow = (rows: readonly FollowUpPressure[]): string | undefined => {
-  const said = [
-    noOwner(rows) ? 'none has an owner' : '',
-    oneIncidentEach(rows) ? 'each answers one incident' : '',
-  ].filter(Boolean);
-  return said.length ? `Of these follow-ups, ${said.join(', and ')}.` : undefined;
-};
-
 export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
-  const counts = COUNTS.filter((column) => !isAllZero(column, rows));
-  const columns: Column[] = [
-    { title: 'Rank', cell: (p) => <Text weight="bold">{String(p.rank)}</Text>, width: 5 },
-    {
-      title: 'Follow-up',
-      cell: (p) => <FollowUpCell pressure={p} allProposed={allProposed} onOpen={onOpen} />,
-      width: 42,
-    },
-    { title: 'Open', cell: (p) => <OpenCell pressure={p} /> },
-    ...(noOwner(rows)
-      ? []
-      : [{ title: 'Owner', cell: (p: FollowUpPressure) => <Person person={p.owner} /> }]),
-    { title: 'Label', cell: (p) => <Text>{p.priorityName ?? '–'}</Text> },
-    ...(oneIncidentEach(rows)
-      ? []
-      : [
-          {
-            title: 'Incidents',
-            cell: (p: FollowUpPressure) => <IncidentsCell pressure={p} />,
-          },
-        ]),
-    ...counts,
+  const cells = (p: FollowUpPressure): ReactNode[] => [
+    <Text key="rank" weight="bold">
+      {String(p.rank)}
+    </Text>,
+    <FollowUpCell key="follow-up" pressure={p} allProposed={allProposed} onOpen={onOpen} />,
+    <OpenCell key="open" pressure={p} />,
+    <OwnerCell key="owner" pressure={p} />,
+    <Text key="label">{p.priorityName ?? ''}</Text>,
+    <IncidentsCell key="incidents" pressure={p} />,
+    <HitCell key="hits" pressure={p} />,
+    <Count key="waiting" count={p.workWaiting} />,
+    <Count key="plans" count={p.plansChanged} />,
   ];
-  const same = sameOnEveryRow(rows);
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
-      <ZeroLine rows={rows} same={same} onPair={onPair} />
+      <ZeroLine rows={rows} onPair={onPair} />
       <Table
-        columns={columns.map((column) => column.title)}
-        widths={columns.map((column) => column.width)}
-        rows={rows.map((pressure) =>
-          row(pressure.followUp.id, ...columns.map((column) => column.cell(pressure))),
-        )}
+        columns={[...RANKED_COLUMNS]}
+        widths={WIDTHS}
+        rows={rows.map((pressure) => row(pressure.followUp.id, ...cells(pressure)))}
         empty={EMPTY.hurtsMost}
       />
       {rows.length > 0 ? <InJira href={backlogSearch} /> : null}
