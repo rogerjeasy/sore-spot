@@ -172,6 +172,29 @@ describe('receiveBackfill', () => {
     expect(again.filesProposed).toBe(0);
     expect(state.comments).toHaveLength(1);
   });
+  it('never proposes the files the whole repository shares, and at most 10 a key', async () => {
+    const code = Array.from({ length: 12 }, (_, i) => `modules/m${i}/init.pp`);
+    await receiveBackfill(
+      request([
+        {
+          key: 'WMF-1',
+          paths: ['CONTRIBUTORS', '.rubocop.yml', 'rake_modules/tasks/spdx.rb', ...code],
+          commits: 3,
+        },
+      ]),
+      undefined,
+    );
+    expect(state.proposals[0]?.paths).toEqual(code.slice(0, 10));
+  });
+  it('proposes nothing for an umbrella task named by more than 50 commits', async () => {
+    const reply = await receiveBackfill(
+      request([{ ref: 'T216140', paths: ['modules/varnish/manifests/a.pp'], commits: 51 }]),
+      undefined,
+    );
+    expect(reply).toMatchObject({ matched: 1, filesProposed: 0 });
+    expect(state.proposals).toHaveLength(0);
+    expect(state.comments).toHaveLength(0);
+  });
   it('a scoped pairing proposes only to sore spots of its own repository', async () => {
     state.places = [{ soreSpotId: 's1', repository: 'acme/other', status: 'approved' }];
     const reply = await receiveBackfill(request([{ key: 'WMF-1', paths: ['a.pp'], commits: 1 }]), {
@@ -202,6 +225,22 @@ describe('receivePullRequestFiles, from a scoped pairing', () => {
       soreSpots: 0,
       proposed: 0,
     });
+  });
+  it('leaves out the files the whole repository shares', async () => {
+    const reply = await receivePullRequestFiles(
+      { ...merged, paths: ['CHANGELOG.md', '.github/workflows/ci.yml', 'a.pp', 'yarn.lock'] },
+      undefined,
+    );
+    expect(reply).toMatchObject({ soreSpots: 1, proposed: 1 });
+    expect(state.proposals[0]?.paths).toEqual(['a.pp']);
+  });
+  it('proposes nothing when it changed only files the whole repository shares', async () => {
+    const reply = await receivePullRequestFiles(
+      { ...merged, paths: ['CONTRIBUTORS', 'Gemfile.lock'] },
+      undefined,
+    );
+    expect(reply).toMatchObject({ proposed: 0 });
+    expect(state.proposals).toHaveLength(0);
   });
   it('the shared secret proposes as before', async () => {
     state.places = [{ soreSpotId: 's1', repository: REPOSITORY, status: 'approved' }];

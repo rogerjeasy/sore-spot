@@ -23,6 +23,7 @@ import {
   callBridge,
 } from '../../github/src/bridge.mjs';
 import { readInputs } from '../../github/src/context.mjs';
+import { isRepositoryWide } from '../../github/src/fixFileRules.mjs';
 import { IDS_PER_PREFLIGHT, preflightBatches } from '../../github/src/preflight.mjs';
 import { extraKeyPattern, keysIn, refsIn } from '../../github/src/keys.mjs';
 import { runMode } from '../../github/src/modes.mjs';
@@ -77,9 +78,10 @@ describe('which files are kept', () => {
   ])('%s matches %s: %s', (glob, path, matched) => {
     expect(globToRegExp(glob).test(path)).toBe(matched);
   });
-  it('leaves out lock files, vendored and built code by default', () => {
+  it('leaves out vendored and built code by default, and lock files as repository-wide', () => {
     const noise = ignoreTest(DEFAULT_IGNORE);
-    expect(['package-lock.json', 'node_modules/x/i.js', 'app.min.js'].every(noise)).toBe(true);
+    expect(['node_modules/x/i.js', 'app.min.js'].every(noise)).toBe(true);
+    expect(isRepositoryWide('package-lock.json')).toBe(true);
     expect(noise('modules/varnish/manifests/instance.pp')).toBe(false);
   });
 });
@@ -116,7 +118,7 @@ describe('reading the history', () => {
     tracked.add('modules/varnish/manifests/wikimedia_vcl.pp');
     const noise = ignoreTest(DEFAULT_IGNORE);
     const { groups } = groupCommits(parseLog(LOG), {
-      keep: (path) => tracked.has(path) && !noise(path),
+      keep: (path) => tracked.has(path) && !noise(path) && !isRepositoryWide(path),
       extra: extraKeyPattern('Bug: (T\\d+)'),
     });
     expect(groups.map(toItem)).toEqual([
@@ -136,9 +138,12 @@ describe('reading the history', () => {
     expect(groups).toEqual([]);
     expect(skipped).toBe(2);
   });
-  it('sends at most 50 files a key, and 25 keys a request', () => {
+  it('sends at most 10 files a key, says how many were left out, and 25 keys a request', () => {
     const files = new Map(Array.from({ length: 70 }, (_, i) => [`f${i}.ts`, 1]));
-    expect(toItem({ key: 'AB-1', commits: 1, files }).paths).toHaveLength(FILES_PER_KEY);
+    const item = toItem({ key: 'AB-1', commits: 1, files });
+    expect(item.paths).toHaveLength(FILES_PER_KEY);
+    expect(item.leftOut).toBe(60);
+    expect(batches('acme/api', [item])[0]?.items[0]).not.toHaveProperty('leftOut');
     const items = Array.from({ length: 60 }, (_, i) => ({
       key: `AB-${i + 1}`,
       commits: 1,
@@ -164,6 +169,9 @@ const world = {
   slept: [] as number[],
   shallow: false,
   known: [] as string[],
+  /** Another history and other files, for one test. */
+  history: undefined as string | undefined,
+  tracked: undefined as string[] | undefined,
 };
 
 const sha = (letter: string) => letter.repeat(40);
@@ -207,8 +215,8 @@ function replyTo(request: Record<string, unknown>) {
 
 function fakeGit(args: string[]): string {
   if (args[0] === 'rev-parse') return world.shallow ? 'true\n' : 'false\n';
-  if (args[0] === 'ls-files') return `${TRACKED.join('\0')}\0`;
-  if (args[0] === 'log') return args.includes('--no-merges') ? HIT_LOG : LOG;
+  if (args[0] === 'ls-files') return `${(world.tracked ?? TRACKED).join('\0')}\0`;
+  if (args[0] === 'log') return args.includes('--no-merges') ? HIT_LOG : (world.history ?? LOG);
   throw new Error(`unexpected git ${args.join(' ')}`);
 }
 
@@ -261,6 +269,8 @@ beforeEach(() => {
   world.slept = [];
   world.shallow = false;
   world.known = ['FERN-15', 'T216140'];
+  world.history = undefined;
+  world.tracked = undefined;
 });
 
 describe('mode backfill', () => {
@@ -447,6 +457,67 @@ describe('mode backfill', () => {
       { kind: 'backfill', repository: 'wikimedia/operations-puppet' },
       { kind: 'backfill_hits', repository: 'wikimedia/operations-puppet' },
     ]);
+  });
+});
+
+describe('what a key may propose', () => {
+  const WIKIMEDIA = {
+    'INPUT_EXTRA-KEY-PATTERN': 'Bug: (T\\d+)',
+    INPUT_REPOSITORY: 'wikimedia/operations-puppet',
+  };
+  const line = (sha: string, message: string, paths: string[]) =>
+    `\x1e${sha}\x1f${message}\n\x1d\n\n${paths.join('\n')}\n`;
+  const code = Array.from({ length: 14 }, (_, i) => `modules/m${i}/init.pp`);
+  /** T349619: an umbrella task. T216140: a fix with 14 files of its own and the noise. */
+  const umbrella = Array.from({ length: 51 }, (_, i) =>
+    line(`u${i}`, `Tidy ${i}\n\nBug: T349619`, ['CONTRIBUTORS', `modules/u${i}/init.pp`]),
+  );
+  const fix = code.map((path, i) =>
+    line(`f${i}`, 'Faster VCL\n\nBug: T216140', [
+      ...code.slice(0, i + 1),
+      'CONTRIBUTORS',
+      '.rubocop.yml',
+      'rake_modules/tasks/spdx.rb',
+    ]),
+  );
+
+  beforeEach(() => {
+    world.history = [...umbrella, ...fix].join('');
+    world.tracked = [
+      ...code,
+      ...Array.from({ length: 51 }, (_, i) => `modules/u${i}/init.pp`),
+      'CONTRIBUTORS',
+      '.rubocop.yml',
+      'rake_modules/tasks/spdx.rb',
+    ];
+    world.known = ['T349619', 'T216140'];
+  });
+
+  it('never sends the files the whole repository shares', async () => {
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const sent = world.sent.find((request) => request.kind === 'backfill');
+    const paths = (sent?.items as Array<{ paths: string[] }>).flatMap((item) => item.paths);
+    for (const noise of ['CONTRIBUTORS', '.rubocop.yml', 'rake_modules/tasks/spdx.rb'])
+      expect(paths).not.toContain(noise);
+  });
+  it('proposes nothing for an umbrella task, and says so', async () => {
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const preflight = world.sent.find((request) => request.kind === 'backfill_keys');
+    expect(preflight?.refs).toEqual(['T216140']);
+    const summary = world.summary.join('\n');
+    expect(summary).toContain('T349619: 51 commits — an umbrella task, no files proposed.');
+    expect(summary).toMatch(/named by more than 50 commits/);
+    expect(world.log.join('\n')).toContain('T349619: 51 commits — an umbrella task');
+  });
+  it('sends the 10 files a key changed most, and says how many were left out', async () => {
+    expect(await runMode(deps(WIKIMEDIA))).toBe(0);
+    const sent = world.sent.find((request) => request.kind === 'backfill');
+    expect(sent?.items).toEqual([{ ref: 'T216140', commits: 14, paths: code.slice(0, 10) }]);
+    const summary = world.summary.join('\n');
+    expect(summary).toContain(
+      '1 key changed more than 10 files: only the 10 it changed most are proposed, and 4 files it changed less often were left out.',
+    );
+    expect(summary).toMatch(/\| T216140 \| 14 \| 10 of 14 \|/);
   });
 });
 

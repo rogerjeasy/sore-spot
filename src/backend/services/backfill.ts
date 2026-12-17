@@ -17,6 +17,7 @@ import { isSilent } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
 import type { KnownWorkItem, NamedBy } from '../../core/backfillMatch';
 import { backfillLine, knownNames, soreSpotsNamed } from '../../core/backfillMatch';
+import { FILES_PER_KEY, isRepositoryWide, UMBRELLA_COMMITS } from '../../core/fixFileRules';
 import { isPlainPath } from '../../core/paths';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItems, listRolesOf } from '../store/catalogue/workItems';
@@ -25,7 +26,7 @@ import type { SoreSpotWithState } from '../store/rows';
 import { requestChange } from '../writer/effects';
 import type { ScopeBinding } from './bridgeScope';
 import { soreSpotsInScope } from './bridgeScope';
-import { MAX_FILES, proposeFiles } from './fixFiles';
+import { proposeFiles } from './fixFiles';
 
 /** The roles whose commits say where a sore spot sits: its fix and its follow-up. */
 const ROLES = new Set(['fix', 'follow_up']);
@@ -64,12 +65,21 @@ interface Proposed {
   paths: string[];
 }
 
+/**
+ * The files one key proposes: none for an umbrella task, never the files the whole repository
+ * shares, and at most the ten its commits changed most. The Action already did the same; an
+ * older one did not.
+ */
 async function proposeItem(
   soreSpot: SoreSpotWithState,
   item: BackfillItem,
   repository: string,
 ): Promise<string[]> {
-  const paths = item.paths.filter(isPlainPath).slice(0, MAX_FILES);
+  if (item.commits > UMBRELLA_COMMITS) return [];
+  const paths = item.paths
+    .filter((path) => isPlainPath(path) && !isRepositoryWide(path))
+    .slice(0, FILES_PER_KEY);
+  if (paths.length === 0) return [];
   const { added } = await proposeFiles({
     soreSpot,
     paths,

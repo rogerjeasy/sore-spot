@@ -11,6 +11,7 @@
 import type { BridgeFixFilesReply, BridgeFixFilesRequest } from '../../shared/bridge/protocol';
 import { isSilent } from '../../shared/domain';
 import { plural, wordFor } from '../../shared/format';
+import { isRepositoryWide } from '../../core/fixFileRules';
 import { isPlainPath } from '../../core/paths';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { findWorkItemByKey, listRolesOfWorkItems } from '../store/catalogue/workItems';
@@ -95,7 +96,9 @@ async function proposeTo(
   soreSpot: SoreSpotWithState,
   request: BridgeFixFilesRequest,
 ): Promise<number> {
-  const paths = request.paths.filter(isPlainPath);
+  // A lock file, a lint or CI setting: the whole repository's, not the fix's.
+  const paths = request.paths.filter((path) => isPlainPath(path) && !isRepositoryWide(path));
+  if (paths.length === 0) return 0;
   if (paths.length > MAX_FILES) {
     await tellTooLarge(soreSpot, request);
     return 0;

@@ -193,7 +193,8 @@ fix, its changed files are proposed the same way, renamed files under their new 
 follow-up is the cure, not the fix, so naming one proposes nothing, and a healed sore spot
 takes nothing. The review says "From pull request #12 in acme/payments", and the owner
 approves them like any reported file, or at once with "Approve all from pull request #12",
-under their own name. A
+under their own name. The files the whole repository shares (lock files, lint and CI
+settings, `CONTRIBUTORS` and the like; see backfill below) are never proposed. A
 pull request of more than 50 files proposes nothing; the comment says to name them at review.
 
 Where Jira Service Management mirrors Bitbucket Pipelines deployments as "[System] Change"
@@ -333,8 +334,14 @@ workflow.
 - **A merged pull request** sends the files it left in place, as on Bitbucket.
 - **Past commits, on day one.** `mode: backfill`, run by hand in a checkout with the whole
   history, reads `git log` (three years by default), groups the files each commit changed by
-  the Jira keys its message names, and leaves out files no longer there, lock files and
-  vendored code. With `extra-key-pattern` it also reads another tracker's ids, such as
+  the Jira keys its message names, and leaves out files no longer there, vendored code, and
+  the files the whole repository shares: lock files, lint, format and CI settings,
+  `CONTRIBUTORS`, `LICENSE`, the root `README` and tooling folders such as `rake_modules/`
+  (one list, `github/src/fixFileRules.mjs`, which Sore Spot also applies to merged pull
+  requests). A key named by more than 50 commits is an umbrella task, not one fix: it proposes
+  nothing, and the summary says so ("T349619: 595 commits — an umbrella task, no files
+  proposed"). A key proposes at most the 10 files it changed most, and the summary says how
+  many were left out. With `extra-key-pattern` it also reads another tracker's ids, such as
   Wikimedia's "Bug: T216140"; Sore Spot matches such an id only in the summary of an
   incident, fix or follow-up it already knows. A key that is an incident, its fix or its
   follow-up proposes its files to that sore spot, for the owner to approve. A preflight sends
