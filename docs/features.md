@@ -8,12 +8,12 @@ the pull request check, how it is built and how to run it.
 
 | Place                         | Forge module                                     | What it is for                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, why a follow-up ranks, Settings                         |
+| Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, why a follow-up ranks, Settings                           |
 | A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why                                     |
-| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by cost. Empty on linked incidents and alerts                                                                |
+| Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by cost. Empty on linked incidents and alerts                                                                    |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below)                                                             |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it)                                            |
-| Rovo                          | `rovo:agent`, `action` × 7                       | "Which unfinished follow-ups cost the most?", "I am about to change a file. What should I know?"                                                                |
+| Rovo                          | `rovo:agent`, `action` × 7                       | "Which unfinished follow-ups cost the most?", "I am about to change a file. What should I know?"                                                                   |
 | Outside coding agents         | `rovo:mcp`, `rovo:skill`                         | The same seven tools over MCP, and a skill (using four of them) that tells an agent to check first                                                                 |
 | Automation                    | `automation:actionProvider`, `action`            | The eighth `action`, "Tell Sore Spot a deployment succeeded": the pulse looks at one work item now                                                                 |
 | Forge's model                 | `llm`                                            | An optional first draft of a card's words, which the owner adopts or ignores                                                                                       |
@@ -98,7 +98,7 @@ follow-ups ("WMR-1 Varnish redirected every upload and maps request · follow-up
 On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
 spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
-beside a state's lozenge says what the change meant ("✓ Healed  Every follow-up is in
+beside a state's lozenge says what the change meant ("✓ Healed Every follow-up is in
 production: changes are no longer warned"), never the state's word again.
 
 ## What a person sees, and what an agent is told
