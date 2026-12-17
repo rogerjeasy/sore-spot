@@ -21,10 +21,12 @@ vi.mock('../../src/backend/store/db', () => ({
   newId: () => 'id',
   nowIso: () => '2026-12-16T00:00:00.000Z',
 }));
-vi.mock('../../src/backend/jira/writes', () => ({
-  addComment: async () => {
+vi.mock('../../src/backend/jira/comments', () => ({
+  addCommentOnce: async () => {
     db.comments += 1;
   },
+}));
+vi.mock('../../src/backend/jira/writes', () => ({
   linkBlockedBy: async () => undefined,
   unlinkBlockedBy: async () => undefined,
   notifyAboutIssue: async () => undefined,
