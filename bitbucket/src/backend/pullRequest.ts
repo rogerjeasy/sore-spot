@@ -18,13 +18,15 @@ export interface PullRequestRef {
 }
 
 /**
- * Bitbucket's REST API gives a pull request's head commit in 12 characters; an event may give
- * all 40. Both are cut to 12, so the card and the merge check always name the same commit.
+ * A commit hash as Bitbucket gave it, lower case: 40 or 64 characters from an event or the
+ * commit API, 12 from the pull request API. A short one is never compared: `fullSha` resolves
+ * it first, so a confirmation always names the whole commit.
  */
-export const shortSha = (hash: unknown): string | undefined =>
-  typeof hash === 'string' && /^[0-9a-f]{12,64}$/i.test(hash)
-    ? hash.slice(0, 12).toLowerCase()
-    : undefined;
+export const commitHash = (hash: unknown): string | undefined =>
+  typeof hash === 'string' && /^[0-9a-f]{12,64}$/i.test(hash) ? hash.toLowerCase() : undefined;
+
+/** Whole hashes are 40 (SHA-1) or 64 (SHA-256) characters. */
+export const isFullSha = (hash: string): boolean => hash.length === 40 || hash.length === 64;
 
 export interface PullRequestChange {
   repository: string;
@@ -160,6 +162,26 @@ async function agentFlag(
   return made === false ? {} : { byAgent: made };
 }
 
+/**
+ * The whole hash of the pull request's head commit. An abbreviated one is resolved through the
+ * commit API; if that fails, no head is sent, and an agent's pull request is asked again.
+ */
+export async function fullSha(
+  ref: PullRequestRef,
+  hash: string | undefined,
+): Promise<string | undefined> {
+  if (!hash || isFullSha(hash)) return hash;
+  try {
+    const commit = await getJson<{ hash?: string }>(
+      route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/commit/${hash}`,
+    );
+    const whole = commitHash(commit.hash);
+    return whole && isFullSha(whole) && whole.startsWith(hash) ? whole : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function readChange(ref: PullRequestRef): Promise<PullRequestChange> {
   const read = getJson<PullRequest>(
     route`/2.0/repositories/${ref.workspaceId}/${ref.repositoryId}/pullrequests/${ref.pullRequestId}`,
@@ -172,7 +194,7 @@ export async function readChange(ref: PullRequestRef): Promise<PullRequestChange
       read.catch(() => ({})),
     ),
   ]);
-  const headSha = ref.headSha ?? shortSha(pullRequest.source?.commit?.hash);
+  const headSha = await fullSha(ref, ref.headSha ?? commitHash(pullRequest.source?.commit?.hash));
   return {
     repository: pullRequest.destination?.repository?.full_name ?? ref.repositoryId,
     pullRequestId: ref.pullRequestId,

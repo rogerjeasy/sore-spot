@@ -76,21 +76,33 @@ export async function callBridge<R extends BridgeReply>(
   }
 }
 
-/** Forge's and Node's names for a fetch that made no connection. */
-const NOT_CONNECTED_NAMES = new Set(['FUNCTION_FETCH_ERR', 'ConnectTimeoutError']);
-const NOT_CONNECTED_CODES =
-  /^(ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|EPIPE|UND_ERR_)/;
+/** Failures before any byte reached Sore Spot: only these let the merge through unchecked. */
+const BEFORE_CONNECTING =
+  /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
+/**
+ * Failures after a connection may have been made: a reset, a broken pipe, a socket timeout, or
+ * Forge's own fetch error ("socket hang up"). Sore Spot may be up, so the check pings it.
+ */
+const MAYBE_CONNECTED = /^(ECONNRESET|EPIPE|ETIMEDOUT|UND_ERR_)/;
 
-/** A failure of the network itself, never a bug: only this lets the merge through unchecked. */
-function notConnected(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  const code = (error as { code?: unknown }).code;
-  return (
-    NOT_CONNECTED_NAMES.has(error.name) ||
-    (typeof code === 'string' && NOT_CONNECTED_CODES.test(code)) ||
-    // undici: "fetch failed", with the network's own error as its cause.
-    (error instanceof TypeError && error.message === 'fetch failed')
-  );
+const codeOf = (error: Error): string =>
+  String((error as { code?: unknown }).code ?? error.message ?? '');
+
+/** How a failed fetch failed. undici's "fetch failed" is judged by the error it wraps. */
+function failureOf(error: unknown): 'not connected' | 'slow' | 'other' {
+  if (!(error instanceof Error)) return 'other';
+  if (error instanceof TypeError && error.message === 'fetch failed') {
+    const cause = (error as { cause?: unknown }).cause;
+    return cause instanceof Error
+      ? failureOf(cause) === 'not connected'
+        ? 'not connected'
+        : 'slow'
+      : 'slow';
+  }
+  if (error.name === 'ConnectTimeoutError' || BEFORE_CONNECTING.test(codeOf(error)))
+    return 'not connected';
+  if (error.name === 'FUNCTION_FETCH_ERR' || MAYBE_CONNECTED.test(codeOf(error))) return 'slow';
+  return 'other';
 }
 
 /** One POST. Any other error is thrown as it is, and holds the merge. */
@@ -99,7 +111,12 @@ async function send(url: string, headers: Record<string, string>, body: string) 
     const response = await fetch(url, { method: 'POST', headers, body });
     return { status: response.status, ok: response.ok, text: await response.text() };
   } catch (error) {
-    if (!notConnected(error)) throw error;
+    const failure = failureOf(error);
+    if (failure === 'other') throw error;
+    if (failure === 'slow')
+      throw new BridgeSlow(
+        `Sore Spot's connection failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
     throw new BridgeNotConnected(
       `Sore Spot could not be reached: ${error instanceof Error ? error.message : String(error)}`,
     );

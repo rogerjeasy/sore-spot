@@ -15,7 +15,7 @@ import { BridgeSlow, BridgeUnreachable, callBridge } from './bridgeClient';
 import type { Pairing } from './pairing';
 import { readPairing } from './pairing';
 import type { PullRequestChange, PullRequestRef } from './pullRequest';
-import { readChange, shortSha } from './pullRequest';
+import { readChange, commitHash } from './pullRequest';
 
 export interface MergeCheckEvent {
   workspace?: { uuid?: string };
@@ -30,7 +30,7 @@ interface MergeCheckResult {
 
 /** The head commit the event names, when it names one: the commit this merge check is for. */
 function headOf(event: MergeCheckEvent): { headSha?: string } {
-  const headSha = shortSha(event.pullrequest?.source?.commit?.hash);
+  const headSha = commitHash(event.pullrequest?.source?.commit?.hash);
   return headSha ? { headSha } : {};
 }
 

@@ -27,7 +27,7 @@ The Wikimedia sample is called **Wikimedia's public record** everywhere.
 | Place                         | Forge module                                     | What it is for                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, why a follow-up ranks, Settings                           |
-| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge on the collapsed header says what applies   |
+| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge on the collapsed header says what applies    |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by cost. Empty on linked incidents and alerts                                                                    |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below)                                                             |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it)                                            |
@@ -530,7 +530,7 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   error. In a pull request checked in batches, a later batch that cannot reach Sore Spot never
   passes a merge an earlier batch held.
 - **It names the pull request and its head commit.** Each check sends the pull request, its
-  head commit (12 characters), whether an agent made it, and which batch of how many it is;
+  whole head commit (a 12-character one from Bitbucket's API is resolved first), whether an agent made it, and which batch of how many it is;
   an answer on the card sends the pull request and head commit too.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and
   refuses more, so the paths go 500 a request and the replies are put back together: every

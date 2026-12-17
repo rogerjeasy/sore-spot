@@ -117,8 +117,10 @@ describe('what the merge check sends', () => {
       }),
     );
   });
-  it('takes the head commit from the merge check event, cut to the 12 characters Bitbucket’s API gives', () => {
-    expect(refOf(event('ABCDEF0123456789abcdef0123456789abcdef01')).headSha).toBe('abcdef012345');
+  it('takes the whole head commit from the merge check event, never a cut one', () => {
+    expect(refOf(event('ABCDEF0123456789abcdef0123456789abcdef01')).headSha).toBe(
+      'abcdef0123456789abcdef0123456789abcdef01',
+    );
     expect(refOf(event()).headSha).toBeUndefined();
   });
   it('a change by a person sends no agent flag; one whose commits could not be read sends "unknown"', async () => {

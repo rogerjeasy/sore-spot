@@ -53,13 +53,35 @@ describe('callBridge', () => {
   });
   it.each([
     ['undici', Object.assign(new TypeError('fetch failed'), { cause: new Error('ECONNREFUSED') })],
-    ['Forge', Object.assign(new Error('socket hang up'), { name: 'FUNCTION_FETCH_ERR' })],
+    [
+      'a connect time-out',
+      Object.assign(new Error('connect'), { code: 'UND_ERR_CONNECT_TIMEOUT' }),
+    ],
     ['a refused socket', Object.assign(new Error('connect'), { code: 'ECONNREFUSED' })],
     ['an unknown host', Object.assign(new Error('getaddrinfo'), { code: 'ENOTFOUND' })],
   ])('could not connect (%s): Sore Spot out of reach', async (_what, failure) => {
     net.respond = () => Promise.reject(failure);
     await expect(call()).rejects.toBeInstanceOf(BridgeNotConnected);
   });
+  it.each([
+    ['Forge', Object.assign(new Error('socket hang up'), { name: 'FUNCTION_FETCH_ERR' })],
+    ['a reset', Object.assign(new Error('read'), { code: 'ECONNRESET' })],
+    ['a broken pipe', Object.assign(new Error('write'), { code: 'EPIPE' })],
+    ['a socket error', Object.assign(new Error('other side closed'), { code: 'UND_ERR_SOCKET' })],
+    [
+      'undici, mid-request',
+      Object.assign(new TypeError('fetch failed'), {
+        cause: Object.assign(new Error('reset'), { code: 'ECONNRESET' }),
+      }),
+    ],
+    ['undici, no cause', new TypeError('fetch failed')],
+  ])(
+    'a failure after connecting (%s) is too slow, to be confirmed by a ping',
+    async (_what, failure) => {
+      net.respond = () => Promise.reject(failure);
+      await expect(call()).rejects.toBeInstanceOf(BridgeSlow);
+    },
+  );
   it('any other error is not "out of reach": it is thrown as it is, and holds the merge', async () => {
     net.respond = () => Promise.reject(new RangeError('a bug'));
     const error = await call().catch((caught: unknown) => caught);
