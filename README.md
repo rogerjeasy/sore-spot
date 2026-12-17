@@ -59,6 +59,12 @@ bug fixes, because nothing they did made it go away
   Wikimedia 4.1×, GitLab.com 2.3×). Design committed before any outcome was computed.
   Association, not cause.
   [evidence/replay-baseline](evidence/replay-baseline/RESULTS.md).
+- **That the risk ends when the follow-up closes was not shown.** A pre-registered follow-up
+  study found fix files still 2.8× as likely as matched files to be hit by a later incident's
+  fix in the year after the follow-up closed, against 3.2× while it was open (ratio 0.88,
+  95% CI 0.65–1.22). Close dates record Done, not deployment, so it does not test Sore Spot's
+  own rule, and it does not support it either.
+  [evidence/replay-after-close](evidence/replay-after-close/RESULTS.md).
 - **Ordinary churn is not the signal.** Fix files were changed again while the follow-up was
   open in 86.5% (Wikimedia) and 81.6% (GitLab.com) of cases, but against the same baseline
   that is only 1.3× matched files: busy code keeps changing. We no longer quote it as impact.
