@@ -49,7 +49,8 @@ export const ConfirmAll = ({ cards, onChanged }: { cards: CardView[]; onChanged:
   const [said, setSaid] = useState<string>();
   const waiting = answersToConfirm(cards, viewer);
   const mine = waiting.filter((each) => !each.blocked);
-  if (waiting.length === 0) return null;
+  // Once confirmed, the cards reload with nothing waiting; what was confirmed stays said.
+  if (waiting.length === 0) return said ? <Notice>{<Text>{said}</Text>}</Notice> : null;
   const confirm = async () => {
     const done = await run(async () => {
       const answerIds = waiting.map((each) => each.answer.id);
