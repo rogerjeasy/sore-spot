@@ -36,10 +36,7 @@ export const GadgetEdit = () => {
           defaultValue={saved ?? 'auto'}
           options={WORLD_CHOICES}
         />
-        <Text>
-          The ranking rule is the same either way: work that hits a follow-up&apos;s code most comes
-          first.
-        </Text>
+        <Text>The ranking rule is the same either way.</Text>
         <FormFooter>
           <Button appearance="primary" type="submit">
             Save

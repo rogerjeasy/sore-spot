@@ -150,4 +150,10 @@ export interface GadgetView {
   world: World;
   numbers: BoardNumbers;
   top: FollowUpPressure[];
+  /** One short reason a row, beside it: how it compares with its neighbour (rankWords). */
+  reasons: string[];
+  /** The gadget was set to one world, rather than left on the default. */
+  pinned: boolean;
+  /** This site has sore spots of its own. */
+  siteHasRecords: boolean;
 }

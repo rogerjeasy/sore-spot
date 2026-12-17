@@ -8,10 +8,16 @@ import { numberColumn } from '../components/styles';
 import { TargetMark } from '../components/Target';
 
 /**
- * One follow-up on a narrow dashboard: its rank, its link, and its counts in one line. The
- * counts already say its label, beside the rank, so the label is not said twice.
+ * One follow-up on a narrow dashboard: its rank, its link, its counts in one line, and one line
+ * of why it ranks there. The counts already say its label, so the label is not said twice.
  */
-export const PressureRow = ({ pressure }: { pressure: FollowUpPressure }) => (
+export const PressureRow = ({
+  pressure,
+  reason,
+}: {
+  pressure: FollowUpPressure;
+  reason?: string;
+}) => (
   <Inline space="space.100" alignBlock="start">
     <Box xcss={numberColumn}>
       <Text weight="bold">{String(pressure.rank)}</Text>
@@ -23,6 +29,7 @@ export const PressureRow = ({ pressure }: { pressure: FollowUpPressure }) => (
         {pressure.declined ? null : <TargetMark target={pressure.target} />}
         <Quiet>{compactLine(pressure)}</Quiet>
       </Inline>
+      {reason ? <Text size="small">{reason}</Text> : null}
     </Stack>
   </Inline>
 );

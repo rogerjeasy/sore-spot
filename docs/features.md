@@ -43,7 +43,9 @@ The Wikimedia sample is called **Wikimedia's public record** everywhere.
 The gadget's one setting, **Which records**: this site's own (the default, which shows the
 public sample until the site has records of its own), this site's only, or the public sample.
 Jira asks for it to be saved once, when the gadget is added. The ranking rule is the same
-either way.
+either way. A gadget set to the sample on a site with records of its own says so on its face,
+and how to change it. Each row carries one short reason from the same rule: "Above WMR-11 by
+age only", "Above WMR-16 on hits: 10 against 2".
 
 States have one set of colours on every screen: open red, waiting yellow, healed green,
 proposed grey. A proposed sore spot is called **To review** everywhere a person reads it.
