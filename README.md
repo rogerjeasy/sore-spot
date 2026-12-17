@@ -20,7 +20,9 @@ the fix reaches production.**
 **[For judges](#for-judges)** · **[The evidence](#the-evidence-including-the-misses)** ·
 **[Watch it heal](#one-loop-run-live-on-17-december-2026)**
 
-<!-- Demo video: add the public YouTube link here once uploaded. -->
+<a href="https://youtu.be/F1YT33jlR7c"><img src="docs/images/video.png" width="720" alt="Watch the 3-minute demo of Sore Spot on YouTube"></a>
+
+**[▶ Watch the 3-minute demo](https://youtu.be/F1YT33jlR7c)**: the whole loop, run live on the production app.
 
 </div>
 
@@ -38,7 +40,7 @@ the fix reaches production.**
 | Design                       | Three verbs, three states, one short card. "Start here" walks a judge through the whole loop in three steps, on real public data. "Done, not deployed" is its own state, and every ranking says why                                                            | [Try it](#try-it-in-three-minutes), [What it does](#what-it-does-warn-weigh-heal)                                         |
 | Potential impact             | Atlassian's own handbook describes this exact gap. Fix files were **2.4×** as likely as matched files to draw the next incident while the follow-up was open. On a real site's own records, day one, it found a follow-up whose incident came back on 101 days | [Why it exists](#why-it-exists), [The evidence](#the-evidence-including-the-misses), [Day one](#day-one-on-your-own-site) |
 | Innovation                   | A warning that **ends when the fix ships**, counts that flow **back into Jira's own fields**, and an agent's answers that count only once a **person confirms them in Jira**                                                                                   | [How it differs](#how-it-differs)                                                                                         |
-| Presentation                 | A three-minute film of the whole loop, run live on the production app; the seven steps are written out below                                                                                                                                                   | [One loop, run live](#one-loop-run-live-on-17-december-2026)                                                              |
+| Presentation                 | [A three-minute film](https://youtu.be/F1YT33jlR7c) of the whole loop, run live on the production app; the seven steps are written out below                                                                                                                   | [One loop, run live](#one-loop-run-live-on-17-december-2026)                                                              |
 | Trust and permissions        | Reads as the person; a person stands behind every word and agent answer; no outbound calls; every scope explained                                                                                                                                              | [Trust model](#trust-model-what-it-reads-as-whom-and-why)                                                                 |
 | Bonus: Atlassian MCP         | Seven tools on the Atlassian MCP server and a skill; Claude Code checked over OAuth before editing, and its pull request waited for a person                                                                                                                   | [For coding agents](#for-coding-agents-rovo-and-mcp), [demo/](demo/README.md)                                             |
 
@@ -120,7 +122,7 @@ touched, until the follow-up reaches production.
 
 ## One loop, run live on 17 December 2026
 
-On the production app, with Wikimedia's public record loaded, and a real GitHub fork,
+[Watch it in the film](https://youtu.be/F1YT33jlR7c). On the production app, with Wikimedia's public record loaded, and a real GitHub fork,
 [rogerjeasy/operations-puppet](https://github.com/rogerjeasy/operations-puppet):
 
 1. **Dana's Monday.** The Follow-ups board ranks WMR-6 (T216140), labelled Low, first. It ties
