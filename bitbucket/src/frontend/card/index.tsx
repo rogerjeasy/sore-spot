@@ -42,7 +42,9 @@ const SoreSpot = ({ card, busy, onAnswer }: SoreSpotProps) => (
       ))}
       {card.answer ? (
         <Text>
-          {wrappable(`Answered: ${ANSWER_WORD[card.answer.kind]}. “${card.answer.line}”`)}
+          {wrappable(
+            `Answered: ${ANSWER_WORD[card.answer.kind]}.${card.answer.line ? ` “${card.answer.line}”` : ''}`,
+          )}
         </Text>
       ) : null}
       {card.answerable ? (

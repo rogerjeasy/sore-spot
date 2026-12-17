@@ -127,18 +127,24 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
       ? 'nothing'
       : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
   const form = await formOf(soreSpot, context);
-  // An answer's own words, and what it waits for, belong to the story: text written where
-  // anyone may read it leaves them out of a restricted card.
-  const hidden = input.publicOnly === true && form === 'restricted';
+  const answer = context.answers.get(soreSpot.id);
   return {
     soreSpot,
     entries: found.entries,
     counts: !found.planningOnly,
     form,
     asked,
-    answer: hidden ? undefined : context.answers.get(soreSpot.id),
+    answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
   };
 }
+
+/**
+ * An answer's own words, and what it waits for, belong to the story: text written where
+ * anyone may read it leaves them out of a restricted card. Its kind and whether a person
+ * confirmed it stay, so the answer still counts.
+ */
+const withoutWords = (answer: AnswerView | undefined): AnswerView | undefined =>
+  answer && { ...answer, line: '', waitingFor: undefined };
 
 function outcomeOf(requests: readonly CardRequest[], isCure: boolean): CheckOutcome {
   const cards = requests.map((request) => ({
