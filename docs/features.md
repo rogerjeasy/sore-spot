@@ -207,6 +207,10 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
+- **A large pull request is checked whole.** The bridge reads at most 500 paths a check and
+  refuses more, so the paths go 500 a request and the replies are put back together: every
+  card, and the worst result wins. A pull request with more files than the app reads from
+  Bitbucket does not pass, and says why: part of a change never passes for the whole.
 - **Renames** in a pull request are reported as proposals for the owner, like any other.
 - **A merged pull request** that names an incident, or its fix, sends the files it changed.
   They are proposals too, and an unpaired workspace sends nothing.
@@ -220,11 +224,17 @@ A GitHub Action, in `github/`, does the same through a pairing of its own reposi
 no install step: plain JavaScript on Node, no packages. Its README has the whole setup and a
 workflow.
 
-- **The check** reads a pull request's files and renames, writes or updates one comment with
-  the cards, and fails the step while an answer is needed, so a required status check holds
-  the merge. The answer is given in Jira, on the work item's Sore Spot panel, which the
-  comment links; re-running the job checks again. No account crosses: a GitHub user is not an
-  Atlassian account.
+- **The check** reads a pull request's files and renames, writes or updates one comment, and
+  fails the step while an answer is needed, so a required status check holds the merge. The
+  comment gives the result first, then how to answer, then one collapsed block a sore spot
+  (its key, date and title on the line; what happened, what to watch for, the follow-ups still
+  open as one short list, and the answer inside). It names no person: a pull request may be
+  public. The answer is given in Jira, on the work item's Sore Spot panel, which the comment
+  links; re-running the job checks again. With `wait-for-confirmation` (minutes, at most 30),
+  a check whose answers wait only for a person's confirmation asks again every 30 seconds and
+  passes by itself once a person confirms. A large pull request is checked whole, 500 paths a
+  request; one with more files than GitHub lists (3,000) fails, saying why. No account
+  crosses: a GitHub user is not an Atlassian account.
 - **A merged pull request** sends the files it left in place, as on Bitbucket.
 - **Past commits, on day one.** `mode: backfill`, run by hand in a checkout with the whole
   history, reads `git log` (three years by default), groups the files each commit changed by
@@ -234,7 +244,9 @@ workflow.
   incident, fix or follow-up it already knows. A key that is an incident, its fix or its
   follow-up proposes its files to that sore spot, for the owner to approve. A preflight sends
   the keys alone first, 2,000 a request, and files go only for the keys Sore Spot knows. The
-  log says "N of M keys are known to Sore Spot", counts only. Run live on the demo fork of
+  log says "N of M keys are known to Sore Spot", counts only. The job summary says first
+  "Sent to Sore Spot: N keys, M files", and folds the history's busiest keys away after it;
+  which keys were sent is never listed. Run live on the demo fork of
   Wikimedia's `operations/puppet`, it read 60,000 commits since 2019 with 11,829 keys, of
   which 6 were known to Sore Spot, and proposed 19 files to their owners. A dry run prints what would be sent, and asks nothing.
 - **A deployment** from a deploy job (`if: success()`) is written into Jira's deployment
@@ -323,7 +335,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 973 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,021 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
@@ -343,4 +355,3 @@ world and "Make your own incident" can create a project and a component. A new s
 
 The companion asks for `read:pullrequest:bitbucket`, `read:repository:bitbucket`,
 `read:workspace:bitbucket` and `storage:app`, and may fetch only Forge's web trigger hosts.
-
