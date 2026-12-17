@@ -68,7 +68,7 @@ export const ENDED = {
   beforeInstall: 'Closed before Sore Spot was installed',
   beforeInstallLine:
     'Its follow-ups were done before Sore Spot was installed. No deployment was checked.',
-  doneNoDeployment: 'Done in Jira, no code to deploy',
+  doneNoDeployment: 'Done, no code to deploy',
   doneNoDeploymentLine:
     'Its owner said the follow-ups have no code to deploy, so Done in Jira ended it.',
   /** The heading above sore spots that ended before Sore Spot was installed. */

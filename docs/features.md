@@ -415,7 +415,7 @@ either way.
   instead of a row for each (`src/shared/jiraErrorWords.ts`).
 - **Healed tab.** Done in Jira is not healed, so a sore spot whose follow-ups were done before
   Sore Spot was installed is listed apart, under "Closed before Sore Spot was installed", and
-  one that ended on Done with no code to deploy says "Done in Jira, no code to deploy". Neither
+  one that ended on Done with no code to deploy says "Done, no code to deploy". Neither
   is held to the target or asked whether it held. The tab counts only the others
   (`endedHow`, `src/shared/historyWords.ts`).
 - **Handing a follow-up to an agent.** From the follow-up's panel: assigned, with a brief
