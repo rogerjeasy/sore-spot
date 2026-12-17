@@ -12,6 +12,7 @@ import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE, zeroColumnsLine } from '../../../s
 import { Person, Quiet, WorkItemLink } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
+import { Assign } from './Assign';
 import { row } from './cells';
 
 interface CellProps {
@@ -30,6 +31,7 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
       <Button appearance="subtle" spacing="compact" onClick={() => onOpen(pressure.followUp.id)}>
         {RANK_LINK.here}
       </Button>
+      <Assign followUpId={pressure.followUp.id} />
     </Inline>
   </Stack>
 );

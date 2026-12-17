@@ -32,6 +32,7 @@ import { readChain } from '../services/chain';
 import { confirmLive } from '../services/confirmLive';
 import { decidePlaceRename } from '../services/renames';
 import { requestDraft } from '../services/drafter';
+import { assignFollowUp } from '../services/assign';
 import { agentsFor, handToAgent } from '../services/handOff';
 import { approvePullRequestFiles } from '../services/pullRequestApproval';
 import { decideRepositoryPlace } from '../services/repositoryPlaces';
@@ -165,6 +166,7 @@ const handlers: Handlers = {
   handToAgent: async (payload, caller) => ({
     message: await handToAgent(payload.followUpId, payload.agentAccountId, await caller.named()),
   }),
+  assignFollowUp: async (payload) => ({ message: await assignFollowUp(payload) }),
   getPanel: (payload, caller) => {
     if (!caller.issue) throw new UserError('This panel belongs on a work item.');
     return readPanel({

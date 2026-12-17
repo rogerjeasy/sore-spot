@@ -123,3 +123,18 @@ export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
 
 /** The link from a ranked follow-up to its pressure: what the reader will find there. */
 export const RANK_LINK = { first: 'Why it ranks first', here: 'Why it ranks here' } as const;
+
+/** "Assign" from the ranking: a lead gives a follow-up to someone, as themselves, in Jira. */
+export const ASSIGN = {
+  button: 'Assign',
+  label: 'Assign to',
+  placeholder: 'Search for a person',
+  choose: 'Choose a person to assign it to.',
+  done: (key: string, name?: string): string =>
+    name ? `${key} is assigned to ${name}.` : `${key} is assigned.`,
+  notAllowed: (key: string): string =>
+    `Jira does not let you assign ${key}. Assigning needs the "Assign work items" permission in its project; ask a project admin.`,
+  notAssignable: (key: string): string =>
+    `Jira would not assign ${key} to that person: they cannot be assigned work in its project.`,
+  unknown: 'This work item is not a follow-up Sore Spot knows.',
+} as const;

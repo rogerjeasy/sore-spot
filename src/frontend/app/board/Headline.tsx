@@ -7,6 +7,7 @@ import { Box, Button, Heading, Inline, Stack, Text } from '@forge/react';
 import { asksLine, compactLine, RANK_LINK, whyFirstLine } from '../../../shared/pressureWords';
 import type { BoardView } from '../../../shared/views/board';
 import { TargetMark } from '../../components/Target';
+import { Assign } from './Assign';
 import { sunken } from '../../components/styles';
 
 export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => {
@@ -31,9 +32,12 @@ export const Headline = ({ board, onOpen }: { board: BoardView; onOpen: (id: str
             </Text>
           ) : null}
         </Stack>
-        <Button appearance="primary" onClick={() => onOpen(first.followUp.id)}>
-          {RANK_LINK.first}
-        </Button>
+        <Stack space="space.100" alignInline="end">
+          <Button appearance="primary" onClick={() => onOpen(first.followUp.id)}>
+            {RANK_LINK.first}
+          </Button>
+          <Assign followUpId={first.followUp.id} />
+        </Stack>
       </Inline>
     </Box>
   );
