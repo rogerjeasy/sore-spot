@@ -73,7 +73,7 @@ async function staleOf(soreSpots: readonly SoreSpotWithState[]): Promise<Map<str
  * A failed effect names a work item and carries Jira's own error, which may say more than
  * the viewer may see. Only a Jira admin, who can act on it, reads the list; others the count.
  */
-async function pendingEffects(): Promise<
+export async function pendingEffects(): Promise<
   Pick<AttentionView, 'pending' | 'pendingHidden' | 'emailOff'>
 > {
   // An effect not yet tried is simply in the queue. One that failed is worth showing,
