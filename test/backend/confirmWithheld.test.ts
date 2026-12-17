@@ -206,6 +206,22 @@ describe('a verdict the search withholds', () => {
   });
 });
 
+describe('a production rollback the search withholds', () => {
+  it('vetoes every reason to confirm', async () => {
+    const offer = { item, counts: false, mayDecide: true, searchWithheld: PRODUCTION_ROLLBACK };
+    for (const reason of [
+      { deployedBeforeDone: true },
+      { evidenceKind: 'E5' as const, evidenceState: 'unclear' as const },
+      { undatedDeployment: true },
+      { deployedBeforeDone: true, evidenceKind: 'E6' as const },
+    ]) {
+      expect(await confirmOffered({ ...offer, ...reason }, settings)).toBe(false);
+      const without = { ...offer, ...reason, searchWithheld: undefined };
+      expect(await confirmOffered(without, settings)).toBe(true);
+    }
+  });
+});
+
 describe('a deployment Jira cannot date', () => {
   it('one on record before Sore Spot first looked is found, and offers the confirmation', async () => {
     jira.deployed = true;
