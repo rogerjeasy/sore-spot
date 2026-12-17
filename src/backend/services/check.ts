@@ -47,6 +47,12 @@ export interface CheckInput {
    * Then every limited sore spot takes its restricted form, whoever asked.
    */
   publicOnly?: boolean;
+  /**
+   * The result is written where the public may read it, such as a public repository's pull
+   * request. Then every sore spot takes its restricted form, shared or not: an incident's story
+   * is for the people who may open the incident, and a shared one is shared within the site.
+   */
+  publicRepository?: boolean;
 }
 
 interface Context {
@@ -92,6 +98,7 @@ function accessFor(
 
 /** With a viewer, the incident's own audience decides, so a shared sore spot is asked too. */
 async function formOf(soreSpot: SoreSpotWithState, context: Context) {
+  if (context.input.publicRepository === true) return 'restricted';
   const access = await accessFor(soreSpot, context);
   const audience = context.browsable ? 'limited' : soreSpot.audience;
   return cardFormFor({ audience, state: soreSpot.state, access });

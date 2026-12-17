@@ -9,56 +9,74 @@
  * not one per row.
  */
 import { searchIssues } from '../jira/issues';
+import { chunks } from '../jobs/budget';
 import type { SoreSpotRow } from '../store/rows';
 
 /** Ids per search: well inside JQL's length limit and one page of results each. */
 export const IDS_PER_SEARCH = 50;
-/** No screen asks about more incidents than this at once; past it, the rest are restricted. */
-export const MAX_IDS = 500;
+/** Searches asked of Jira at once, page after page, so a large board stays inside a call's time. */
+const SEARCHES_AT_ONCE = 10;
+/**
+ * No screen asks about more incidents than this at once: a hundred searches. Past it, the rest
+ * are restricted or left out, and the count of them is said (see visibleToViewer).
+ */
+export const MAX_IDS = 5_000;
 
 const NUMERIC_ID = /^\d+$/;
 
-function chunks<T>(items: readonly T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let start = 0; start < items.length; start += size)
-    result.push(items.slice(start, start + size));
-  return result;
+async function searchBatch(batch: readonly string[]): Promise<string[]> {
+  try {
+    const found = await searchIssues(`id in (${batch.join(', ')})`, {
+      as: 'user',
+      limit: batch.length,
+    });
+    return found.map((issue) => issue.id);
+  } catch {
+    return [];
+  }
+}
+
+/** The work items among these the viewer may open, and how many were past the limit. */
+async function browsableWithin(
+  issueIds: readonly string[],
+): Promise<{ browsable: Set<string>; unchecked: number }> {
+  const all = [...new Set(issueIds)].filter((id) => NUMERIC_ID.test(id));
+  const ids = all.slice(0, MAX_IDS);
+  const browsable = new Set<string>();
+  for (const page of chunks(chunks(ids, IDS_PER_SEARCH), SEARCHES_AT_ONCE)) {
+    const found = await Promise.all(page.map(searchBatch));
+    for (const id of found.flat()) browsable.add(id);
+  }
+  return { browsable, unchecked: all.length - ids.length };
 }
 
 /** The incidents among these that the viewer may open in Jira. A failed search grants none. */
 export async function browsableIncidents(incidentIds: readonly string[]): Promise<Set<string>> {
-  const ids = [...new Set(incidentIds)].filter((id) => NUMERIC_ID.test(id)).slice(0, MAX_IDS);
-  const searches = chunks(ids, IDS_PER_SEARCH).map(async (batch) => {
-    try {
-      const found = await searchIssues(`id in (${batch.join(', ')})`, {
-        as: 'user',
-        limit: batch.length,
-      });
-      return found.map((issue) => issue.id);
-    } catch {
-      return [];
-    }
-  });
-  return new Set((await Promise.all(searches)).flat());
+  return (await browsableWithin(incidentIds)).browsable;
 }
 
 /**
  * The follow-ups and the waiting work this viewer may open in Jira. A waiting row needs
  * both: the work that waits and the follow-up it waits for. A failed search grants none.
+ * `unchecked` counts the work items past the limit, never asked about, so left out.
  */
 export async function visibleToViewer<
   F extends { item: { id: string } },
   W extends { workItemId: string; followUpId: string },
->(followUps: readonly F[], waiting: readonly W[]): Promise<{ followUps: F[]; waiting: W[] }> {
+>(
+  followUps: readonly F[],
+  waiting: readonly W[],
+): Promise<{ followUps: F[]; waiting: W[]; unchecked: number }> {
   const ids = [
     ...followUps.map((followUp) => followUp.item.id),
     ...waiting.flatMap((entry) => [entry.workItemId, entry.followUpId]),
   ];
-  if (ids.length === 0) return { followUps: [], waiting: [] };
-  const may = await browsableIncidents(ids);
+  if (ids.length === 0) return { followUps: [], waiting: [], unchecked: 0 };
+  const { browsable: may, unchecked } = await browsableWithin(ids);
   return {
     followUps: followUps.filter((followUp) => may.has(followUp.item.id)),
     waiting: waiting.filter((entry) => may.has(entry.workItemId) && may.has(entry.followUpId)),
+    unchecked,
   };
 }
 

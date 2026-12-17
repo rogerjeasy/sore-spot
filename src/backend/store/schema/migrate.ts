@@ -1,6 +1,8 @@
 /**
- * Schema migrations. Every statement is idempotent, so running them twice is harmless.
- * A migration is named once and never renamed; a new table is a new name, and a new
+ * Schema migrations. Forge's migration runner records each named migration once it has run,
+ * so a migration is not run twice; the statements themselves are not all idempotent (an
+ * ALTER TABLE ... ADD COLUMN fails if run again by hand). A migration is named once and never
+ * renamed; a new table is a new name, and a new
  * schema flag makes every installation run the pending ones on its next request.
  */
 import { kvs } from '@forge/kvs';
@@ -10,8 +12,8 @@ import { TABLES } from './tables';
 const VERSION = 'v001';
 
 /**
- * Changes to tables that already exist, run in order after every table is created. Each is
- * safe to run again.
+ * Changes to tables that already exist, run in order after every table is created. Each runs
+ * once: the runner keeps its name when it has run.
  */
 const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   // A file proposed by a merged pull request has the source 'pull_request': twelve characters.

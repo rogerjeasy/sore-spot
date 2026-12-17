@@ -31,6 +31,7 @@ import { ConfirmButton } from '../components/ConfirmButton';
 import { useLoad } from '../hooks/useLoad';
 import { useRun } from '../hooks/useRun';
 import { Group } from './Group';
+import { PublicRepository } from './PublicRepository';
 
 /** Shown once: the secret is never read back. */
 const Pasted = ({ pairing }: { pairing: BridgePairing }) => (
@@ -61,13 +62,23 @@ interface RowProps {
   busy: boolean;
   onRenew?: () => void;
   onRemove: () => void;
+  isPublic?: boolean;
+  /** Absent for a pairing of many repositories: it is always public. */
+  onPublic?: (isPublic: boolean) => void;
 }
 
-const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove }: RowProps) => (
+const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...rest }: RowProps) => (
   <Inline space="space.150" alignBlock="center" shouldWrap>
     <Stack space="space.025">
       <Text weight="semibold">{name}</Text>
       <Quiet>{when}</Quiet>
+      <PublicRepository
+        id={name}
+        isPublic={rest.isPublic !== false}
+        canEdit={canEdit}
+        busy={busy}
+        onChange={rest.onPublic}
+      />
     </Stack>
     {canEdit && onRenew ? (
       <LoadingButton appearance="subtle" isLoading={busy} onClick={onRenew}>
@@ -141,9 +152,10 @@ interface PairingsProps {
   busy: boolean;
   onRenew: (pairing: ScopedPairingView) => void;
   onRemove: (id: string) => void;
+  onPublic: (id: string, isPublic: boolean) => void;
 }
 
-const Pairings = ({ view, busy, onRenew, onRemove }: PairingsProps) => (
+const Pairings = ({ view, busy, onRenew, onRemove, onPublic }: PairingsProps) => (
   <Stack space="space.100">
     {view.shared ? (
       <PairingRow
@@ -163,6 +175,10 @@ const Pairings = ({ view, busy, onRenew, onRemove }: PairingsProps) => (
         busy={busy}
         onRenew={() => onRenew(pairing)}
         onRemove={() => onRemove(pairing.id)}
+        isPublic={pairing.publicRepository}
+        onPublic={
+          pairing.host === 'github' ? (isPublic) => onPublic(pairing.id, isPublic) : undefined
+        }
       />
     ))}
   </Stack>
@@ -186,6 +202,8 @@ export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolea
       setPairing(undefined);
       setData(await call('unpairBridge', { id }));
     });
+  const setPublic = (id: string, publicRepository: boolean) =>
+    void run(async () => setData(await call('setBridgePublic', { id, publicRepository })));
   return (
     <Group
       title="The pull request check, in a code host: Bitbucket or GitHub"
@@ -206,6 +224,7 @@ export const PullRequestCheck = ({ defaultOpen = false }: { defaultOpen?: boolea
         busy={busy}
         onRenew={(each) => pair(each.host, each.scope)}
         onRemove={remove}
+        onPublic={setPublic}
       />
       {pairing ? <Pasted pairing={pairing} /> : null}
       <Problem message={failed} />

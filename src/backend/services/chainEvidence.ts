@@ -3,19 +3,13 @@
  * Recorded only when it says something new, then the lifecycle rule runs as for any evidence.
  */
 import type { GraphVerdict } from '../../core/chain';
-import { productionVerdict } from '../../core/chain';
+import { graphAddsEvidence, productionVerdict } from '../../core/chain';
 import { formatDate } from '../../shared/format';
 import type { ChainItem } from '../../shared/views/chain';
 import type { Requester } from '../requester';
 import { latestEvidence, recordEvidence } from '../store/ledger/evidence';
-import type { EvidenceRow, SoreSpotWithState } from '../store/rows';
+import type { SoreSpotWithState } from '../store/rows';
 import { settleForWorkItem } from './lifecycle';
-
-const isNew = (verdict: GraphVerdict, latest: EvidenceRow | undefined): boolean =>
-  !latest ||
-  latest.kind !== 'E2' ||
-  latest.state !== verdict.state ||
-  latest.deploymentSeq !== verdict.deployment.sequence;
 
 const readHow = (verdict: GraphVerdict, viewer: Requester): string => {
   const { deployment } = verdict;
@@ -41,7 +35,7 @@ export async function recordGraphEvidence(
   const changed: string[] = [];
   for (const item of followUps) {
     const verdict = productionVerdict(item.deployments);
-    if (!verdict || !isNew(verdict, latest.get(item.workItem.id))) continue;
+    if (!verdict || !graphAddsEvidence(verdict, latest.get(item.workItem.id))) continue;
     await recordEvidence({
       workItemId: item.workItem.id,
       kind: 'E2',

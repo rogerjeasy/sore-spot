@@ -24,3 +24,27 @@ export function productionVerdict(
   if (!newest) return undefined;
   return { state: newest.state as GraphVerdict['state'], deployment: newest };
 }
+
+/** The latest evidence Sore Spot holds for a follow-up, as far as the graph's rule needs it. */
+export interface HeldEvidence {
+  kind: string;
+  state: string;
+  deploymentSeq?: number;
+}
+
+/** Records Sore Spot writes into Jira itself: the test pipeline's (E3) and a pipeline's report (E6). */
+const OWN_RECORDS: ReadonlySet<string> = new Set(['E3', 'E6']);
+
+/**
+ * Does the graph's verdict tell Sore Spot something new? The graph also shows the deployment
+ * records Sore Spot wrote itself. Read back, such a record is the same deployment, not new
+ * evidence: kept as E2, with Jira's later date, it would sit over the pipeline's own report,
+ * and that pipeline's rollback would then be refused.
+ */
+export function graphAddsEvidence(verdict: GraphVerdict, latest: HeldEvidence | undefined) {
+  if (!latest) return true;
+  const sameDeployment =
+    latest.state === verdict.state && latest.deploymentSeq === verdict.deployment.sequence;
+  if (OWN_RECORDS.has(latest.kind)) return !sameDeployment;
+  return latest.kind !== 'E2' || !sameDeployment;
+}

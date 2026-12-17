@@ -109,6 +109,8 @@ export interface Api {
   pairBridge: { payload: { host: CodeHost; scope: string }; result: BridgePairing };
   /** Removes one pairing; "shared" removes the site-wide secret. */
   unpairBridge: { payload: { id: string }; result: BridgeView };
+  /** Says whether a pairing's repository is public: then its cards say only whom to ask. */
+  setBridgePublic: { payload: { id: string; publicRepository: boolean }; result: BridgeView };
 }
 
 export type ApiName = keyof Api;

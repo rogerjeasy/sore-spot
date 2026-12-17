@@ -8,6 +8,16 @@ describe("Jira's own search, sorted by pressure", () => {
     );
   });
 
+  it('keeps to the projects of the follow-ups the board ranks, the sample’s apart', () => {
+    const fields = { runInto: 'customfield_10050', workWaiting: 'customfield_10051' };
+    expect(pressureJql(fields, ['OPS', 'PAY', 'OPS'])).toBe(
+      'project in (OPS, PAY) AND cf[10050] is not EMPTY ORDER BY cf[10051] DESC, cf[10050] DESC',
+    );
+    expect(pressureJql(fields, ['bad key"'])).toBe(
+      'cf[10050] is not EMPTY ORDER BY cf[10051] DESC, cf[10050] DESC',
+    );
+  });
+
   it('offers nothing until both fields are known', () => {
     expect(pressureJql({ runInto: 'customfield_10050' })).toBeUndefined();
     expect(

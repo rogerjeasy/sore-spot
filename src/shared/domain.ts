@@ -35,6 +35,11 @@ export interface Actor {
   kind: ActorKind;
   /** The person, or the person an agent works for. Absent when nobody is known. */
   accountId?: string;
+  /**
+   * Someone a code host names who is not an Atlassian account, such as "github:octocat". Only
+   * a salted hash of it is kept, to count distinct people; it is never shown.
+   */
+  externalId?: string;
 }
 
 /**

@@ -158,8 +158,9 @@ modules:
       function: run-list-pressure
       actionVerb: GET
       description: Lists the unfinished incident follow-ups, ranked by a published
-        rule - incidents that share it, work waiting, times hit in the last
-        30 days, then age. Counts only.
+        rule - incidents that share it, incidents of the same kind that came back
+        since it opened, work waiting, times hit in the last 30 days, then age.
+        Counts only.
       inputs:
         records:
           title: Records

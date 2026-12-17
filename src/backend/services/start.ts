@@ -21,6 +21,7 @@ import { listEntriesOf } from '../store/catalogue/footprint';
 import { listSoreSpots } from '../store/catalogue/soreSpots';
 import { listKnownFiles } from '../store/support/records';
 import { readSettings } from '../store/support/settings';
+import { readableIds } from './readers';
 import { scanSummary } from './siteScan';
 import { readRecurrence } from './recurrence';
 import { UserError } from './workItems';
@@ -170,13 +171,18 @@ export async function requestOwnRemove(): Promise<void> {
   await enqueue({ type: 'own_incident_remove' });
 }
 
-/** The files a person can pick on "Check a change": the sample repository's, and the site's own. */
+/**
+ * The files a person can pick on "Check a change": the sample repository's, and the site's own
+ * of incidents the viewer may open in Jira.
+ */
 export async function readCheckOptions(): Promise<CheckOptions> {
   const [sample, soreSpots] = await Promise.all([
     listKnownFiles('sample'),
     listSoreSpots({ world: 'real' }),
   ]);
-  const entries = await listEntriesOf(soreSpots.map((soreSpot) => soreSpot.id));
+  // A file's path and label belong to its incident's story: only for those who may open it.
+  const readable = await readableIds(soreSpots);
+  const entries = await listEntriesOf([...readable]);
   const own = entries
     .filter((entry) => entry.kind !== 'service' && entry.status === 'approved' && entry.path)
     .map((entry) => ({

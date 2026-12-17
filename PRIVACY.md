@@ -27,6 +27,10 @@ In the app's own Forge SQL database and Forge storage, on the site where it is i
   can count them;
 - the app's settings.
 
+Where a pull request's author is not an Atlassian account, such as a GitHub user, Sore Spot
+keeps only a one-way hash of their login, salted per site, to count distinct people; never
+the login itself.
+
 Sore Spot keeps no passwords, email addresses, or contents of source files.
 
 ## Where it goes
@@ -35,8 +39,13 @@ Nowhere outside Atlassian, except the check result a team's own GitHub Action as
 (below). Sore Spot sends no data to any server of its own or of a third party. The Jira app
 talks to the optional Bitbucket app and GitHub Action only through a signed Forge web
 trigger, which Atlassian hosts, with one secret per paired repository. Where a team adds the
-GitHub Action, the check writes the cards' approved words, as plain text, into a comment on
-the team's own pull request; a sore spot of a restricted incident says only whom to ask. A
+GitHub Action, the check writes a comment on the team's own pull request. By default every
+card there, and on a Bitbucket pull request, gives only the incident's key and whom to ask,
+never the incident's story. Only a pairing for one GitHub repository has the setting "This
+repository is public", on by default: a Jira admin can turn it off for a private repository,
+and then that repository's comments carry the cards' approved words in full, as plain text; a
+sore spot of a restricted incident still says only whom to ask. A Bitbucket workspace and the
+site-wide secret cover many repositories, so they always send the short form. A
 deployment report gets counts back, nothing more. The optional first draft of a card's words
 is written by Forge's own language model, which Atlassian hosts. Sore Spot has no analytics
 or tracking.

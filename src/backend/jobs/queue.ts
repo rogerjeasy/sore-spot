@@ -36,7 +36,8 @@ export type Job =
   | { type: 'sample_remove'; deleteRecords: boolean }
   | { type: 'own_incident'; form: OwnIncidentForm; by: Requester }
   | { type: 'own_incident_remove' }
-  | { type: 'sweep' }
+  /** The daily sweep; a long one goes on in a new job after the last sore spot it evaluated. */
+  | { type: 'sweep'; after?: string }
   /** A work item was assigned to this account: if it is an agent, leave it the note. */
   | { type: 'agent_assigned'; workItemId: string; accountId: string }
   | { type: 'digest' }

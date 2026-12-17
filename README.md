@@ -66,8 +66,8 @@ Install, then open **Apps → Sore Spot → Start here**. No setup.
 1. **Load "Wikimedia public record, replayed".** Five real incidents, their real
    Phabricator follow-ups and 86 real later changes by 17 people, as of 12 February 2020,
    each linked to its public source, created as a real Jira project labelled sample data.
-2. **Open Follow-ups.** T216140, labelled Low, ranks first. Open the same ranking in Jira's
-   own search: the two Sore Spot fields sort it.
+2. **Open Follow-ups.** T216140, labelled Low, ranks first. Open Jira's own search, sorted by
+   the two counts in Sore Spot's fields.
 3. **Check the change Start here names** (a real Gerrit change, in review that day) and
    answer "Waiting". Then **record T216140's production deployment**: its sore spot heals
    and the held change is told to go ahead. (The real T216140 is still open; this shows
@@ -124,13 +124,14 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,021 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,061 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go
-  through a queue of effects, each with a unique key and run under one claim at a time, so a
-  retried job never writes twice; an effect that fails five times is given up and listed for
-  a Jira admin. The two pressure fields are written directly: writing the same number again
+  through a queue of effects, each with a unique key and run under one claim at a time. Effects
+  run at least once: a comment carries its effect's id and is not posted again, a deployment
+  record is replaced by its own sequence number, and a notification may, rarely, go twice. An
+  effect that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
   changes nothing.
 - **One secret per repository.** Bridge requests are signed (HMAC-SHA256), refused after five
   minutes or if seen before. An answer through the bridge counts only for a person Jira

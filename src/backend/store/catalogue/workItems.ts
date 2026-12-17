@@ -39,9 +39,6 @@ export async function saveWorkItem(item: WorkItemRow): Promise<void> {
   await update('work_item', changes, { id: item.id });
 }
 
-export const setHasCommits = (id: string, hasCommits: boolean): Promise<number> =>
-  update('work_item', { hasCommits }, { id });
-
 export async function findWorkItems(ids: readonly string[]): Promise<WorkItemRow[]> {
   if (ids.length === 0) return [];
   return select(toItem, `SELECT * FROM work_item WHERE id IN (${placeholders(ids.length)})`, [

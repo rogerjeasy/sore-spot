@@ -96,6 +96,38 @@ export async function candidateSigners(named: {
   ];
 }
 
+/** A pairing made before the setting existed is taken as public: the safe default. */
+const isPublic = (pairing: { publicRepository?: boolean }): boolean =>
+  pairing.publicRepository !== false;
+
+/**
+ * Only a pairing for exactly one repository, a GitHub one, can be said not to be public. The
+ * site-wide secret and a Bitbucket workspace cover many repositories, some perhaps public, so
+ * one setting cannot speak for all of them: they always send the restricted form.
+ */
+const mayBePrivate = (pairing: Scope): boolean => pairing.host === 'github';
+
+/** As the Rules page shows it: a pairing that cannot be private is always public. */
+const shownPublic = (pairing: ScopedPairingView): boolean =>
+  !mayBePrivate(pairing) || isPublic(pairing);
+
+/**
+ * Whether the reply to this request is written where the public reads, as a public repository's
+ * pull request is. Private only for a GitHub pairing an admin said is not public, and only for
+ * the very repository it is paired with. Anything else, a failed read included, is public: then
+ * every card takes its restricted form on the bridge.
+ */
+export async function isPublicSigner(signer: Signer, repository: string): Promise<boolean> {
+  if (signer.kind === 'shared' || !mayBePrivate(signer)) return true;
+  try {
+    const pairing = (await readScoped()).find((each) => each.id === signer.id);
+    if (!pairing || isPublic(pairing)) return true;
+    return !isInScope(pairing, repository, 'github');
+  } catch {
+    return true;
+  }
+}
+
 export async function readBridge(): Promise<BridgeView> {
   const [shared, pairings, canEdit] = await Promise.all([
     readShared(),
@@ -104,8 +136,10 @@ export async function readBridge(): Promise<BridgeView> {
   ]);
   return {
     paired: Boolean(shared) || pairings.length > 0,
-    shared: shared ? { pairedAt: shared.pairedAt, pairedBy: shared.pairedBy } : undefined,
-    pairings,
+    shared: shared
+      ? { pairedAt: shared.pairedAt, pairedBy: shared.pairedBy, publicRepository: true }
+      : undefined,
+    pairings: pairings.map((pairing) => ({ ...pairing, publicRepository: shownPublic(pairing) })),
     canEdit,
   };
 }
@@ -147,6 +181,8 @@ export async function pairBridge(
     scope,
     pairedAt: new Date().toISOString(),
     pairedBy: by.name,
+    // A new pairing is taken to be public until an admin says otherwise; a renewal keeps it.
+    publicRepository: earlier ? shownPublic(earlier) : true,
   };
   const secret = newBridgeSecret();
   await kvs.setSecret(secretKeyOf(made.id), secret);
@@ -170,5 +206,26 @@ export async function unpairBridge(id: string): Promise<BridgeView> {
     throw new UserError('This pairing was already removed.');
   await kvs.deleteSecret(secretKeyOf(id));
   await writeScoped(pairings.filter((each) => each.id !== id));
+  return readBridge();
+}
+
+/**
+ * Says whether a GitHub repository's pairing is public. The site-wide pairing and a Bitbucket
+ * workspace cover many repositories: they stay public, and saying otherwise is refused.
+ */
+export async function setBridgePublic(id: string, publicRepository: boolean): Promise<BridgeView> {
+  await requireAdmin();
+  const pairings = await readScoped();
+  const pairing = pairings.find((each) => each.id === id);
+  if (!pairing && id !== SHARED_PAIRING) throw new UserError('This pairing was already removed.');
+  if (!pairing || !mayBePrivate(pairing)) {
+    if (publicRepository) return readBridge();
+    throw new UserError(
+      'This pairing covers many repositories, and some may be public, so its pull requests show only the incident and whom to ask. Pair one GitHub repository to show its cards in full.',
+    );
+  }
+  await writeScoped(
+    pairings.map((each) => (each.id === id ? { ...each, publicRepository } : each)),
+  );
   return readBridge();
 }

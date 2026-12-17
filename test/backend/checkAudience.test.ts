@@ -156,6 +156,17 @@ describe('check: the cards a viewer sees', () => {
     expect(jira.options).toEqual([{ viewer: false }]);
   });
 
+  it('in a public repository, every card says only whom to ask, shared or not', async () => {
+    jira.found = touching(soreSpot('a', '1', 'shared'), soreSpot('b', '2', 'limited'));
+    const result = await check({
+      ...person,
+      readers: ['app'],
+      publicOnly: true,
+      publicRepository: true,
+    });
+    expect(formsOf(result.cards)).toEqual({ a: 'restricted', b: 'restricted' });
+  });
+
   it('has a viewer only when a person reads and the result is not written for everyone', () => {
     expect(hasViewer({ readers: ['user'] })).toBe(true);
     expect(hasViewer({ readers: ['user', 'app'] })).toBe(true);

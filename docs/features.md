@@ -80,7 +80,10 @@ UTC)": it never names the person, because a pull request may be public.
 Until it ships, a follow-up done in Jira opens its panel with "Done, not deployed": "Done in
 Jira, not yet deployed to production. The warnings stay until it is." Before that its lozenge
 says "Not deployed". Once it counts, "Shipped": "Deployed to production. Its sore spot
-healed.", or "Another follow-up of this incident is still open." when one is.
+healed.", or "Another follow-up of this incident is still open." when one is. Done alone
+counts only when the incident's owner said at review that the follow-up has no code to
+deploy, such as a runbook; the panel says so. Commits that do not name its key never make it
+"no code".
 
 The follow-up's panel says what its shipping changed: which sore spots healed, which work
 was told to go ahead, and which stopgaps may now go. A stopgap is listed as safe to remove,
@@ -161,7 +164,10 @@ either way.
 - **The proof** _(Extras)_. The test that shows a fix works keeps a quiet note after healing.
 - **Renamed files** _(Extras)_. A merged pull request reports a rename; the owner confirms; the new
   path matches as well as the old one, never instead. Outside agents have no rename tool.
-- **Evidence.** Jira's deployment search, the Teamwork Graph read as a person, a paired
+- **Evidence.** Jira's deployment search (its clauses may each be met by a different
+  deployment, so a hit is only a candidate: it heals when the work item's records cannot
+  mean anything but a production success, such as staging successful beside production
+  failed), the Teamwork Graph read as a person, a paired
   pipeline's report, the test pipeline (recording by hand: on sample data and Start-here
   incidents, and on a site's own follow-ups only if a Jira admin turns it on), a change
   record, and, as the last resort where no record can be written or read, an owner's
@@ -205,6 +211,12 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   says to answer in Jira. It is that person's own answer: a confirmation of an agent's answer
   is given only on a Jira screen. A GitHub pairing never names a person.
 - **No viewer crosses the bridge,** so every limited sore spot takes its restricted form.
+- **A public repository hears only whom to ask.** By default every card on a pull request
+  gives the incident's key and whom to ask, never the story. A pairing for one GitHub
+  repository has "This repository is public", on by default and for pairings made before it
+  existed; a Jira admin turns it off for a private repository, and then shared sore spots'
+  cards are sent in full, to that repository only. A Bitbucket workspace and the site-wide
+  secret cover many repositories, so they always send the short form.
 - **It fails open and says so.** When Sore Spot cannot be reached, the merge is not held,
   and the check says nothing was checked.
 - **A large pull request is checked whole.** The bridge reads at most 500 paths a check and
@@ -263,6 +275,8 @@ workflow.
 - It never says code is safe. No card means only that no recorded incident left a sore spot.
 - It never ranks people or teams, and keeps no list of who hit a sore spot. A touch
   stores a one-way hash, salted per site: enough to count distinct people, never to list them.
+  A pull request's author who is not an Atlassian account is hashed by their code host login
+  when the request names one, else as the person behind that pull request's work item.
 - It never shows words nobody approved. A proposed sore spot is a quiet note.
 - It never shows a restricted incident to someone who cannot read it in Jira. They see that
   a sore spot exists, and which team to ask.
@@ -300,15 +314,19 @@ A few choices worth knowing:
 - **Two ways of reading.** For a person on a screen, Sore Spot reads Jira as that person, so
   Jira's own permissions apply. In the background it reads as the app, and shows nothing.
 - **Effects can be run again.** Comments, links, deployment records and notifications go
-  through a queue of effects, each with a unique key and run under one claim at a time, so a
-  retried job never writes twice; an effect that fails five times is given up and listed for
-  a Jira admin. The two pressure fields are written directly: writing the same number again
+  through a queue of effects, each with a unique key and run under one claim at a time. Effects
+  run at least once: a run can write and stop before it is marked done. So a comment carries
+  its effect's id as a comment property and is not posted again, a deployment record is
+  replaced by its own sequence number, and a notification may, rarely, go twice. An effect
+  that fails five times is given up and listed for a Jira admin. The two pressure fields are written directly: writing the same number again
   changes nothing. Every unchanged evaluation of a healed sore spot finishes what an earlier
   run left undone.
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
   spot again, and the site's healed ones too: those healed in the last 180 days, and older
   ones whose follow-ups changed since, at most 200 a day. A follow-up reopened without an
-  event still reopens its sore spot.
+  event still reopens its sore spot. It runs under a ten-minute budget per job: past it, the sore
+  spots left go on in a new job, and failed writes, the two fields and the panel's flags are
+  handed to small jobs of their own.
 - **The layers are enforced.** ESLint forbids `core` from importing the platform, `shared`
   from importing `@forge/*`, and the frontend from importing the backend. It also caps file
   length (220 lines), function length (60), parameters (4) and complexity (12).
@@ -335,7 +353,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,021 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,061 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
@@ -348,8 +366,11 @@ The app asks for these scopes: `read:jira-work`, `write:jira-work`, `read:jira-u
 `manage:jira-configuration`, `manage:jira-project`, `storage:app`,
 `read:deployment-info:jira`, `write:deployment-info:jira`, `send:notification:jira`, and the
 Teamwork Graph's `read:graph:issue:jira`, `read:graph:deployment:external` and
-`read:graph:pull-request:external`. `manage:jira-project` exists only so that the sample
-world and "Make your own incident" can create a project and a component. A new scope, or the
+`read:graph:pull-request:external`. `manage:jira-project` and `manage:jira-configuration`
+are asked for the sample worlds and "Make your own incident" only: they create a Jira project
+and a component, as an admin-level change to the site's configuration, and removing a sample
+world moves its project to Jira's trash. No other feature uses them; without them, the sample
+worlds cannot be loaded. A new scope, or the
 `llm` module, is a major version: deploy with `--approve MAJOR_VERSION_RULE`, then
 `forge install --upgrade`. So is the bridge's web trigger.
 

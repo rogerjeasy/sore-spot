@@ -7,12 +7,12 @@
 import type { DeploymentRecord } from '../jira/deployments';
 import { submitDeployment } from '../jira/deployments';
 import type { LinkRequest } from '../jira/writes';
-import { addComment, linkBlockedBy, notifyAboutIssue, unlinkBlockedBy } from '../jira/writes';
+import { addCommentOnce } from '../jira/comments';
+import { linkBlockedBy, notifyAboutIssue, unlinkBlockedBy } from '../jira/writes';
 import { enqueue } from '../jobs/queue';
 import {
   claimEffect,
   findEffect,
-  listPendingEffects,
   markEffectDone,
   markEffectFailed,
   requestEffect,
@@ -26,10 +26,15 @@ export type Effect =
   | { kind: 'deployment'; record: DeploymentRecord }
   | { kind: 'notify'; issueId: string; subject: string; lines: string[] };
 
-type Runner<K extends Effect['kind']> = (effect: Extract<Effect, { kind: K }>) => Promise<unknown>;
+type Runner<K extends Effect['kind']> = (
+  effect: Extract<Effect, { kind: K }>,
+  effectId: string,
+) => Promise<unknown>;
 
 const RUNNERS: { [K in Effect['kind']]: Runner<K> } = {
-  comment: (effect) => addComment(effect.issueId, effect.lines, effect.mention),
+  // Written once, even when a run wrote it and stopped before it was marked done.
+  comment: (effect, effectId) =>
+    addCommentOnce(effectId, effect.issueId, effect.lines, effect.mention),
   link_waiting: (effect) => linkBlockedBy(effect),
   unlink_waiting: (effect) => unlinkBlockedBy(effect),
   deployment: (effect) => submitDeployment(effect.record),
@@ -55,9 +60,9 @@ export async function requestChange(effect: Effect, cause: string): Promise<void
   if (effectId) await enqueue({ type: 'effect', effectId });
 }
 
-function run(effect: Effect): Promise<unknown> {
+function run(effect: Effect, effectId: string): Promise<unknown> {
   const runner = RUNNERS[effect.kind] as Runner<typeof effect.kind>;
-  return runner(effect);
+  return runner(effect, effectId);
 }
 
 const describe = (error: unknown): string =>
@@ -72,17 +77,10 @@ export async function runEffect(effectId: string): Promise<void> {
   if (!row || row.status === 'done' || row.status === 'failed') return;
   if (!(await claimEffect(effectId))) return;
   try {
-    await run(row.detail as Effect);
+    await run(row.detail as Effect, effectId);
     await markEffectDone(effectId);
   } catch (error) {
     await markEffectFailed(effectId, describe(error));
     console.warn(`effect ${row.kind} failed (try ${row.attempts + 1}): ${effectId}`);
   }
-}
-
-/** The sweep's repair: every pending effect is tried again. */
-export async function retryPendingEffects(): Promise<number> {
-  const pending = await listPendingEffects();
-  for (const effect of pending) await runEffect(effect.id);
-  return pending.length;
 }
