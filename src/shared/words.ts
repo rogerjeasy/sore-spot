@@ -14,6 +14,14 @@ export const DEFINITION =
 export const PROMISE =
   'An incident is over when its follow-up ships. Until then, the code says so.';
 
+/** The four pages, as their tabs name them. */
+export const PAGE_TITLE = {
+  start: 'Start here',
+  board: 'Follow-ups',
+  check: 'Check a change',
+  rules: 'Settings',
+} as const;
+
 /** The three words every screen uses, one plain sentence each, on Start here. */
 export const WORDS_USED = {
   /** As it reads after "Show" or "Hide". */
