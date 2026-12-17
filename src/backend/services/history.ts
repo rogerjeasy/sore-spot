@@ -66,16 +66,35 @@ function transitionTitle(transition: TransitionRow, previous?: TransitionRow): s
   return STATE_TITLE[transition.state];
 }
 
-function fromTransition(transition: TransitionRow, previous?: TransitionRow): HistoryEntry {
+/** A line of a change of state, with the follow-up it names, if any, so a screen can gate it. */
+interface TransitionLine {
+  text: string;
+  workItemId?: string;
+}
+
+function transitionLines(transition: TransitionRow): TransitionLine[] {
   const evidence = (transition.evidence ?? {}) as StoredEvidence;
+  if (evidence.reason) return decidedLines(evidence).map((text) => ({ text }));
+  return (evidence.followUps ?? []).map((followUp) => ({
+    text: `${followUp.key} · ${evidenceLine(followUp)}`,
+    workItemId: followUp.workItemId,
+  }));
+}
+
+function fromTransition(transition: TransitionRow, previous?: TransitionRow): HistoryEntry {
   return {
     at: transition.at,
     state: transition.state,
     title: transitionTitle(transition, previous),
-    lines: evidence.reason
-      ? decidedLines(evidence)
-      : (evidence.followUps ?? []).map((followUp) => `${followUp.key} · ${evidenceLine(followUp)}`),
+    lines: transitionLines(transition).map((line) => line.text),
   };
+}
+
+/** The lines of the latest healing, each with the follow-up it names. */
+export async function healingLines(soreSpotId: string): Promise<TransitionLine[]> {
+  const transitions = await listTransitions(soreSpotId);
+  const healing = [...transitions].reverse().find((transition) => transition.state === 'healed');
+  return healing ? transitionLines(healing) : [];
 }
 
 const fromDecision = (decision: DecisionRow): HistoryEntry => ({

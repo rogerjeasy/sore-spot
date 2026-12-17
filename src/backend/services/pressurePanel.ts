@@ -25,7 +25,7 @@ import { loadFollowUps } from './followUps';
 import { readHealingOutcome } from './healingOutcome';
 import { splitNoise } from './linkedNoise';
 import { loadPressure, targetOf } from './pressure';
-import { readableIds } from './readers';
+import { readableIds, visibleWaiting } from './readers';
 import { toPerson, toRelatedIncident, toWorkItemRef } from './refs';
 
 interface Subject {
@@ -190,7 +190,7 @@ export async function readPressurePanel(
   if (!subject) return undefined;
   const [book, waiting, planned, incidents, deployment] = await Promise.all([
     loadPressure(item.world, settings, new Date(), 'viewer'),
-    listWaitingFor(item.id),
+    listWaitingFor(item.id).then(visibleWaiting),
     plannedInPath(subject),
     sharedIncidents(subject.soreSpots),
     deploymentStatus(subject, settings),

@@ -80,6 +80,18 @@ export async function visibleToViewer<
   };
 }
 
+/**
+ * The rows of the waiting list this viewer may see: both the work that waited and the
+ * follow-up it waited for open to them in Jira. Every panel that names waiting work, or work
+ * told to go ahead, passes through this one gate. A failed search grants none.
+ */
+export async function visibleWaiting<W extends { workItemId: string; followUpId: string }>(
+  rows: readonly W[],
+): Promise<W[]> {
+  if (rows.length === 0) return [];
+  return (await visibleToViewer([], rows)).waiting;
+}
+
 /** The ids of the sore spots this viewer may read. */
 export async function readableIds(
   soreSpots: readonly Pick<SoreSpotRow, 'id' | 'incidentId'>[],
