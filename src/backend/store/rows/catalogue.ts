@@ -105,11 +105,6 @@ export interface WorkItemRow {
    * work as it was then, not as it is now, so it no longer counts.
    */
   reopenedAt?: string;
-  /**
-   * When a merged pull request last named this work item, as the bridge reported it. A
-   * deployment before it did not ship that change, so it no longer counts for a follow-up.
-   */
-  codeChangedAt?: string;
   world: World;
   refreshedAt: string;
 }
