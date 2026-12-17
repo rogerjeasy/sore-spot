@@ -27,7 +27,7 @@ The Wikimedia sample is called **Wikimedia's public record** everywhere.
 | Place                         | Forge module                                     | What it is for                                                                                                                                                     |
 | ----------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Apps → Sore Spot              | `jira:globalPage`                                | Start here, Follow-ups (the ranking, called the board below), Check a change, the review of a sore spot, why a follow-up ranks, Settings                           |
-| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge says why                                     |
+| A work item's side panel      | `jira:issueContext`                              | A one-line verdict, then the cards for this work, its answer, what it waits for. Only on marked work items; a lozenge on the collapsed header says what applies   |
 | Two number fields             | `jira:customField`                               | "Times hit (30 days)" and "Work waiting", to sort by cost. Empty on linked incidents and alerts                                                                    |
 | A Jira dashboard              | `jira:dashboardGadget`                           | "What hurts most": the board's first rows and the published rule. One setting, "Which records" (below)                                                             |
 | Jira's own deployment records | `devops:deploymentInfoProvider`                  | Deployments a paired pipeline reports, or recorded by hand on sample data (on real work only if a Jira admin allows it)                                            |
@@ -49,8 +49,17 @@ States have one set of colours on every screen: open red, waiting yellow, healed
 proposed grey. A proposed sore spot is called **To review** everywhere a person reads it.
 
 The app's four pages are UI Kit tabs: **Start here**, **Follow-ups**, **Check a change** and
-**Settings**, with the promise in one quiet line under them. A sore spot's review and a
-follow-up's "why it ranks" open under Follow-ups.
+**Settings**. Start here alone carries the promise in one quiet line under them; the other tabs
+open straight on their card, with no title that repeats the tab, each card the page's full
+width. A sore spot's review and a follow-up's "why it ranks" open under Follow-ups.
+
+Settings is two cards, because it saves two ways: **Rules (Save below)**, five sections saved
+together by one button, and **Pull request check (each change applies at once)**, the pairings
+and each repository's choices. A page that sends the reader to pairing opens Settings with the
+second card first.
+
+Small text inside a grey (sunken) box, such as **Ship this next** or a ready-made check, takes
+the normal text colour: grey on grey was too faint.
 
 The board (the Follow-ups page) opens with **Ship this next**: the first follow-up, one line
 saying why it ranks first, computed from the published rule ("Labelled Low, yet changes hit
@@ -58,13 +67,13 @@ its code 9 times in 30 days, more than any other follow-up."), its facts in one 
 leave out that measure and any count at zero, so each fact is said once ("3 years past its
 4-week target · open 3 years · labelled Highest"), and **Why it ranks first**,
 which opens why it ranks and what it costs, with **Assign** on the same line. The first tab, **Ranked**, lists
-every unfinished follow-up; each row has **Why WMR-6 ranks here** and **Assign WMR-6**, named
-for its follow-up so a screen reader can tell the rows' buttons apart (UI Kit's Button takes no
-label of its own). **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
+every unfinished follow-up; each row has one action, its follow-up's key and title, which opens
+why it ranks, where **Assign** sits beside the buttons at the top. **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
 drawn as a tile, and is said once in a sentence instead. The ranked table has the same
 columns on every board, a site's own or a sample's; a count at zero, or a follow-up with no
-owner, leaves its cell empty. A count at zero is left out of every facts line, on the board, the
+owner, leaves its cell empty, and **Owner**, **Work waiting** and **Plans changed** are left out
+when every row is empty there (`rankedColumns`, `src/shared/tableWords.ts`). A count at zero is left out of every facts line, on the board, the
 gadget and the panel: never "Hit 0 times" or "0 waiting". A hit count always carries its
 window, on the board, the gadget, the panel and in agent text: "Hit 9 times in 30 days". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
@@ -77,8 +86,12 @@ was installed, from its own records only: follow-ups shipped, the median days fr
 to production for those, sore spots healed by them, and work items told to go ahead. A zero
 is left out, and when nothing shipped it says so in one line. The sample board leaves it out,
 since a sample's past is moved to today.
-The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board says
-where hits come from and offers **Pair GitHub or Bitbucket**, which opens Settings at pairing.
+The board opens on **Ranked**; "What hurts most" is the dashboard gadget's title. On a site's own records where nothing has been hit yet, the board names the next step
+from the same records as Start here's first week (`src/shared/nothingHit.ts`): files waiting
+for the viewer first ("Approve files for 7 incidents"); else, with no code host paired, **Pair
+GitHub or Bitbucket**, which opens Settings at pairing; once paired, "Run backfill once on
+GitHub (Actions → Sore Spot backfill)"; once that ran, only where hits come from. It never
+asks for a step Start here marks done.
 Hits from history (backfill's past commits, below) count like any other hit within the 30
 days; where they make up part of a count, the follow-up's "why it ranks" and **Ship this next** say
 so ("Includes 36 past changes read from git history by backfill."), and the rows behind the
@@ -240,7 +253,18 @@ UTC)": it never names the person, because a pull request may be public.
 Until it ships, a follow-up done in Jira opens its panel with "Done, not deployed": "Done in
 Jira, not yet deployed to production. The warnings stay until it is." Before that its lozenge
 says "Not deployed". Once it counts, "Shipped": "Deployed to production. Its sore spot
-healed.", or "Another follow-up of this incident is still open." when one is. Done alone
+healed.", or "Another follow-up of this incident is still open." when one is. Sore spots of
+other incidents still on its files are listed after that, under **Still open on these files,
+from other incidents**, with a grey mark instead of a red "Open", so "healed" is never read
+beside a red card.
+
+The panel's collapsed header carries one lozenge, so a sore spot is noticed before anyone opens
+it (the issue context's `dynamicProperties`; Forge's `jira:issueGlance` is deprecated in favour
+of this module). It says, in order, "Waiting on WMR-6" (or "Waiting on a follow-up" where the
+sore spot is limited: the lozenge is read as the app), "Answer needed", "Done, not deployed",
+"2 open sore spots", "To review" or "Healed", and nothing when none applies. The status is
+chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
+for it on the first render and each time the panel is collapsed. Done alone
 counts only when the incident's owner said at review that the follow-up has no code to
 deploy, such as a runbook; the panel says so. Commits that do not name its key never make it
 "no code".
@@ -630,7 +654,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,589 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,628 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
