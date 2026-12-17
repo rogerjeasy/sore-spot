@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Inline, LoadingButton, Stack, Text } from '@forge/react';
 import { formatDate } from '../../shared/format';
 import type { Switch, TeamSettings } from '../../shared/settings';
+import { SETTINGS_CARDS } from '../../shared/pageWords';
 import { PRESSURE_FIELD_NAME } from '../../shared/words';
 import { call } from '../api';
 import { Loading, Notice, Problem, Quiet } from '../components/basics';
@@ -154,9 +155,7 @@ const Save = ({ saved, canEdit, busy, onSave }: SaveProps) => (
         <LoadingButton appearance="primary" isLoading={busy} onClick={onSave}>
           Save settings
         </LoadingButton>
-        <Quiet>
-          Saves the five sections above. The pull request check below applies each change at once.
-        </Quiet>
+        <Quiet>{SETTINGS_CARDS.rules.save}</Quiet>
       </Inline>
     ) : null}
   </>
@@ -189,26 +188,30 @@ export const SettingsPage = ({ openPairing = false }: { openPairing?: boolean })
       setTeam(view.team);
       setSaves(saves + 1);
     });
-  return (
-    <Section
-      title="Settings"
-      lead="How Sore Spot reads this site’s records, when it asks for an answer, and how far an agent may go alone."
-    >
-      {data.canEdit ? null : (
-        <Quiet>Only a Jira admin can change these settings. Everyone can read them.</Quiet>
-      )}
-      {openPairing ? <PullRequestCheck defaultOpen /> : null}
-      {/* The fields are uncontrolled: after a save they start again from what was stored. */}
-      <Stack key={saves} space="space.150">
-        <Records {...parts} />
-        <Asking {...parts} />
-        <Targets {...parts} />
-        <Extras {...parts} />
-        <Site {...parts} />
-      </Stack>
-      <Problem message={failed ?? error} />
-      <Save saved={saves > 0} canEdit={data.canEdit} busy={busy} onSave={save} />
-      {openPairing ? null : <PullRequestCheck />}
+  const pullRequests = (
+    <Section title={SETTINGS_CARDS.pullRequest.title} lead={SETTINGS_CARDS.pullRequest.lead}>
+      <PullRequestCheck defaultOpen={openPairing} />
     </Section>
+  );
+  return (
+    <Stack space="space.300">
+      {openPairing ? pullRequests : null}
+      <Section title={SETTINGS_CARDS.rules.title} lead={SETTINGS_CARDS.rules.lead}>
+        {data.canEdit ? null : (
+          <Quiet>Only a Jira admin can change these settings. Everyone can read them.</Quiet>
+        )}
+        {/* The fields are uncontrolled: after a save they start again from what was stored. */}
+        <Stack key={saves} space="space.150">
+          <Records {...parts} />
+          <Asking {...parts} />
+          <Targets {...parts} />
+          <Extras {...parts} />
+          <Site {...parts} />
+        </Stack>
+        <Problem message={failed ?? error} />
+        <Save saved={saves > 0} canEdit={data.canEdit} busy={busy} onSave={save} />
+      </Section>
+      {openPairing ? null : pullRequests}
+    </Stack>
   );
 };
