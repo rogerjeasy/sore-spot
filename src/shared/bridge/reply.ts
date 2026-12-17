@@ -45,6 +45,7 @@ function toBridgeCard(card: CardView, canAnswer: boolean, cure: boolean): Bridge
     lines: cardStoryLines(card, { named: false }),
     answerable: canAnswer && asked,
     ...(cure ? { cure: true } : {}),
+    ...(card.covers ? { covers: card.covers.entryIds } : {}),
     answer: answer
       ? {
           kind: answer.kind,

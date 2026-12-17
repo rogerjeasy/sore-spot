@@ -107,6 +107,8 @@ export interface AnswerView {
   confirmedAt?: string;
   waitingFor?: WorkItemRef;
   workItem?: WorkItemRef;
+  /** What the answer was given for, for whoever confirms it: "Covers: a.pp". */
+  covers?: string;
 }
 
 export interface CardView {
@@ -124,6 +126,11 @@ export interface CardView {
   cure?: boolean;
   /** The change's answer was given for fewer places than it touches now: it is asked again. */
   answerOutgrown?: boolean;
+  /**
+   * What this card matches, which an answer to it is given for: opaque ids, sent back with the
+   * answer, and on the full card their names (file paths or services).
+   */
+  covers?: { entryIds: string[]; names?: string[] };
   story?: CardStory;
   currentAnswer?: AnswerView;
 }

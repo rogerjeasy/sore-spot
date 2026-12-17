@@ -5,7 +5,8 @@
  */
 import { age, asSentence, incidentDate, incidentTitle, personName, plural, times } from './format';
 import type { CardView, CheckResult, FollowUpLine } from './views/card';
-import { ANSWER_OUTGROWN, ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
+import { ANSWER_OUTGROWN } from './answerWords';
+import { ASKED_WORD, EMPTY, LABEL, SENTENCE } from './words';
 import { answerLines, awaitingConfirmation, CONFIRM_ALL, verdictLine } from './verdictWords';
 import { matchedLine } from './placeWords';
 import { acceptedLine, acceptedUnnamed } from './pressureWords';

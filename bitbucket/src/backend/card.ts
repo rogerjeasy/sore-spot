@@ -51,6 +51,8 @@ export async function answerOnCard(
       soreSpotId: input.soreSpotId,
       answer: input.answer,
       reason: input.reason,
+      // What the card showed: Sore Spot refuses the answer if the files now match more.
+      covers: input.covers,
       accountId,
     }),
   );

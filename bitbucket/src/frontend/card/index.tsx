@@ -82,7 +82,9 @@ const Body = ({ state, busy, onAnswer }: { state: CardState } & Omit<SoreSpotPro
 const App = () => {
   const { data, error, busy, run } = useCall(readCard);
   const answer: SoreSpotProps['onAnswer'] = (card, kind, reason) =>
-    void run(() => call('answer', { soreSpotId: card.soreSpotId, answer: kind, reason }));
+    void run(() =>
+      call('answer', { soreSpotId: card.soreSpotId, answer: kind, reason, covers: card.covers }),
+    );
   if (!data && busy) return <Spinner label="Asking Sore Spot" />;
   return (
     <Stack space="space.150">

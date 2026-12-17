@@ -59,6 +59,10 @@ const confirmedLine = (answer: AnswerView): string | undefined =>
     ? `Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`
     : undefined;
 
+/** What the answer was given for, so whoever confirms it knows what they stand behind. */
+const Covers = ({ answer }: { answer: AnswerView }) =>
+  answer.covers ? <Quiet>{answer.covers}</Quiet> : null;
+
 interface ConfirmationProps {
   answer: AnswerView;
   world: World;
@@ -91,6 +95,7 @@ const Confirmation = ({ answer, world, onChanged, confirmedTogether }: Confirmat
     );
   return (
     <Stack space="space.075">
+      <Covers answer={answer} />
       <Inline space="space.100" alignBlock="center" shouldWrap>
         <Lozenge appearance="moved">{LABEL.unconfirmed}</Lozenge>
         {blocked ? null : (
@@ -135,7 +140,9 @@ const AnswerForm = ({ card, workItemKey, onChanged, onCancel }: FormProps) => {
   const { busy, error, run } = useRun();
   const save = async () => {
     if (!kind) return;
-    const input = { soreSpotId: card.soreSpotId, workItemKey, kind, line };
+    // The answer is given for what this card showed, and nothing more.
+    const covers = card.covers?.entryIds ?? [];
+    const input = { soreSpotId: card.soreSpotId, workItemKey, kind, line, covers };
     if (await run(() => call('giveAnswer', input))) onChanged();
   };
   return (

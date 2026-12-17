@@ -17,12 +17,19 @@ const state = vi.hoisted(() => ({
     at?: string;
   }>,
   touched: [] as string[],
+  /** What a pull request's files match now, for this sore spot. */
+  matched: [] as string[],
   recorded: [] as Array<Partial<AnswerRow>>,
   confirmed: [] as unknown[],
   answer: undefined as Partial<AnswerRow> | undefined,
   roles: [] as Array<{ soreSpotId: string; role: string; status: string }>,
 }));
 
+vi.mock('../../src/backend/services/checkMatch', () => ({
+  findTouched: async () => ({
+    found: [{ soreSpot: { id: 's1' }, entries: state.matched.map((id) => ({ id })) }],
+  }),
+}));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   listRolesOfWorkItems: async () => state.roles,
 }));
@@ -105,6 +112,7 @@ const answerBy = (kind: 'agent' | 'person') =>
     by: INES,
     surface: kind === 'agent' ? 'tool' : 'panel',
     readers: ['user'],
+    covers: kind === 'agent' ? undefined : [],
   } as never);
 
 beforeEach(() => {
@@ -115,6 +123,7 @@ beforeEach(() => {
   state.confirmed = [];
   state.roles = [];
   state.touched = [];
+  state.matched = [];
 });
 
 describe('a person’s own answer where their agent answered', () => {
@@ -169,6 +178,7 @@ describe('the follow-up’s fix: the quick answer of a sore spot’s own follow-
       by: INES,
       surface: 'panel',
       readers: ['user'],
+      covers: [],
     } as never);
   it('is recorded on its own approved follow-up, with a line of its own when none is typed', async () => {
     state.roles = [{ soreSpotId: 's1', role: 'follow_up', status: 'approved' }];
@@ -217,9 +227,42 @@ describe('the rule holds across work items: per person and sore spot, for 30 day
   });
 });
 
-describe('an answer keeps the places it was given for', () => {
-  it('records every place the change has touched on this sore spot, sorted', async () => {
-    state.touched = ['e2', 'e1', 'e2'];
-    expect((await answerBy('person')).places).toEqual(['e1', 'e2']);
+describe('an answer keeps only what the card it answers showed', () => {
+  const onCard = (covers: string[] | undefined, more: Record<string, unknown> = {}) =>
+    giveAnswer({
+      soreSpotId: 's1',
+      workItemKey: 'PAY-9',
+      kind: 'not_affected',
+      line: 'Only the docs changed.',
+      actor: { kind: 'person', accountId: 'ines' },
+      by: INES,
+      surface: 'panel',
+      readers: ['user'],
+      covers,
+      ...more,
+    } as never);
+  it('stores the card’s own matched entries, not every one a check of the work item recorded', async () => {
+    // An agent's check claimed e3 through the tool; the person's card showed e1 and e2.
+    state.touched = ['e1', 'e2', 'e3'];
+    expect((await onCard(['e2', 'e1'])).places).toEqual(['e1', 'e2']);
+  });
+  it('refuses a card naming an entry no check of this change matched', async () => {
+    state.touched = ['e1'];
+    await expect(onCard(['e1', 'e9'])).rejects.toThrow(/Look at the card again/);
+    expect(state.recorded).toHaveLength(0);
+  });
+  it('a screen must say what its card showed', async () => {
+    await expect(onCard(undefined)).rejects.toThrow(/Look at the card again/);
+  });
+  it('on a pull request: refused when its files now reach an entry the card did not show', async () => {
+    state.touched = ['e1', 'e2'];
+    state.matched = ['e1', 'e2'];
+    const pr = { surface: 'pull_request', changePlaces: { paths: ['a.pp', 'b.pp'] } };
+    await expect(onCard(['e1'], pr)).rejects.toThrow(/Look at the card again/);
+    expect((await onCard(['e1', 'e2'], pr)).places).toEqual(['e1', 'e2']);
+  });
+  it('an agent through the tool, with no card, answers for what its checks recorded', async () => {
+    state.touched = ['e2', 'e1'];
+    expect((await answerBy('agent')).places).toEqual(['e1', 'e2']);
   });
 });

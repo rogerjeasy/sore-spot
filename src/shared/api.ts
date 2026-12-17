@@ -35,6 +35,8 @@ export interface AnswerInput {
   kind: AnswerKind;
   line: string;
   followUpId?: string;
+  /** What the card being answered showed it matched (CardView.covers.entryIds). */
+  covers?: string[];
 }
 
 export interface DeploymentInput {

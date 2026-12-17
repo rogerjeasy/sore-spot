@@ -21,6 +21,9 @@ const state = vi.hoisted(() => ({
 vi.mock('../../src/backend/store/ledger/touches', () => ({
   placesTouched: async () => state.touched,
 }));
+vi.mock('../../src/backend/store/catalogue/footprint', () => ({
+  entriesByIds: async (ids: string[]) => ids.map((id) => ({ id, kind: 'file', path: `${id}.pp` })),
+}));
 
 vi.mock('../../src/backend/jira/issues', () => ({ searchIssues: async () => [] }));
 vi.mock('../../src/backend/jira/viewerReader', () => ({ incidentAccess: async () => 'unknown' }));
@@ -66,6 +69,7 @@ vi.mock('../../src/backend/services/cards', () => ({
       asked: string;
       answer?: unknown;
       answerOutgrown?: boolean;
+      covers?: unknown;
     }>,
   ) =>
     requests.map((request) => ({
@@ -79,6 +83,7 @@ vi.mock('../../src/backend/services/cards', () => ({
       asked: request.asked,
       currentAnswer: request.answer,
       ...(request.answerOutgrown ? { answerOutgrown: true } : {}),
+      covers: request.covers,
     })),
 }));
 
@@ -119,6 +124,16 @@ const pullRequest = () =>
     actor: { kind: 'agent', accountId: 'p1' },
     surface: 'pull_request',
     workItemKey: 'WMR-7',
+    paths: ['modules/varnish/manifests/instance.pp'],
+    readers: ['app'],
+  });
+
+/** The work item's panel names no file. */
+const panel = () =>
+  check({
+    actor: { kind: 'person', accountId: 'p2' },
+    surface: 'panel',
+    workItemKey: 'WMR-7',
     paths: [],
     readers: ['app'],
   });
@@ -155,14 +170,27 @@ describe('an answer stands only for the places it was given for', () => {
     state.places = ['e1', 'e2'];
     expect((await pullRequest()).outcome).toBe('note');
   });
-  it('no file matched now, as on the panel: it stands', async () => {
-    state.entries = [];
+  it('the merge gate reads the pull request’s own files, not what earlier checks recorded', async () => {
+    // An agent's check once claimed e3 through the tool; this pull request touches only e1.
+    state.touched = ['e1', 'e3'];
     expect((await pullRequest()).outcome).toBe('note');
   });
-  it('the panel, which names no file, asks again once a pull request reached more places', async () => {
+  it('the card says what it matches: the ids an answer sends back, and their names', async () => {
+    state.answer = undefined;
+    state.entries = ['e2', 'e1'];
+    const card = (await pullRequest()).cards[0];
+    expect(card?.covers).toEqual({ entryIds: ['e1', 'e2'], names: ['e1.pp', 'e2.pp'] });
+  });
+  it('the panel, which names no file, shows every entry a check of the work item matched', async () => {
     state.entries = [];
     state.touched = ['e1', 'e2'];
-    expect((await pullRequest()).outcome).toBe('answer_needed');
+    const result = await panel();
+    expect(result.cards[0]?.covers).toMatchObject({ entryIds: ['e1', 'e2'] });
+    expect(result.outcome).toBe('answer_needed');
+  });
+  it('the panel, when the answer covers what was recorded: it stands', async () => {
+    state.entries = [];
+    expect((await panel()).outcome).toBe('note');
   });
   it('an answer from before places were kept asks again where a sore file is matched', async () => {
     state.places = undefined;

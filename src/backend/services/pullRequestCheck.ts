@@ -90,6 +90,9 @@ export async function answerPullRequest(
     by,
     surface: 'pull_request',
     readers: READERS,
+    covers: request.covers,
+    // The card must have shown everything this pull request's files match.
+    changePlaces: { repository: request.repository, paths: request.paths },
   });
   return checkChange(request, where);
 }

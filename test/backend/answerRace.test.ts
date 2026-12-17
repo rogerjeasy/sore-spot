@@ -113,6 +113,7 @@ const answer = (kind: 'waiting' | 'not_affected') =>
     by: { accountId: 'ines' },
     surface: 'panel',
     readers: ['user'],
+    covers: [],
   });
 
 const stillWaiting = () => {

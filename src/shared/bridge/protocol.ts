@@ -73,6 +73,8 @@ export interface BridgeAnswerRequest extends Signed {
   soreSpotId: string;
   answer: AnswerKind;
   reason: string;
+  /** What the card being answered showed it matched (BridgeCard.covers). */
+  covers?: string[];
 }
 
 /**
@@ -109,6 +111,8 @@ export interface BridgeCard {
   answerable: boolean;
   /** The change is this sore spot's own follow-up: "the follow-up's fix" is one of its answers. */
   cure?: boolean;
+  /** What the card matched, as opaque ids: an answer sends them back (BridgeAnswerRequest). */
+  covers?: string[];
   /** confirmedOn: when (day and UTC time) a person confirmed an agent's answer in Jira. Never their name: a pull request may be public. */
   answer?: { kind: AnswerKind; line: string; unconfirmed: boolean; confirmedOn?: string };
 }
@@ -207,6 +211,7 @@ const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerReq
   soreSpotId: required(asText(raw.soreSpotId, 64), 'sore spot'),
   answer: asAnswer(raw.answer),
   reason: required(asText(raw.reason), 'reason'),
+  covers: Array.isArray(raw.covers) ? asPaths(raw.covers).map((id) => id.slice(0, 64)) : undefined,
 });
 
 type Shared = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'accountId'>;

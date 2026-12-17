@@ -1,0 +1,15 @@
+/** The words for what an answer is given for, and for the follow-up's own quick answer. */
+
+/** An answer given for less than the change touches now asks again (check.ts). */
+export const ANSWER_OUTGROWN =
+  'The change now touches more of this code than when it was answered.';
+
+/** An answer whose card no longer shows what the change touches now is refused. */
+export const ANSWER_STALE =
+  'The change touches other code than the card you answered showed. Look at the card again and answer it.';
+
+/** What an answer was given for, for the person who confirms it: "Covers: a.pp, b.pp". */
+export const coversLine = (names: readonly string[]): string => `Covers: ${names.join(', ')}`;
+
+/** The line a quick "the follow-up's fix" answer records when none is typed. */
+export const FOLLOW_UP_FIX_LINE = 'This is the follow-up’s fix.';

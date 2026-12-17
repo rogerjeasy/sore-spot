@@ -9,7 +9,7 @@ import { agentLineAt, isAnswerAsked } from '../../core/threshold';
 import type { Actor, AnswerKind, Surface } from '../../shared/domain';
 import { ANSWER_KINDS, DAY_MS } from '../../shared/domain';
 import { CONFIRM_WHO } from '../../shared/verdictWords';
-import { FOLLOW_UP_FIX_LINE } from '../../shared/words';
+import { ANSWER_STALE, FOLLOW_UP_FIX_LINE } from '../../shared/answerWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { As } from '../jira/client';
 import { canEdit } from '../jira/viewerReader';
@@ -28,6 +28,7 @@ import { placesTouched, recordTouch } from '../store/ledger/touches';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
 import { followCurrentAnswer } from './answerWaiting';
+import { findTouched } from './checkMatch';
 import { changeKeyOf } from './changes';
 import { isUnfinished, loadFollowUps } from './followUps';
 import type { NamedWorkItem } from './workItems';
@@ -47,6 +48,14 @@ export interface AnswerInput {
   by: Requester;
   surface: Surface;
   readers: readonly As[];
+  /**
+   * The footprint entries the card being answered showed it matched (CardView.covers). Only
+   * these are stored with the answer. Every surface with a card sends them; an agent's tool,
+   * which has none, answers for what its own checks of the change recorded.
+   */
+  covers?: readonly string[];
+  /** A pull request's files, as its code host lists them: the card must show all they match. */
+  changePlaces?: { repository?: string; paths: readonly string[] };
 }
 
 function validate(input: AnswerInput): string {
@@ -160,6 +169,38 @@ async function ensureTouch(
   });
 }
 
+const sortedSet = (ids: readonly string[]): string[] => [...new Set(ids)].sort();
+
+/**
+ * What the answer is given for: the entries its card showed, and nothing it did not. Each must
+ * be one a check of this change matched; a pull request's files may not reach one the card did
+ * not show. Without a card (an agent's tool), what its checks recorded. Otherwise refused.
+ */
+async function answeredFor(
+  input: AnswerInput,
+  soreSpot: SoreSpotWithState,
+  change: NamedWorkItem,
+  settings: EffectiveSettings,
+): Promise<string[]> {
+  const recorded = new Set(await placesTouched(soreSpot.id, changeKeyOf(change.item.id)));
+  // A screen's payload is the caller's to write: only a list of ids is read.
+  const covers = Array.isArray(input.covers)
+    ? input.covers.filter((id): id is string => typeof id === 'string')
+    : undefined;
+  if (!covers) {
+    if (input.surface === 'tool') return sortedSet([...recorded]);
+    throw new UserError(ANSWER_STALE);
+  }
+  const shown = sortedSet(covers);
+  if (!shown.every((id) => recorded.has(id))) throw new UserError(ANSWER_STALE);
+  if (input.changePlaces) {
+    const touched = await findTouched(input.changePlaces, change, settings);
+    const now = touched.found.find((found) => found.soreSpot.id === soreSpot.id)?.entries ?? [];
+    if (!now.every((entry) => shown.includes(entry.id))) throw new UserError(ANSWER_STALE);
+  }
+  return shown;
+}
+
 /** The recorded answer, with whom to ask and what it waits for, so a reply can say both. */
 export interface GivenAnswer extends AnswerRow {
   team: string;
@@ -179,9 +220,8 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     input.kind === 'waiting' ? await chooseFollowUp(input, soreSpot, settings) : undefined;
   const changeKey = changeKeyOf(change.item.id);
   const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
+  const places = await answeredFor(input, soreSpot, change, settings);
   await ensureTouch(input, change, soreSpot);
-  // What the answer is given for: every place the change has matched here so far.
-  const places = [...new Set(await placesTouched(soreSpot.id, changeKey))].sort();
   const answer = await recordAnswer({
     soreSpotId: soreSpot.id,
     changeKey,

@@ -127,6 +127,7 @@ const answer = (kind: 'agent' | 'person') =>
     by: INES,
     surface: kind === 'agent' ? 'tool' : 'panel',
     readers: ['app'],
+    covers: kind === 'agent' ? undefined : [],
   });
 
 const outcome = async () =>

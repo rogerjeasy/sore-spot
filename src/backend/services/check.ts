@@ -16,6 +16,7 @@ import type { As } from '../jira/client';
 import { incidentAccess } from '../jira/viewerReader';
 import { loadedSampleWorld } from '../sample/status';
 import { currentAnswersOfChange } from '../store/ledger/answers';
+import { entriesByIds } from '../store/catalogue/footprint';
 import { placesTouched } from '../store/ledger/touches';
 import type { SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
@@ -128,14 +129,36 @@ async function answersOf(change: NamedWorkItem | undefined): Promise<Map<string,
 }
 
 /**
- * An answer belongs to the places it was given for, not to the work item: a push that reaches
- * more of the sore code, or another pull request named after the same work item, is asked
- * again. It stands while every place the change matches now, and every place a check of this
- * work item recorded, was among them. So the panel, which names no file, asks again too.
+ * An answer belongs to the footprint entries its card showed, not to the work item: a push that
+ * reaches more of the sore code, or another pull request named after the same work item, is
+ * asked again. It stands while every entry the card matches now was among them.
  */
 export function answerCovers(given: GivenAnswer, matched: readonly string[]): boolean {
   const places = new Set(given.places ?? []);
   return matched.every((entryId) => places.has(entryId));
+}
+
+/**
+ * What this card matches, and what an answer to it is given for. A check with files, as a pull
+ * request's or an agent's, matches by its own file list and nothing else: that is the merge
+ * gate. The panel names no file, so it shows every entry a check of this work item matched,
+ * and an answer there covers what the card shows.
+ */
+async function coversOf(found: Found, context: Context): Promise<CardRequest['covers']> {
+  const own = found.entries;
+  const recorded =
+    context.input.paths.length === 0 && context.changeKey
+      ? await placesTouched(found.soreSpot.id, context.changeKey)
+      : [];
+  const missing = [...new Set(recorded)].filter((id) => !own.some((entry) => entry.id === id));
+  const entries = [...own, ...(missing.length ? await entriesByIds(missing) : [])];
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const entryIds = [...byId.keys()].sort();
+  const names = entryIds.map((id) => {
+    const entry = byId.get(id);
+    return entry?.path ?? entry?.serviceName ?? entry?.repository ?? '';
+  });
+  return { entryIds, names: names.filter(Boolean) };
 }
 
 async function toRequest(found: Found, context: Context): Promise<CardRequest> {
@@ -149,14 +172,10 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
   const form = await formOf(soreSpot, context);
   const given = context.answers.get(soreSpot.id);
+  const matched = await coversOf(found, context);
   // A note at the planning moment asks nothing, so there is nothing to ask again.
   const covers =
-    given === undefined ||
-    found.planningOnly ||
-    answerCovers(given, [
-      ...found.entries.map((entry) => entry.id),
-      ...(context.changeKey ? await placesTouched(soreSpot.id, context.changeKey) : []),
-    ]);
+    given === undefined || found.planningOnly || answerCovers(given, matched?.entryIds ?? []);
   const answer = covers ? given?.view : undefined;
   return {
     soreSpot,
@@ -166,6 +185,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
     asked,
     ...(found.isCure ? { cure: true } : {}),
     ...(covers ? {} : { answerOutgrown: true }),
+    covers: matched,
     answer: input.publicOnly === true && form === 'restricted' ? withoutWords(answer) : answer,
   };
 }
@@ -176,7 +196,7 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
  * confirmed it stay, so the answer still counts.
  */
 const withoutWords = (answer: AnswerView | undefined): AnswerView | undefined =>
-  answer && { ...answer, line: '', waitingFor: undefined };
+  answer && { ...answer, line: '', waitingFor: undefined, covers: undefined };
 
 function outcomeOf(requests: readonly CardRequest[], cured: ReadonlySet<string>): CheckOutcome {
   const cards = requests.map((request) => ({

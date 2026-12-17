@@ -22,6 +22,8 @@ export interface AnswerInput {
   soreSpotId: string;
   answer: AnswerKind;
   reason: string;
+  /** What the card showed it matched, as Sore Spot sent it. */
+  covers?: string[];
 }
 
 export interface Api {

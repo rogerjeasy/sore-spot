@@ -126,11 +126,20 @@ function toCard(request: CardRequest, sources: Sources): CardView {
     asked: request.asked,
     ...(request.cure ? { cure: true } : {}),
     ...(request.answerOutgrown ? { answerOutgrown: true } : {}),
+    // The ids go back with an answer; the names are file paths, shown only on the full card.
+    ...(request.covers
+      ? {
+          covers: {
+            entryIds: request.covers.entryIds,
+            ...(request.form === 'restricted' ? {} : { names: request.covers.names }),
+          },
+        }
+      : {}),
     story: request.form === 'restricted' ? undefined : storyOf(request, sources),
     // What the viewer is asked, and their answer, belong on every form; a key does not.
     currentAnswer:
       request.form === 'restricted' && request.answer
-        ? { ...request.answer, waitingFor: undefined }
+        ? { ...request.answer, waitingFor: undefined, covers: undefined }
         : request.answer,
   };
 }
