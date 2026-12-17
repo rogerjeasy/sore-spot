@@ -546,6 +546,79 @@ describe('mode deployment', () => {
     await runMode(deps({ INPUT_MODE: 'deployment' }, {}));
     expect(world.sent).toHaveLength(0);
   });
+  it('a rollback report keeps the keys its revert names', async () => {
+    world.reply = REPLY;
+    const revert = {
+      head_commit: { message: 'Revert "WMR-6 the fix"\n\nThis reverts commit 0123456789abcdef.' },
+    };
+    const env = {
+      INPUT_MODE: 'deployment',
+      INPUT_STATE: 'rolled_back',
+      'INPUT_ROLLBACK-OF-RUN': '41',
+    };
+    expect(await runMode(deps(env, revert))).toBe(0);
+    expect(world.sent[0]).toMatchObject({
+      kind: 'deployment',
+      keys: ['WMR-6'],
+      state: 'rolled_back',
+    });
+    expect(world.log.join('\n')).not.toMatch(/named only in revert commits/);
+  });
+  it('a rollback report with no key in the event still asks GitHub for the pull requests', async () => {
+    world.reply = REPLY;
+    world.pulls = [
+      { title: 'Revert "FERN-16 Fix payouts"', head: { ref: 'revert-12-FERN-16-fix' } },
+    ];
+    const env = {
+      INPUT_MODE: 'deployment',
+      INPUT_STATE: 'rolled_back',
+      'INPUT_ROLLBACK-OF-RUN': '41',
+    };
+    await runMode(deps(env, {}));
+    expect(world.sent[0]).toMatchObject({ keys: ['FERN-16'], state: 'rolled_back' });
+  });
+  it('a revert pull request merged with a merge commit is a revert', async () => {
+    world.reply = REPLY;
+    const merged = {
+      head_commit: {
+        message:
+          'Merge pull request #13 from acme/revert-12-WMR-6-fix\n\nRevert "WMR-6 T216140: refuse an empty list"',
+      },
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, merged));
+    expect(world.sent).toHaveLength(0);
+    const byBranch = {
+      head_commit: { message: 'Merge pull request #13 from acme/revert-12-WMR-6-fix' },
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, byBranch));
+    expect(world.sent).toHaveLength(0);
+    const reapplied = {
+      head_commit: {
+        message:
+          'Merge pull request #14 from acme/revert-13-revert-12-WMR-6-fix\n\nRevert "Revert "WMR-6 T216140: refuse an empty list""',
+      },
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, reapplied));
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-6'] });
+  });
+  it('the last mention of a key decides: named, then reverted, is not deployed', async () => {
+    world.reply = REPLY;
+    const event = {
+      commits: [{ message: 'WMR-6 the fix' }, { message: 'Revert "WMR-6 the fix"' }],
+      head_commit: { message: 'Revert "WMR-6 the fix"' },
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, event));
+    expect(world.sent).toHaveLength(0);
+  });
+  it('the last mention of a key decides: reverted, then reapplied, is deployed', async () => {
+    world.reply = REPLY;
+    const event = {
+      commits: [{ message: 'Revert "WMR-6 the fix"' }, { message: 'Reapply "WMR-6 the fix"' }],
+      head_commit: { message: 'Reapply "WMR-6 the fix"' },
+    };
+    await runMode(deps({ INPUT_MODE: 'deployment' }, event));
+    expect(world.sent[0]).toMatchObject({ keys: ['WMR-6'] });
+  });
   it('the keys input is taken as it is', async () => {
     world.reply = REPLY;
     const revert = { head_commit: { message: 'Revert "WMR-6 the fix"' } };

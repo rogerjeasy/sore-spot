@@ -378,14 +378,15 @@ repository's reach.
   this deployment and the last one: a release built from many merges on a `workflow_run` or
   manual trigger names only its own commit's pull requests, so list the release's keys in
   `keys` there.
-- **Reverts are not deployments.** A key named only in revert commits (a subject that starts
-  `Revert "`, or a body that says "This reverts commit"), or only by a pull request GitHub
-  made to revert another (title `Revert "..."`, branch `revert-12-...`), is not reported: a
-  revert takes the fix out of production. The log says how many were left out, never which.
-  A revert of a revert, or git's `Reapply "..."`, puts the fix back and is reported. A key
-  named by an ordinary commit of the same push is reported as usual. To reopen a sore spot
-  that healed on the reverted deployment, report a rollback (below). The `keys` input is
-  taken as it is.
+- **Reverts are not deployments.** A revert takes the fix out of production, so with `state:
+  successful` a key whose last mention is a revert is not reported. A revert is a commit whose
+  subject starts `Revert "` or whose body says "This reverts commit", a pull request GitHub
+  made to revert another (title `Revert "..."`, branch `revert-12-...`), and the merge commit
+  of such a pull request. The pushed commits are read oldest first, the head commit last: a
+  key named and then reverted is left out; reverted and then named again, or put back by a
+  revert of the revert or git's `Reapply "..."`, is reported. The log says how many keys were
+  left out, never which. With `state: rolled_back`, the keys a revert names are reported, as
+  the rollback they are. The `keys` input is taken as it is.
 - **Environment:** `environment` is its name (default `production`). Its type is
   `environment-type`; left out, an environment named `production`, `prod` or `live` is
   production, and any other name is unmapped. **Only production heals**: for anything else,

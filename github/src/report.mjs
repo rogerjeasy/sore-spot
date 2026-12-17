@@ -70,23 +70,45 @@ export async function fixFiles(deps) {
 }
 
 /**
+ * Whether a title undoes a change: git's `Revert "..."`, once or an odd number of times (a
+ * revert of a revert puts the change back, as git's `Reapply "..."` does). Undefined when the
+ * title says neither.
+ * @param {string} title
+ * @returns {boolean | undefined}
+ */
+function titleReverts(title) {
+  if (/^Reapply "/.test(title)) return false;
+  const depth = (title.match(/^(?:Revert ")+/)?.[0].length ?? 0) / 'Revert "'.length;
+  return depth > 0 ? depth % 2 === 1 : undefined;
+}
+
+/**
+ * Whether a branch is one GitHub's Revert button made: `revert-12-...`, an odd number of times.
+ * @param {string | undefined} branch
+ * @returns {boolean}
+ */
+function isRevertBranch(branch) {
+  const prefixes = (branch ?? '').match(/^(?:revert-\d+-)+/)?.[0].match(/revert-\d+-/g) ?? [];
+  return prefixes.length % 2 === 1;
+}
+
+/** GitHub's merge commit: "Merge pull request #13 from acme/revert-12-fix", then its title. */
+const MERGE = /^Merge pull request #\d+ from [^/\s]+\/(\S+)/;
+
+/**
  * True when a text undoes a change: a commit whose subject is git's `Revert "..."`, or whose
- * body says "This reverts commit", and the pull request GitHub's Revert button makes (title
- * `Revert "..."`, branch `revert-12-...`). A revert of a revert puts the change back, as git's
- * `Reapply "..."` does: neither is a revert.
+ * body says "This reverts commit"; the merge commit of a pull request that reverts (its title,
+ * the line after the subject, else its branch `revert-12-...`); and that pull request's own
+ * title. A revert of a revert, or git's `Reapply "..."`, puts the change back: not a revert.
  * @param {string | undefined | null} text
  * @returns {boolean}
  */
 export function isRevert(text) {
-  const subject = (text ?? '').split('\n', 1)[0]?.trim() ?? '';
-  if (/^Reapply "/.test(subject)) return false;
-  const depth = (subject.match(/^(?:Revert ")+/)?.[0].length ?? 0) / 'Revert "'.length;
-  if (depth > 0) return depth % 2 === 1;
-  return /^This reverts commit [0-9a-f]{7,40}/m.test(text ?? '');
+  const [subject = '', ...body] = (text ?? '').split('\n').map((line) => line.trim());
+  const merge = MERGE.exec(subject);
+  if (merge) return titleReverts(body.find(Boolean) ?? '') ?? isRevertBranch(merge[1]);
+  return titleReverts(subject) ?? /^This reverts commit [0-9a-f]{7,40}/m.test(text ?? '');
 }
-
-/** @param {string | undefined} branch */
-const isRevertBranch = (branch) => /^revert-\d+-/.test(branch ?? '');
 
 /**
  * A text that undoes a change when it reads as one.
@@ -107,29 +129,50 @@ const onBranch = (branch) => ({ text: branch, revert: isRevertBranch(branch) });
 const pullTexts = (pull) => [said(pull?.title), onBranch(pull?.head?.ref)];
 
 /**
- * Where a deployment's work items are named: the event's own words, else the pull requests
- * the deployed commit came from. Each text says whether it undoes a change.
+ * Where a deployment's work items are named, oldest first: the pull request or the workflow
+ * run, then the pushed commits as GitHub lists them (oldest first), and the newest, the head
+ * commit, last. Each text says whether it undoes a change.
  * @param {import('./types').GitHubEvent} event
  * @returns {Array<{ text: string | undefined; revert: boolean }>}
  */
 export const eventTexts = (event) => [
   ...pullTexts(event.pull_request),
-  said(event.head_commit?.message),
-  ...(event.commits ?? []).map((commit) => said(commit.message)),
   said(event.workflow_run?.display_title),
   onBranch(event.workflow_run?.head_branch),
+  ...(event.commits ?? []).map((commit) => said(commit.message)),
+  said(event.head_commit?.message),
 ];
 
 /**
- * The keys these texts name, and the keys named only where a change is undone. A revert of a
- * follow-up's fix is not its deployment: it takes the fix out of production.
- * @param {ReadonlyArray<{ text: string | undefined; revert: boolean }>} texts
+ * The keys these texts name, split by their last mention: deployed, or reverted. A key named,
+ * then reverted, is out of production; reverted, then named again or reapplied, is back in.
+ * @param {ReadonlyArray<{ text: string | undefined; revert: boolean }>} texts In order, oldest first.
  */
 export function deployedKeys(texts) {
-  const named = keysIn(texts.filter((each) => !each.revert).map((each) => each.text));
-  const reverted = keysIn(texts.filter((each) => each.revert).map((each) => each.text));
-  return { keys: named, revertedOnly: reverted.filter((key) => !named.includes(key)) };
+  /** @type {Map<string, boolean>} */
+  const reverted = new Map();
+  for (const { text, revert } of texts)
+    for (const key of keysIn([text])) {
+      reverted.delete(key);
+      reverted.set(key, revert);
+    }
+  const keys = [...reverted.keys()];
+  return {
+    keys: keys.filter((key) => !reverted.get(key)),
+    revertedOnly: keys.filter((key) => reverted.get(key)),
+  };
 }
+
+/**
+ * The keys to report. A rollback reports the keys its revert names too: undoing them is what
+ * it says.
+ * @param {{ keys: string[]; revertedOnly: string[] }} named
+ * @param {string} state
+ */
+const forState = (named, state) =>
+  state === 'rolled_back'
+    ? { keys: [...named.keys, ...named.revertedOnly], revertedOnly: [] }
+    : named;
 
 /**
  * @param {Deps} deps
@@ -138,11 +181,11 @@ export function deployedKeys(texts) {
 async function deploymentKeys(deps) {
   const { inputs, event, gh, run } = deps;
   if (inputs.keys.length) return { keys: inputs.keys, revertedOnly: [] };
-  const named = deployedKeys(eventTexts(event));
+  const named = forState(deployedKeys(eventTexts(event)), inputs.state);
   if (named.keys.length || named.revertedOnly.length) return named;
   try {
     const pulls = await gh.pullsOfCommit(run.repository, run.sha);
-    return deployedKeys(pulls.flatMap(pullTexts));
+    return forState(deployedKeys(pulls.flatMap(pullTexts)), inputs.state);
   } catch {
     return { keys: [], revertedOnly: [] };
   }
