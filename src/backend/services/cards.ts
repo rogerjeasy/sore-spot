@@ -2,6 +2,7 @@
  * The card builder. One card per incident, the same wherever it appears. The words come
  * from the version a person approved; the follow-ups and their pressure come from records.
  */
+import { tidyWatchFor } from '../../shared/cardWords';
 import { ageInDays } from '../../core/pressure';
 import { evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
@@ -82,7 +83,8 @@ function watchForOf(
   card: CardVersionRow | undefined,
 ): string | undefined {
   const ofPlace = entries.find((entry) => entry.watchFor)?.watchFor;
-  return (isSameCauseOnly(entries) && ofPlace) || card?.watchFor;
+  const words = (isSameCauseOnly(entries) && ofPlace) || card?.watchFor;
+  return words && tidyWatchFor(words);
 }
 
 /** An accepted risk, as the card says it: until when, and who accepted it. */

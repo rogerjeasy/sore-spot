@@ -35,6 +35,7 @@ import {
   Matched,
   OpenFollowUp,
   RestrictedBody,
+  TopStillOpen,
   ServicesOnly,
   WhyHere,
 } from './parts';
@@ -49,11 +50,11 @@ export interface CardProps extends AnswerProps {
   onOpenReview?: (soreSpotId: string) => void;
 }
 
-const StillOpen = ({ story, compact = false }: { story: CardStory; compact?: boolean }) =>
+const StillOpen = ({ story }: { story: CardStory }) =>
   story.stillOpen.length ? (
-    <Row label={LABEL.stillOpen} narrow={compact}>
+    <Row label={LABEL.stillOpen}>
       {story.stillOpen.map((line) => (
-        <OpenFollowUp key={line.id} line={line} compact={compact} />
+        <OpenFollowUp key={line.id} line={line} />
       ))}
     </Row>
   ) : null;
@@ -215,7 +216,7 @@ export const CompactCard = (props: CardProps) => {
             <CardHead story={story} openKeys={story.stillOpen.map((line) => line.key)} />
             <ServicesOnly story={story} />
             <Words story={story} compact />
-            <StillOpen story={story} compact />
+            <TopStillOpen story={story} />
             {/* The follow-up's own change is asked too, wherever its level asks: there the card offers
                 "The follow-up's fix" first (answerChoices). */}
             <AnswerSection {...props} />

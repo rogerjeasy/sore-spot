@@ -7,10 +7,9 @@ import {
   formatDate,
   incidentDate,
   incidentTitle,
-  plural,
 } from '../../../shared/format';
 import { matchedLine } from '../../../shared/placeWords';
-import { hitsLine } from '../../../shared/pressureWords';
+import { compactStillOpen, followUpCounts, moreOpenLine } from '../../../shared/cardWords';
 import { cardHeadLine } from '../../../shared/verdictWords';
 import type { CardStory, CardView, FollowUpLine } from '../../../shared/views/card';
 import { LABEL, PRODUCT_NAME, SENTENCE } from '../../../shared/words';
@@ -57,9 +56,6 @@ export const CardHead = ({ story, openKeys }: { story: CardStory; openKeys: stri
   </Inline>
 );
 
-const countsOf = (line: FollowUpLine): string =>
-  `${hitsLine(line.runInto)} · ${plural(line.waiting, 'task')} waiting`;
-
 /** An owner that can be said in words. A real account is drawn by Jira's own component. */
 const ownerInWords = ({ owner }: FollowUpLine): string | undefined =>
   owner?.name ?? (owner?.accountId ? undefined : LABEL.noOwner);
@@ -91,11 +87,21 @@ export const OpenFollowUp = ({
       <AgeAndOwner line={line} />
       {line.declined ? <Lozenge appearance="default">Closed without being done</Lozenge> : null}
     </Inline>
-    <Quiet>
-      {compact ? `${hitsLine(line.runInto)} · ${line.waiting} waiting` : countsOf(line)}
-    </Quiet>
+    <Quiet>{followUpCounts(line)}</Quiet>
   </Stack>
 );
+
+/** At the panel's width: the open follow-up that matters most, and how many more there are. */
+export const TopStillOpen = ({ story }: { story: CardStory }) => {
+  const { top, more } = compactStillOpen(story.stillOpen);
+  if (!top) return null;
+  return (
+    <Row label={LABEL.stillOpen} narrow>
+      <OpenFollowUp line={top} compact />
+      {more > 0 ? <Quiet>{moreOpenLine(more)}</Quiet> : null}
+    </Row>
+  );
+};
 
 export const DoneFollowUp = ({ line }: { line: FollowUpLine }) => (
   <Inline space="space.075" alignBlock="baseline" shouldWrap>

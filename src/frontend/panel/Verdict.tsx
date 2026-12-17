@@ -6,6 +6,7 @@
 import React from 'react';
 import type { LozengeProps } from '@forge/react';
 import { Inline, Lozenge, Stack, Text } from '@forge/react';
+import { answeredLine } from '../../shared/cardWords';
 import { plural } from '../../shared/format';
 import { CONFIRM_ALL, FOLLOW_UP_VERDICT, shippedLine } from '../../shared/verdictWords';
 import type { PanelView } from '../../shared/views/panel';
@@ -87,6 +88,8 @@ export function verdictOf(view: PanelView): Said | undefined {
       appearance: 'removed',
       line: 'This work changes code an incident left sore. Read what to watch for, then answer.',
     };
+  if (check.cards.some((card) => card.currentAnswer))
+    return { word: 'Answered', appearance: 'success', line: answeredLine(check.cards) };
   if (check.cards.length)
     return {
       word: 'Sore spot',

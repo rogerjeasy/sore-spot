@@ -42,7 +42,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'A change to the Varnish caches left two trusted-network lists empty on cache_upload. The caches redirected every request, and upload.wikimedia.org and maps.wikimedia.org were mostly unreachable until it was reverted.',
       watchFor:
-        'A VCL change can pass review and still break one cluster. The report says a more complete Puppet compiler run might have caught it. T216140, testing VCL changes against every cluster and data centre in CI, is not done.',
+        'A VCL change can pass review and still break one cluster. The report says a more complete Puppet compiler run might have caught it. Still open: T216140, testing VCL changes against every cluster and data centre in CI.',
     },
     roles: [fix(488445), fix(490612), followUp('T216140')],
   }),
@@ -57,7 +57,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'Gerrit’s CPU use was high for about a week, possibly because git gc had been disabled, until it stopped answering and had to be restarted. The fix turned jgit gc back on.',
       watchFor:
-        'Gerrit’s gc and cache settings live in these files. The report was unsure of the cause, and nothing showed Gerrit’s insides: T184086, a Prometheus exporter for Gerrit, is not done.',
+        'Gerrit’s gc and cache settings live in these files. The report was unsure of the cause, and nothing showed Gerrit’s insides. Still open: T184086, a Prometheus exporter for Gerrit.',
     },
     roles: [fix(499289), followUp('T184086')],
   }),
@@ -92,7 +92,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'A MediaWiki config change made EventBus use TLS. App server requests timed out, users got server errors in every data centre, and half the Varnish frontends in esams crashed for lack of memory.',
       watchFor:
-        'A crashed Varnish child was not treated as critical until Gerrit 563174. T242620, finding why ATS-tls kept marking Varnish frontends down after they restarted, is not done.',
+        'A crashed Varnish child was not treated as critical until Gerrit 563174. Still open: T242620, why restarted frontends stayed marked down.',
     },
     roles: [
       fix(562849),
@@ -116,7 +116,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'Maps servers ran out of CPU, likely in the fallout of a MediaWiki API outage. To keep maps up for Wikimedia sites, maps requests from other sites were blocked in this file.',
       watchFor:
-        'The block on other sites’ Referers is a stopgap: loosen it and the outside load comes back. T228497, a review of the maps cluster’s size, is not done.',
+        'The block on other sites’ Referers is a stopgap: loosen it and the outside load comes back. Still open: T228497, a review of the maps cluster’s size.',
     },
     stopgap: `The Referer block in ${FILE.uploadVcl.path} that refuses maps requests from non-Wikimedia sites.`,
     roles: [fix(570129), fix(570140), fix(570143), fix(570147), followUp('T228497')],
