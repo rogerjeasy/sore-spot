@@ -134,7 +134,7 @@ describe('a person’s own answer where their agent answered', () => {
       world: 'real',
     };
     await expect(confirmAnswer('a1', INES)).rejects.toThrow(
-      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item.',
+      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item, or on this sore spot in the last 30 days.',
     );
     await confirmAnswer('a1', { accountId: 'tom', name: 'Tom Okafor' });
     expect(state.confirmed).toHaveLength(1);

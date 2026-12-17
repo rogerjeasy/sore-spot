@@ -83,7 +83,7 @@ describe('confirming every answer on a work item at once', () => {
   it('a person’s own answer behind their agent: someone else confirms it, never they', async () => {
     state.current = [agentAnswer('a1', { actorKind: 'person' })];
     await expect(confirmAnswersOnWorkItem('10', ['a1'], INES)).rejects.toThrow(
-      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item.',
+      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item, or on this sore spot in the last 30 days.',
     );
     expect(state.recorded).toEqual([]);
     expect(await confirmAnswersOnWorkItem('10', ['a1'], TOM)).toEqual({
