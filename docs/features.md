@@ -275,6 +275,8 @@ workflow.
 - It never says code is safe. No card means only that no recorded incident left a sore spot.
 - It never ranks people or teams, and keeps no list of who hit a sore spot. A touch
   stores a one-way hash, salted per site: enough to count distinct people, never to list them.
+  A pull request's author who is not an Atlassian account is hashed by their code host login
+  when the request names one, else as the person behind that pull request's work item.
 - It never shows words nobody approved. A proposed sore spot is a quiet note.
 - It never shows a restricted incident to someone who cannot read it in Jira. They see that
   a sore spot exists, and which team to ask.

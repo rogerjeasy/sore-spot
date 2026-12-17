@@ -19,9 +19,16 @@ import { reportRename } from './renames';
 
 const READERS = ['app'] as const;
 
-const personOf = (accountId?: string): Actor => ({ kind: 'person', accountId });
+const personOf = (accountId?: string, externalId?: string): Actor => ({
+  kind: 'person',
+  accountId,
+  externalId,
+});
 
-type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'>;
+/** `externalId`: a code host's user who is not an Atlassian account, counted by a hash only. */
+type Change = Pick<BridgeCheckRequest, 'repository' | 'paths' | 'workItemKey' | 'accountId'> & {
+  externalId?: string;
+};
 
 /** Where the check's reply is written: a public repository's pull request is read by anyone. */
 export interface Where {
@@ -36,7 +43,7 @@ async function workItemLink(key: string | undefined): Promise<string | undefined
 
 async function checkChange(change: Change, where: Where): Promise<BridgeCheckReply> {
   const result = await check({
-    actor: personOf(change.accountId),
+    actor: personOf(change.accountId, change.externalId),
     surface: 'pull_request',
     workItemKey: change.workItemKey,
     repository: change.repository,
@@ -56,7 +63,7 @@ async function proposeRenames(request: BridgeCheckRequest, by: Requester): Promi
 }
 
 export async function checkPullRequest(
-  request: BridgeCheckRequest,
+  request: BridgeCheckRequest & { externalId?: string },
   by: Requester,
   where: Where,
 ): Promise<BridgeCheckReply> {

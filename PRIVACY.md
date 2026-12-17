@@ -27,6 +27,10 @@ In the app's own Forge SQL database and Forge storage, on the site where it is i
   can count them;
 - the app's settings.
 
+Where a pull request's author is not an Atlassian account, such as a GitHub user, Sore Spot
+keeps only a one-way hash of their login, salted per site, to count distinct people; never
+the login itself.
+
 Sore Spot keeps no passwords, email addresses, or contents of source files.
 
 ## Where it goes

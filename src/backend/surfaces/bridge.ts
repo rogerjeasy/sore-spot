@@ -14,7 +14,7 @@
  */
 import type { WebTriggerRequest, WebTriggerResponse } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import type { BridgeReply, BridgeRequest } from '../../shared/bridge/protocol';
+import type { BridgeCheckRequest, BridgeReply, BridgeRequest } from '../../shared/bridge/protocol';
 import { BridgeRequestError, parseBridgeRequest } from '../../shared/bridge/protocol';
 import type { CodeHost } from '../../shared/bridge/scope';
 import { asCodeHost, PAIRING_PARAMETER } from '../../shared/bridge/scope';
@@ -52,14 +52,47 @@ function headerOf(request: WebTriggerRequest, name: string): string | undefined 
  * The repository and code host a body names, read before the signature only to choose which
  * secrets to try, and after it to hold a scoped pairing to its own code host.
  */
-function namedIn(body: string): { repository?: string; host?: CodeHost } {
+function namedIn(body: string): { repository?: string; host?: CodeHost; login?: string } {
   try {
-    const raw = JSON.parse(body) as { repository?: unknown; host?: unknown };
+    const raw = JSON.parse(body) as { repository?: unknown; host?: unknown; login?: unknown };
     const repository = typeof raw.repository === 'string' ? raw.repository : undefined;
-    return { repository, host: asCodeHost(raw.host) };
+    const login = typeof raw.login === 'string' && LOGIN.test(raw.login) ? raw.login : undefined;
+    return { repository, host: asCodeHost(raw.host), login };
   } catch {
     return {};
   }
+}
+
+/** A code host's user name: letters, digits, dots, dashes and underscores. */
+const LOGIN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,98}$/;
+
+/**
+ * Someone the code host names who is not an Atlassian account, such as a GitHub login. Only a
+ * salted hash of it is kept, to count distinct people; it is never shown. Without a login, the
+ * person behind the pull request's work item stands for them, so that every pull request is
+ * not counted as one and the same nobody.
+ */
+function outsideActor(
+  request: BridgeCheckRequest,
+  signer: Signer,
+  named: { host?: CodeHost; login?: string },
+): string | undefined {
+  const host = signer.kind === 'scoped' ? signer.host : (named.host ?? 'code-host');
+  if (named.login) return `${host}:${named.login}`;
+  if (!request.workItemKey) return undefined;
+  return `${host}:${request.repository.trim().toLowerCase()}#${request.workItemKey}`;
+}
+
+async function checkFor(
+  request: BridgeCheckRequest,
+  signer: Signer,
+  named: { host?: CodeHost; login?: string },
+  where: { publicRepository: boolean },
+): Promise<BridgeReply> {
+  // The account id the body names is replaced by the one Jira vouches for, or by none.
+  const by = await knownPerson(takesAccountId(signer) ? request.accountId : undefined);
+  const externalId = by.accountId ? undefined : outsideActor(request, signer, named);
+  return checkPullRequest({ ...request, accountId: by.accountId, externalId }, by, where);
 }
 
 /** The pairing that signed the request, or undefined when none did. */
@@ -100,6 +133,7 @@ async function handle(
   request: BridgeRequest,
   signer: Signer,
   binding: ScopeBinding,
+  named: { host?: CodeHost; login?: string },
 ): Promise<BridgeReply> {
   if (request.kind === 'ping') return { kind: 'ping', ok: true };
   await ensureReady();
@@ -112,14 +146,11 @@ async function handle(
   if (request.kind === 'backfill_keys') return receiveBackfillKeys(request, binding);
   // A pipeline's deployment: the pipeline's word, labelled as its report.
   if (request.kind === 'deployment') return receivePipelineDeployment(request);
-  // The account id the body names is replaced by the one Jira vouches for, or by none.
-  const said = takesAccountId(signer) ? request.accountId : undefined;
   // A public repository's pull request is read by anyone: its cards say only whom to ask.
   const where = { publicRepository: await isPublicSigner(signer, request.repository) };
-  if (request.kind === 'check') {
-    const by = await knownPerson(said);
-    return checkPullRequest({ ...request, accountId: by.accountId }, by, where);
-  }
+  if (request.kind === 'check') return checkFor(request, signer, named, where);
+  // The account id the body names is replaced by the one Jira vouches for, or by none.
+  const said = takesAccountId(signer) ? request.accountId : undefined;
   await requireSoreSpotInScope(request.soreSpotId, binding);
   const by = await answeringPerson(said, request.workItemKey);
   return answerPullRequest({ ...request, accountId: by.accountId }, by, where);
@@ -135,8 +166,9 @@ export async function bridge(request: WebTriggerRequest): Promise<WebTriggerResp
     if (!(await isFirstSight(signature)))
       return respond(409, { error: 'This request was already received.' });
     const parsed = parseBridgeRequest(request.body ?? '');
-    const binding = requireInScope(signer, parsed, namedIn(request.body ?? '').host);
-    return respond(200, await handle(parsed, signer, binding));
+    const named = namedIn(request.body ?? '');
+    const binding = requireInScope(signer, parsed, named.host);
+    return respond(200, await handle(parsed, signer, binding, named));
   } catch (error) {
     if (error instanceof BridgeRequestError || error instanceof UserError)
       return respond(400, { error: error.message });

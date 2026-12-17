@@ -27,7 +27,11 @@ async function readSiteSecret(): Promise<string> {
  */
 export async function actorHash(actor: Actor): Promise<string> {
   const secret = await readSiteSecret();
-  const identity = `${actor.kind}:${actor.accountId ?? 'nobody'}`;
+  const identity = actor.accountId
+    ? `${actor.kind}:${actor.accountId}`
+    : actor.externalId
+      ? `${actor.kind}:outside:${actor.externalId}`
+      : `${actor.kind}:nobody`;
   return createHash('sha256').update(`${secret}:${identity}`).digest('hex');
 }
 

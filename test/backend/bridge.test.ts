@@ -12,7 +12,12 @@ const world = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
   secrets: new Map<string, unknown>(),
   admin: true,
-  checks: [] as Array<{ accountId?: string; by: unknown; publicRepository?: boolean }>,
+  checks: [] as Array<{
+    accountId?: string;
+    by: unknown;
+    publicRepository?: boolean;
+    externalId?: string;
+  }>,
   answers: [] as Array<{ accountId?: string; by: unknown }>,
   people: new Map<
     string,
@@ -47,11 +52,16 @@ vi.mock('@forge/kvs', () => ({
 vi.mock('../../src/backend/jira/viewerReader', () => ({ isJiraAdmin: async () => world.admin }));
 vi.mock('../../src/backend/services/pullRequestCheck', () => ({
   checkPullRequest: async (
-    request: { accountId?: string },
+    request: { accountId?: string; externalId?: string },
     by: unknown,
     options?: { publicRepository?: boolean },
   ) => {
-    world.checks.push({ accountId: request.accountId, by, ...options });
+    world.checks.push({
+      accountId: request.accountId,
+      by,
+      ...options,
+      ...(request.externalId ? { externalId: request.externalId } : {}),
+    });
     return { kind: 'check', outcome: 'nothing', passes: true, summary: '', cards: [] };
   },
   answerPullRequest: async (request: { accountId?: string }, by: unknown) => {
@@ -527,5 +537,30 @@ describe('a public repository', () => {
     const { made } = await pairAcme();
     world.admin = false;
     await expect(setBridgePublic(made.id, false)).rejects.toThrow(/Only a Jira admin/);
+  });
+});
+
+describe('someone a code host names who is not an Atlassian account', () => {
+  const pairAcme = () => pairBridge({ host: 'github', scope: 'acme/api' }, {});
+
+  it('is counted by the login the pull request names, kept only as a hash', async () => {
+    const { secret } = await pairAcme();
+    await bridge(post({ ...CHECK, login: 'octocat' }, secret));
+    expect(world.checks[0]).toMatchObject({ accountId: undefined, externalId: 'github:octocat' });
+  });
+  it('without a login, is the person behind that pull request’s work item', async () => {
+    const { secret } = await pairAcme();
+    await bridge(post({ ...CHECK, workItemKey: 'FERN-22' }, secret));
+    expect(world.checks[0]?.externalId).toBe('github:acme/api#FERN-22');
+  });
+  it('takes no login that is not one', async () => {
+    const { secret } = await pairAcme();
+    await bridge(post({ ...CHECK, login: 'a b<script>' }, secret));
+    expect(world.checks[0]?.externalId).toBeUndefined();
+  });
+  it('is not needed when Jira vouches for an Atlassian account', async () => {
+    await bridge(post({ ...CHECK, login: 'octocat' }));
+    expect(world.checks[0]).toMatchObject({ accountId: ADA });
+    expect(world.checks[0]?.externalId).toBeUndefined();
   });
 });
