@@ -313,3 +313,52 @@ describe('parseBridgeRequest: the backfill preflight', () => {
     ).toThrow(/at most 2000 keys/);
   });
 });
+
+describe('parseBridgeRequest: hits from history', () => {
+  const parse = (body: object) => parseBridgeRequest(JSON.stringify(body));
+  const SHA = 'ab'.repeat(20);
+  const AUTHOR = 'cd'.repeat(32);
+  it('keeps a commit’s id, time, hashed author and files, and nothing else', () => {
+    const request = parse({
+      kind: 'backfill_hits',
+      repository: 'acme/api',
+      changes: [
+        {
+          sha: SHA.toUpperCase(),
+          at: '2026-11-30T10:00:00+01:00',
+          author: AUTHOR,
+          paths: ['a.ts', 'a.ts', 'b.ts'],
+          message: 'secret plans',
+          email: 'ada@example.com',
+        },
+        { sha: 'abc123', at: '2026-11-30T10:00:00Z', author: AUTHOR, paths: ['a.ts'] },
+        { sha: SHA, at: '2026-11-30T10:00:00Z', author: 'ada@example.com', paths: ['a.ts'] },
+        { sha: SHA, at: 'yesterday-ish', author: AUTHOR, paths: ['a.ts'] },
+        { sha: SHA, at: '2026-11-30T10:00:00Z', author: AUTHOR, paths: [] },
+        'nonsense',
+      ],
+    });
+    expect(request).toEqual({
+      kind: 'backfill_hits',
+      repository: 'acme/api',
+      changes: [
+        { sha: SHA, at: '2026-11-30T09:00:00.000Z', author: AUTHOR, paths: ['a.ts', 'b.ts'] },
+      ],
+    });
+  });
+  it('takes 500 commits a request and 50 files a commit, and refuses more commits', () => {
+    const paths = Array.from({ length: 80 }, (_, index) => `f${index}.ts`);
+    const change = { sha: SHA, at: '2026-11-30T10:00:00Z', author: AUTHOR, paths };
+    const full = parse({
+      kind: 'backfill_hits',
+      repository: 'r',
+      changes: Array(500).fill(change),
+    });
+    expect(full.kind === 'backfill_hits' && full.changes).toHaveLength(500);
+    expect(full.kind === 'backfill_hits' && full.changes[0]?.paths).toHaveLength(50);
+    expect(() =>
+      parse({ kind: 'backfill_hits', repository: 'r', changes: Array(501).fill(change) }),
+    ).toThrow(/at most 500 past commits/);
+    expect(() => parse({ kind: 'backfill_hits', repository: 'r' })).toThrow(/names no commits/);
+  });
+});

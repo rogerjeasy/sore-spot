@@ -30,6 +30,7 @@ import { candidateSigners, isPublicSigner } from '../services/bridgePairing';
 import type { ScopeBinding } from '../services/bridgeScope';
 import { requireInScope, requireSoreSpotInScope, takesAccountId } from '../services/bridgeScope';
 import { receiveBackfill, receiveBackfillKeys } from '../services/backfill';
+import { receiveBackfillHits } from '../services/historyHits';
 import { answerPullRequest, checkPullRequest } from '../services/pullRequestCheck';
 import { receivePipelineDeployment } from '../services/pipelineDeployment';
 import { receivePullRequestFiles } from '../services/pullRequestFiles';
@@ -144,6 +145,8 @@ async function handle(
   if (request.kind === 'backfill') return receiveBackfill(request, binding);
   // Their keys first: which of them Sore Spot knows, so files are sent only for those.
   if (request.kind === 'backfill_keys') return receiveBackfillKeys(request, binding);
+  // Then the past commits that changed those files: counted as hits, never as places.
+  if (request.kind === 'backfill_hits') return receiveBackfillHits(request, binding);
   // A pipeline's deployment: the pipeline's word, labelled as its report.
   if (request.kind === 'deployment') return receivePipelineDeployment(request);
   // A public repository's pull request is read by anyone: its cards say only whom to ask.

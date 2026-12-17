@@ -57,6 +57,8 @@ describe('the code host is part of the scope', () => {
   it('each code host sends only its own kinds of request', () => {
     expect(isKindOf('github', 'answer')).toBe(false);
     expect(isKindOf('github', 'backfill')).toBe(true);
+    expect(isKindOf('github', 'backfill_hits')).toBe(true);
+    expect(isKindOf('bitbucket', 'backfill_hits')).toBe(false);
     expect(isKindOf('bitbucket', 'answer')).toBe(true);
     expect(isKindOf('bitbucket', 'deployment')).toBe(false);
     expect(isKindOf('bitbucket', 'backfill')).toBe(false);

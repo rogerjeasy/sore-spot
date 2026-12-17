@@ -27,7 +27,7 @@ const placeOf = (request: CardRequest): string => {
 };
 
 /** The follow-ups whose two fields in Jira may now be out of date. */
-async function refreshPressureFields(soreSpotIds: readonly string[]): Promise<void> {
+export async function refreshPressureFields(soreSpotIds: readonly string[]): Promise<void> {
   const roles = await listRolesOf(soreSpotIds);
   const followUpIds = roles
     .filter((role) => role.role === 'follow_up')

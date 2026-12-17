@@ -85,6 +85,12 @@ vi.mock('../../src/backend/services/backfill', () => ({
     return { kind: 'backfill_keys', asked: 1, keys: [], refs: [] };
   },
 }));
+vi.mock('../../src/backend/services/historyHits', () => ({
+  receiveBackfillHits: async (_request: unknown, binding: unknown) => {
+    world.bindings.push(binding);
+    return { kind: 'backfill_hits', changesSeen: 1, hits: 1, already: 0, soreSpots: 1, ignored: 0 };
+  },
+}));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   findSoreSpot: async (id: string) => (id === 'gone' ? undefined : { id }),
 }));
@@ -468,6 +474,32 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     );
     expect(fromBitbucket.statusCode).toBe(400);
     expect(bodyOf(fromBitbucket).error).toMatch(/do not send past commits’ keys/);
+  });
+  it('hits from history are bound the same way, are GitHub’s alone, and name no other repository', async () => {
+    const { made, secret } = await github();
+    const hits = {
+      kind: 'backfill_hits',
+      repository: 'acme/api',
+      changes: [
+        {
+          sha: 'a'.repeat(40),
+          at: '2026-12-01T00:00:00Z',
+          author: 'b'.repeat(64),
+          paths: ['a.ts'],
+        },
+      ],
+    };
+    expect((await bridge(post(hits, secret, naming(made.id)))).statusCode).toBe(200);
+    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
+    const elsewhere = await bridge(
+      post({ ...hits, repository: 'acme/web' }, secret, naming(made.id)),
+    );
+    expect(elsewhere.statusCode).toBe(400);
+    const workspace = await bitbucket();
+    const fromBitbucket = await bridge(post(hits, workspace.secret, naming(workspace.made.id)));
+    expect(fromBitbucket.statusCode).toBe(400);
+    expect(bodyOf(fromBitbucket).error).toMatch(/do not send past commits’ hits/);
+    expect(world.bindings).toHaveLength(1);
   });
   it('the shared secret is bound to nothing, as before', async () => {
     await bridge(post(FIX_FILES));

@@ -29,7 +29,8 @@ export const sequenceOf = (request: BridgeDeploymentRequest): number =>
 export const isSameReport = (held: HeldReport | undefined, request: BridgeDeploymentRequest) =>
   held?.kind === 'E6' && held.state === request.state && held.deploymentSeq === sequenceOf(request);
 
-function sameRepository(place: string, reported: string): boolean {
+/** A place's repository names the one reported: in full, or by its name alone. */
+export function sameRepository(place: string, reported: string): boolean {
   const wanted = normalizeRepository(place);
   if (!wanted) return false;
   // A place named by its name alone ("billing") is the repository of that name.
