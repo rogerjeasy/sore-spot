@@ -40,7 +40,9 @@ export interface BridgeDeploymentRequest {
   };
   /**
    * For a rollback: the run whose deployment it takes back. Only a deployment this pipeline
-   * reported, from this repository, can be rolled back by it.
+   * reported, from this repository, can be rolled back by it. Left out, as for a revert the
+   * GitHub Action found, it is this repository's latest report for each follow-up, looked up
+   * by Sore Spot.
    */
   rollbackOf?: number;
   commit?: string;
@@ -97,8 +99,6 @@ export function toDeployment(
   const environment = asRecord(raw.environment);
   const state = asState(raw.state);
   const rollbackOf = asCount(raw.rollbackOf);
-  if (state === 'rolled_back' && !rollbackOf)
-    throw new BridgeRequestError('A rollback names the run whose deployment it takes back.');
   return {
     kind: 'deployment',
     repository,

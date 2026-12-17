@@ -364,6 +364,67 @@ describe('receivePipelineDeployment', () => {
     });
     expect(state.settled).toEqual([{ id: '10015', cause: 'rollback' }]);
   });
+  describe('a rollback that names no run: a revert the Action found', () => {
+    const REVERT: BridgeDeploymentRequest = {
+      ...ROLLBACK,
+      rollbackOf: undefined,
+      pipeline: { ...REQUEST.pipeline, runId: 9_876_543_300, runNumber: 44 },
+    };
+    it('takes back this repository’s latest report of the follow-up, and reopens', async () => {
+      reportedBefore();
+      state.ledger.unshift({
+        kind: 'pipeline_deployment',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 1 } },
+      });
+      const reply = await receivePipelineDeployment(REVERT, SCOPED);
+      expect(reply).toMatchObject({ recorded: 1, refused: 0, changed: 1 });
+      expect(state.evidence[0]).toMatchObject({
+        kind: 'E6',
+        state: 'rolled_back',
+        deploymentSeq: 9_876_543_210,
+      });
+      expect(state.decisions[0]).toMatchObject({ kind: 'pipeline_rollback' });
+      expect(state.decisions[0]?.reason).toMatch(/taking back the deployment of run 9876543210/);
+      expect(state.settled).toEqual([{ id: '10015', cause: 'rollback' }]);
+    });
+    it('a report of another follow-up or another repository is not one to take back', async () => {
+      state.latest.set('10015', { kind: 'E6', state: 'successful', deploymentSeq: 5 });
+      state.ledger = [
+        {
+          kind: 'pipeline_deployment',
+          detail: { followUpId: '10099', repository: 'acme/app', pipeline: { runId: 5 } },
+        },
+        {
+          kind: 'pipeline_deployment',
+          detail: { followUpId: '10015', repository: 'acme/other', pipeline: { runId: 5 } },
+        },
+      ];
+      const reply = await receivePipelineDeployment(REVERT, SCOPED);
+      expect(reply).toMatchObject({ recorded: 0, refused: 1 });
+      expect(reply.notes[0]).toBe(
+        'FERN-15: no deployment from acme/app is on record for it, so its rollback was refused.',
+      );
+      expect(state.settled).toHaveLength(0);
+    });
+    it('a later deployment on record, not this pipeline’s, keeps it healed', async () => {
+      reportedBefore();
+      state.latest.set('10015', { kind: 'E3', state: 'successful', deploymentSeq: 7 });
+      const reply = await receivePipelineDeployment(REVERT, SCOPED);
+      expect(reply).toMatchObject({ recorded: 0, refused: 1 });
+      expect(state.evidence).toHaveLength(0);
+    });
+    it('sent again, it is already on record and settles again', async () => {
+      reportedBefore();
+      state.latest.set('10015', { kind: 'E6', state: 'rolled_back', deploymentSeq: 9_876_543_210 });
+      state.ledger.push({
+        kind: 'pipeline_rollback',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: REVERT.pipeline },
+      });
+      const reply = await receivePipelineDeployment(REVERT, SCOPED);
+      expect(reply).toMatchObject({ already: 1, refused: 0 });
+      expect(state.queued).toEqual([{ type: 'settle', cause: 'rollback', workItemIds: ['10015'] }]);
+    });
+  });
   it.each([
     ['no deployment on record', () => undefined],
     [

@@ -265,6 +265,23 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
       request.kind === 'deployment' && 'rollbackOf' in request ? request.rollbackOf : 'none',
     ).toBe(undefined);
   });
+  it('a rollback may leave out the run it takes back: Sore Spot finds it', () => {
+    const request = parseBridgeRequest(
+      JSON.stringify({
+        kind: 'deployment',
+        repository: 'acme/app',
+        keys: ['WMR-6'],
+        state: 'rolled_back',
+        environment: { name: 'production', type: 'production' },
+        pipeline: { name: 'workflow Deploy', runId: 77 },
+      }),
+    );
+    expect(request).toMatchObject({
+      kind: 'deployment',
+      state: 'rolled_back',
+      rollbackOf: undefined,
+    });
+  });
   it('a deployment names an unknown environment type as unmapped, and drops odd fields', () => {
     const request = parseBridgeRequest(
       JSON.stringify({
@@ -289,7 +306,6 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
   it.each([
     ['no work item', { keys: [] }, /work item/],
     ['an unknown state', { state: 'deployed' }, /successful or rolled_back/],
-    ['a rollback that names no run', { state: 'rolled_back' }, /run whose deployment/],
     ['no run', { pipeline: { name: 'deploy' } }, /pipeline run/],
     ['a run that is not a whole number', { pipeline: { name: 'd', runId: '12' } }, /pipeline run/],
     ['no pipeline name', { pipeline: { runId: 3 } }, /pipeline/],
