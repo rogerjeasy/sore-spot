@@ -97,3 +97,23 @@ export const START_AGAIN = {
   sample: 'To walk it in order, remove the sample world and load it again.',
   own: 'To walk it in order, remove your incident and make it again.',
 } as const;
+
+/** "More", folded at the foot of "Start here": everything a first visit does not need. */
+export const MORE = {
+  title: 'More',
+  howItWorks: 'How it works',
+  fernhill: 'Or an invented company: Fernhill Tickets',
+  switchedOff: (count: number): string => `${plural(count, 'thing')} off on this site`,
+  /** The fold's one line: what is inside, named in the order it is shown. */
+  summary: (parts: { agent: boolean; fernhill: boolean; switchedOff: boolean }): string => {
+    const named = [
+      'how it works and the words it uses',
+      parts.agent ? 'asking an agent' : '',
+      parts.fernhill ? 'a second sample world' : '',
+      parts.switchedOff ? 'what is off on this site' : '',
+    ].filter(Boolean);
+    const last = named.pop() ?? '';
+    const said = named.length ? `${named.join(', ')} and ${last}` : last;
+    return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
+  },
+} as const;

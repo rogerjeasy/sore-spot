@@ -30,6 +30,7 @@ const tabIn = (search: string): number => (/tab=review/.test(search) ? SORE_SPOT
 /** Proposed and open sore spots in one place: what to review first, then what speaks now. */
 const SoreSpotsPanel = ({ board, onOpen }: { board: BoardView; onOpen: (id: string) => void }) => (
   <Stack space="space.300">
+    <Quiet>{SENTENCE.soreSpotsLead}</Quiet>
     {board.toReview.length ? (
       <Stack space="space.100">
         <Heading size="xsmall" as="h3">{`To review (${board.toReview.length})`}</Heading>

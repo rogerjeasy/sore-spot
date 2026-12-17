@@ -1,5 +1,5 @@
 /** Where Sore Spot's own pages live in Jira, worked out from where this module runs. */
-import { PAGE_TITLE } from '../shared/words';
+import { PAGE_TITLE } from '../shared/pageWords';
 
 const EXTENSION = /extension\/([^/]+)\/([^/]+)\//;
 

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  MORE,
   noProjectLine,
   removeOwnWhat,
   removeSampleWhat,
@@ -101,5 +102,17 @@ describe('the way in without Rovo', () => {
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
     expect(tools.length).toBeGreaterThan(0);
     expect(ROVO.without).toContain(`the same ${words[tools.length]} tools`);
+  });
+});
+
+describe('“More” at the foot of Start here', () => {
+  it('names only what it holds, in the order shown', () => {
+    expect(MORE.summary({ agent: false, fernhill: false, switchedOff: false })).toBe(
+      'How it works and the words it uses.',
+    );
+    expect(MORE.summary({ agent: true, fernhill: false, switchedOff: true })).toBe(
+      'How it works and the words it uses, asking an agent and what is off on this site.',
+    );
+    expect(MORE.switchedOff(1)).toBe('1 thing off on this site');
   });
 });
