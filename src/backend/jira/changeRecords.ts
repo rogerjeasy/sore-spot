@@ -6,9 +6,9 @@
  */
 import { route } from '@forge/api';
 import type { ChangeRecordFact } from '../../core/changeRecords';
-import { isDeploymentsLink } from '../../core/changeRecords';
+import { isDeploymentsLink, parseDeploymentChange } from '../../core/changeRecords';
 import type { As } from './client';
-import { jiraPost } from './client';
+import { jiraGet, jiraPost } from './client';
 import { toIssueSummary } from './issueFacts';
 import { adfToText } from './incidentText';
 
@@ -117,6 +117,61 @@ function toChangeRecord(issue: Json): ChangeRecordFact {
   };
 }
 
+/** The fields a change is read by: its summary and description name its repository, its links its work. */
+const BINDING_FIELDS = new Set(['summary', 'description', 'link', 'issuelinks']);
+/** Pages of history read at most; a longer history is not read whole, so it says nothing. */
+const HISTORY_PAGES = 5;
+const HISTORY_PAGE = 100;
+
+/** A history entry in which an account that is not an app changed what binds the change. */
+function isPersonEdit(raw: unknown): boolean {
+  const history = asJson(raw);
+  if (asJson(history.author).accountType === 'app') return false;
+  return asList(history.items).some((item) => {
+    const { field, fieldId } = asJson(item);
+    return [field, fieldId].some(
+      (name) => typeof name === 'string' && BINDING_FIELDS.has(name.toLowerCase()),
+    );
+  });
+}
+
+/**
+ * Whether a person edited the change after it was made, from its changelog: true or false when
+ * the whole history was read, undefined when it could not be (then it cannot heal on its own).
+ */
+async function editedByPerson(id: string, as: As): Promise<boolean | undefined> {
+  try {
+    for (let page = 0; page < HISTORY_PAGES; page += 1) {
+      const startAt = page * HISTORY_PAGE;
+      const read = asJson(
+        await jiraGet(
+          as,
+          route`/rest/api/3/issue/${id}/changelog?startAt=${startAt}&maxResults=${HISTORY_PAGE}`,
+        ),
+      );
+      const values = asList(read.values);
+      if (values.some(isPersonEdit)) return true;
+      if (read.isLast === true || values.length === 0)
+        return read.isLast === true ? false : undefined;
+    }
+    return undefined;
+  } catch (error) {
+    console.warn('change history unread', error instanceof Error ? error.message : error);
+    return undefined;
+  }
+}
+
+/** Only an app-made change to production can heal; only its history is asked for. */
+const historyWanted = (fact: ChangeRecordFact): boolean =>
+  fact.madeBy === 'app' &&
+  parseDeploymentChange(fact.summary, fact.description)?.environmentKind === 'production';
+
+async function withHistory(fact: ChangeRecordFact, as: As): Promise<ChangeRecordFact> {
+  if (!historyWanted(fact)) return fact;
+  const edited = await editedByPerson(fact.id, as);
+  return edited === undefined ? fact : { ...fact, editedByPerson: edited };
+}
+
 /**
  * The change records each work item is linked to through "Deployments". A work item with none,
  * or one the reader may not see, is left out. Records the reader may not see are left out too.
@@ -130,11 +185,11 @@ export async function readChangeRecords(
   );
   const changeIds = [...new Set([...linksOf.values()].flat())];
   if (changeIds.length === 0) return new Map();
-  const changes = new Map(
-    (await searchByIds(changeIds, as))
-      .filter(isServiceChangeRecord)
-      .map((issue) => [String(issue.id), toChangeRecord(issue)]),
-  );
+  const facts = (await searchByIds(changeIds, as))
+    .filter(isServiceChangeRecord)
+    .map(toChangeRecord);
+  const changes = new Map<string, ChangeRecordFact>();
+  for (const fact of facts) changes.set(fact.id, await withHistory(fact, as));
   const result = new Map<string, ChangeRecordFact[]>();
   for (const [workItemId, ids] of linksOf) {
     const found = ids.flatMap((id) => changes.get(id) ?? []);

@@ -8,13 +8,13 @@
  */
 import type { StatusCategory } from '../shared/domain';
 import { daysDeployedBeforeDone } from './lifecycle';
-import type { UnclearChange } from './changeOutcome';
-import { changeOutcome, unclearProduction } from './changeOutcome';
+import type { ChangeTiming, UnclearChange } from './changeOutcome';
+import { changeOutcome, finishedSinceReopening, unclearProduction } from './changeOutcome';
 import { normalizeRepository } from './paths';
 import type { PlaceRepository } from './pipelineReport';
 
-export type { ChangeOutcome, UnclearChange } from './changeOutcome';
-export { changeOutcome, isFinished } from './changeOutcome';
+export type { ChangeOutcome, ChangeTiming, UnclearChange } from './changeOutcome';
+export { changeOutcome, finishedSinceReopening, isFinished } from './changeOutcome';
 
 export type EnvironmentKind = 'production' | 'staging' | 'test' | 'other';
 
@@ -52,6 +52,12 @@ export interface ChangeRecordFact {
    * does not say.
    */
   madeBy?: 'app' | 'person';
+  /**
+   * From its changelog: true when an account that is not an app changed its summary,
+   * description or links after it was made; false when the history was read and none did.
+   * Undefined when it was not read, or could not be: then it cannot heal on its own.
+   */
+  editedByPerson?: boolean;
 }
 
 export interface ReadChange extends ChangeRecordFact {
@@ -168,26 +174,34 @@ const nearestFirst = (a: ReadChange, b: ReadChange): number =>
 /**
  * What a work item's change records say. A completed change to production, made by the
  * deployments integration or an app, for a repository the sore spot's approved places name, is
- * evidence that it is live; every repository they name needs one. Any other finished change to
- * production is "unclear": it heals nothing alone, and the owner confirms the fix is live. A
+ * evidence that it is live; every repository they name needs one. Repositories bind only by
+ * owner and name: a change or place that gives the name alone is "unclear". So is a change an
+ * account other than an app edited after it was made, or whose history was not read. Any other
+ * finished change to production is "unclear": it heals nothing alone, and the owner confirms
+ * the fix is live. After a reopening, only a change finished since counts at all. A
  * finished change to any other environment says only where it got to. A change that is not
  * finished, or was declined, cancelled, rejected, failed, won't do or a duplicate, says nothing:
- * it did not deploy. `bySoreSpot`: the places of each sore spot the follow-up follows up.
+ * it did not deploy. `bySoreSpot`: the places of each sore spot the follow-up follows up;
+ * `timing`: when the follow-up was done and reopened, which a covering change must respect.
  */
 export function changeVerdict(
   changes: readonly ReadChange[],
   bySoreSpot: readonly (readonly PlaceRepository[])[] = [],
+  timing: ChangeTiming = {},
 ): ChangeVerdict | undefined {
   const deployed = changes.filter((change) => {
     const outcome = changeOutcome(change);
-    return outcome === 'completed' || outcome === 'unknown';
+    return (
+      (outcome === 'completed' || outcome === 'unknown') &&
+      finishedSinceReopening(change, timing.reopenedAt)
+    );
   });
   const [nearest] = [...deployed].sort(nearestFirst);
   if (!nearest) return undefined;
   if (nearest.deployment.environmentKind !== 'production')
     return { state: 'elsewhere', change: nearest };
   const production = deployed.filter((each) => each.deployment.environmentKind === 'production');
-  const reason = unclearProduction(nearest, bySoreSpot, production);
+  const reason = unclearProduction(nearest, bySoreSpot, production, timing);
   return reason
     ? { state: 'unclear', change: nearest, reason }
     : { state: 'successful', change: nearest };

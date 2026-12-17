@@ -50,13 +50,32 @@ function unclearReasonWords(change: ReadChange, reason: UnclearChange): string {
         : `${changeTo(change)} was closed with no outcome Sore Spot can read; ${CONFIRMS}`;
     case 'creator':
       return `${changeTo(change)} was not created by a deployment integration or an app, as far as Jira shows; ${CONFIRMS}`;
+    case 'edited':
+      return `${changeTo(change)} was edited by a person after it was made, or its history could not be read; ${CONFIRMS}`;
     case 'repository':
-      return reason.named === 'none'
-        ? `${deployedByChange(change)}, but a sore spot it follows up names no repository to bind it to; ${CONFIRMS}, or names the repository at review`
-        : `${deployedByChange(change)}, but ${change.deployment.repository} is not a repository its sore spot names; ${CONFIRMS}`;
+      return repositoryWords(change, reason.named);
     case 'partial':
-      return `${deployedByChange(change)}; no finished change yet from ${reason.missing.join(', ')}, which its sore spot also names, so it heals nothing yet`;
+      return `${deployedByChange(change)}; it waits for a finished change from ${awaitedWords(reason.missing, reason.hidden ?? 0)}, so it heals nothing yet`;
   }
+}
+
+function repositoryWords(change: ReadChange, named: 'none' | 'other' | 'name_only'): string {
+  if (named === 'none')
+    return `${deployedByChange(change)}, but a sore spot it follows up names no repository to bind it to; ${CONFIRMS}, or names the repository at review`;
+  if (named === 'name_only')
+    return `${deployedByChange(change)}, but the change or its sore spot names the repository without its owner, which could be anyone’s ${change.deployment.repository}; ${CONFIRMS}`;
+  return `${deployedByChange(change)}, but ${change.deployment.repository} is not a repository its sore spot names; ${CONFIRMS}`;
+}
+
+/**
+ * The repositories still awaited, named only where the reader may see them: "acme/mobile",
+ * "acme/mobile and another repository", or "another repository its sore spot names".
+ */
+function awaitedWords(shown: readonly string[], hidden: number): string {
+  if (shown.length === 0) return 'another repository its sore spot names';
+  const named = shown.join(', ');
+  if (hidden === 0) return named;
+  return `${named} and ${hidden === 1 ? 'another repository' : `${hidden} other repositories`}`;
 }
 
 /**

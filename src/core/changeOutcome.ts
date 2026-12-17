@@ -5,7 +5,7 @@
  * Everything else that reached production is "unclear": its owner confirms the fix is live.
  */
 import type { ChangeRecordFact, ReadChange } from './changeRecords';
-import { repositoryKeysOf } from './matcher';
+import { daysDeployedBeforeDone } from './lifecycle';
 import { normalizeRepository } from './paths';
 import type { PlaceRepository } from './pipelineReport';
 
@@ -51,19 +51,37 @@ export type UnclearChange =
   | { why: 'outcome'; outcome?: string }
   /** Not made by the deployments integration or an app, or Jira does not say who made it. */
   | { why: 'creator' }
-  /** A sore spot it follows up names no repository, or names others than the change's. */
-  | { why: 'repository'; named: 'none' | 'other' }
-  /** The sore spot's places name more repositories, with no finished change from these. */
-  | { why: 'partial'; missing: string[] };
+  /**
+   * After it was made, an account that is not an app changed its summary, description or links
+   * (what names its repository and its work), or its history could not be read.
+   */
+  | { why: 'edited' }
+  /**
+   * A sore spot it follows up names no repository; names others than the change's; or the
+   * change or the place names its repository by name alone, which binds to no owner.
+   */
+  | { why: 'repository'; named: 'none' | 'other' | 'name_only' }
+  /**
+   * The sore spot's places name more repositories, with no finished change from these.
+   * `hidden`: how many more are awaited that the words may not name (another sore spot's).
+   */
+  | { why: 'partial'; missing: string[]; hidden?: number };
 
-/** A change names a place's repository: in full, or by its name alone, any case. */
-function namesRepository(place: string, changeRepository: string): boolean {
+/**
+ * How a change's repository matches a place's. "full": both name the owner and the name, and
+ * they agree. "name_only": the names agree, but one side gives no owner, so it could be anyone's
+ * repository of that name. "none": they differ.
+ */
+type RepositoryMatch = 'full' | 'name_only' | 'none';
+
+const nameOf = (repository: string): string => repository.split('/').pop() ?? repository;
+
+function repositoryMatch(place: string, changeRepository: string): RepositoryMatch {
+  const wanted = normalizeRepository(place);
   const named = normalizeRepository(changeRepository);
-  if (!named) return false;
-  return (
-    repositoryKeysOf(place).includes(named) ||
-    repositoryKeysOf(named).includes(normalizeRepository(place) ?? '')
-  );
+  if (!wanted || !named) return 'none';
+  if (wanted.includes('/') && named.includes('/')) return wanted === named ? 'full' : 'none';
+  return nameOf(wanted) === nameOf(named) ? 'name_only' : 'none';
 }
 
 /** The approved places that name a repository, for one sore spot. */
@@ -72,10 +90,18 @@ const namedRepositories = (places: readonly PlaceRepository[]): string[] =>
     place.status === 'approved' && place.repository ? [place.repository] : [],
   );
 
+/** The best match of a change against one sore spot's places. */
+function bestMatch(places: readonly string[], changeRepository: string): RepositoryMatch {
+  const matches = places.map((place) => repositoryMatch(place, changeRepository));
+  if (matches.includes('full')) return 'full';
+  return matches.includes('name_only') ? 'name_only' : 'none';
+}
+
 /**
  * Whether a change binds to the follow-up's sore spots, as a pipeline's report does
  * (core/pipelineReport.ts): every sore spot must name a repository, and the change's must be one
- * of them. Then every repository they name needs a finished change of its own (`covered`).
+ * of them, owner and name. Then every repository they name needs a finished change of its own
+ * (`covered`).
  */
 function repositoryBinding(
   change: ReadChange,
@@ -85,26 +111,64 @@ function repositoryBinding(
   const named = bySoreSpot.map(namedRepositories);
   if (named.length === 0 || named.some((each) => each.length === 0))
     return { why: 'repository', named: 'none' };
-  const repository = change.deployment.repository;
-  if (named.some((each) => !each.some((place) => namesRepository(place, repository))))
-    return { why: 'repository', named: 'other' };
+  const matches = named.map((places) => bestMatch(places, change.deployment.repository));
+  if (matches.includes('none')) return { why: 'repository', named: 'other' };
+  if (matches.includes('name_only')) return { why: 'repository', named: 'name_only' };
   const missing = [...new Set(named.flat())].filter(
-    (place) => !covered.some((each) => namesRepository(place, each.deployment.repository)),
+    (place) =>
+      !covered.some((each) => repositoryMatch(place, each.deployment.repository) === 'full'),
   );
   return missing.length > 0 ? { why: 'partial', missing } : undefined;
 }
 
-/** Why a finished change to production cannot heal on its own; undefined when it may. */
+/**
+ * After a reopening only a change known to have finished since then counts: one with no date
+ * may be from before it.
+ */
+export const finishedSinceReopening = (
+  change: Pick<ChangeRecordFact, 'resolvedAt'>,
+  reopenedAt?: string,
+): boolean =>
+  !reopenedAt ||
+  (change.resolvedAt !== undefined && Date.parse(change.resolvedAt) > Date.parse(reopenedAt));
+
+/** When the follow-up was done and last reopened: what a change must come after. */
+export interface ChangeTiming {
+  doneAt?: string;
+  reopenedAt?: string;
+}
+
+/** Made by an integration, and not edited since by an account that is not an app. */
+const madeByIntegration = (change: ReadChange): boolean =>
+  change.madeBy === 'app' && change.editedByPerson === false;
+
+/**
+ * A change that may stand for its repository beside the one that decides: completed, made by an
+ * integration, dated, finished after any reopening and not long before Done.
+ */
+function covers(change: ReadChange, timing: ChangeTiming): boolean {
+  if (changeOutcome(change) !== 'completed' || !madeByIntegration(change)) return false;
+  const at = change.resolvedAt;
+  if (!at || Number.isNaN(Date.parse(at))) return false;
+  if (timing.reopenedAt && !(Date.parse(at) > Date.parse(timing.reopenedAt))) return false;
+  return daysDeployedBeforeDone(at, timing.doneAt) === undefined;
+}
+
+/**
+ * Why a finished change to production cannot heal on its own; undefined when it may. The change
+ * that decides is dated and held to the reopening and Done rules where it is recorded; the
+ * others stand for their repositories only when they pass those rules here.
+ */
 export function unclearProduction(
   change: ReadChange,
   bySoreSpot: readonly (readonly PlaceRepository[])[],
   production: readonly ReadChange[],
+  timing: ChangeTiming = {},
 ): UnclearChange | undefined {
   if (changeOutcome(change) !== 'completed')
     return { why: 'outcome', outcome: change.resolution ?? change.status };
   if (change.madeBy !== 'app') return { why: 'creator' };
-  const covered = production.filter(
-    (each) => changeOutcome(each) === 'completed' && each.madeBy === 'app',
-  );
-  return repositoryBinding(change, bySoreSpot, covered);
+  if (change.editedByPerson !== false) return { why: 'edited' };
+  const others = production.filter((each) => each !== change && covers(each, timing));
+  return repositoryBinding(change, bySoreSpot, [change, ...others]);
 }
