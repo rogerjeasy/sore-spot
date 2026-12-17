@@ -1,0 +1,170 @@
+/**
+ * End to end through the real rule: giveAnswer, then the answer's view, then the check. A
+ * person who answers on a work item where their own agent answered, at a severity where an
+ * agent's answer needs another person, does not pass the check until someone else confirms;
+ * they cannot confirm it themselves. On sample data their answer stands, and they may still
+ * confirm their own agent's answer, as before. Only the store and Jira are replaced.
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AnswerRow, ConfirmationRow } from '../../src/backend/store/rows';
+
+const db = vi.hoisted(() => ({
+  world: 'real' as 'real' | 'sample',
+  answers: [] as AnswerRow[],
+  confirmations: [] as ConfirmationRow[],
+}));
+
+const soreSpot = () => ({
+  id: 's1',
+  state: 'open',
+  world: db.world,
+  isMajor: true,
+  team: 'Payments',
+  audience: 'shared',
+  incidentId: 'i1',
+  incidentKey: 'INC-1',
+  occurredAt: '2026-10-01T00:00:00.000Z',
+});
+
+vi.mock('../../src/backend/store/support/settings', () => ({
+  readSettings: async () => ({
+    priorityOrder: ['Highest', 'High', 'Medium'],
+    answerLevels: 3,
+    confirmLevels: 2,
+    handsOffLevels: 0,
+    silentFiles: [],
+  }),
+}));
+vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
+  findSoreSpot: async () => soreSpot(),
+}));
+vi.mock('../../src/backend/services/workItems', () => ({
+  UserError: class UserError extends Error {},
+  nameWorkItem: async (key: string) => ({
+    item: { id: '10', itemKey: key, title: 'Tidy the charge code' },
+    services: [],
+  }),
+}));
+vi.mock('../../src/backend/services/checkMatch', () => ({
+  findTouched: async () => ({
+    found: [{ soreSpot: soreSpot(), entries: [], isCure: false, planningOnly: false }],
+    healed: [],
+    matchedByPathOnly: false,
+  }),
+}));
+vi.mock('../../src/backend/store/ledger/answers', () => ({
+  recordAnswer: async (answer: Omit<AnswerRow, 'id' | 'at'>) => {
+    const row = {
+      ...answer,
+      id: `a${db.answers.length + 1}`,
+      at: `2026-12-08T10:0${db.answers.length}:00.000Z`,
+    } as AnswerRow;
+    db.answers.push(row);
+    return row;
+  },
+  currentAnswersOfChange: async (changeKey: string) => {
+    const latest = new Map<string, AnswerRow>();
+    for (const row of db.answers.filter((each) => each.changeKey === changeKey))
+      latest.set(row.soreSpotId, row);
+    return [...latest.values()];
+  },
+  agentAnsweredFor: async (changeKey: string, accountId: string) =>
+    db.answers.some(
+      (row) =>
+        row.changeKey === changeKey && row.actorKind === 'agent' && row.byAccountId === accountId,
+    ),
+  findAnswer: async (id: string) => db.answers.find((row) => row.id === id),
+  recordConfirmation: async (row: Omit<ConfirmationRow, 'id' | 'at'>) => {
+    db.confirmations.push({ ...row, id: 'c', at: '2026-12-08T11:00:00.000Z' } as ConfirmationRow);
+    return true;
+  },
+  confirmationsOf: async (ids: string[]) =>
+    db.confirmations.filter((row) => ids.includes(row.answerId)),
+}));
+vi.mock('../../src/backend/store/catalogue/workItems', () => ({ findWorkItems: async () => [] }));
+vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
+vi.mock('../../src/backend/store/ledger/waiting', () => ({ recordWaitingEntry: async () => true }));
+vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
+vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
+vi.mock('../../src/backend/services/followUps', () => ({
+  loadFollowUps: async () => [],
+  isUnfinished: () => true,
+}));
+vi.mock('../../src/backend/requester', () => ({ actorHash: async () => 'h' }));
+vi.mock('../../src/backend/jira/viewerReader', () => ({
+  canEdit: async () => true,
+  incidentAccess: async () => 'can_read',
+}));
+vi.mock('../../src/backend/services/cards', () => ({ buildCards: async () => [] }));
+vi.mock('../../src/backend/services/healedNotes', () => ({ readHealedNotes: async () => [] }));
+vi.mock('../../src/backend/services/touches', () => ({ recordTouches: async () => undefined }));
+vi.mock('../../src/backend/services/readers', () => ({
+  browsableIncidents: async () => new Set(),
+}));
+vi.mock('../../src/backend/sample/status', () => ({ loadedSampleWorld: async () => 'fernhill' }));
+
+const { giveAnswer, confirmAnswer } = await import('../../src/backend/services/answers');
+const { check } = await import('../../src/backend/services/check');
+
+const INES = { accountId: 'ines', name: 'Inès Duarte' };
+const TOM = { accountId: 'tom', name: 'Tom Okafor' };
+
+const answer = (kind: 'agent' | 'person') =>
+  giveAnswer({
+    soreSpotId: 's1',
+    workItemKey: 'PAY-9',
+    kind: 'not_affected',
+    line: 'Only the docs changed.',
+    actor: { kind, accountId: INES.accountId },
+    by: INES,
+    surface: kind === 'agent' ? 'tool' : 'panel',
+    readers: ['app'],
+  });
+
+const outcome = async () =>
+  (
+    await check({
+      actor: { kind: 'person', accountId: INES.accountId },
+      surface: 'panel',
+      workItemKey: 'PAY-9',
+      paths: ['src/charge.ts'],
+      readers: ['app'],
+      preview: true,
+    })
+  ).outcome;
+
+beforeEach(() => {
+  db.world = 'real';
+  db.answers = [];
+  db.confirmations = [];
+});
+
+describe('a person answering behind their own agent, on the site’s records', () => {
+  it('stays answer needed until someone else confirms; they cannot confirm it themselves', async () => {
+    await answer('agent');
+    expect(await outcome()).toBe('answer_needed');
+    const own = await answer('person');
+    expect(own.neededConfirmation).toBe(true);
+    expect(await outcome()).toBe('answer_needed');
+    await expect(confirmAnswer(own.id, INES)).rejects.toThrow(/Someone other than Inès Duarte/);
+    expect(await outcome()).toBe('answer_needed');
+    await confirmAnswer(own.id, TOM);
+    expect(await outcome()).toBe('note');
+  });
+  it('a person whose agent never answered here is taken at once', async () => {
+    await answer('person');
+    expect(await outcome()).toBe('note');
+  });
+});
+
+describe('on sample data, as before', () => {
+  it('their own answer stands, and they may confirm their own agent’s answer', async () => {
+    db.world = 'sample';
+    const agents = await answer('agent');
+    expect(await outcome()).toBe('answer_needed');
+    await confirmAnswer(agents.id, INES);
+    expect(await outcome()).toBe('note');
+    await answer('person');
+    expect(await outcome()).toBe('note');
+  });
+});

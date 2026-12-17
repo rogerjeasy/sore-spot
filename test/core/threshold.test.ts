@@ -65,7 +65,21 @@ describe('whatIsAsked: only open sore spots ask', () => {
 describe('isAnswerAcceptable', () => {
   it.each([
     ['no answer', undefined, false],
-    ['a person, always', { actorKind: 'person', neededConfirmation: true, confirmed: false }, true],
+    [
+      'a person, as recorded: needing no confirmation',
+      { actorKind: 'person', neededConfirmation: false, confirmed: false },
+      true,
+    ],
+    [
+      'a person behind their own agent, awaiting confirmation',
+      { actorKind: 'person', neededConfirmation: true, confirmed: false },
+      false,
+    ],
+    [
+      'a person behind their own agent, confirmed by someone else',
+      { actorKind: 'person', neededConfirmation: true, confirmed: true },
+      true,
+    ],
     [
       'an agent with no confirmation needed',
       { actorKind: 'agent', neededConfirmation: false, confirmed: false },

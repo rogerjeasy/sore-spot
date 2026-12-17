@@ -99,7 +99,11 @@ const Confirmation = ({ answer, world, onChanged, confirmedTogether }: Confirmat
         )}
       </Inline>
       {blocked ? (
-        <Text>{CONFIRM_WHO.someoneElse(answer.by.name)}</Text>
+        <Text>
+          {answer.actorKind === 'person'
+            ? CONFIRM_WHO.ownAnswer(answer.by.name)
+            : CONFIRM_WHO.someoneElse(answer.by.name)}
+        </Text>
       ) : (
         <Quiet>A named person must confirm an agent’s answer before the change is merged.</Quiet>
       )}
