@@ -8,7 +8,7 @@
  */
 import { parsePathList } from '../../core/paths';
 import { renderForAgent } from '../../shared/agentText';
-import type { Actor, AnswerKind } from '../../shared/domain';
+import type { Actor, AnswerKind, World } from '../../shared/domain';
 import { ANSWER_KINDS } from '../../shared/domain';
 import { SENTENCE } from '../../shared/words';
 import { setClock } from '../clock';
@@ -108,10 +108,18 @@ export const answerSoreSpot = tool(async (payload, actor) => {
   return renderAnswered(answer, workItemKey);
 });
 
-export const listPressure = tool(async () => renderPressure(await readBoard()));
+/** "site" or "sample", as an agent names them; anything else leaves the choice to the board. */
+const recordsOf = (value: unknown): World | undefined => {
+  const named = text(value).toLowerCase();
+  return named === 'site' || named === 'real' ? 'real' : named === 'sample' ? 'sample' : undefined;
+};
+
+export const listPressure = tool(async (payload) =>
+  renderPressure(await readBoard(recordsOf(payload.records))),
+);
 
 export const listWaiting = tool(async (payload) => {
-  const board = await readBoard();
+  const board = await readBoard(recordsOf(payload.records));
   const followUpKey = text(payload.followUp).toUpperCase();
   const items = followUpKey
     ? board.waiting.filter((item) => item.waitingFor.key === followUpKey)

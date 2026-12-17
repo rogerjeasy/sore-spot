@@ -26,6 +26,12 @@ const NEVER_SAFE =
 const worldNote = (world: World, sampleWorld: SampleWorldId | undefined): string[] =>
   world === 'sample' ? [sampleNoteOf(sampleWorld)] : [];
 
+/** The first line of a list: whose records it read, so an agent never mixes them up. */
+export const recordsLine = (world: World, sampleWorld: SampleWorldId | undefined): string =>
+  world === 'sample'
+    ? `From the loaded sample${sampleWorld === 'wikimedia' ? ": Wikimedia's public record, replayed" : sampleWorld === 'fernhill' ? ': Fernhill, an invented company' : ''}, not this site's own records.`
+    : "From this site's own records.";
+
 const cameBackPart = (row: FollowUpPressure): string =>
   row.cameBack ? `its incident came back ${times(row.cameBack)} since it opened, ` : '';
 
@@ -50,8 +56,10 @@ function pressureLine(row: FollowUpPressure): string {
 }
 
 export function renderPressure(board: BoardView): string {
-  if (board.hurtsMost.length === 0) return [EMPTY.hurtsMost, NEVER_SAFE].join('\n');
+  const from = recordsLine(board.world, board.sampleWorld);
+  if (board.hurtsMost.length === 0) return [from, EMPTY.hurtsMost, NEVER_SAFE].join('\n');
   return [
+    from,
     'Unfinished follow-ups, ranked by pressure. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age.',
     ...board.hurtsMost.map(pressureLine),
     ...worldNote(board.world, board.sampleWorld),
@@ -68,8 +76,10 @@ export function renderWaiting(
   followUpKey?: string,
 ): string {
   const about = followUpKey ? ` for ${followUpKey}` : '';
-  if (items.length === 0) return `No work is waiting${about}.`;
+  const from = recordsLine(board.world, board.sampleWorld);
+  if (items.length === 0) return `${from}\nNo work is waiting${about}.`;
   return [
+    from,
     `Work waiting${about}:`,
     ...items.map(waitingLine),
     ...worldNote(board.world, board.sampleWorld),

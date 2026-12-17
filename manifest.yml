@@ -160,6 +160,14 @@ modules:
       description: Lists the unfinished incident follow-ups, ranked by a published
         rule - incidents that share it, work waiting, times hit in the last
         30 days, then age. Counts only.
+      inputs:
+        records:
+          title: Records
+          type: string
+          required: false
+          description: Whose records to read - "site" for this site's own, or "sample" for
+            the loaded sample (such as the Wikimedia replay). Left out, the site's own
+            records, or the sample when the site has none yet.
     - key: list-waiting
       name: List work that is waiting
       function: run-list-waiting
@@ -172,6 +180,13 @@ modules:
           type: string
           required: false
           description: The key of one follow-up, to list only the work waiting for it.
+        records:
+          title: Records
+          type: string
+          required: false
+          description: Whose records to read - "site" for this site's own, or "sample" for
+            the loaded sample (such as the Wikimedia replay). Left out, the site's own
+            records, or the sample when the site has none yet.
     - key: unfinished-from-incident
       name: What an incident left unfinished
       function: run-unfinished
@@ -260,7 +275,10 @@ modules:
           changed, waiting) and what each means. Record an answer with answer-sore-spot only
           when the person has told you which answer is true and why. Never choose an answer
           for them.
-        - For "which follow-ups are under the most pressure", call list-pressure.
+        - For "which follow-ups are under the most pressure", call list-pressure. When the
+          person asks about the sample (Wikimedia, Fernhill, "the demo"), pass records:
+          sample; for their own site, records: site. Say whose records the answer comes
+          from, as the result's first line does.
         - For "what is waiting for X", call list-waiting.
         - For "what is still unfinished from incident X", call unfinished-from-incident.
         - When someone names the files an incident's fix changed, call report-fix-files.
