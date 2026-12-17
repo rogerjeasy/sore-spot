@@ -16,7 +16,7 @@ import {
   currentAnswersApplyingTo,
   currentAnswersOfChange,
 } from '../store/ledger/answers';
-import type { AnswerRow } from '../store/rows';
+import type { AnswerRow, ConfirmationRow } from '../store/rows';
 import { notePassingBatch, notePullRequest } from '../store/support/pullRequests';
 import { toAnswerViews } from './answerViews';
 import type { CardRequest } from './cards';
@@ -32,7 +32,7 @@ export interface GivenAnswer {
   places?: readonly string[];
   /** The pull request it was given for, "owner/name#12"; absent when none is yet. */
   pullRequest?: string;
-  /** The head commit it was last confirmed at, else given at; absent when none is known. */
+  /** The head commit a person stood behind (confirmedHead); absent when none is known. */
   headSha?: string;
 }
 
@@ -54,17 +54,22 @@ async function rowsOf(changeKey: string, pullRequest: string | undefined): Promi
 }
 
 /**
- * The answers this pull request binds: given with none waiting, or bound to it with no head
- * commit yet. Read again afterwards: another pull request's check may have bound one first.
+ * The answers this pull request binds: those given with none waiting. Read again afterwards:
+ * another pull request's check may have bound one first.
  */
-const toBind = (rows: readonly AnswerRow[], at: CheckedAt): string[] =>
-  rows
-    .filter(
-      (row) =>
-        row.pullRequest === undefined ||
-        (row.pullRequest === at.pullRequest && !row.headSha && at.headSha),
-    )
-    .map((row) => row.id);
+const toBind = (rows: readonly AnswerRow[]): string[] =>
+  rows.filter((row) => row.pullRequest === undefined).map((row) => row.id);
+
+/**
+ * The head commit a person stood behind: the confirmation's, when the answer was confirmed or
+ * needs it; else the head the person's own answer was given at. Never one a check filled in: a
+ * confirmation with no head is no head at all, and asks again on an agent's pull request.
+ */
+function confirmedHead(row: AnswerRow, confirmations: Map<string, ConfirmationRow>) {
+  const confirmation = confirmations.get(row.id);
+  if (confirmation) return confirmation.headSha;
+  return row.actorKind === 'agent' || row.neededConfirmation ? undefined : row.headSha;
+}
 
 /**
  * The current answer this change has given, per sore spot. A pull request's check takes the
@@ -79,20 +84,20 @@ export async function answersOf(
   if (!change) return new Map();
   const key = changeKeyOf(change.item.id);
   let rows = await rowsOf(key, at.pullRequest);
-  const binding = at.binds && at.pullRequest ? toBind(rows, at) : [];
+  const binding = at.binds && at.pullRequest ? toBind(rows) : [];
   if (at.pullRequest && binding.length > 0) {
-    await bindAtCheck(binding, at.pullRequest, at.headSha);
+    await bindAtCheck(binding, at.pullRequest);
     rows = await rowsOf(key, at.pullRequest);
   }
   const [views, confirmations] = await Promise.all([
     toAnswerViews(rows),
     at.pullRequest ? confirmationsOf(rows.map((row) => row.id)) : [],
   ]);
-  const confirmedAt = new Map(confirmations.map((row) => [row.answerId, row.headSha]));
+  const confirmedAt = new Map(confirmations.map((row) => [row.answerId, row]));
   return new Map(
     rows.flatMap((row) => {
       const view = views.get(row.id);
-      const headSha = confirmedAt.get(row.id) ?? row.headSha;
+      const headSha = confirmedHead(row, confirmedAt);
       return view
         ? [
             [
@@ -123,12 +128,12 @@ export function answerCovers(given: GivenAnswer, matched: readonly string[]): bo
 const forOtherPullRequest = (given: GivenAnswer, pullRequest: string | undefined): boolean =>
   given.pullRequest !== undefined && pullRequest !== undefined && given.pullRequest !== pullRequest;
 
-/** New commits since it was confirmed, on a pull request an agent made or may have made. */
+/**
+ * New commits since it was confirmed, on a pull request an agent made or may have made. A head
+ * that is not known asks again too: it fails closed.
+ */
 const hasNewCommits = (given: GivenAnswer, now: Now): boolean =>
-  now.byAgent === true &&
-  now.headSha !== undefined &&
-  given.headSha !== undefined &&
-  given.headSha !== now.headSha;
+  now.byAgent === true && now.headSha !== undefined && given.headSha !== now.headSha;
 
 type AskedAgain = Pick<
   CardRequest,
