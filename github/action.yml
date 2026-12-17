@@ -51,9 +51,11 @@ inputs:
     default: ''
   fail-open:
     description: >-
-      For mode check: true to pass the check when Sore Spot cannot be reached, or when no secret
-      reaches the run (a pull request from a fork). Default false: the check fails, and says
-      nothing was checked. A request Sore Spot refuses always fails.
+      For mode check: true to pass the check when no connection to Sore Spot could be made, or
+      when no secret reaches the run (a pull request from a fork). A 5xx or no reply in time
+      passes only if a small ping afterwards gets no answer either; if Sore Spot answers the
+      ping, it is up and the check fails. Default false: the check fails, and says nothing was
+      checked. A request Sore Spot refuses (any 4xx) or a reply that cannot be read always fails.
     required: false
     default: 'false'
   wait-for-confirmation:

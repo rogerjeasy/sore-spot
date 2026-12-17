@@ -4,10 +4,13 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  BridgeNotAccepted,
   BridgeRefused,
+  BridgeSlow,
   BridgeUnreachable,
   callBridge,
   NOT_REACHED,
+  UP_BUT_NOT_CHECKED,
 } from '../../github/src/bridge.mjs';
 import { MARKER } from '../../github/src/comment.mjs';
 import { readInputs } from '../../github/src/context.mjs';
@@ -221,6 +224,45 @@ describe('mode check', () => {
   });
   it('an unknown mode fails the step', async () => {
     expect(await runMode(deps({ INPUT_MODE: 'heal-everything' }, {}))).toBe(1);
+  });
+});
+
+describe('mode check: what fail-open passes', () => {
+  const event = { pull_request: PULL_REQUEST };
+  const failOpen = { 'INPUT_FAIL-OPEN': 'true' };
+  it('a refusal, a pairing not accepted, or an unreadable reply fails, even with fail-open', async () => {
+    for (const refusal of [
+      new BridgeRefused('Sore Spot refused this (404).'),
+      new BridgeNotAccepted('Sore Spot did not accept the signature.'),
+      new BridgeRefused('Sore Spot answered with something that is not JSON.'),
+    ]) {
+      world.sent = [];
+      world.reply = refusal;
+      expect(await runMode(deps(failOpen, event))).toBe(1);
+      expect(world.sent.some((request) => request.kind === 'ping')).toBe(false);
+    }
+  });
+  it('a 5xx or a timeout, and a ping is answered: Sore Spot is up, so the check fails', async () => {
+    world.queue = [new BridgeSlow('Sore Spot answered 502.'), { kind: 'ping', ok: true }];
+    expect(await runMode(deps(failOpen, event))).toBe(1);
+    expect(world.sent.map((request) => request.kind)).toEqual(['check', 'ping']);
+    expect(world.outputs).toEqual({ passes: 'false', outcome: 'not_checked' });
+    expect(world.written[0]?.body).toContain(UP_BUT_NOT_CHECKED);
+    expect(world.written[0]?.body).toContain('so the check does not pass');
+  });
+  it('a timeout, and the ping is refused: it answered, so the check fails', async () => {
+    world.queue = [new BridgeSlow('Sore Spot did not answer in time.'), new BridgeRefused('no')];
+    expect(await runMode(deps(failOpen, event))).toBe(1);
+  });
+  it('a 5xx, and the ping gets no answer: Sore Spot is down, and fail-open passes it', async () => {
+    world.queue = [new BridgeSlow('Sore Spot answered 503.'), new BridgeUnreachable(NOT_REACHED)];
+    expect(await runMode(deps(failOpen, event))).toBe(0);
+    expect(world.written[0]?.body).toContain('Sore Spot answered 503.');
+    expect(world.written[0]?.body).toContain('this workflow sets fail-open');
+  });
+  it('without fail-open, a 5xx fails whatever the ping says', async () => {
+    world.queue = [new BridgeSlow('Sore Spot answered 503.'), new BridgeUnreachable(NOT_REACHED)];
+    expect(await runMode(deps({}, event))).toBe(1);
   });
 });
 
@@ -768,6 +810,7 @@ describe('callBridge', () => {
     [400, { error: 'The request names no work item.' }, /names no work item/],
     [401, { error: 'Not a signed request.' }, /Pair again in Jira/],
     [500, { error: 'x' }, /answered 500/],
+    [404, { error: 'x' }, /refused this \(404\)/],
   ])('says what status %s means', async (status, body, message) => {
     await expect(
       callBridge({
@@ -777,6 +820,61 @@ describe('callBridge', () => {
         fetchImpl: fake(status, body),
       }),
     ).rejects.toThrow(message);
+  });
+});
+
+describe('callBridge: only a failure before connecting is "could not be reached"', () => {
+  const answering = (status: number, body = '{}') =>
+    (async () => new Response(body, { status })) as never;
+  const throwing = (error: unknown) =>
+    (async () => {
+      throw error;
+    }) as never;
+  const call = (fetchImpl: never) =>
+    callBridge({ url: 'https://bridge.test/x', secret: 's', request: {}, fetchImpl }).catch(
+      (caught: unknown) => caught,
+    );
+  it.each([401, 404, 405, 409, 413, 429])(
+    '%s is a refusal, never "unreachable"',
+    async (status) => {
+      const error = await call(answering(status));
+      expect(error).toBeInstanceOf(BridgeRefused);
+      expect(error).not.toBeInstanceOf(BridgeUnreachable);
+    },
+  );
+  it('a reply that cannot be read is a refusal', async () => {
+    const error = await call(answering(200, '<html>'));
+    expect(error).toBeInstanceOf(BridgeRefused);
+    expect(error).not.toBeInstanceOf(BridgeUnreachable);
+  });
+  it.each([500, 502, 503])(
+    '%s means Sore Spot was reached: slow, never plainly unreachable',
+    async (status) => {
+      expect(await call(answering(status))).toBeInstanceOf(BridgeSlow);
+    },
+  );
+  it('a timeout is slow', async () => {
+    const timeout = Object.assign(new Error('The operation was aborted due to timeout'), {
+      name: 'TimeoutError',
+    });
+    expect(await call(throwing(timeout))).toBeInstanceOf(BridgeSlow);
+  });
+  it('a reset after connecting is slow', async () => {
+    const reset = Object.assign(new TypeError('fetch failed'), { cause: { code: 'ECONNRESET' } });
+    expect(await call(throwing(reset))).toBeInstanceOf(BridgeSlow);
+  });
+  it.each([
+    'ECONNREFUSED',
+    'ENOTFOUND',
+    'EAI_AGAIN',
+    'EHOSTUNREACH',
+    'ENETUNREACH',
+    'UND_ERR_CONNECT_TIMEOUT',
+  ])('%s, before any connection, is unreachable and not slow', async (code) => {
+    const failed = Object.assign(new TypeError('fetch failed'), { cause: { code } });
+    const error = await call(throwing(failed));
+    expect(error).toBeInstanceOf(BridgeUnreachable);
+    expect(error).not.toBeInstanceOf(BridgeSlow);
   });
 });
 

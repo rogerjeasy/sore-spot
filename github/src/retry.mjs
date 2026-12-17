@@ -1,6 +1,6 @@
 // @ts-check
 /** One request to Sore Spot, tried again while Sore Spot cannot be reached. */
-import { BridgeNotAccepted, BridgeUnreachable } from './bridge.mjs';
+import { BridgeUnreachable } from './bridge.mjs';
 
 /** @typedef {import('./modes.mjs').Deps} Deps */
 
@@ -20,10 +20,8 @@ export async function sendWithRetry(deps, request) {
     try {
       return await deps.bridge(request);
     } catch (error) {
-      const again =
-        error instanceof BridgeUnreachable &&
-        !(error instanceof BridgeNotAccepted) &&
-        attempt < ATTEMPTS;
+      // A refusal (a 4xx, a pairing not accepted, a reply that cannot be read) is not one.
+      const again = error instanceof BridgeUnreachable && attempt < ATTEMPTS;
       if (!again) throw error;
       deps.log.info(
         `Sore Spot could not be reached; trying again (${attempt + 1} of ${ATTEMPTS}).`,

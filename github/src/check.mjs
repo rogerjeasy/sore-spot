@@ -4,15 +4,17 @@
  * one comment with the cards, and fail the step while the check does not pass, so a required
  * status check holds the merge.
  *
- * It fails closed: when Sore Spot refuses the request, the check fails; when Sore Spot cannot be
- * reached, it fails too, unless the workflow sets `fail-open: true`. Either way the comment says
- * plainly that nothing was checked.
+ * It fails closed: when Sore Spot refuses the request (a 4xx, or a reply it cannot read), the
+ * check fails. When no connection could be made, it fails too, unless the workflow sets
+ * `fail-open: true`. A 5xx or no reply in time is followed by a small ping: answered, Sore Spot
+ * is up and the check fails; only an unanswered ping lets `fail-open` pass it. Either way the
+ * comment says plainly that nothing was checked.
  *
  * With `wait-for-confirmation`, a check whose answers are given and wait only for a person to
  * confirm them in Jira keeps asking for a while, and passes by itself once one does (wait.mjs).
  */
 import { byAgent } from './agent.mjs';
-import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
+import { BridgeRefused, BridgeSlow, BridgeUnreachable, UP_BUT_NOT_CHECKED } from './bridge.mjs';
 import {
   checkComment,
   leadOf,
@@ -73,20 +75,37 @@ async function ask(deps, askBridge, context) {
 }
 
 /**
+ * Whether Sore Spot answers a small signed ping. A refusal is an answer; only no connection, a
+ * 5xx or no reply in time is not.
+ * @param {Deps} deps
+ */
+async function answersPing(deps) {
+  try {
+    await deps.bridge({ kind: 'ping' });
+    return true;
+  } catch (error) {
+    return !(error instanceof BridgeUnreachable);
+  }
+}
+
+/**
  * Nothing was checked: said plainly, and the check fails unless the workflow chose to pass it.
- * A refusal always fails: Sore Spot read the request and said no.
+ * A refusal always fails: Sore Spot read the request and said no. A 5xx or no reply in time
+ * fails too when a ping shows Sore Spot is up: a change cannot slow Sore Spot into passing it.
  * @param {Deps} deps
  * @param {BridgeUnreachable | BridgeRefused} error
  * @param {CommentContext} context
- * @returns {Said}
+ * @returns {Promise<Said>}
  */
-function notChecked(deps, error, context) {
-  const passes = error instanceof BridgeUnreachable && deps.inputs.failOpen;
+async function notChecked(deps, error, context) {
+  const up = error instanceof BridgeSlow && (await answersPing(deps));
+  const why = up ? UP_BUT_NOT_CHECKED : error.message;
+  const passes = !up && error instanceof BridgeUnreachable && deps.inputs.failOpen;
   const detail = error instanceof BridgeUnreachable && error.detail ? ` (${error.detail})` : '';
   // The details go to the job log only. They never name the bridge's address.
-  deps.log.warning(`${error.message}${detail} Nothing was checked.`);
-  const body = notCheckedComment(error.message, passes, context);
-  const summary = `Sore Spot: nothing was checked. ${error.message}`;
+  deps.log.warning(`${error.message}${detail}${up ? ` ${why}` : ''} Nothing was checked.`);
+  const body = notCheckedComment(why, passes, context);
+  const summary = `Sore Spot: nothing was checked. ${why}`;
   return { body, passes, outcome: 'not_checked', summary, worth: true };
 }
 

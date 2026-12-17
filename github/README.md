@@ -327,10 +327,16 @@ repository's reach.
     cancel-in-progress: true
   ```
 
-- **It fails closed.** When Sore Spot refuses the request, the check fails. When Sore Spot
-  cannot be reached, the pairing is wrong, or no secret reaches the run, the check fails too,
-  unless the workflow sets `fail-open: true`; then it passes. Either way the comment says
-  plainly that nothing was checked. The bridge's address never appears in the comment or the
+- **It fails closed.** When Sore Spot refuses the request (any 4xx, a pairing it does not
+  accept included) or sends a reply that cannot be read, the check fails, even with
+  `fail-open`. When no connection to Sore Spot could be made at all (an unknown host, a
+  refused connection, an unreachable host or network, a connect timeout), or no secret reaches
+  the run, the check fails too, unless the workflow sets `fail-open: true`; then it passes. A
+  5xx, no reply in 15 seconds, or a connection dropped after it was made is followed by a small
+  signed ping: if Sore Spot answers it, Sore Spot is up and the check fails ("Sore Spot is up
+  but could not check this change"); only a ping with no answer (no connection, a 5xx or no
+  reply in time) lets `fail-open` pass it. Either way the comment says plainly that nothing
+  was checked. The bridge's address never appears in the comment or the
   log.
 
 ### `fix-files`
@@ -470,7 +476,7 @@ successful`, and the log says how many, never which. Sore Spot then takes back t
 | `state`                 | `successful`          | For `deployment`: `successful` or `rolled_back`               |
 | `rollback-of-run`       |                       | Optional, for a rollback: the id of the run it undoes         |
 | `keys`                  |                       | Jira keys to use instead of the ones read from GitHub         |
-| `fail-open`             | `false`               | For `check`: pass when Sore Spot cannot be reached            |
+| `fail-open`             | `false`               | For `check`: pass when Sore Spot is down, never on a refusal  |
 | `wait-for-confirmation` | `0`                   | For `check`: minutes (at most 30) to wait for a confirmation  |
 | `repository`            | this repository       | The name Sore Spot knows it by, for a fork or a mirror        |
 | `since`                 | `3 years ago`         | For `backfill`: how far back to read, as git reads it         |

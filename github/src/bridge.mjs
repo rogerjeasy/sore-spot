@@ -5,9 +5,11 @@ import { pairingIdInUrl, signedHeaders } from './sign.mjs';
 const TIME_LIMIT_MS = 15_000;
 
 /**
- * Sore Spot could not be reached, or did not accept the pairing: nothing was checked. The
- * message is fixed words, safe for a pull request; `detail` is for the job log only, and never
- * holds the bridge's address, which is a secret.
+ * No check came back, for a reason outside the request: nothing was checked. Thrown as it is,
+ * no connection to Sore Spot could be made at all (an unknown host, a refused connection, an
+ * unreachable host or network, a connect timeout): the only failure `fail-open` passes outright.
+ * The message is fixed words, safe for a pull request; `detail` is for the job log only, and
+ * never holds the bridge's address, which is a secret.
  */
 export class BridgeUnreachable extends Error {
   /**
@@ -20,11 +22,35 @@ export class BridgeUnreachable extends Error {
   }
 }
 
-/** Sore Spot answered, and did not accept the pairing: trying again cannot help. */
-export class BridgeNotAccepted extends BridgeUnreachable {}
+/**
+ * Sore Spot was reached, or may have been, and gave no check: a 5xx, no reply in time, or a
+ * connection that dropped after it was made. A very large change could cause that on purpose,
+ * so the check pings Sore Spot before `fail-open` may pass it (check.mjs).
+ */
+export class BridgeSlow extends BridgeUnreachable {}
 
 /** The words shown when the bridge did not answer at all. */
 export const NOT_REACHED = 'Sore Spot could not be reached.';
+
+/** The words shown when a check failed but a ping was answered: Sore Spot is up. */
+export const UP_BUT_NOT_CHECKED = 'Sore Spot is up but could not check this change.';
+
+/** Failures before any byte reached Sore Spot. */
+const BEFORE_CONNECTING =
+  /^(ECONNREFUSED|ENOTFOUND|EAI_AGAIN|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)$/;
+
+/**
+ * Whether a failed fetch failed before connecting. undici's "fetch failed" is judged by the
+ * error it wraps; anything not known to be before connecting (a timeout, a reset) may have
+ * reached Sore Spot.
+ * @param {unknown} error
+ */
+function beforeConnecting(error) {
+  if (!(error instanceof Error)) return false;
+  const cause = /** @type {{ cause?: { code?: unknown; name?: unknown } }} */ (error).cause;
+  const code = typeof cause?.code === 'string' ? cause.code : '';
+  return BEFORE_CONNECTING.test(code) || cause?.name === 'ConnectTimeoutError';
+}
 
 /**
  * Why a call failed, without the address: an error name and a system code, such as
@@ -40,8 +66,14 @@ export function failureKind(error) {
   return code ? `${name} (${code})` : name;
 }
 
-/** Sore Spot read the request and refused it, in plain words. */
+/**
+ * Sore Spot answered, and gave no check: a 4xx, or a reply that cannot be read. It always fails
+ * a check, `fail-open` or not.
+ */
 export class BridgeRefused extends Error {}
+
+/** Sore Spot answered, and did not accept the pairing: trying again cannot help. */
+export class BridgeNotAccepted extends BridgeRefused {}
 
 /** @param {string} text */
 const errorOf = (text) => {
@@ -74,18 +106,27 @@ export async function callBridge({ url, secret, request, fetchImpl = fetch }) {
       signal: AbortSignal.timeout(TIME_LIMIT_MS),
     });
   } catch (error) {
-    throw new BridgeUnreachable(NOT_REACHED, failureKind(error));
+    if (beforeConnecting(error)) throw new BridgeUnreachable(NOT_REACHED, failureKind(error));
+    throw new BridgeSlow('Sore Spot did not answer in time.', failureKind(error));
   }
-  const text = await response.text();
-  if (response.status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
-  if (response.status === 401)
+  /** @type {string} */
+  let text;
+  try {
+    text = await response.text();
+  } catch (error) {
+    throw new BridgeSlow('Sore Spot did not answer in time.', failureKind(error));
+  }
+  const status = response.status;
+  if (status === 400) throw new BridgeRefused(errorOf(text) ?? 'Sore Spot refused this.');
+  if (status === 401)
     throw new BridgeNotAccepted(
       'Sore Spot did not accept the signature. Pair again in Jira (Settings, Pair a code host), and update both secrets.',
     );
-  if (!response.ok) throw new BridgeUnreachable(`Sore Spot answered ${response.status}.`);
+  if (status >= 400 && status < 500) throw new BridgeRefused(`Sore Spot refused this (${status}).`);
+  if (!response.ok) throw new BridgeSlow(`Sore Spot answered ${status}.`);
   try {
     return /** @type {T} */ (JSON.parse(text));
   } catch {
-    throw new BridgeUnreachable('Sore Spot answered with something that is not JSON.');
+    throw new BridgeRefused('Sore Spot answered with something that is not JSON.');
   }
 }
