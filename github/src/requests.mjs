@@ -38,6 +38,8 @@ export const checkRequest = ({ repository, pullRequest, change, workItemKey }) =
   paths: change.paths,
   renames: change.renames,
   workItemKey: workItemKey ?? workItemKeyOf(pullRequest.title, pullRequest.head?.ref),
+  // The author's login, so pressure counts distinct people; Sore Spot keeps only a hash of it.
+  ...(pullRequest.user?.login ? { login: pullRequest.user.login } : {}),
 });
 
 /**

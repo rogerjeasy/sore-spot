@@ -10,6 +10,8 @@ export interface PullRequest {
   /** How many files the pull request changes, as the event says: GitHub lists at most 3,000. */
   changed_files?: number;
   head?: { ref?: string; sha?: string };
+  /** The author. Sent with a check only to count distinct people: Sore Spot keeps a hash. */
+  user?: { login?: string };
 }
 
 export interface GitHubEvent {

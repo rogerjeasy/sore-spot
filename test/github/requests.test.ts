@@ -81,6 +81,14 @@ describe('changeOf', () => {
         workItemKey: 'FERN-22',
       });
   });
+  it('names the pull request’s author by login, so Sore Spot can count distinct people', () => {
+    const [request] = checkRequests({
+      repository: 'acme/app',
+      pullRequest: { number: 1, title: 'FERN-22 Fix', user: { login: 'octocat' } },
+      change: changeOf([{ filename: 'a.ts' }]),
+    });
+    expect(request).toMatchObject({ login: 'octocat' });
+  });
   it('the bridge refuses a check of more than 500 paths, rather than reading part of it', () => {
     const paths = Array.from({ length: 501 }, (_, index) => `f${index}.ts`);
     expect(() =>
