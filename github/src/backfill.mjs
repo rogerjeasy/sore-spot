@@ -22,12 +22,15 @@ import {
 } from './history.mjs';
 import { extraKeyPattern } from './keys.mjs';
 import { knownItems, knownLine } from './preflight.mjs';
+import { itemTable, sentLine, summaryOf } from './backfillSummary.mjs';
 import { sendWithRetry } from './retry.mjs';
 
 export { ATTEMPTS, sendWithRetry } from './retry.mjs';
+export { itemTable } from './backfillSummary.mjs';
 
 /** @typedef {import('./modes.mjs').Deps} Deps */
 /** @typedef {import('./history.mjs').Item} Item */
+/** @typedef {(lines: string[], first?: string) => void} SumUp */
 
 /** Sore Spot takes at most this many keys a request. */
 export const ITEMS_PER_REQUEST = 25;
@@ -65,25 +68,6 @@ function historyProblem(deps) {
   } catch {
     return 'No git repository was found. Check out the repository first, with actions/checkout and fetch-depth: 0.';
   }
-}
-
-/**
- * The table for the log and the job summary: one row a key, most commits first.
- * @param {ReadonlyArray<Item>} items
- */
-export function itemTable(items) {
-  const shown = [...items].sort((a, b) => b.commits - a.commits).slice(0, 50);
-  const rows = shown.map(
-    (item) =>
-      `| ${idOf(item)} | ${item.commits} | ${item.paths.length} | ${item.paths.slice(0, 3).join(', ')}${item.paths.length > 3 ? ', …' : ''} |`,
-  );
-  const more = items.length > shown.length ? [`And ${items.length - shown.length} more keys.`] : [];
-  return [
-    '| Key | Commits | Files | Most changed |',
-    '| --- | ---: | ---: | --- |',
-    ...rows,
-    ...more,
-  ];
 }
 
 /**
@@ -165,9 +149,9 @@ export async function backfill(deps) {
   const read = `Read ${commits.length} commits since ${inputs.since} in ${repositoryLabel(deps)}: ${items.length} keys name files still in the repository.${skipped ? ` ${skipped} commits naming more than ${MAX_KEYS_PER_COMMIT} keys or changing more than ${MAX_FILES_PER_COMMIT} files were left out.` : ''}`;
   const table = itemTable(items);
   for (const line of [read, ...table]) log.info(line);
-  /** @param {string[]} lines */
-  const sumUp = (lines) =>
-    deps.summary(['### Sore Spot: past commits', read, ...lines, '', ...table].join('\n'));
+  /** @type {SumUp} */
+  const sumUp = (lines, first) =>
+    deps.summary(summaryOf({ first, read, lines, table, keys: items.length }));
   if (inputs.dryRun || items.length === 0) {
     const why = inputs.dryRun
       ? 'Dry run: the keys were not checked against Sore Spot, and nothing was sent.'
@@ -182,7 +166,7 @@ export async function backfill(deps) {
 /**
  * The preflight, then the files of the keys Sore Spot knows.
  * @param {Deps} deps
- * @param {{ repository: string; items: Item[]; sumUp: (lines: string[]) => void }} run
+ * @param {{ repository: string; items: Item[]; sumUp: SumUp }} run
  * @returns {Promise<number>}
  */
 async function sendKnown(deps, { repository, items, sumUp }) {
@@ -207,7 +191,9 @@ async function sendKnown(deps, { repository, items, sumUp }) {
   const requests = batches(repository, known.items);
   const { totals, sent, failed } = await sendAll(deps, requests);
   const said = totalsLine(totals, sent);
-  deps.log.info(said);
-  sumUp([knownSaid, said]);
+  const sentSaid = sentLine(requests.slice(0, sent).flatMap((request) => request.items));
+  for (const line of [sentSaid, said]) deps.log.info(line);
+  // Which keys were sent stays out: the summary may be public (see preflight.mjs).
+  sumUp([knownSaid, said], sent > 0 ? `**${sentSaid}**` : undefined);
   return failed ? 1 : 0;
 }
