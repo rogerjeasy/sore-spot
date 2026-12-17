@@ -93,7 +93,7 @@ name: Sore Spot
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, closed]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled, closed]
 
 permissions:
   contents: read
@@ -260,14 +260,16 @@ repository's reach.
   incident: turn it off in Jira, under Settings, for a private repository to get the cards
   in full.
 - **An agent's pull request is checked as an agent's.** When the pull request has the label
-  `agent`, or its head commit has a `Co-authored-by:` trailer naming a known coding agent
+  `agent`, or any of its commits has a `Co-authored-by:` trailer naming a known coding agent
   (Claude, Copilot, Cursor, Devin, Codex, Aider, Gemini, Jules, OpenHands or Sweep), the
   check is an agent's: at a "hands off" level only a person's change may merge, and an
-  agent's answer still needs a person to confirm it. A name only mentioned in the message, or
-  a person as co-author, does not count. Reading the commit needs `contents: read`, which the
-  workflow above gives; if GitHub refuses, the log says so and the check counts the pull
-  request as a person's. An agent that writes no trailer is not recognised: label its pull
-  requests `agent`.
+  agent's answer still needs a person to confirm it. A name only mentioned in a message, or
+  a person as co-author, does not count. Reading the commits needs `contents: read`, which
+  the workflow above gives. It fails closed: if GitHub refuses, or the pull request has more
+  than the 250 commits GitHub lists, the log says so and, at a "hands off" level, only a
+  person may merge it. Adding or taking off the label checks again (`labeled`,
+  `unlabeled`). An agent that writes no trailer is not recognised: label its pull requests
+  `agent`.
 - **Sends the pull request's number and head commit.** An answer given in Jira while this
   pull request's check waits is kept for this pull request: another pull request named after
   the same work item is asked again, and its card says "This is a different pull request from

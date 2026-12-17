@@ -143,15 +143,21 @@ pull request's check waits is kept for that pull request: another pull request n
 the same work item is asked again ("This is a different pull request from the one
 answered"), while a new commit on the same pull request is not. An answer given with no pull
 request waiting, and a check from an older Action that names no pull request, stand as
-before. The pull request check judges this by its own file list; the work item's panel,
-which names no file, shows what every check of the work item matched.
+before. A pull request sent in several batches stays the one an answer binds to, even once
+it passes, until another pull request of the work item waits or a month goes by: one passing
+batch says nothing of the others. The pull request check judges this by its own file list;
+the work item's panel, which names no file, shows what every check of the work item matched.
+Whoever confirms an answer sees one line, such as
+"Covers: modules/varnish/manifests/instance.pp".
 
 A pull request a coding agent made is checked as an agent's change. The GitHub Action counts
-it so when the pull request has the label `agent`, or its head commit has a
+it so when the pull request has the label `agent`, or any of its commits has a
 `Co-authored-by:` trailer naming a known coding agent (Claude, Copilot, Cursor, Devin, Codex
 and a few more). Then "hands off" holds at the merge: only a person's change may merge
-there. An agent that writes no trailer, and an unlabelled pull request, count as a person's. Whoever confirms an answer sees one
-line, such as "Covers: modules/varnish/manifests/instance.pp".
+there. It fails closed: when GitHub will not list the commits, or the pull request has more
+than the 250 it lists, the change is held as an agent's wherever the level is hands off.
+Adding or taking off the label checks again. An agent that writes no trailer, on an
+unlabelled pull request, counts as a person's.
 
 A person confirms once per work item, not once per answer. Where an agent answered several
 sore spots on one work item (a comment-only change that touches two of them), the panel says

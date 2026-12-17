@@ -6,6 +6,7 @@ import { parsePathList } from '../../core/paths';
 import { formatDate, plural } from '../../shared/format';
 import { CONFIRM_WHO } from '../../shared/verdictWords';
 import { giveAnswer } from '../services/answers';
+import { answerFromScreen } from './answerPayload';
 import { confirmAnswer, confirmAnswersOnWorkItem } from '../services/confirmations';
 import { readBoard } from '../services/board';
 import { check } from '../services/check';
@@ -108,7 +109,8 @@ const handlers: Handlers = {
   giveAnswer: async (payload, caller) => {
     const by = await caller.named();
     const given = await giveAnswer({
-      ...payload,
+      // Only the card's own fields: never the pull request it binds to, nor a code host's files.
+      ...answerFromScreen(payload),
       actor: caller.actor,
       by,
       surface: caller.issue ? 'panel' : 'check_screen',

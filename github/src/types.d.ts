@@ -14,6 +14,8 @@ export interface PullRequest {
   user?: { login?: string };
   /** The label "agent" says a coding agent made it. */
   labels?: Array<{ name?: string } | null>;
+  /** How many commits it has, as the event says: GitHub lists at most 250. */
+  commits?: number;
 }
 
 export interface GitHubEvent {

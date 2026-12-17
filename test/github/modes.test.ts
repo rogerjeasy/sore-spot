@@ -39,8 +39,8 @@ const world = {
   /** A fake clock: sleeping moves it on. */
   clock: 0,
   slept: [] as number[],
-  /** The head commit's message, as GitHub gives it; an Error: GitHub refused. */
-  headMessage: '' as string | Error,
+  /** The pull request's commit messages, oldest first; an Error: GitHub refused. */
+  commitMessages: [] as string[] | Error,
 };
 
 function deps(env: Record<string, string>, event: object) {
@@ -79,9 +79,9 @@ function deps(env: Record<string, string>, event: object) {
         world.comments = world.comments.filter((comment) => comment.id !== id);
       },
       pullsOfCommit: async () => world.pulls,
-      commitMessage: async () => {
-        if (world.headMessage instanceof Error) throw world.headMessage;
-        return world.headMessage;
+      pullCommits: async () => {
+        if (world.commitMessages instanceof Error) throw world.commitMessages;
+        return world.commitMessages.map((message) => ({ commit: { message } }));
       },
     },
     bridge: async (request: Record<string, unknown>) => {
@@ -130,7 +130,7 @@ beforeEach(() => {
   world.files = [];
   world.clock = 1_000_000;
   world.slept = [];
-  world.headMessage = 'Faster payouts';
+  world.commitMessages = ['Faster payouts'];
 });
 
 describe('mode check', () => {
@@ -241,15 +241,16 @@ describe('mode check: which pull request, and whether an agent made it', () => {
   ]) {
     it(`a head commit with "${trailer.slice(0, 40)}…" is an agent’s`, async () => {
       world.reply = PASSING;
-      world.headMessage = `Faster payouts\n\n${trailer}`;
+      world.commitMessages = [`Faster payouts\n\n${trailer}`];
       await runMode(deps({}, { pull_request: PULL_REQUEST }));
       expect(world.sent[0]).toMatchObject({ byAgent: true });
     });
   }
   it('a person as co-author, or a name only mentioned in the message, is not an agent', async () => {
     world.reply = PASSING;
-    world.headMessage =
-      'Ask Claude later about the Cursor position\n\nCo-authored-by: Ada Lovelace <ada@example.com>';
+    world.commitMessages = [
+      'Ask Claude later about the Cursor position\n\nCo-authored-by: Ada Lovelace <ada@example.com>',
+    ];
     await runMode(deps({}, { pull_request: PULL_REQUEST }));
     expect(world.sent[0]?.byAgent).toBeUndefined();
   });
@@ -260,11 +261,32 @@ describe('mode check: which pull request, and whether an agent made it', () => {
     );
     expect(world.sent[0]).toMatchObject({ byAgent: true });
   });
-  it('a head commit GitHub will not give is read as a person’s, and the check goes on', async () => {
+  it('an agent named on any commit of the pull request, not only the head, makes it an agent’s', async () => {
     world.reply = PASSING;
-    world.headMessage = new Error('403');
-    expect(await runMode(deps({}, { pull_request: PULL_REQUEST }))).toBe(0);
-    expect(world.sent[0]?.byAgent).toBeUndefined();
+    world.commitMessages = [
+      'Scaffold\n\nCo-Authored-By: Claude <noreply@anthropic.com>',
+      'Tidy by hand',
+    ];
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent[0]).toMatchObject({ byAgent: true });
+  });
+  it('commits GitHub will not give fail closed: whether an agent made it is unknown', async () => {
+    world.reply = PASSING;
+    world.commitMessages = new Error('GitHub answered 403');
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent[0]).toMatchObject({ byAgent: 'unknown' });
+    expect(world.log.some((line) => line.startsWith('warning:'))).toBe(true);
+  });
+  it('more commits than GitHub lists: unknown, since an unread commit may name an agent', async () => {
+    world.reply = PASSING;
+    await runMode(deps({}, { pull_request: { ...PULL_REQUEST, commits: 400 } }));
+    expect(world.sent[0]).toMatchObject({ byAgent: 'unknown' });
+  });
+  it('each request says how many the check was sent in, so one batch never clears the rest', async () => {
+    world.reply = PASSING;
+    world.files = Array.from({ length: 600 }, (_, index) => ({ filename: `f${index}.py` }));
+    await runMode(deps({}, { pull_request: PULL_REQUEST }));
+    expect(world.sent.map((request) => request.batches)).toEqual([2, 2]);
   });
 });
 

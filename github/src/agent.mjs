@@ -1,9 +1,13 @@
 // @ts-check
 /**
  * Whether a coding agent made a pull request: the label "agent", or a Co-authored-by trailer on
- * its head commit naming a known coding agent. Then the check is an agent's, and a sore spot at
- * a "hands off" level holds the merge. A name only mentioned in the message, or a person as
- * co-author, does not count. GitHub refusing the commit reads as a person's: the check goes on.
+ * any of its commits naming a known coding agent. Then the check is an agent's, and a sore spot
+ * at a "hands off" level holds the merge. A name only mentioned in a message, or a person as
+ * co-author, does not count.
+ *
+ * It fails closed: when GitHub will not list the commits, or lists fewer than the pull request
+ * has, an unread commit may name an agent, so the answer is "unknown", and Sore Spot holds the
+ * change as an agent's wherever the level is hands off.
  */
 
 /** The coding agents known by the name or address their trailer gives. */
@@ -29,18 +33,24 @@ const labelled = (pullRequest) =>
  * @param {import('./modes.mjs').Deps} deps
  * @param {string} repository
  * @param {import('./types').PullRequest} pullRequest
- * @returns {Promise<boolean>}
+ * @returns {Promise<boolean | 'unknown'>}
  */
 export async function byAgent(deps, repository, pullRequest) {
   if (labelled(pullRequest)) return true;
-  const sha = pullRequest.head?.sha;
-  if (!sha) return false;
   try {
-    return namesAnAgent(await deps.gh.commitMessage(repository, sha));
+    const commits = await deps.gh.pullCommits(repository, pullRequest.number);
+    if (commits.some((each) => namesAnAgent(String(each.commit?.message ?? '')))) return true;
+    if (typeof pullRequest.commits === 'number' && pullRequest.commits > commits.length) {
+      deps.log.warning(
+        `This pull request has ${pullRequest.commits} commits, more than GitHub lists, so Sore Spot cannot tell whether a coding agent made it: at "hands off" only a person may merge it.`,
+      );
+      return 'unknown';
+    }
+    return false;
   } catch (error) {
     deps.log.warning(
-      `Sore Spot could not read the head commit, so it counts this pull request as a person’s. (${error instanceof Error ? error.message : String(error)})`,
+      `Sore Spot could not read this pull request's commits, so it cannot tell whether a coding agent made it: at "hands off" only a person may merge it. (${error instanceof Error ? error.message : String(error)})`,
     );
-    return false;
+    return 'unknown';
   }
 }

@@ -10,6 +10,8 @@ export const ACTIONS_BOT = 'github-actions[bot]';
 /** GitHub lists at most 3,000 files of a pull request. */
 const MAX_FILE_PAGES = 30;
 export const MAX_LISTED_FILES = MAX_FILE_PAGES * PER_PAGE;
+/** GitHub lists at most 250 commits of a pull request: three pages. */
+const MAX_COMMIT_PAGES = 3;
 const MAX_COMMENT_PAGES = 10;
 
 /**
@@ -124,14 +126,13 @@ export function gitHub({ token, apiUrl = 'https://api.github.com', fetchImpl = f
     pullsOfCommit: (repository, sha) => call('GET', `/repos/${repository}/commits/${sha}/pulls`),
 
     /**
-     * A commit's message: its trailers say whether a coding agent made it.
+     * The pull request's commits, oldest first: their trailers say whether a coding agent made
+     * it. GitHub lists at most 250.
      * @param {string} repository
-     * @param {string} sha
-     * @returns {Promise<string>}
+     * @param {number} number
+     * @returns {Promise<Array<{ commit?: { message?: string } }>>}
      */
-    commitMessage: async (repository, sha) => {
-      const commit = await call('GET', `/repos/${repository}/commits/${sha}`);
-      return String(commit?.commit?.message ?? '');
-    },
+    pullCommits: (repository, number) =>
+      pages(`/repos/${repository}/pulls/${number}/commits`, MAX_COMMIT_PAGES),
   };
 }

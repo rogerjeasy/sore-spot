@@ -26,12 +26,10 @@ const latest = (rows: typeof state.rows) =>
 vi.mock('../../src/backend/store/ledger/answers', () => ({
   currentAnswersOfChange: async () =>
     latest(state.rows).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
-  currentAnswersOfChangeFor: async (_key: string, pullRequest: string) =>
-    latest(state.rows.filter((row) => row.pullRequest === pullRequest)).map((row) => ({
-      ...row,
-      soreSpotId: 'a',
-      changeKey: 'w1',
-    })),
+  currentAnswersApplyingTo: async (_key: string, pullRequest: string) =>
+    latest(
+      state.rows.filter((row) => row.pullRequest === undefined || row.pullRequest === pullRequest),
+    ).map((row) => ({ ...row, soreSpotId: 'a', changeKey: 'w1' })),
 }));
 vi.mock('../../src/backend/store/support/pullRequests', () => ({
   notePullRequest: async (workItemId: string, pullRequest: string, waiting: boolean) =>
@@ -100,7 +98,7 @@ const soreSpot: SoreSpotWithState = {
   stateAt: '2026-10-03T00:00:00.000Z',
 };
 
-const fromPullRequest = (pullRequest?: string) =>
+const fromPullRequest = (pullRequest?: string, whole = true) =>
   check({
     actor: { kind: 'person' },
     surface: 'pull_request',
@@ -110,7 +108,7 @@ const fromPullRequest = (pullRequest?: string) =>
     readers: ['app'],
     publicOnly: true,
     publicRepository: false,
-    ...(pullRequest ? { pullRequest } : {}),
+    ...(pullRequest ? { pullRequest, wholeChange: whole } : {}),
   });
 
 beforeEach(() => {
@@ -138,6 +136,26 @@ describe('an answer and the pull request it was given for', () => {
     ];
     expect((await fromPullRequest('acme/app#12')).outcome).toBe('note');
     expect((await fromPullRequest('acme/app#13')).outcome).toBe('note');
+  });
+  it('the newest answer that applies stands: one given with none waiting, after this one’s', async () => {
+    state.rows = [
+      { id: 'r1', pullRequest: 'acme/app#12', at: '2026-10-04T00:00:00.000Z' },
+      { id: 'r2', at: '2026-10-05T00:00:00.000Z' },
+      { id: 'r3', pullRequest: 'acme/app#13', at: '2026-10-06T00:00:00.000Z' },
+    ];
+    expect((await fromPullRequest('acme/app#12')).cards[0]?.currentAnswer?.id).toBe('r2');
+    expect((await fromPullRequest('acme/app#13')).cards[0]?.currentAnswer?.id).toBe('r3');
+  });
+  it('a newer answer for another pull request never clears this one', async () => {
+    state.rows = [{ id: 'r3', pullRequest: 'acme/app#13', at: '2026-10-06T00:00:00.000Z' }];
+    const result = await fromPullRequest('acme/app#12');
+    expect(result.outcome).toBe('answer_needed');
+    expect(result.cards[0]).toMatchObject({ answerOtherPullRequest: true });
+  });
+  it('one passing batch of a pull request sent in several does not clear its note', async () => {
+    state.rows = [{ id: 'r1', pullRequest: 'acme/app#13', at: '2026-10-04T00:00:00.000Z' }];
+    await fromPullRequest('acme/app#13', false);
+    expect(state.noted).toEqual([]);
   });
   it('an answer given with no pull request waiting stands for any, as before', async () => {
     state.rows = [{ id: 'r1', at: '2026-10-04T00:00:00.000Z' }];

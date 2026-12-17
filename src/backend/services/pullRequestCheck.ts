@@ -31,7 +31,7 @@ const personOf = (accountId?: string, externalId?: string): Actor => ({
  */
 const actorOf = (change: Change): Actor => ({
   ...personOf(change.accountId, change.externalId),
-  ...(change.byAgent ? { kind: 'agent' as const } : {}),
+  ...(change.byAgent === true ? { kind: 'agent' as const } : {}),
 });
 
 /** "acme/app#12": the pull request an answer is given for, and a check is from. */
@@ -41,7 +41,7 @@ const pullRequestOf = (change: { repository: string; pullRequest?: number }) =>
 /** `externalId`: a code host's user who is not an Atlassian account, counted by a hash only. */
 type Change = Pick<
   BridgeCheckRequest,
-  'repository' | 'paths' | 'workItemKey' | 'accountId' | 'pullRequest' | 'byAgent'
+  'repository' | 'paths' | 'workItemKey' | 'accountId' | 'pullRequest' | 'byAgent' | 'batches'
 > & {
   externalId?: string;
 };
@@ -72,6 +72,8 @@ async function checkChange(change: Change, where: Where): Promise<BridgeCheckRep
     publicOnly: true,
     publicRepository: where.publicRepository,
     ...(pullRequestOf(change) ? { pullRequest: pullRequestOf(change) } : {}),
+    ...(change.batches === 1 ? { wholeChange: true } : {}),
+    ...(change.byAgent === 'unknown' ? { maybeAgent: true } : {}),
   });
   const reply = toBridgeReply(result, where);
   return { ...reply, workItemLink: await workItemLink(reply.workItemKey, where) };

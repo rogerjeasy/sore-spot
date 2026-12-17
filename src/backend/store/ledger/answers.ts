@@ -53,15 +53,20 @@ export async function currentAnswers(soreSpotIds: readonly string[]): Promise<An
 export const currentAnswersOfChange = (changeKey: string): Promise<AnswerRow[]> =>
   select(toAnswer, latestWhere('a.change_key = ?'), [changeKey]);
 
-/** The current answers of a change given for one pull request, one per sore spot. */
-export const currentAnswersOfChangeFor = (
+/**
+ * The current answers of a change that apply to one pull request, one per sore spot: the
+ * newest given for it, or given with no pull request waiting. One given for another pull
+ * request never applies.
+ */
+export const currentAnswersApplyingTo = (
   changeKey: string,
   pullRequest: string,
 ): Promise<AnswerRow[]> =>
-  select(toAnswer, latestWhere('a.change_key = ? AND a.pull_request = ?'), [
-    changeKey,
-    pullRequest,
-  ]);
+  select(
+    toAnswer,
+    latestWhere('a.change_key = ? AND (a.pull_request = ? OR a.pull_request IS NULL)'),
+    [changeKey, pullRequest],
+  );
 
 /** Binds answers given with no pull request to the one whose check is waiting. */
 export async function bindToPullRequest(

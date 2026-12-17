@@ -60,6 +60,10 @@ export interface CheckInput {
    * for another pull request of the same work item is asked again.
    */
   pullRequest?: string;
+  /** The check names every file of the pull request, not one batch of several. */
+  wholeChange?: boolean;
+  /** Whether an agent made the change cannot be told: held as an agent's at hands off. */
+  maybeAgent?: boolean;
 }
 
 interface Context {
@@ -146,7 +150,13 @@ async function toRequest(found: Found, context: Context): Promise<CardRequest> {
   // change does at its level, so a title naming the follow-up never passes over its own card.
   const asked = found.planningOnly
     ? 'nothing'
-    : whatIsAsked({ state: soreSpot.state, level, actor: input.actor.kind, rules: settings });
+    : whatIsAsked({
+        state: soreSpot.state,
+        level,
+        actor: input.actor.kind,
+        rules: settings,
+        maybeAgent: input.maybeAgent,
+      });
   const form = await formOf(soreSpot, context);
   const given = context.answers.get(soreSpot.id);
   const matched = await coversOf(found, context);
@@ -217,7 +227,7 @@ async function recordCheck(
 ): Promise<void> {
   if (!change) return;
   await recordTouches(requests, change, input);
-  await noteCheck(change, input.pullRequest, outcome);
+  await noteCheck(change, input, outcome);
 }
 
 export async function check(input: CheckInput): Promise<CheckResult> {

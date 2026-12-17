@@ -1,0 +1,36 @@
+/**
+ * A person answers on a screen for the card they see: the screen's payload names the answer,
+ * never the pull request it binds to, nor the files a code host listed. Those come only from
+ * the bridge, or from the pull request whose check waits, read on the server.
+ */
+import { describe, expect, it } from 'vitest';
+import { answerFromScreen } from '../../src/backend/surfaces/answerPayload';
+
+describe('an answer from a screen', () => {
+  it('keeps only what a card sends, and leaves out the pull request and the files', () => {
+    const payload = {
+      soreSpotId: 's1',
+      workItemKey: 'OPS-1',
+      kind: 'not_affected',
+      line: 'docs only',
+      followUpId: 'f1',
+      covers: ['e1'],
+      pullRequest: 'acme/app#99',
+      changePlaces: { repository: 'acme/app', paths: [] },
+      actor: { kind: 'person', accountId: 'someone-else' },
+      surface: 'pull_request',
+    };
+    expect(answerFromScreen(payload as never)).toEqual({
+      soreSpotId: 's1',
+      workItemKey: 'OPS-1',
+      kind: 'not_affected',
+      line: 'docs only',
+      followUpId: 'f1',
+      covers: ['e1'],
+    });
+  });
+  it('leaves out what is not given', () => {
+    const payload = { soreSpotId: 's1', workItemKey: 'OPS-1', kind: 'waiting', line: 'x' };
+    expect(answerFromScreen(payload as never)).toEqual(payload);
+  });
+});

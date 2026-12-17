@@ -31,9 +31,19 @@ export function environmentType(name, type) {
  * @param {import('./types').PullRequest} what.pullRequest
  * @param {import('./types').Change} what.change
  * @param {string} [what.workItemKey] The key to use instead of the one in the title or branch.
- * @param {boolean} [what.byAgent] A coding agent made it (agent.mjs): "hands off" holds.
+ * @param {boolean | 'unknown'} [what.byAgent] A coding agent made it, or it cannot be told
+ *   (agent.mjs): "hands off" holds either way.
+ * @param {number} [what.batches] How many requests the check is sent in: one batch that passes
+ *   never stands for the rest.
  */
-export const checkRequest = ({ repository, pullRequest, change, workItemKey, byAgent }) => ({
+export const checkRequest = ({
+  repository,
+  pullRequest,
+  change,
+  workItemKey,
+  byAgent,
+  batches = 1,
+}) => ({
   kind: 'check',
   repository,
   paths: change.paths,
@@ -44,7 +54,8 @@ export const checkRequest = ({ repository, pullRequest, change, workItemKey, byA
   // Which pull request: an answer given while it waits stands for it alone.
   pullRequest: pullRequest.number,
   ...(pullRequest.head?.sha ? { headSha: pullRequest.head.sha } : {}),
-  ...(byAgent ? { byAgent: true } : {}),
+  ...(byAgent ? { byAgent } : {}),
+  batches,
 });
 
 /**
@@ -52,10 +63,12 @@ export const checkRequest = ({ repository, pullRequest, change, workItemKey, byA
  * in every one. A small change is one request, as before.
  * @param {Parameters<typeof checkRequest>[0]} what
  */
-export const checkRequests = (what) =>
-  pathBatches(what.change.paths, what.change.renames).map((batch) =>
-    checkRequest({ ...what, change: { ...what.change, ...batch } }),
+export const checkRequests = (what) => {
+  const all = pathBatches(what.change.paths, what.change.renames);
+  return all.map((batch) =>
+    checkRequest({ ...what, change: { ...what.change, ...batch }, batches: all.length }),
   );
+};
 
 /**
  * A merged pull request's files, for the incident's owner to approve.

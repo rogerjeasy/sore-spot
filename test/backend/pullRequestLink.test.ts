@@ -67,6 +67,27 @@ describe('which pull request, and who made it', () => {
     expect(seen.inputs[0]?.actor).toMatchObject({ kind: 'agent' });
     expect(seen.inputs[1]?.actor).toMatchObject({ kind: 'person' });
   });
+  it('a pull request whose commits could not be read is held as an agent’s at hands off', async () => {
+    seen.inputs = [];
+    await checkPullRequest({ ...request, byAgent: 'unknown' }, {}, { publicRepository: false });
+    expect(seen.inputs[0]?.actor).toMatchObject({ kind: 'person' });
+    expect(seen.inputs[0]?.maybeAgent).toBe(true);
+  });
+  it('only a check sent whole may clear the pull request’s note', async () => {
+    seen.inputs = [];
+    await checkPullRequest(
+      { ...request, pullRequest: 12, batches: 1 },
+      {},
+      { publicRepository: false },
+    );
+    await checkPullRequest(
+      { ...request, pullRequest: 12, batches: 3 },
+      {},
+      { publicRepository: false },
+    );
+    await checkPullRequest({ ...request, pullRequest: 12 }, {}, { publicRepository: false });
+    expect(seen.inputs.map((input) => input.wholeChange)).toEqual([true, undefined, undefined]);
+  });
   it('an answer on a pull request is given for that pull request', async () => {
     seen.answers = [];
     await answerPullRequest(

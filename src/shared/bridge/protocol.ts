@@ -19,6 +19,8 @@ import { toBackfillHits } from './historyHits';
 import type { BridgeDeploymentReply, BridgeDeploymentRequest } from './deployment';
 import { toDeployment } from './deployment';
 import { MAX_PATHS } from './batches';
+import type { OnPullRequest } from './pullRequestFields';
+import { byAgentOf, onPullRequest } from './pullRequestFields';
 import { asCount, asKeys, asLink, asText, BridgeRequestError, MAX_KEYS, required } from './read';
 
 export type {
@@ -57,17 +59,6 @@ interface Signed {
   accountId?: string;
 }
 
-/**
- * The pull request a check or an answer is about, when the companion says so: its number in
- * its repository, and the commit it was checked at. Optional: an older companion sends neither.
- * An answer given while a pull request's check waits stands for that pull request alone.
- */
-interface OnPullRequest {
-  pullRequest?: number;
-  /** Kept for the record; a new commit of the same pull request is not asked again for it. */
-  headSha?: string;
-}
-
 export interface BridgeCheckRequest extends Signed, OnPullRequest {
   kind: 'check';
   repository: string;
@@ -76,10 +67,16 @@ export interface BridgeCheckRequest extends Signed, OnPullRequest {
   renames: BridgeRename[];
   workItemKey?: string;
   /**
-   * The pull request was made by a coding agent: a Co-authored-by trailer naming one on its head
-   * commit, or the label "agent". Then the check is an agent's, and "hands off" holds.
+   * The pull request was made by a coding agent: a Co-authored-by trailer naming one on any of
+   * its commits, or the label "agent". Then the check is an agent's, and "hands off" holds.
+   * "unknown": its commits could not be read, so it is held as an agent's at "hands off".
    */
-  byAgent?: boolean;
+  byAgent?: true | 'unknown';
+  /**
+   * How many requests the check was sent in. Only a check sent whole (1) may stop a pull
+   * request being the one an answer binds to: one passing batch never stands for the rest.
+   */
+  batches?: number;
 }
 
 export interface BridgeAnswerRequest extends Signed, OnPullRequest {
@@ -216,25 +213,14 @@ function requireWhole(raw: Record<string, unknown>): void {
     );
 }
 
-const HEAD_SHA = /^[0-9a-f]{7,64}$/;
-
-/** The pull request and its head commit, each only when it is one. */
-function onPullRequest(raw: Record<string, unknown>): OnPullRequest {
-  const pullRequest = asCount(raw.pullRequest);
-  const headSha = asText(raw.headSha, 64).toLowerCase();
-  return {
-    ...(pullRequest ? { pullRequest } : {}),
-    ...(HEAD_SHA.test(headSha) ? { headSha } : {}),
-  };
-}
-
 const toCheck = (raw: Record<string, unknown>, shared: Shared): BridgeCheckRequest => ({
   kind: 'check',
   ...shared,
   renames: asRenames(raw.renames),
   workItemKey: asText(raw.workItemKey, 64) || undefined,
   ...onPullRequest(raw),
-  ...(raw.byAgent === true ? { byAgent: true } : {}),
+  ...byAgentOf(raw.byAgent),
+  ...(asCount(raw.batches) ? { batches: asCount(raw.batches) } : {}),
 });
 
 const toAnswer = (raw: Record<string, unknown>, shared: Shared): BridgeAnswerRequest => ({

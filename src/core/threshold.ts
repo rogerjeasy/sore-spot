@@ -32,13 +32,19 @@ export interface AskInput {
   level: number;
   actor: ActorKind;
   rules: TeamRules;
+  /**
+   * Whether an agent made the change cannot be told (a pull request whose commits could not
+   * be read). It fails closed: held as an agent's where the level is hands off, a person's
+   * below it.
+   */
+  maybeAgent?: boolean;
 }
 
 /** What the check asks of whoever is making the change. Only open sore spots ask. */
-export function whatIsAsked({ state, level, actor, rules }: AskInput): Asked {
+export function whatIsAsked({ state, level, actor, rules, maybeAgent }: AskInput): Asked {
   if (state !== 'open' || !isAnswerAsked(level, rules)) return 'nothing';
-  if (actor !== 'agent') return 'answer';
   const line = agentLineAt(level, rules);
+  if (actor !== 'agent') return maybeAgent && line === 'hands_off' ? 'person_only' : 'answer';
   if (line === 'hands_off') return 'person_only';
   return line === 'confirm' ? 'answer_with_confirmation' : 'answer';
 }

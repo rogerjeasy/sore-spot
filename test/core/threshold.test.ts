@@ -99,3 +99,16 @@ describe('isAnswerAcceptable', () => {
     expect(isAnswerAcceptable(answer)).toBe(ok);
   });
 });
+
+describe('whatIsAsked: a change that may be an agent’s', () => {
+  it('is held as an agent’s where the level is hands off', () => {
+    expect(whatIsAsked({ state: 'open', level: 0, actor: 'person', rules, maybeAgent: true })).toBe(
+      'person_only',
+    );
+  });
+  it('is asked as a person’s below hands off', () => {
+    expect(whatIsAsked({ state: 'open', level: 1, actor: 'person', rules, maybeAgent: true })).toBe(
+      'answer',
+    );
+  });
+});

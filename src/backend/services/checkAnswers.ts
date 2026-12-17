@@ -7,7 +7,7 @@
  */
 import type { CheckOutcome } from '../../shared/domain';
 import type { AnswerView } from '../../shared/views/card';
-import { currentAnswersOfChange, currentAnswersOfChangeFor } from '../store/ledger/answers';
+import { currentAnswersApplyingTo, currentAnswersOfChange } from '../store/ledger/answers';
 import { notePullRequest } from '../store/support/pullRequests';
 import { toAnswerViews } from './answerViews';
 import type { CardRequest } from './cards';
@@ -25,7 +25,9 @@ export interface GivenAnswer {
 
 /**
  * The current answer this change has given, per sore spot. A pull request's check takes the
- * answer given for it, where there is one, before the change's latest.
+ * newest answer that applies to it: one given for it, or one given with no pull request
+ * waiting. An answer given for another pull request never stands for it; it is kept only to
+ * say why the card asks again.
  */
 export async function answersOf(
   change: NamedWorkItem | undefined,
@@ -33,11 +35,11 @@ export async function answersOf(
 ): Promise<Map<string, GivenAnswer>> {
   if (!change) return new Map();
   const key = changeKeyOf(change.item.id);
-  const [latest, own] = await Promise.all([
+  const [latest, applying] = await Promise.all([
     currentAnswersOfChange(key),
-    pullRequest ? currentAnswersOfChangeFor(key, pullRequest) : [],
+    pullRequest ? currentAnswersApplyingTo(key, pullRequest) : [],
   ]);
-  const chosen = new Map([...latest, ...own].map((row) => [row.soreSpotId, row]));
+  const chosen = new Map([...latest, ...applying].map((row) => [row.soreSpotId, row]));
   const rows = [...chosen.values()];
   const views = await toAnswerViews(rows);
   return new Map(
@@ -83,13 +85,16 @@ const PASSING: ReadonlySet<CheckOutcome> = new Set(['nothing', 'note', 'cure']);
 
 /**
  * A pull request's check that waits for an answer is noted for its work item, so an answer
- * given in Jira meanwhile is bound to it; one that passes stops being the one.
+ * given in Jira meanwhile is bound to it. Only a check sent whole stops it being the one: one
+ * passing batch of several says nothing of the others.
  */
 export async function noteCheck(
   change: NamedWorkItem | undefined,
-  pullRequest: string | undefined,
+  input: { pullRequest?: string; wholeChange?: boolean },
   outcome: CheckOutcome,
 ): Promise<void> {
-  if (change && pullRequest)
-    await notePullRequest(change.item.id, pullRequest, !PASSING.has(outcome));
+  if (!change || !input.pullRequest) return;
+  const waiting = !PASSING.has(outcome);
+  if (waiting || input.wholeChange)
+    await notePullRequest(change.item.id, input.pullRequest, waiting);
 }

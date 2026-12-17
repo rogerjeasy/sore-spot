@@ -93,7 +93,12 @@ describe('parseBridgeRequest: keeps only what a request may hold', () => {
     expect(older.pullRequest).toBeUndefined();
     expect(older.headSha).toBeUndefined();
     expect(older.byAgent).toBeUndefined();
-    const odd = read({ pullRequest: -1, headSha: 'not a sha', byAgent: 'yes' });
+    expect(read({ byAgent: 'unknown', batches: 3 })).toMatchObject({
+      byAgent: 'unknown',
+      batches: 3,
+    });
+    const odd = read({ pullRequest: -1, headSha: 'not a sha', byAgent: 'yes', batches: 0 });
+    expect(odd.batches).toBeUndefined();
     expect(odd.pullRequest).toBeUndefined();
     expect(odd.headSha).toBeUndefined();
     expect(odd.byAgent).toBeUndefined();

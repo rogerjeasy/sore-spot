@@ -137,6 +137,7 @@ describe('requests, as the bridge reads them', () => {
       workItemKey: 'FERN-22',
       pullRequest: 12,
       headSha: 'abcdef1234567890',
+      batches: 1,
     });
     expect(JSON.stringify(request)).not.toMatch(/accountId/);
   });
