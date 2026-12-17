@@ -3,8 +3,9 @@
  * against the target, and whether the cure held. Every line is a count from the records.
  */
 import React from 'react';
-import { Box, Heading, Inline, Lozenge, Stack, Text } from '@forge/react';
-import { days, formatDate, plural, times } from '../../shared/format';
+import { Box, Heading, Inline, Lozenge, Stack, Text, Tooltip } from '@forge/react';
+import { days, formatDate, plural, span, times } from '../../shared/format';
+import { LATE } from '../../shared/words';
 import type { HealingReceipt, Reinjured } from '../../shared/views/receipt';
 import { Quiet } from './basics';
 import { receiptLabel, surface } from './styles';
@@ -22,13 +23,20 @@ export const HeldMark = ({ receipt }: { receipt: HealingReceipt }) => {
   return <Lozenge>Too soon to tell if it held</Lozenge>;
 };
 
-export const TargetVerdict = ({ receipt }: { receipt: HealingReceipt }) => (
-  <Lozenge appearance={receipt.withinTarget ? 'success' : 'removed'}>
-    {receipt.withinTarget
-      ? `Within the ${receipt.targetWeeks}-week target`
-      : `${days(receipt.tookDays - receipt.targetWeeks * 7)} past the ${receipt.targetWeeks}-week target`}
-  </Lozenge>
-);
+/**
+ * Within the target, or how late, in the short form a lozenge never cuts: "3 years late", with
+ * the target in the tooltip.
+ */
+export const TargetVerdict = ({ receipt }: { receipt: HealingReceipt }) => {
+  const over = receipt.tookDays - receipt.targetWeeks * 7;
+  return receipt.withinTarget ? (
+    <Lozenge appearance="success">{`Within the ${receipt.targetWeeks}-week target`}</Lozenge>
+  ) : (
+    <Tooltip content={`${days(over)} past the ${receipt.targetWeeks}-week target`}>
+      <Lozenge appearance="removed">{LATE.late(over < 7 ? days(over) : span(over))}</Lozenge>
+    </Tooltip>
+  );
+};
 
 const Line = ({ label, value }: { label: string; value: string }) => (
   <Inline space="space.100" alignBlock="baseline" shouldWrap>

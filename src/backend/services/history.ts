@@ -4,7 +4,7 @@
  */
 import type { FollowUpEvaluation } from '../../core/lifecycle';
 import { evidenceLine } from '../../shared/evidenceWords';
-import { STATE_TITLE, TRANSITION_TITLE } from '../../shared/historyWords';
+import { endedHow, STATE_TITLE, TRANSITION_TITLE } from '../../shared/historyWords';
 import type { HistoryEntry } from '../../shared/views/review';
 import { listDecisions } from '../store/ledger/decisions';
 import { listTransitions } from '../store/ledger/transitions';
@@ -81,12 +81,18 @@ function transitionLines(transition: TransitionRow): TransitionLine[] {
   }));
 }
 
-function fromTransition(transition: TransitionRow, previous?: TransitionRow): HistoryEntry {
+function fromTransition(
+  transition: TransitionRow,
+  previous?: TransitionRow,
+  installedAt?: string,
+): HistoryEntry {
+  const ended = installedAt ? endedHow(transition, installedAt) : undefined;
   return {
     at: transition.at,
     state: transition.state,
     title: transitionTitle(transition, previous),
     lines: transitionLines(transition).map((line) => line.text),
+    ...(ended ? { ended } : {}),
   };
 }
 
@@ -104,13 +110,16 @@ const fromDecision = (decision: DecisionRow): HistoryEntry => ({
   by: toPerson(decision.byAccountId, decision.byName),
 });
 
-export async function historyOf(soreSpotId: string): Promise<HistoryEntry[]> {
+/** `installedAt` says, for each healing, whether a deployment ended it (historyWords.endedHow). */
+export async function historyOf(soreSpotId: string, installedAt?: string): Promise<HistoryEntry[]> {
   const [transitions, decisions] = await Promise.all([
     listTransitions(soreSpotId),
     listDecisions(soreSpotId),
   ]);
   const entries = [
-    ...transitions.map((transition, index) => fromTransition(transition, transitions[index - 1])),
+    ...transitions.map((transition, index) =>
+      fromTransition(transition, transitions[index - 1], installedAt),
+    ),
     ...decisions.map(fromDecision),
   ];
   return entries.sort((a, b) => a.at.localeCompare(b.at));
