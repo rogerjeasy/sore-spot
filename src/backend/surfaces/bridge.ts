@@ -115,7 +115,7 @@ async function handle(
   // The account id the body names is replaced by the one Jira vouches for, or by none.
   const said = takesAccountId(signer) ? request.accountId : undefined;
   // A public repository's pull request is read by anyone: its cards say only whom to ask.
-  const where = { publicRepository: await isPublicSigner(signer) };
+  const where = { publicRepository: await isPublicSigner(signer, request.repository) };
   if (request.kind === 'check') {
     const by = await knownPerson(said);
     return checkPullRequest({ ...request, accountId: by.accountId }, by, where);

@@ -64,6 +64,7 @@ interface RowProps {
   onRemove: () => void;
   isPublic?: boolean;
   onPublic: (isPublic: boolean) => void;
+  fixed?: boolean;
 }
 
 const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...rest }: RowProps) => (
@@ -77,6 +78,7 @@ const PairingRow = ({ name, when, canEdit, busy, onRenew, onRemove, ...rest }: R
         canEdit={canEdit}
         busy={busy}
         onChange={rest.onPublic}
+        fixed={rest.fixed}
       />
     </Stack>
     {canEdit && onRenew ? (
@@ -165,6 +167,7 @@ const Pairings = ({ view, busy, onRenew, onRemove, onPublic }: PairingsProps) =>
         onRemove={() => onRemove('shared')}
         isPublic={view.shared.publicRepository}
         onPublic={(isPublic) => onPublic('shared', isPublic)}
+        fixed
       />
     ) : null}
     {view.pairings.map((pairing) => (
@@ -178,6 +181,7 @@ const Pairings = ({ view, busy, onRenew, onRemove, onPublic }: PairingsProps) =>
         onRemove={() => onRemove(pairing.id)}
         isPublic={pairing.publicRepository}
         onPublic={(isPublic) => onPublic(pairing.id, isPublic)}
+        fixed={pairing.host !== 'github'}
       />
     ))}
   </Stack>
