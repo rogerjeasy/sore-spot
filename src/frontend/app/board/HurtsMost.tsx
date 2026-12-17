@@ -83,7 +83,7 @@ const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
   <Stack space="space.050">
     <Text>{age(pressure.ageDays)}</Text>
     <Inline>
-      <TargetMark target={pressure.target} />
+      <TargetMark target={pressure.target} short />
     </Inline>
   </Stack>
 );

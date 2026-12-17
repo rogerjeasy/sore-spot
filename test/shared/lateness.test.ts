@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, lateness, span } from '../../src/shared/format';
+import { age, lateBy, lateness, span } from '../../src/shared/format';
 import { targetStatus } from '../../src/core/target';
 
 describe('lateness: weeks within the target, how far past it once late', () => {
@@ -26,6 +26,17 @@ describe('lateness: weeks within the target, how far past it once late', () => {
     expect(lateness(targetStatus(28 + 60, 4))).toBe('2 months past its 4-week target');
     expect(lateness(targetStatus(1956, 4))).toBe('5 years past its 4-week target');
     expect(lateness(targetStatus(298, 4))).toBe('9 months past its 4-week target');
+  });
+});
+
+describe('lateBy: the short form a table column can hold', () => {
+  it('says how late, without the target, once past it', () => {
+    expect(lateBy(targetStatus(1956, 4))).toBe('5 years late');
+    expect(lateBy(targetStatus(31, 4))).toBe('3 days late');
+  });
+
+  it('keeps "Week 5 of 8" within the target', () => {
+    expect(lateBy(targetStatus(30, 8))).toBe('Week 5 of 8');
   });
 });
 

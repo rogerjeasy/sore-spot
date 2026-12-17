@@ -133,6 +133,12 @@ export function lateness(target: TargetStatus): string {
   return LATE.past(over, target.weeks);
 }
 
+/** The short form for a table: "3 years late"; within the target it is "Week 3 of 4". */
+export function lateBy(target: TargetStatus): string {
+  if (!target.past) return lateness(target);
+  return LATE.late(target.overDays < 7 ? days(target.overDays) : span(target.overDays));
+}
+
 export const personName = (person: PersonRef | undefined, fallback = 'a former user'): string =>
   person?.name ?? fallback;
 

@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { Inline, Lozenge, ProgressBar, Stack, Tooltip } from '@forge/react';
-import { lateness, plural } from '../../shared/format';
+import { lateness, lateBy, plural } from '../../shared/format';
 import type { TargetStatus } from '../../shared/views/pressure';
 import { Quiet } from './basics';
 
@@ -14,10 +14,15 @@ export const targetLabel = (target: TargetStatus): string => lateness(target);
 const TIP =
   'The target comes from Atlassian’s incident handbook: priority actions have an SLO of 4 or 8 weeks. A Jira admin can change it under Settings.';
 
-/** A lozenge: calm while within the target, plain red once past it. */
-export const TargetMark = ({ target }: { target: TargetStatus }) => (
-  <Tooltip content={TIP}>
-    <Lozenge appearance={target.past ? 'removed' : 'inprogress'}>{targetLabel(target)}</Lozenge>
+/**
+ * A lozenge: calm while within the target, plain red once past it. `short` is for a table
+ * column, where a lozenge cannot wrap: "3 years late", with the target in the tooltip.
+ */
+export const TargetMark = ({ target, short }: { target: TargetStatus; short?: boolean }) => (
+  <Tooltip content={short && target.past ? `${targetLabel(target)}. ${TIP}` : TIP}>
+    <Lozenge appearance={target.past ? 'removed' : 'inprogress'}>
+      {short && target.past ? lateBy(target) : targetLabel(target)}
+    </Lozenge>
   </Tooltip>
 );
 

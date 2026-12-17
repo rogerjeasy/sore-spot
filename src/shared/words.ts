@@ -62,6 +62,8 @@ export const PANEL_STATUS = {
 export const LATE = {
   week: (week: number, of: number): string => `Week ${week} of ${of}`,
   past: (span: string, weeks: number): string => `${span} past its ${weeks}-week target`,
+  /** The table's short form, where the open time sits beside it; the tooltip names the target. */
+  late: (span: string): string => `${span} late`,
 } as const;
 
 export const STATE_WORD: Record<SoreSpotState, string> = {
