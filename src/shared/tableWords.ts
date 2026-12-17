@@ -3,7 +3,7 @@
 /**
  * The ranked table's columns: the same on every board, a site's own or a sample's, so one
  * board reads like the other. A count at zero, or a follow-up with no owner, leaves its cell
- * empty rather than taking the column away.
+ * empty; a column empty on every row is left out (rankedColumns).
  */
 export const RANKED_COLUMNS = [
   'Rank',
@@ -16,6 +16,32 @@ export const RANKED_COLUMNS = [
   'Work waiting',
   'Plans changed',
 ] as const;
+
+type RankedColumn = (typeof RANKED_COLUMNS)[number];
+
+interface ColumnFacts {
+  owner?: { name?: string; accountId?: string };
+  workWaiting: number;
+  plansChanged: number;
+}
+
+/** Columns that may go: each is empty on a row when this says so. */
+const MAY_GO: Partial<Record<RankedColumn, (row: ColumnFacts) => boolean>> = {
+  Owner: (row) => !row.owner?.name && !row.owner?.accountId,
+  'Work waiting': (row) => row.workWaiting === 0,
+  'Plans changed': (row) => row.plansChanged === 0,
+};
+
+/**
+ * The ranked table's columns for these rows: Owner, Work waiting and Plans changed are left
+ * out when every row is empty there. An empty table keeps them all.
+ */
+export function rankedColumns(rows: readonly ColumnFacts[]): RankedColumn[] {
+  return RANKED_COLUMNS.filter((column) => {
+    const empty = MAY_GO[column];
+    return !empty || rows.length === 0 || !rows.every(empty);
+  });
+}
 
 /** A count in a table cell: empty at zero, so the numbers that are there stand out. */
 export const countCell = (count: number): string => (count > 0 ? String(count) : '');

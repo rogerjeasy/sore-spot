@@ -1,29 +1,36 @@
 /**
  * The ranked list of unfinished follow-ups. Its columns are the same on every board, a site's
- * own or a sample's; a count at zero leaves its cell empty.
+ * own or a sample's; a count at zero leaves its cell empty, and a column empty on every row
+ * is left out.
  */
 import React from 'react';
 import type { ReactNode } from 'react';
-import { Button, Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
+import { Inline, Link, Lozenge, Pressable, Stack, Text, xcss } from '@forge/react';
 import { age } from '../../../shared/format';
 import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
-import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
+import { runIntoLine } from '../../../shared/pressureWords';
 import {
   aheadByAgeLine,
   aheadByAgeOnly,
   countCell,
-  RANKED_COLUMNS,
+  rankedColumns,
   sameTitleLine,
 } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
-import { PROPOSALS } from '../../../shared/proposalWords';
-import { nothingHitNext } from '../../../shared/nothingHit';
 import { EMPTY, LABEL, SENTENCE } from '../../../shared/words';
-import { Person, Quiet, WorkItemLink } from '../../components/basics';
+import { Person, Quiet } from '../../components/basics';
 import { Table } from '../../components/Table';
 import { TargetMark } from '../../components/Target';
-import { Assign } from './Assign';
 import { row } from './cells';
+import type { WaitingProps } from './NothingHit';
+import { nothingHit, ProposalsWaiting, ZeroLine } from './NothingHit';
+
+/** A line of text that acts, wrapping in its column where a button would widen the table. */
+const textAction = xcss({
+  backgroundColor: 'color.background.neutral.subtle',
+  padding: 'space.0',
+  textAlign: 'left',
+});
 
 interface CellProps {
   pressure: FollowUpPressure;
@@ -32,17 +39,25 @@ interface CellProps {
   onOpen: (id: string) => void;
 }
 
+/**
+ * The follow-up, and the row's one action: its title opens why it ranks here, with Assign and
+ * the work item in Jira on that page.
+ */
 const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
   <Stack space="space.050">
-    <WorkItemLink item={pressure.followUp} withTitle />
-    <Inline space="space.075" alignBlock="center" shouldWrap>
-      {pressure.proposedOnly && !allProposed ? <Lozenge>{LABEL.notYetReviewed}</Lozenge> : null}
-      {pressure.declined ? <Lozenge>Closed without being done</Lozenge> : null}
-      <Button appearance="subtle" spacing="compact" onClick={() => onOpen(pressure.followUp.id)}>
-        {RANK_LINK.here(pressure.followUp.key)}
-      </Button>
-      <Assign followUpId={pressure.followUp.id} itemKey={pressure.followUp.key} />
-    </Inline>
+    <Pressable xcss={textAction} onClick={() => onOpen(pressure.followUp.id)}>
+      <Text color="color.link">{`${pressure.followUp.key} ${pressure.followUp.title}`}</Text>
+    </Pressable>
+    {pressure.proposedOnly && !allProposed ? (
+      <Inline>
+        <Lozenge>{LABEL.notYetReviewed}</Lozenge>
+      </Inline>
+    ) : null}
+    {pressure.declined ? (
+      <Inline>
+        <Lozenge>Closed without being done</Lozenge>
+      </Inline>
+    ) : null}
   </Stack>
 );
 
@@ -51,11 +66,6 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
  * opened, with every alert of the same title beside it and a doubt when it may be one alert
  * repeating. The incidents behind the count open from it.
  */
-const textAction = xcss({
-  backgroundColor: 'color.background.neutral.subtle',
-  padding: 'space.0',
-  textAlign: 'left',
-});
 
 const IncidentsCell = ({
   pressure,
@@ -126,64 +136,7 @@ const OwnerCell = ({ pressure }: { pressure: FollowUpPressure }) =>
   pressure.owner?.name || pressure.owner?.accountId ? <Person person={pressure.owner} /> : null;
 
 /** Rank is narrow and the follow-up wide; the rest share what is left. */
-const WIDTHS = [5, 30, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
-
-const nothingHit = (rows: readonly FollowUpPressure[]): boolean =>
-  rows.every((pressure) => pressure.runInto === 0);
-
-/** The one action when files wait for this person: nothing is hit until they are approved. */
-const ProposalsWaiting = ({ count, onOpen }: { count?: number; onOpen?: () => void }) =>
-  count && onOpen ? (
-    <Inline>
-      <Button appearance="primary" onClick={onOpen}>
-        {PROPOSALS.action(count)}
-      </Button>
-    </Inline>
-  ) : null;
-
-interface WaitingProps {
-  onPair?: () => void;
-  proposals?: number;
-  onProposals?: () => void;
-  /** Whether a code host is paired and backfill ran, as Start here reads them. */
-  codeHost?: { paired: boolean; backfillRan: boolean };
-}
-
-/**
- * On a site's own records, nothing hit yet: the next step, read from the same records as Start
- * here, so a step it marks done is never asked for again.
- */
-const NothingHitOnSite = ({ onPair, proposals, onProposals, codeHost }: WaitingProps) => {
-  const next = nothingHitNext({ ...codeHost, proposals });
-  const onClick =
-    next.action === 'pair' ? onPair : next.action === 'proposals' ? onProposals : undefined;
-  return (
-    <Stack space="space.075">
-      <Text>{next.line}</Text>
-      {next.button && onClick ? (
-        <Inline>
-          <Button appearance="primary" onClick={onClick}>
-            {next.button}
-          </Button>
-        </Inline>
-      ) : null}
-    </Stack>
-  );
-};
-
-interface ZeroLineProps extends WaitingProps {
-  rows: FollowUpPressure[];
-}
-
-/** Times hit is zero everywhere: nothing has been checked yet, which is worth saying. */
-const ZeroLine = ({ rows, ...waiting }: ZeroLineProps) => {
-  if (rows.length === 0 || !nothingHit(rows)) return null;
-  return rows[0]?.world === 'real' ? (
-    <NothingHitOnSite {...waiting} />
-  ) : (
-    <Text>{SENTENCE.nobodyRanIntoYet}</Text>
-  );
-};
+const WIDTHS: Readonly<Record<string, number>> = { Rank: 5, 'Follow-up': 30 };
 
 interface Props {
   rows: FollowUpPressure[];
@@ -222,19 +175,28 @@ export const HurtsMost = ({
 }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const byAge = aheadByAgeOnly(rows);
-  const cells = (p: FollowUpPressure): ReactNode[] => [
-    <Text key="rank" weight="bold">
-      {String(p.rank)}
-    </Text>,
-    <FollowUpCell key="follow-up" pressure={p} allProposed={allProposed} onOpen={onOpen} />,
-    <OpenCell key="open" pressure={p} aboveByAge={byAge.get(p.followUp.id)} />,
-    <OwnerCell key="owner" pressure={p} />,
-    <Text key="label">{p.priorityName ?? ''}</Text>,
-    <IncidentsCell key="incidents" pressure={p} onCameBack={onCameBack} />,
-    <HitCell key="hits" pressure={p} />,
-    <Count key="waiting" count={p.workWaiting} />,
-    <Count key="plans" count={p.plansChanged} />,
-  ];
+  const columns = rankedColumns(rows);
+  const cells = (p: FollowUpPressure): Record<string, ReactNode> => ({
+    Rank: (
+      <Text key="rank" weight="bold">
+        {String(p.rank)}
+      </Text>
+    ),
+    'Follow-up': (
+      <FollowUpCell key="follow-up" pressure={p} allProposed={allProposed} onOpen={onOpen} />
+    ),
+    Open: <OpenCell key="open" pressure={p} aboveByAge={byAge.get(p.followUp.id)} />,
+    Owner: <OwnerCell key="owner" pressure={p} />,
+    Label: <Text key="label">{p.priorityName ?? ''}</Text>,
+    Incidents: <IncidentsCell key="incidents" pressure={p} onCameBack={onCameBack} />,
+    'Times hit (30 days)': <HitCell key="hits" pressure={p} />,
+    'Work waiting': <Count key="waiting" count={p.workWaiting} />,
+    'Plans changed': <Count key="plans" count={p.plansChanged} />,
+  });
+  const cellsOf = (p: FollowUpPressure): ReactNode[] => {
+    const all = cells(p);
+    return columns.map((column) => all[column]);
+  };
   return (
     <Stack space="space.100">
       {allProposed ? <Text>{SENTENCE.noneReviewedYet}</Text> : null}
@@ -249,9 +211,9 @@ export const HurtsMost = ({
         codeHost={codeHost}
       />
       <Table
-        columns={[...RANKED_COLUMNS]}
-        widths={WIDTHS}
-        rows={rows.map((pressure) => row(pressure.followUp.id, ...cells(pressure)))}
+        columns={columns}
+        widths={columns.map((column) => WIDTHS[column])}
+        rows={rows.map((pressure) => row(pressure.followUp.id, ...cellsOf(pressure)))}
         empty={EMPTY.hurtsMost}
       />
       {rows.length > 0 ? <InJira href={backlogSearch} /> : null}

@@ -122,7 +122,6 @@ export const BoardPage = () => {
   if (!data) return <Problem message={error} />;
   return (
     <Section
-      title="Follow-ups"
       lead="Which unfinished follow-up to ship next, counted at the code. It ranks work, never people."
       aside={<WorldSwitch board={data} onChoose={setWorld} />}
     >

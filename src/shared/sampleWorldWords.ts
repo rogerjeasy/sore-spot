@@ -169,9 +169,18 @@ export function exampleNote(example: CheckExample, shipped: boolean): string {
 /** The file's own name, without the folders above it. */
 const fileName = (path: string): string => path.split('/').pop() ?? path;
 
+/** Longer than this, a file name on a button is cut at its first dot, so it is never cut off. */
+const BUTTON_NAME = 18;
+
+const shortName = (path: string): string => {
+  const name = fileName(path);
+  return name.length > BUTTON_NAME ? (name.split('.')[0] ?? name) : name;
+};
+
 /**
  * The button on each ready-made check, each a different label: one change offered for two
- * files names the file, and so does each of two trial checks.
+ * files names the file only ("Check instance.pp"), and so does each of two trial checks. The
+ * work item's key is beside it already.
  */
 export function exampleButtons(examples: readonly CheckExample[]): string[] {
   const plain = examples.map((example) =>
@@ -181,7 +190,7 @@ export function exampleButtons(examples: readonly CheckExample[]): string[] {
   return examples.map((example, index) => {
     const label = plain[index] ?? 'Try it';
     if (count(label) === 1) return label;
-    const file = fileName(example.path);
-    return example.workItem ? `Check ${example.workItem.key}’s ${file}` : `Try ${file}`;
+    const file = shortName(example.path);
+    return example.workItem ? `Check ${file}` : `Try ${file}`;
   });
 }

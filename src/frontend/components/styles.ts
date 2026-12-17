@@ -10,6 +10,17 @@ export const surface = xcss({
   backgroundColor: 'elevation.surface',
 });
 
+/** A page's card: the same surface, always as wide as the page. */
+export const section = xcss({
+  borderColor: 'color.border',
+  borderWidth: 'border.width',
+  borderStyle: 'solid',
+  borderRadius: 'border.radius.200',
+  padding: 'space.200',
+  backgroundColor: 'elevation.surface',
+  width: '100%',
+});
+
 export const sunken = xcss({
   borderRadius: 'border.radius.200',
   padding: 'space.200',

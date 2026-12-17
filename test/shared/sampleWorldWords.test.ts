@@ -149,10 +149,15 @@ describe('the ready-made checks', () => {
       trial('varnish/upload.vcl'),
     ]);
     expect(labels).toEqual([
-      'Check WMR-27’s wikimedia_vcl.pp',
-      'Check WMR-27’s instance.pp',
+      'Check wikimedia_vcl.pp',
+      'Check instance.pp',
       'Try gerrit.config.erb',
       'Try upload.vcl',
+    ]);
+    // A long file name is cut at its first dot, so the button is never cut off.
+    expect(exampleButtons([trial('a/upload-frontend.inc.vcl.erb'), trial('b/c.py')])).toEqual([
+      'Try upload-frontend',
+      'Try c.py',
     ]);
     expect(exampleButtons([vcl, trial('a/b.py')])).toEqual(['Check WMR-27', 'Try it']);
   });

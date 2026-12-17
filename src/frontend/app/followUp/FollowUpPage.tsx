@@ -8,6 +8,7 @@ import { useLoad } from '../../hooks/useLoad';
 import { ROUTE } from '../../links';
 import type { NumberQuestion } from '../board/NumberRowsDialog';
 import { NumberRowsDialog } from '../board/NumberRowsDialog';
+import { Assign } from '../board/Assign';
 
 /** One follow-up's pressure inside the app: the same panel its Jira work item carries. */
 export const FollowUpPage = () => {
@@ -30,6 +31,7 @@ export const FollowUpPage = () => {
         </Button>
         <Button onClick={ask('run_into')}>Open the work that hit it</Button>
         <Button onClick={ask('plans_changed')}>Open the plans that changed</Button>
+        {data.done || data.declined ? null : <Assign followUpId={followUpId} />}
       </Inline>
       <Problem message={error} />
       <Pressure panel={data} onChanged={() => void reload()} />

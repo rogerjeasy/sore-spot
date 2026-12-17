@@ -6,8 +6,8 @@ import { PROMISE } from '../../shared/words';
 import { PAGES, ROUTE, tabOf } from '../links';
 
 /**
- * The same four places on every page, as tabs, and the promise in one quiet line under them.
- * The page itself is the selected tab's panel.
+ * The same four places on every page, as tabs, and on Start here the promise in one quiet line
+ * under them. The page itself is the selected tab's panel.
  */
 export const Nav = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
@@ -29,9 +29,11 @@ export const Nav = ({ children }: { children: ReactNode }) => {
           {index === selected ? (
             <Box paddingBlockStart="space.200">
               <Stack space="space.300">
-                <Text size="small" color="color.text.subtle">
-                  {PROMISE}
-                </Text>
+                {index === 0 ? (
+                  <Text size="small" color="color.text.subtle">
+                    {PROMISE}
+                  </Text>
+                ) : null}
                 {children}
               </Stack>
             </Box>

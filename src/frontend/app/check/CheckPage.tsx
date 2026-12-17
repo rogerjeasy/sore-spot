@@ -48,7 +48,6 @@ export const CheckPage = () => {
   };
   return (
     <Section
-      title="Check a change"
       lead={SENTENCE.checkFraming}
       aside={isSample(result) ? <SampleTag world="sample" /> : undefined}
     >
