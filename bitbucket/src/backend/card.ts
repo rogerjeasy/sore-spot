@@ -4,17 +4,24 @@ import type { AnswerInput, CardState } from '../shared/api';
 import { PlainError } from '../shared/api';
 import { WORDS } from '../shared/words';
 import { BridgeUnreachable, callBridge } from './bridgeClient';
-import { checkChange, checkPullRequest, TooManyFiles } from './mergeCheck';
+import {
+  checkChange,
+  checkPullRequest,
+  pullRequestFields,
+  TooManyFiles,
+  UnreadableReply,
+} from './mergeCheck';
 import { readPairing } from './pairing';
 import type { PullRequestRef } from './pullRequest';
 import { readChange } from './pullRequest';
 
-const problemOf = (error: unknown): string =>
-  error instanceof TooManyFiles
-    ? error.message
-    : error instanceof PlainError || error instanceof BridgeUnreachable
-      ? `${error.message} ${WORDS.couldNotCheck}`
-      : WORDS.couldNotCheck;
+/** As the merge check reads it: only Sore Spot out of reach leaves the merge unheld. */
+function problemOf(error: unknown): string {
+  if (error instanceof TooManyFiles || error instanceof UnreadableReply) return error.message;
+  if (error instanceof BridgeUnreachable) return `${error.message} ${WORDS.couldNotCheck}`;
+  if (error instanceof PlainError) return `${error.message} ${WORDS.refused}`;
+  return WORDS.notRead;
+}
 
 export async function readCard(ref: PullRequestRef): Promise<CardState> {
   try {
@@ -54,6 +61,7 @@ export async function answerOnCard(
       // What the card showed: Sore Spot refuses the answer if the files now match more.
       covers: input.covers,
       accountId,
+      ...pullRequestFields(change),
     }),
   );
   return { paired: true, reply };

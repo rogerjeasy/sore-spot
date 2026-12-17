@@ -22,6 +22,7 @@ const { MAX_PAGES, readPages } = await import('../../bitbucket/src/backend/pullR
 const PAIRING = { url: 'https://bridge.test/x', secret: 's'.repeat(64) };
 const change = (paths: string[], cut = false) => ({
   repository: 'acme/app',
+  pullRequestId: 7,
   paths,
   renames: [],
   workItemKey: 'FERN-22',
