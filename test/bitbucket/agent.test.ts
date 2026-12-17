@@ -61,4 +61,21 @@ describe('agentOf', () => {
     const endless = async () => page([commit('x')], 'https://api.test/next');
     expect(await agentOf({}, endless, endless)).toBe('unknown');
   });
+  it('an app or team account Sore Spot does not know, opening it or committing: "unknown"', async () => {
+    const app = { author: { nickname: 'deploy-helper', type: 'app_user' } };
+    expect(await agentOf(app, async () => page([commit('x')]), never)).toBe('unknown');
+    const team = { author: { nickname: 'platform', type: 'team' } };
+    expect(await agentOf(team, async () => page([commit('x')]), never)).toBe('unknown');
+    const byApp = {
+      ...commit('x'),
+      author: { raw: 'x <x@y>', user: { nickname: 'helper', type: 'app_user' } },
+    };
+    expect(await agentOf({}, async () => page([byApp]), never)).toBe('unknown');
+  });
+  it('known automation that is not an agent, and a plain user: not an agent', async () => {
+    const renovate = { author: { nickname: 'renovate[bot]', type: 'app_user' } };
+    expect(await agentOf(renovate, async () => page([commit('x')]), never)).toBe(false);
+    const user = { author: { nickname: 'pat', type: 'user' } };
+    expect(await agentOf(user, async () => page([commit('x')]), never)).toBe(false);
+  });
 });

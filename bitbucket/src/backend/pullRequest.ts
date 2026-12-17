@@ -51,7 +51,7 @@ export interface PullRequestChange {
 interface PullRequest {
   title?: string;
   links?: { html?: { href?: string } };
-  author?: { account_id?: string; nickname?: string };
+  author?: { account_id?: string; nickname?: string; type?: string };
   source?: { branch?: { name?: string }; commit?: { hash?: string } };
   destination?: { repository?: { full_name?: string } };
 }

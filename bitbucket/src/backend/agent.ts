@@ -6,15 +6,29 @@
  * "agent" label. A name only mentioned in a message, or a person as co-author, does not count.
  *
  * It fails closed: commits that cannot be read, or more pages of them than are read, may name an
- * agent. Then the answer is "unknown", which Sore Spot holds as an agent's at "hands off".
+ * agent; so may an app or team account Sore Spot does not know, opening the pull request or
+ * committing to it (as the Action's unknownBot, github/src/agent.mjs). Then the answer is
+ * "unknown", which Sore Spot holds as an agent's at "hands off". The automation known not to be
+ * an agent is the Action's own list (NOT_AGENTS in agentNames.mjs).
  */
-import { isAgentLogin, namesAnAgent, signedByAgent } from '../../../github/src/agentNames.mjs';
+import {
+  isAgentLogin,
+  isNotAnAgent,
+  namesAnAgent,
+  signedByAgent,
+} from '../../../github/src/agentNames.mjs';
+
+/** A Bitbucket account: type is 'user' for a person; 'app_user' or 'team' otherwise. */
+export interface Account {
+  nickname?: string;
+  type?: string;
+}
 
 /** One commit of a pull request, as Bitbucket's REST API gives it. */
 export interface PullCommit {
   message?: string;
   /** raw: "Name <address>"; user: the Bitbucket account, when the address is one's. */
-  author?: { raw?: string; user?: { nickname?: string } };
+  author?: { raw?: string; user?: Account };
 }
 
 export interface CommitPage {
@@ -32,6 +46,10 @@ function signatureOf(raw = ''): { name: string; email: string } {
   const match = RAW.exec(raw);
   return match ? { name: match[1] ?? '', email: match[2] ?? '' } : { name: raw, email: '' };
 }
+
+/** An account that is not a person's and is not known automation: it may be an agent. */
+const unknownAccount = (account: Account | undefined): boolean =>
+  account?.type !== undefined && account.type !== 'user' && !isNotAnAgent(account.nickname);
 
 const agentCommit = (commit: PullCommit): boolean =>
   isAgentLogin(commit.author?.user?.nickname) ||
@@ -54,7 +72,7 @@ async function readCommits(
 }
 
 export async function agentOf(
-  pullRequest: { author?: { nickname?: string } },
+  pullRequest: { author?: Account },
   first: () => Promise<CommitPage>,
   next: (url: string) => Promise<CommitPage>,
 ): Promise<boolean | 'unknown'> {
@@ -62,7 +80,9 @@ export async function agentOf(
   try {
     const commits = await readCommits(first, next);
     if (!commits) return 'unknown';
-    return commits.some(agentCommit);
+    if (commits.some(agentCommit)) return true;
+    const accounts = [pullRequest.author, ...commits.map((commit) => commit.author?.user)];
+    return accounts.some(unknownAccount) ? 'unknown' : false;
   } catch (error) {
     console.error('pull request commits not read', error instanceof Error ? error.message : error);
     return 'unknown';
