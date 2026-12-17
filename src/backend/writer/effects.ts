@@ -12,7 +12,6 @@ import { enqueue } from '../jobs/queue';
 import {
   claimEffect,
   findEffect,
-  listPendingEffects,
   markEffectDone,
   markEffectFailed,
   requestEffect,
@@ -78,11 +77,4 @@ export async function runEffect(effectId: string): Promise<void> {
     await markEffectFailed(effectId, describe(error));
     console.warn(`effect ${row.kind} failed (try ${row.attempts + 1}): ${effectId}`);
   }
-}
-
-/** The sweep's repair: every pending effect is tried again. */
-export async function retryPendingEffects(): Promise<number> {
-  const pending = await listPendingEffects();
-  for (const effect of pending) await runEffect(effect.id);
-  return pending.length;
 }

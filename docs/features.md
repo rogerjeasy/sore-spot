@@ -318,7 +318,9 @@ A few choices worth knowing:
 - **A missed event is caught the next day.** The daily sweep evaluates every living sore
   spot again, and the site's healed ones too: those healed in the last 180 days, and older
   ones whose follow-ups changed since, at most 200 a day. A follow-up reopened without an
-  event still reopens its sore spot.
+  event still reopens its sore spot. It runs under a ten-minute budget per job: past it, the sore
+  spots left go on in a new job, and failed writes, the two fields and the panel's flags are
+  handed to small jobs of their own.
 - **The layers are enforced.** ESLint forbids `core` from importing the platform, `shared`
   from importing `@forge/*`, and the frontend from importing the backend. It also caps file
   length (220 lines), function length (60), parameters (4) and complexity (12).
