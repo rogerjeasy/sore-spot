@@ -223,7 +223,10 @@ repository's reach.
   The `keys` input overrides it.
 - Writes or updates **one** comment, found again by a hidden marker, and only among comments
   the action's own token wrote (`github-actions[bot]` with the workflow's token): a marker
-  pasted into someone else's comment is ignored. It reads, in order: the result; how to
+  pasted into someone else's comment is ignored. When a card narrows (an incident restricted
+  later, the pairing made public), it deletes that comment, and with it GitHub's history of
+  its edits, and writes a new one, so the story it showed is not left in the edit history.
+  It reads, in order: the result; how to
   answer, when an answer is needed; then one collapsed block a sore spot, whose line gives the
   incident's key, date and title and whether it is answered, and which holds what happened,
   what to watch for, the follow-ups still open (one short list: key, title, days open, owner

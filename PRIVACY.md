@@ -32,7 +32,8 @@ In the app's own Forge SQL database and Forge storage, on the site where it is i
   approve, answer, report or decide, so each record says who stood behind it;
 - incident and work item keys, titles, statuses and dates, copied from Jira so the board
   can count them;
-- the app's settings.
+- the app's settings;
+- with each answer, which of a sore spot's recorded files or services it was given for.
 
 Where a pull request's author is not an Atlassian account, such as a GitHub user, Sore Spot
 keeps only a one-way hash of their login, salted per site, to count distinct people; never
@@ -59,7 +60,11 @@ secret also names no person: an answer sent with it is refused, and given in Jir
 repository on its own instead), and a public
 repository's comment names the Jira work item by its key, without the site's address. An answer
 given in Jira counts toward the check on a short card, but its words, and the work it waits
-for, are not sent. A deployment report gets counts back, nothing more. The optional first draft of a card's words
+for, are not sent. GitHub keeps every edit of a comment in its history, so when a card
+narrows (an incident restricted later, or a repository's pairing made public) the Action
+deletes its old comment, history and all, and writes a new one instead of editing it. A
+comment keeps, hidden, a short hash of each sore spot it shows in full, never its id. A
+deployment report gets counts back, nothing more. The optional first draft of a card's words
 is written by Forge's own language model, which Atlassian hosts. Sore Spot has no analytics
 or tracking.
 

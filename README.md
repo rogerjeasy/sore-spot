@@ -135,7 +135,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,301 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,355 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go
@@ -192,10 +192,15 @@ features: [friction.md](friction.md).
   ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). The old
   site-wide secret names no person and is bound to the repository each request names; pair
   each repository on its own instead.
-- **A deployment counts whenever it happened.** A deployment before the follow-up was reopened
-  does not count, but one before the real fix was merged does: if a commit naming the
-  follow-up, such as scaffolding, shipped to production first, Done in Jira then heals on that
-  older deployment. Sore Spot does not yet compare a deployment with the follow-up's merges.
+- **A deployment shortly before Done still counts.** One more than 7 days before the
+  follow-up was marked Done waits for its owner to confirm the fix is live, but within that
+  week a deployment of scaffolding naming the follow-up heals it once it is Done. Sore Spot
+  does not compare a deployment with the follow-up's merges. Jira's search is not asked again
+  for a follow-up deployed long before Done: its owner confirms, or a pipeline reports anew.
+- **An agent's answer through the tool** has no card to send back, so it is given for every
+  sore file its own checks of the work item matched; whoever confirms it sees what it covers.
+  Answers given before this rule cover nothing, and are asked once more where a sore file is
+  matched.
 - **"Hands off" does not apply on a pull request.** The bridge does not say whether an agent
   or a person made the change, so the pull request check treats its author as a person. An
   agent's answer is still refused at "hands off" wherever it answers through Sore Spot.

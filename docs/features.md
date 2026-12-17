@@ -117,10 +117,23 @@ confirmation is refused where it is recorded, not only hidden on screen, and the
 same person may confirm, so one person can try the whole loop alone, and the panel says so.
 
 Nor can that person step around the confirmation by giving the answer themselves. At the
-severities where an agent's answer needs another person, a person's own answer on a work item
-where their own agent answered waits for someone else's confirmation too, on a site's own
-records: "Someone other than <name> must confirm this: their agent also answered on this work
-item." Anywhere else a person's own answer stands at once; on sample data it always does.
+severities where an agent's answer needs another person, a person's own answer waits for
+someone else's confirmation too, on a site's own records, on a work item where their own agent
+answered, and on any work item for a sore spot their agent answered in the last 30 days, so
+answering under another work item does not help: "Someone other than <name> must confirm
+this: their agent also answered on this work item, or on this sore spot in the last 30 days."
+Anywhere else a person's own answer stands at once; on sample data it always does.
+
+An answer is given for what its card showed, not for the whole work item. The card says what
+it matched; the answer sends that back and only that is kept with it. Sore Spot refuses the
+answer if the card named code no check of the change matched, or if the pull request's files
+now reach code the card did not show ("Look at the card again"). On the next check the answer
+stands only while every sore file the pull request touches was among what it was given for:
+a push that reaches another sore file, or another pull request renamed to the same work item,
+is asked again ("The change now touches more of this code than when it was answered"). The
+pull request check judges this by its own file list; the work item's panel, which names no
+file, shows what every check of the work item matched. Whoever confirms an answer sees one
+line, such as "Covers: modules/varnish/manifests/instance.pp".
 
 A person confirms once per work item, not once per answer. Where an agent answered several
 sore spots on one work item (a comment-only change that touches two of them), the panel says
@@ -248,7 +261,13 @@ either way.
   confirmation is offered when every deployment is to production and one was rolled back. The
   pulse watches a confirmation like any search result: a rollback found later reopens it. A
   healing always says which of these it rests on. A follow-up moved out of Done keeps the
-  time: a deployment before it no longer counts, so done again, it waits for a new one.
+  time: a deployment before it no longer counts, so done again, it waits for a new one. A
+  deployment more than 7 days before the follow-up was marked Done (such as a first pull
+  request naming its key) does not heal on its own: the panel says "Its last production
+  deployment was N days before it was marked Done; its owner confirms the fix is live", and
+  offers the owner's confirmation. Jira's search is not asked again for such a follow-up, since
+  it would find that old deployment; a pipeline's new report heals it as usual. The week
+  leaves room for closing the ticket after the release (`DEPLOYED_BEFORE_DONE_DAYS`).
 - **Only an approved follow-up heals.** Evidence is kept per work item, and one work item may
   follow up several sore spots. On a sore spot its owner has reviewed, a follow-up the marking
   rule linked later, and nobody approved yet, keeps the sore spot open and never counts
@@ -275,9 +294,13 @@ other surface. It reads the pull request's changed paths and renames from Bitbuc
 the Jira work item in the title or branch, and asks Sore Spot through one address:
 
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
-  "this is the cure" passes and says so. The cure covers only the sore spots the work item is
-  an approved follow-up of: any other sore spot the change touches is judged as on any change,
-  and its card stays answerable. A person answers on the pull request's Sore Spot card, as
+  "this is the cure" passes and says so. Naming the follow-up's key passes over nothing: at a
+  level that asks for an answer, the follow-up's own card asks too, with one quick answer, "The
+  follow-up's fix" (offered only on the sore spot's own approved follow-up), and at "confirm"
+  a person confirms it like any other. Only at a level that asks nothing does the cure pass
+  unanswered. The cure covers only the sore spots the work item is an approved follow-up of:
+  any other sore spot the change touches is judged as on any change, and its card stays
+  answerable. A person answers on the pull request's Sore Spot card, as
   themselves, and the check reads the new result.
 - **One trust rule:** the address accepts eight kinds of request only: a ping, a check, an
   answer, the files of a merged pull request, past commits' keys and then their files, past
@@ -290,8 +313,11 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   Bitbucket never reports deployments), and it acts only on sore spots whose approved files
   name its repository, or none. A deployment it reports heals only a sore spot that names its
   repository, unless a Jira admin lets it heal those that name none (Settings, off by
-  default). Each pairing is renewed or removed alone; two admins changing pairings at once
-  each keep their change. The site-wide secret paired before scopes existed keeps working for
+  default). A file that names its repository by name alone, such as `puppet`, says nothing of
+  the owner, so it matches only a pairing for one GitHub repository of that name, never a
+  Bitbucket workspace or the site-wide secret, which speak for many. Each pairing is renewed
+  or removed alone; two admins changing pairings at once each keep their change (a short lock,
+  freed by its holder only well inside its 30 seconds, so it never frees another change's). The site-wide secret paired before scopes existed keeps working for
   every code host until an admin removes it; Settings shows it as "Shared secret (all code
   hosts)". Every repository that holds it could write anything, so it is held to less than a
   pairing: it names no person (its checks are made for nobody, and an answer sent with it is
@@ -339,7 +365,10 @@ workflow.
   (its key, date and title on the line; what happened, what to watch for, the follow-ups still
   open as one short list, and the answer inside). It names no person: a pull request may be
   public. Its title carries the state and the work item, such as "Sore Spot: waiting for a
-  person in Jira (WMR-109)". The answer is given in Jira, on the work item's Sore Spot panel,
+  person in Jira (WMR-109)". When a card narrows (an incident restricted later, a pairing
+  made public), the old comment is deleted, with its edit history, and a new one written, so
+  the story does not stay in GitHub's history of edits; otherwise the comment is edited. The
+  answer is given in Jira, on the work item's Sore Spot panel,
   which the comment links; re-running the job checks again. With `wait-for-confirmation` (minutes, at most 30),
   a check whose answers wait only for a person's confirmation asks again every 30 seconds and
   passes by itself once a person confirms. A large pull request is checked whole, 500 paths a
@@ -476,7 +505,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,301 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,355 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
