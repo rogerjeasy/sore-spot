@@ -56,17 +56,15 @@ export type RepositoryVerdict = ReturnType<typeof repositoryVerdict>;
 
 /** Who sent a report, as far as its reach goes. */
 export interface Reach {
-  /** A pairing bound to one repository (or a workspace), not the site-wide secret. */
-  scoped: boolean;
-  /** A Jira admin let such a pairing heal sore spots whose places name no repository. */
+  /** A Jira admin let a pipeline heal sore spots whose places name no repository. */
   allowUnnamed: boolean;
 }
 
 /**
  * Why a report is refused for the repositories its sore spots name; undefined when it is taken.
- * A sore spot naming another repository refuses every report. One naming none is taken from the
- * site-wide secret, as before scopes; from a scoped pairing only where an admin allowed it, or
- * any paired repository could say the fix shipped.
+ * A sore spot naming another repository refuses every report. One naming none is taken only
+ * where an admin allowed it, or any paired repository could say the fix shipped. The site-wide
+ * secret is held to the same rule: every repository that holds it could send the report.
  */
 export function repositoryRefusal(
   verdicts: readonly RepositoryVerdict[],
@@ -75,7 +73,7 @@ export function repositoryRefusal(
 ): string | undefined {
   if (verdicts.includes('other'))
     return `a sore spot it follows up names another repository than ${repository}, so this pipeline's report was refused`;
-  if (verdicts.includes('none') && reach.scoped && !reach.allowUnnamed)
+  if (verdicts.includes('none') && !reach.allowUnnamed)
     return `a sore spot it follows up names no repository, so ${repository}'s pipeline cannot say its fix shipped; a Jira admin can allow it in Sore Spot's settings, or the owner can name the repository at review`;
   return undefined;
 }

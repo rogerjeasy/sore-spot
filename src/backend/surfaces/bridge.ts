@@ -148,7 +148,7 @@ async function handle(
   // Then the past commits that changed those files: counted as hits, never as places.
   if (request.kind === 'backfill_hits') return receiveBackfillHits(request, binding);
   // A pipeline's deployment: the pipeline's word, labelled as its report.
-  if (request.kind === 'deployment') return receivePipelineDeployment(request, binding);
+  if (request.kind === 'deployment') return receivePipelineDeployment(request);
   // A public repository's pull request is read by anyone: its cards say only whom to ask.
   const where = { publicRepository: await isPublicSigner(signer, request.repository) };
   if (request.kind === 'check') return checkFor(request, signer, named, where);

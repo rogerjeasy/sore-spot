@@ -245,22 +245,28 @@ describe('bridge', () => {
 });
 
 describe('a person named by a code host', () => {
+  // Only a Bitbucket workspace's pairing may name an Atlassian account.
+  let viaBitbucket: (body: object) => ReturnType<typeof post>;
+  beforeEach(async () => {
+    const { made, secret } = await pairBridge({ host: 'bitbucket', scope: 'acme' }, {});
+    viaBitbucket = (body) => post(body, secret, { headers: { [BRIDGE_HEADER.pairing]: made.id } });
+  });
   it.each([
     ['an active person', ADA, ADA],
     ['an account Jira does not know', '6c20bd9e93f16c33dd8e5fa6', undefined],
     ['a deactivated account', 'gone', undefined],
     ['an app account', 'robot', undefined],
   ])('a check naming %s', async (_label, accountId, kept) => {
-    await bridge(post({ ...CHECK, accountId }));
+    await bridge(viaBitbucket({ ...CHECK, accountId }));
     expect(world.checks[0]?.accountId).toBe(kept);
   });
   it('a check is still made, for nobody, when Jira cannot be asked', async () => {
     world.jiraDown = true;
-    expect((await bridge(post(CHECK))).statusCode).toBe(200);
+    expect((await bridge(viaBitbucket(CHECK))).statusCode).toBe(200);
     expect(world.checks[0]?.accountId).toBeUndefined();
   });
   it('records an answer for a person Jira knows and who can see the work item', async () => {
-    expect((await bridge(post(ANSWER))).statusCode).toBe(200);
+    expect((await bridge(viaBitbucket(ANSWER))).statusCode).toBe(200);
     expect(world.answers).toEqual([{ accountId: ADA, by: { accountId: ADA, name: 'Ada' } }]);
   });
   it.each([
@@ -269,13 +275,13 @@ describe('a person named by a code host', () => {
     ['the account is not a person', () => world.people.delete(ADA)],
   ])('refuses an answer when %s, and says to answer in Jira', async (_label, arrange) => {
     arrange();
-    const response = await bridge(post(ANSWER));
+    const response = await bridge(viaBitbucket(ANSWER));
     expect(response.statusCode).toBe(400);
     expect(bodyOf(response).error).toMatch(/Answer in Jira, on the Sore Spot panel of FERN-22/);
     expect(world.answers).toHaveLength(0);
   });
   it('refuses an answer that names no person', async () => {
-    expect((await bridge(post({ ...ANSWER, accountId: undefined }))).statusCode).toBe(400);
+    expect((await bridge(viaBitbucket({ ...ANSWER, accountId: undefined }))).statusCode).toBe(400);
     expect(world.answers).toHaveLength(0);
   });
 });
@@ -366,6 +372,16 @@ describe('the site-wide secret, paired before scopes existed', () => {
     const view = await unpairBridge('shared');
     expect(view).toMatchObject({ paired: false, shared: undefined, pairings: [] });
     expect((await bridge(post(CHECK))).statusCode).toBe(401);
+  });
+  it('never stands for a person: its check is made for nobody, whatever account it names', async () => {
+    expect((await bridge(post(CHECK))).statusCode).toBe(200);
+    expect(world.checks[0]?.accountId).toBeUndefined();
+  });
+  it('cannot answer as a person, even one who can see the work item: the answer is given in Jira', async () => {
+    const response = await bridge(post(ANSWER));
+    expect(response.statusCode).toBe(400);
+    expect(bodyOf(response).error).toMatch(/Answer in Jira, on the Sore Spot panel of FERN-22/);
+    expect(world.answers).toHaveLength(0);
   });
 });
 
@@ -501,9 +517,9 @@ describe('a scoped pairing is bound to its code host and its repository', () => 
     expect(bodyOf(fromBitbucket).error).toMatch(/do not send past commits’ hits/);
     expect(world.bindings).toHaveLength(1);
   });
-  it('the shared secret is bound to nothing, as before', async () => {
+  it('the shared secret is bound to the repository its request names', async () => {
     await bridge(post(FIX_FILES));
-    expect(world.bindings).toEqual([undefined]);
+    expect(world.bindings).toEqual([{ repository: 'acme/api' }]);
   });
 });
 
@@ -591,7 +607,9 @@ describe('someone a code host names who is not an Atlassian account', () => {
     expect(world.checks[0]?.externalId).toBeUndefined();
   });
   it('is not needed when Jira vouches for an Atlassian account', async () => {
-    await bridge(post({ ...CHECK, login: 'octocat' }));
+    const { made, secret } = await pairBridge({ host: 'bitbucket', scope: 'acme' }, {});
+    const naming = { headers: { [BRIDGE_HEADER.pairing]: made.id } };
+    await bridge(post({ ...CHECK, login: 'octocat' }, secret, naming));
     expect(world.checks[0]).toMatchObject({ accountId: ADA });
     expect(world.checks[0]?.externalId).toBeUndefined();
   });

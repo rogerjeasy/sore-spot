@@ -216,14 +216,21 @@ describe('receivePipelineDeployment', () => {
     expect(state.changes).toHaveLength(0);
     expect(state.settled).toHaveLength(0);
   });
-  it('takes a report for a sore spot that names no repository, and keeps the repository', async () => {
+  it('takes a report for a sore spot that names no repository where an admin allowed it, and keeps the repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    state.allowUnnamed = true;
     expect((await receivePipelineDeployment(REQUEST)).recorded).toBe(1);
     expect(state.decisions[0]?.reason).toMatch(/acme\/app workflow Deploy/);
   });
+  it('the site-wide secret may not heal a sore spot that names no repository either', async () => {
+    state.places = [{ soreSpotId: 's1', status: 'approved' }];
+    const reply = await receivePipelineDeployment(REQUEST);
+    expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
+    expect(state.settled).toHaveLength(0);
+  });
   it('a scoped pairing may not heal a sore spot that names no repository', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply).toMatchObject({ followUps: 1, recorded: 0, refused: 1 });
     expect(reply.notes[0]).toMatch(/names no repository, so acme\/app's pipeline cannot say/);
     expect(state.evidence).toHaveLength(0);
@@ -232,11 +239,11 @@ describe('receivePipelineDeployment', () => {
   it('unless a Jira admin allowed it', async () => {
     state.places = [{ soreSpotId: 's1', status: 'approved' }];
     state.allowUnnamed = true;
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply.recorded).toBe(1);
   });
   it('a scoped pairing still heals a sore spot that names its repository', async () => {
-    const reply = await receivePipelineDeployment(REQUEST, { repository: 'acme/app' });
+    const reply = await receivePipelineDeployment(REQUEST);
     expect(reply.recorded).toBe(1);
   });
   it('records the same run once: a retry writes nothing', async () => {

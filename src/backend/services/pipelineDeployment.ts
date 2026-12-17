@@ -26,7 +26,6 @@ import { listDecisions } from '../store/ledger/decisions';
 import { latestEvidence } from '../store/ledger/evidence';
 import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows';
 import { readSettings } from '../store/support/settings';
-import type { ScopeBinding } from './bridgeScope';
 import { settleForWorkItem } from './lifecycle';
 import { submitToJira, writeDown } from './pipelineRecord';
 
@@ -111,10 +110,13 @@ const notProduction = (request: BridgeDeploymentRequest): string =>
 const noFollowUp = (request: BridgeDeploymentRequest): string =>
   `None of ${request.keys.join(', ')} is an approved follow-up of a sore spot, so nothing was recorded.`;
 
-/** `binding`: the repository a scoped pairing is bound to; undefined for the site-wide secret. */
+/**
+ * Whichever secret signed it, a report is bound to the repository it names: the places of each
+ * sore spot decide (core/pipelineReport.ts), and one naming no repository only where an admin
+ * allowed it.
+ */
 export async function receivePipelineDeployment(
   request: BridgeDeploymentRequest,
-  binding?: ScopeBinding,
 ): Promise<BridgeDeploymentReply> {
   const reply: BridgeDeploymentReply = {
     kind: 'deployment',
@@ -123,10 +125,7 @@ export async function receivePipelineDeployment(
   };
   if (request.environment.type !== 'production')
     return { ...reply, notes: [notProduction(request)] };
-  const reach: Reach = {
-    scoped: binding !== undefined,
-    allowUnnamed: (await readSettings()).unnamedRepositoryReports,
-  };
+  const reach: Reach = { allowUnnamed: (await readSettings()).unnamedRepositoryReports };
   for (const key of request.keys) {
     const subject = await loadFollowUp(key);
     if (!subject) continue;
