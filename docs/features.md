@@ -68,13 +68,21 @@ number show each as "A past commit, from git history".
 
 On a site's own records, "its incident came back" counts resolved incidents whose titles read
 the same once ticket numbers, ids and tool tags are taken out (`src/core/recurrence.ts`).
-Every surface that leads with that count says how it was matched: "came back 161 times
-(matched by title)". When more than 20 incidents of one title fall within any 30 days (about
-one every working day, which is what an alert opening a ticket each time it fires looks
-like, and more than people file and review by hand), it says "matched by title; may be one
-alert repeating", and that count never leads **Ship this next** on its own: the reason line
-falls back to the next measure of the rule on which the first follow-up beats the second, and
-adds the repeat count after it with the doubt beside it.
+A title match is not proof of a new failure: an alert that opens a ticket each time it fires
+files dozens on one bad day. So title matches are counted in episodes: incidents within 24
+hours of an episode's first one are that one episode, and the windows do not chain (an alert
+every 12 hours for ten days is ten days, not one). Every surface says both numbers: "came back
+on 4 separate days (161 alerts with the same title)", and the ranking uses the separate days.
+When more than 20 incidents of one title fall within any 30 days (about one every working
+day, which is what an alert opening a ticket each time it fires looks like, and more than
+people file and review by hand), the doubt stays beside the count even then: "(161 alerts with
+the same title; may be one alert repeating)", and that count never leads **Ship this next** on
+its own: the reason line falls back to the next measure of the rule on which the first
+follow-up beats the second, and adds the repeat count after it with the doubt beside it. On the
+Ranked tab, **Which incidents** under the count lists the incidents behind it, newest first,
+with their keys and dates: only those the viewer may open in Jira, asked of Jira as the viewer;
+the rest are counted and not named. A reading taken before episodes were counted keeps its old
+words ("came back 161 times (matched by title)") until the site is read again.
 
 An age reads the same on every surface, screens and agent text alike: in days under 60, then
 in months, then in whole years ("40 days", "11 months", "2 years").

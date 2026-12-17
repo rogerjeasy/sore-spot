@@ -3,10 +3,17 @@
  * each scan, and matched to the unfinished follow-up promised for them. Read as
  * the app, so an incident with a security level is left out: its title is never shown.
  */
-import { cameBackSince, findRecurrences, normalizeTitle } from '../../core/recurrence';
+import {
+  cameBackAfter,
+  cameBackSince,
+  findRecurrences,
+  matchedAfter,
+  normalizeTitle,
+} from '../../core/recurrence';
 import type { Recurrence, Sighting } from '../../core/recurrence';
 import type { EffectiveSettings } from '../../shared/settings';
 import type {
+  MatchedIncident,
   RecurrenceFollowUp,
   RecurrenceItem,
   RecurrenceView,
@@ -22,7 +29,11 @@ import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
 import { isLinkedNoise } from './linkedNoise';
 
-const SNAPSHOT = 'recurrence';
+export const SNAPSHOT = 'recurrence';
+/** The incidents behind each follow-up's count, kept apart: only the rows dialog reads them. */
+export const MATCHED_SNAPSHOT = 'recurrence-matched';
+/** The most incidents kept, and listed, behind one follow-up's count. */
+const MATCHED_KEPT = 30;
 const READ_LIMIT = 1000;
 const SHOWN = 8;
 const OTHERS_SHOWN = 5;
@@ -92,6 +103,7 @@ const toShown = (recurrence: Recurrence, first: FollowUp): RecurrenceFollowUp =>
   title: first.item.title,
   openedAt: first.item.createdAt,
   cameBackSince: cameBackSince(recurrence, first.item.createdAt),
+  episodesSince: cameBackAfter(recurrence, first.item.createdAt).episodes,
   soreSpotId: first.soreSpotId,
 });
 
@@ -100,13 +112,36 @@ interface Matched {
   followUps: FollowUp[];
 }
 
+interface Credits {
+  /** Every incident that came back. */
+  alerts: Record<string, number>;
+  /** The same as separate days: what ranks. */
+  episodes: Record<string, number>;
+  /** The incidents themselves, newest first, for the rows behind the count. */
+  matched: Record<string, MatchedIncident[]>;
+}
+
+const add = (counts: Record<string, number>, id: string, count: number): void => {
+  counts[id] = (counts[id] ?? 0) + count;
+};
+
 /** Each unfinished follow-up of a kind is credited with the repeats since it was opened. */
-function creditsOf(matched: readonly Matched[]): Record<string, number> {
-  const credits: Record<string, number> = {};
+function creditsOf(matched: readonly Matched[]): Credits {
+  const credits: Credits = { alerts: {}, episodes: {}, matched: {} };
   for (const { recurrence, followUps } of matched) {
     for (const followUp of followUps) {
-      const id = followUp.item.id;
-      credits[id] = (credits[id] ?? 0) + cameBackSince(recurrence, followUp.item.createdAt);
+      const { id, createdAt } = followUp.item;
+      const since = cameBackAfter(recurrence, createdAt);
+      if (since.alerts === 0) continue;
+      add(credits.alerts, id, since.alerts);
+      add(credits.episodes, id, since.episodes);
+      const rows = matchedAfter(recurrence, createdAt, MATCHED_KEPT).map((sighting) => ({
+        key: sighting.key,
+        at: sighting.occurredAt,
+      }));
+      credits.matched[id] = [...(credits.matched[id] ?? []), ...rows]
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, MATCHED_KEPT);
     }
   }
   return credits;
@@ -126,6 +161,7 @@ function shownItems(matched: readonly Matched[]): RecurrenceItem[] {
   const toItem = ({ recurrence, followUps }: Matched): RecurrenceItem => ({
     title: recurrence.title,
     count: recurrence.count,
+    episodes: recurrence.episodes,
     firstAt: recurrence.firstAt,
     lastAt: recurrence.lastAt,
     latestKey: recurrence.latestKey,
@@ -155,6 +191,7 @@ export async function measureRecurrence(
     recurrence,
     followUps: followUpsOf(recurrence, soreSpots, unfinished),
   }));
+  const credits = creditsOf(matched);
   const view: RecurrenceView = {
     readAt: nowIso(),
     scanned: sightings.length,
@@ -162,14 +199,16 @@ export async function measureRecurrence(
     repeats: recurrences.reduce((sum, recurrence) => sum + recurrence.count - 1, 0),
     items: shownItems(matched),
     withoutFollowUp: matched.filter((each) => each.followUps.length === 0).length,
-    byFollowUp: creditsOf(matched),
+    byFollowUp: credits.alerts,
+    episodesByFollowUp: credits.episodes,
     alertLike: alertLikeOf(matched),
   };
   await writeSnapshot(SNAPSHOT, view);
+  await writeSnapshot(MATCHED_SNAPSHOT, credits.matched);
 }
 
 /** The keys among these that the viewer may open in Jira, asked of Jira as the viewer. */
-async function visibleToViewer(keys: readonly string[]): Promise<Set<string>> {
+export async function visibleToViewer(keys: readonly string[]): Promise<Set<string>> {
   if (keys.length === 0) return new Set();
   const seen = await searchIssues(`key in (${jqlList(keys)})`, {
     as: 'user',
@@ -199,22 +238,14 @@ export async function readRecurrence(): Promise<RecurrenceView | undefined> {
   const shownFollowUps = new Set(
     items.flatMap((item) => (item.followUp ? [item.followUp.id] : [])),
   );
-  const byFollowUp = Object.fromEntries(
-    Object.entries(view.byFollowUp).filter(([id]) => shownFollowUps.has(id)),
-  );
+  const shown = (counts: Record<string, number>) =>
+    Object.fromEntries(Object.entries(counts).filter(([id]) => shownFollowUps.has(id)));
   const alertLike = (view.alertLike ?? []).filter((id) => shownFollowUps.has(id));
-  return { ...view, items, byFollowUp, alertLike };
-}
-
-export interface CameBack {
-  /** Per follow-up, the incidents of its kind that came back since it opened. */
-  counts: Record<string, number>;
-  /** Follow-ups whose count may be one alert repeating. */
-  alertLike: ReadonlySet<string>;
-}
-
-/** The came-back counts only, for ranking, which every viewer of the board already shares. */
-export async function readCameBack(): Promise<CameBack> {
-  const view = await readSnapshot<RecurrenceView>(SNAPSHOT);
-  return { counts: view?.byFollowUp ?? {}, alertLike: new Set(view?.alertLike ?? []) };
+  return {
+    ...view,
+    items,
+    byFollowUp: shown(view.byFollowUp),
+    ...(view.episodesByFollowUp ? { episodesByFollowUp: shown(view.episodesByFollowUp) } : {}),
+    alertLike,
+  };
 }

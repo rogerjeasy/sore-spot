@@ -13,6 +13,7 @@ import { check } from '../services/check';
 import { readHurtsMost } from '../services/gadget';
 import type { Settled } from '../services/lifecycle';
 import { readNumberRows } from '../services/numberRows';
+import { readCameBackRows } from '../services/cameBack';
 import { readPanel } from '../services/panel';
 import { readFollowUpPage } from '../services/followUpPage';
 import { acceptRisk, retireSoreSpot } from '../services/acceptance';
@@ -104,6 +105,7 @@ const handlers: Handlers = {
   getBoard: (payload) => readBoard(asWorld(payload?.world)),
   getHurtsMost: (payload) => readHurtsMost(payload?.limit ?? 5, asWorld(payload?.world)),
   getNumberRows: (payload) => readNumberRows(payload),
+  getCameBackRows: (payload) => readCameBackRows(payload.followUpId),
   getCheckOptions: () => readCheckOptions(),
   checkChange: checkOnScreen,
   giveAnswer: async (payload, caller) => {

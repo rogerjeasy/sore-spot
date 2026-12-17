@@ -200,7 +200,7 @@ export const SENTENCE = {
   repeatsRule:
     'A repeat is a later incident on a file that an earlier sore spot had already marked. Shared services alone do not count.',
   rankingRule:
-    'Ranked by a published rule: incidents that share the follow-up, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age. No score, and no model.',
+    'Ranked by a published rule: incidents that share the follow-up, then the separate days incidents of the same title came back after it opened, then work waiting, then times hit in the last 30 days, then age. No score, and no model.',
   fieldsAreCopies:
     'The two fields in Jira are copies. If a field and this panel disagree, the panel is right.',
   nobodyRanIntoYet:

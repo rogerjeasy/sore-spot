@@ -3,8 +3,12 @@ import type { Sighting } from '../../src/core/recurrence';
 import {
   ALERT_LIKE,
   busiestMonth,
+  cameBackAfter,
   cameBackSince,
+  countEpisodes,
+  EPISODE_HOURS,
   findRecurrences,
+  matchedAfter,
   normalizeTitle,
 } from '../../src/core/recurrence';
 
@@ -88,5 +92,78 @@ describe('a title group that looks like one alert repeating', () => {
     );
     expect(busiestMonth([...quiet, ...burst])).toBe(21);
     expect(findRecurrences([...quiet, ...burst])[0]?.alertLike).toBe(true);
+  });
+});
+
+describe('repeats by title are counted as separate days, not raw alerts', () => {
+  const at = (iso: string, id: string) => sighting(id, 'Disk full on db-1', iso);
+
+  it('counts sightings within 24 hours of an episode’s first as that one episode', () => {
+    expect(EPISODE_HOURS).toBe(24);
+    const burst = [
+      at('2026-01-01T00:00:00Z', 'a'),
+      at('2026-01-01T06:00:00Z', 'b'),
+      at('2026-01-01T23:59:00Z', 'c'),
+      at('2026-01-02T00:00:00Z', 'd'),
+      at('2026-01-05T10:00:00Z', 'e'),
+    ];
+    expect(countEpisodes(burst)).toBe(3);
+  });
+
+  it('does not chain a steady alert into one episode: every 12 hours for 10 days is 10 days', () => {
+    const steady = Array.from({ length: 20 }, (_, i) =>
+      at(new Date(Date.UTC(2026, 0, 1, 12 * i)).toISOString(), String(i)),
+    );
+    expect(countEpisodes(steady)).toBe(10);
+  });
+
+  it('is unchanged by the order sightings arrive in', () => {
+    const shuffled = [
+      at('2026-01-05T10:00:00Z', 'e'),
+      at('2026-01-01T06:00:00Z', 'b'),
+      at('2026-01-01T00:00:00Z', 'a'),
+    ];
+    expect(countEpisodes(shuffled)).toBe(2);
+    expect(countEpisodes([])).toBe(0);
+  });
+
+  it('gives every group its episodes beside its raw count, and ranks groups on episodes', () => {
+    const noisy = Array.from({ length: 40 }, (_, i) =>
+      sighting(`n${i}`, `Login failure EID${i} on web-1`, `2026-02-01T0${i % 10}:${10 + i}:00Z`),
+    );
+    const real = [
+      sighting('r1', 'Payments timeout in eu', '2026-01-01T00:00:00Z'),
+      sighting('r2', 'Payments timeout in eu', '2026-02-01T00:00:00Z'),
+      sighting('r3', 'Payments timeout in eu', '2026-03-01T00:00:00Z'),
+    ];
+    const [first, second] = findRecurrences([...noisy, ...real]);
+    expect(first).toMatchObject({ titleKey: 'payments timeout in eu', count: 3, episodes: 3 });
+    expect(second).toMatchObject({ titleKey: 'login failure on', count: 40, episodes: 1 });
+  });
+
+  it('counts what came back after a moment both ways: separate days and alerts', () => {
+    const group = findRecurrences([
+      at('2026-01-01T00:00:00Z', 'a'),
+      at('2026-02-01T00:00:00Z', 'b'),
+      at('2026-02-01T05:00:00Z', 'c'),
+      at('2026-03-01T00:00:00Z', 'd'),
+    ])[0];
+    expect(group && cameBackAfter(group, '2026-01-15')).toEqual({ episodes: 2, alerts: 3 });
+    expect(group && cameBackAfter(group, '2026-03-02')).toEqual({ episodes: 0, alerts: 0 });
+  });
+});
+
+describe('the incidents behind a came-back count', () => {
+  it('are those after the moment, newest first, cut at the limit', () => {
+    const group = findRecurrences([
+      sighting('1', 'Disk full on db-1', '2026-01-01'),
+      sighting('2', 'Disk full on db-2', '2026-02-01'),
+      sighting('3', 'Disk full on db-3', '2026-03-01'),
+      sighting('4', 'Disk full on db-4', '2026-04-01'),
+    ])[0];
+    expect(group && matchedAfter(group, '2026-01-15', 2).map((each) => each.key)).toEqual([
+      'INC-4',
+      'INC-3',
+    ]);
   });
 });

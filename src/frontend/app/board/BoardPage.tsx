@@ -12,6 +12,7 @@ import { useLoad } from '../../hooks/useLoad';
 import { ROUTE } from '../../links';
 import type { NumberQuestion } from './NumberRowsDialog';
 import { NumberRowsDialog } from './NumberRowsDialog';
+import { CameBackDialog } from './CameBackDialog';
 import { HistoryList, SoreSpotList, WaitingList } from './lists';
 import { Headline } from './Headline';
 import { HurtsMost } from './HurtsMost';
@@ -54,10 +55,11 @@ interface ListsProps {
   tab: number;
   onTab: (tab: number) => void;
   onChanged: () => void;
+  onCameBack: (followUpId: string) => void;
 }
 
 /** Four lists that matter, and one tab of evidence for whoever wants to dig. */
-const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
+const Lists = ({ board, tab, onTab, onChanged, onCameBack }: ListsProps) => {
   const navigate = useNavigate();
   const review = (soreSpotId: string) => navigate(ROUTE.review(soreSpotId));
   const followUp = (id: string) => navigate(ROUTE.followUp(id));
@@ -78,6 +80,7 @@ const Lists = ({ board, tab, onTab, onChanged }: ListsProps) => {
             onOpen={followUp}
             backlogSearch={board.backlogSearch}
             onPair={() => navigate(ROUTE.pairing)}
+            onCameBack={onCameBack}
           />
           <Disclosure what="how this is ranked">
             <Quiet>{SENTENCE.rankingRule}</Quiet>
@@ -109,6 +112,7 @@ export const BoardPage = () => {
   const [world, setWorld] = useState<World | undefined>(worldIn(search));
   const { data, error, loading, reload } = useLoad(() => call('getBoard', { world }), world ?? '');
   const [question, setQuestion] = useState<NumberQuestion>();
+  const [cameBack, setCameBack] = useState<string>();
   const [tab, setTab] = useState(tabIn(search));
   const navigate = useNavigate();
   if (loading && !data) return <Loading label="Counting" />;
@@ -124,9 +128,18 @@ export const BoardPage = () => {
       <Headline board={data} onOpen={(id) => navigate(ROUTE.followUp(id))} />
       <Numbers board={data} onAsk={setQuestion} onTab={setTab} />
       <Inline>{loading ? <Loading label="Counting" /> : null}</Inline>
-      <Lists board={data} tab={tab} onTab={setTab} onChanged={() => void reload()} />
+      <Lists
+        board={data}
+        tab={tab}
+        onTab={setTab}
+        onChanged={() => void reload()}
+        onCameBack={setCameBack}
+      />
       {question ? (
         <NumberRowsDialog question={question} onClose={() => setQuestion(undefined)} />
+      ) : null}
+      {cameBack ? (
+        <CameBackDialog followUpId={cameBack} onClose={() => setCameBack(undefined)} />
       ) : null}
     </Section>
   );

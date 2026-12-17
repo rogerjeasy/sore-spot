@@ -46,8 +46,13 @@ export interface WaitingItem extends WorkItemRef {
 }
 
 export interface FollowUpPressure extends PressureCounts {
-  /** Incidents of the same kind that came back after the follow-up was opened. */
+  /**
+   * Incidents of the same kind that came back after the follow-up was opened, as separate
+   * days: incidents with the same title within 24 hours of each other count once.
+   */
   cameBack: number;
+  /** The same incidents, every one: "161 alerts with the same title". Absent on an older reading. */
+  cameBackAlerts?: number;
   /**
    * Matched by title, and one title came more than 20 times in 30 days: it may be one alert
    * repeating, so it never leads a reason on its own.

@@ -15,8 +15,9 @@ the incident's fix touched _sore_ until that follow-up is **deployed to producti
   the warning.
 - **Weigh.** Every time work hits sore code, it counts against the follow-up. The Follow-ups page ranks
   follow-ups by a published rule, never by their label: the incidents each would heal, then
-  how often its incident came back, then work waiting on it, then times hit in 30 days, then
-  age. Two Jira fields carry the counts, so Jira's own search
+  on how many separate days its incident came back (a title match within 24 hours counts
+  once, so one alert firing all day is one day, with the alert count beside it), then work
+  waiting on it, then times hit in 30 days, then age. Two Jira fields carry the counts, so Jira's own search
   sorts by them.
 - **Heal.** When the follow-up's production deployment is recorded in Jira, the warning
   stops by itself, waiting work is told to go ahead, and the stopgap is flagged safe to

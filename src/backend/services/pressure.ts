@@ -2,8 +2,8 @@
  * The pressure service: counts and ranks (architecture, section 9). Pressure is computed
  * when someone looks, from ledger rows. No total is stored as the truth.
  */
-import type { CameBack } from './recurrence';
-import { readCameBack } from './recurrence';
+import type { CameBack } from './cameBack';
+import { readCameBack } from './cameBack';
 import { priorityLevel, severityLevel } from '../../core/severity';
 import { ageInDays, countPressure, windowStart } from '../../core/pressure';
 import { targetStatus, targetWeeksAt } from '../../core/target';
@@ -120,6 +120,7 @@ function measure(
   return {
     ...counts,
     cameBack: context.cameBack.counts[item.id] ?? 0,
+    ...(context.cameBack.alerts ? { cameBackAlerts: context.cameBack.alerts[item.id] ?? 0 } : {}),
     ...(context.cameBack.alertLike.has(item.id) ? { cameBackAlertLike: true } : {}),
     id: item.id,
     createdAt: item.createdAt,

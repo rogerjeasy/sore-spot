@@ -6,7 +6,8 @@ import React from 'react';
 import type { ReactNode } from 'react';
 import { Button, Inline, Link, Lozenge, Stack, Text } from '@forge/react';
 import { age } from '../../../shared/format';
-import { matchedByTitle, RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
+import { CAME_BACK_ROWS, cameBackShort } from '../../../shared/cameBackWords';
+import { RANK_LINK, runIntoLine } from '../../../shared/pressureWords';
 import { countCell, RANKED_COLUMNS } from '../../../shared/tableWords';
 import type { FollowUpPressure } from '../../../shared/views/pressure';
 import { EMPTY, LABEL, PAIR_BUTTON, SENTENCE } from '../../../shared/words';
@@ -38,22 +39,43 @@ const FollowUpCell = ({ pressure, allProposed, onOpen }: CellProps) => (
 );
 
 /**
- * The incidents a follow-up answers, and how often its kind came back since it opened, with
- * how that was matched: by title, and with a doubt when it may be one alert repeating.
+ * The incidents a follow-up answers, and on how many separate days its kind came back since it
+ * opened, with every alert of the same title beside it and a doubt when it may be one alert
+ * repeating. The incidents behind the count open from it.
  */
-const IncidentsCell = ({ pressure }: { pressure: FollowUpPressure }) => (
-  <Stack space="space.025">
-    <Text weight="semibold">{countCell(pressure.incidents)}</Text>
-    {pressure.cameBack ? (
-      <>
-        <Inline>
-          <Lozenge appearance="removed">{`came back ${pressure.cameBack}×`}</Lozenge>
-        </Inline>
-        <Quiet>{matchedByTitle(pressure.cameBackAlertLike)}</Quiet>
-      </>
-    ) : null}
-  </Stack>
-);
+const IncidentsCell = ({
+  pressure,
+  onCameBack,
+}: {
+  pressure: FollowUpPressure;
+  onCameBack?: (followUpId: string) => void;
+}) => {
+  const said = cameBackShort(pressure);
+  return (
+    <Stack space="space.025">
+      <Text weight="semibold">{countCell(pressure.incidents)}</Text>
+      {pressure.cameBack ? (
+        <>
+          <Inline>
+            <Lozenge appearance="removed">{said.lozenge}</Lozenge>
+          </Inline>
+          <Quiet>{said.note}</Quiet>
+          {onCameBack ? (
+            <Inline>
+              <Button
+                appearance="subtle"
+                spacing="compact"
+                onClick={() => onCameBack(pressure.followUp.id)}
+              >
+                {CAME_BACK_ROWS.button(pressure.followUp.key)}
+              </Button>
+            </Inline>
+          ) : null}
+        </>
+      ) : null}
+    </Stack>
+  );
+};
 
 const OpenCell = ({ pressure }: { pressure: FollowUpPressure }) => (
   <Stack space="space.050">
@@ -125,6 +147,8 @@ interface Props {
   backlogSearch?: string;
   /** Goes to pairing a code host, offered when nothing on the site's own records was hit. */
   onPair?: () => void;
+  /** Opens the incidents behind a follow-up's came-back count. */
+  onCameBack?: (followUpId: string) => void;
 }
 
 /** The same ranking, outside Sore Spot: any backlog, filter or JQL can sort by it. */
@@ -137,7 +161,7 @@ const InJira = ({ href }: { href?: string }) =>
     </Text>
   ) : null;
 
-export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair }: Props) => {
+export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair, onCameBack }: Props) => {
   const allProposed = rows.length > 1 && rows.every((pressure) => pressure.proposedOnly);
   const cells = (p: FollowUpPressure): ReactNode[] => [
     <Text key="rank" weight="bold">
@@ -147,7 +171,7 @@ export const HurtsMost = ({ rows, onOpen, backlogSearch, onPair }: Props) => {
     <OpenCell key="open" pressure={p} />,
     <OwnerCell key="owner" pressure={p} />,
     <Text key="label">{p.priorityName ?? ''}</Text>,
-    <IncidentsCell key="incidents" pressure={p} />,
+    <IncidentsCell key="incidents" pressure={p} onCameBack={onCameBack} />,
     <HitCell key="hits" pressure={p} />,
     <Count key="waiting" count={p.workWaiting} />,
     <Count key="plans" count={p.plansChanged} />,

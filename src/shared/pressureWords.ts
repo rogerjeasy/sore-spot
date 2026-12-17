@@ -2,6 +2,7 @@
 import { age, byWhom, formatDate, personName, plural, times, wordFor } from './format';
 import type { CardStory } from './views/card';
 import type { FollowUpPressure } from './views/pressure';
+import { cameBackLine } from './cameBackWords';
 
 /** The places where agents must ask, by kind: "7 files", "5 files and 2 services". */
 export function askedPlaces(pressure: FollowUpPressure): string {
@@ -47,15 +48,8 @@ export type RankMeasure = 'incidents' | 'cameBack' | 'workWaiting' | 'runInto' |
 /** A hit count is always said with its window: "Hit 9 times in 30 days". */
 export const hitsLine = (count: number): string => `Hit ${times(count)} in 30 days`;
 
-/**
- * How a recurrence was counted: by title, always, and with a doubt when one title came more
- * than 20 times in 30 days (core/recurrence, ALERT_LIKE).
- */
-export const matchedByTitle = (alertLike?: boolean): string =>
-  alertLike ? 'matched by title; may be one alert repeating' : 'matched by title';
-
 const cameBackWords = (pressure: FollowUpPressure): string =>
-  `Its incident came back ${times(pressure.cameBack)} (${matchedByTitle(pressure.cameBackAlertLike)})`;
+  `Its incident ${cameBackLine(pressure)}`;
 
 /**
  * "Hit 15 times in 30 days · 3 waiting · open 4 months · labelled Low", for a narrow place. A count at
@@ -165,8 +159,7 @@ const RANK_REASONS: readonly RankReason[] = [
   {
     measure: 'cameBack',
     value: (p) => p.cameBack,
-    said: (n, p) =>
-      `its incident came back ${times(n)} since it opened (${matchedByTitle(p.cameBackAlertLike)})`,
+    said: (n, p) => `its incident ${cameBackLine({ ...p, cameBack: n }, ' since it opened')}`,
     more: 'more',
   },
   {

@@ -13,7 +13,8 @@ import type { FollowUpPressure, WaitingItem } from '../../shared/views/pressure'
 import type { ReviewView } from '../../shared/views/review';
 import type { GivenAnswer } from '../services/answers';
 import type { FixFilesResult } from '../services/fixFiles';
-import { askedPlaces, matchedByTitle } from '../../shared/pressureWords';
+import { cameBackLine } from '../../shared/cameBackWords';
+import { askedPlaces } from '../../shared/pressureWords';
 import { answerStatusLine } from '../../shared/verdictWords';
 import { ANSWER_WORD, EMPTY, LABEL, STATE_WORD } from '../../shared/words';
 import { sampleNoteOf } from '../../shared/sampleWorldWords';
@@ -38,9 +39,7 @@ const agentState = (state: ReviewView['state']): string =>
   state === 'proposed' ? 'Proposed, not yet reviewed by its owner' : STATE_WORD[state];
 
 const cameBackPart = (row: FollowUpPressure): string =>
-  row.cameBack
-    ? `its incident came back ${times(row.cameBack)} since it opened (${matchedByTitle(row.cameBackAlertLike)}), `
-    : '';
+  row.cameBack ? `its incident ${cameBackLine(row, ' since it opened')}, ` : '';
 
 function pressureLine(row: FollowUpPressure): string {
   const owner = row.owner ? `owner ${personName(row.owner)}` : LABEL.noOwner;
@@ -67,7 +66,7 @@ export function renderPressure(board: BoardView): string {
   if (board.hurtsMost.length === 0) return [from, EMPTY.hurtsMost, NEVER_SAFE].join('\n');
   return [
     from,
-    'Unfinished follow-ups, ranked by what they cost. The rule: incidents that share it, then incidents of the same kind that came back after it opened, then work waiting, then times hit in the last 30 days, then age.',
+    'Unfinished follow-ups, ranked by what they cost. The rule: incidents that share it, then the separate days incidents of the same title came back after it opened, then work waiting, then times hit in the last 30 days, then age.',
     ...board.hurtsMost.map(pressureLine),
     ...worldNote(board.world, board.sampleWorld),
   ].join('\n');

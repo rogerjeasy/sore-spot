@@ -7,13 +7,8 @@ import type { DeploymentStatus, PressurePanel } from '../../shared/views/pressur
 import { LABEL, SENTENCE } from '../../shared/words';
 import { call } from '../api';
 import { useRun } from '../hooks/useRun';
-import {
-  asksUntilLine,
-  compactLine,
-  matchedByTitle,
-  NO_COUNTS_YET,
-  rankLine,
-} from '../../shared/pressureWords';
+import { asksUntilLine, compactLine, NO_COUNTS_YET, rankLine } from '../../shared/pressureWords';
+import { cameBackShort } from '../../shared/cameBackWords';
 import { historyNote } from '../../shared/historyWords';
 import { deploymentButtonLine } from '../../shared/healingWords';
 import { Notice, Person, Problem, Quiet, Row, SampleTag, WorkItemLink } from './basics';
@@ -40,8 +35,8 @@ const Summary = ({ panel }: { panel: PressurePanel }) => (
         <Lozenge
           appearance="removed"
           isBold
-        >{`Its incident came back ${times(panel.cameBack)}`}</Lozenge>
-        <Quiet>{`(${matchedByTitle(panel.cameBackAlertLike)})`}</Quiet>
+        >{`Its incident ${cameBackShort(panel).lozenge}`}</Lozenge>
+        <Quiet>{`(${cameBackShort(panel).note})`}</Quiet>
       </>
     ) : null}
   </Inline>

@@ -12,6 +12,7 @@ import type { CheckResult } from './views/card';
 import type { ChainView } from './views/chain';
 import type { PanelView } from './views/panel';
 import type { PressurePanel } from './views/pressure';
+import type { CameBackRows } from './views/recurrence';
 import type { AcceptInput, RetireInput, ReviewInput, ReviewView } from './views/review';
 import type { SettingsView } from './views/settings';
 import type { CheckOptions, OwnIncidentInput, SampleWorldId, StartView } from './views/start';
@@ -68,6 +69,8 @@ export interface Api {
     payload: { kind: NumberKind; world: World; followUpId?: string };
     result: NumberRows;
   };
+  /** The incidents behind a follow-up's came-back count, as far as the viewer may open them. */
+  getCameBackRows: { payload: { followUpId: string }; result: CameBackRows };
   getCheckOptions: { payload: undefined; result: CheckOptions };
   checkChange: { payload: ChangeInput; result: CheckScreenResult };
   giveAnswer: { payload: AnswerInput; result: Done };

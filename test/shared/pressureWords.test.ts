@@ -14,6 +14,7 @@ import {
   whyFirstLine,
   zeroNumbersLine,
 } from '../../src/shared/pressureWords';
+import { cameBackLine, cameBackShort } from '../../src/shared/cameBackWords';
 import { countCell, RANKED_COLUMNS } from '../../src/shared/tableWords';
 import type { FollowUpPressure } from '../../src/shared/views/pressure';
 
@@ -252,5 +253,55 @@ describe('the ranked table', () => {
     ]);
     expect(countCell(0)).toBe('');
     expect(countCell(3)).toBe('3');
+  });
+});
+
+describe('repeats by title, said as separate days with the alerts beside them', () => {
+  it('says separate days first and the alerts with the same title after', () => {
+    expect(cameBackLine({ cameBack: 4, cameBackAlerts: 161 })).toBe(
+      'came back on 4 separate days (161 alerts with the same title)',
+    );
+    expect(cameBackLine({ cameBack: 1, cameBackAlerts: 1 })).toBe(
+      'came back on 1 day (1 alert with the same title)',
+    );
+  });
+
+  it('keeps the doubt when the count is still large', () => {
+    expect(
+      cameBackLine(
+        { cameBack: 25, cameBackAlerts: 161, cameBackAlertLike: true },
+        ' since it opened',
+      ),
+    ).toBe(
+      'came back on 25 separate days since it opened (161 alerts with the same title; may be one alert repeating)',
+    );
+  });
+
+  it('says an older reading, counted before episodes, the way it was counted', () => {
+    expect(cameBackLine({ cameBack: 3 })).toBe('came back 3 times (matched by title)');
+  });
+
+  it('puts it in a lozenge and a quiet note for a narrow cell', () => {
+    expect(cameBackShort({ cameBack: 4, cameBackAlerts: 161, cameBackAlertLike: true })).toEqual({
+      lozenge: 'came back on 4 days',
+      note: '161 alerts with the same title; may be one alert repeating',
+    });
+    expect(cameBackShort({ cameBack: 3 })).toEqual({
+      lozenge: 'came back 3×',
+      note: 'matched by title',
+    });
+  });
+
+  it('is what the one-line summary and the reason line say', () => {
+    const rows = [
+      row('MOBL-37', { cameBack: 4, cameBackAlerts: 161, ageDays: 20 }),
+      row('MOBL-2', { cameBack: 1, cameBackAlerts: 1 }),
+    ];
+    expect(compactLine(rows[0] as FollowUpPressure)).toBe(
+      'Its incident came back on 4 separate days (161 alerts with the same title) · open 20 days',
+    );
+    expect(whyFirstLine(rows)).toBe(
+      'Its incident came back on 4 separate days since it opened (161 alerts with the same title), more than any other follow-up.',
+    );
   });
 });
