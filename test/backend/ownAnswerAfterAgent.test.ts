@@ -57,7 +57,10 @@ vi.mock('../../src/backend/store/ledger/answers', () => ({
   },
 }));
 vi.mock('../../src/backend/store/ledger/touches', () => ({ recordTouch: async () => true }));
-vi.mock('../../src/backend/store/ledger/waiting', () => ({ recordWaitingEntry: async () => true }));
+vi.mock('../../src/backend/store/ledger/waiting', () => ({
+  recordWaitingEntry: async () => true,
+  listWaitingOf: async () => [],
+}));
 vi.mock('../../src/backend/writer/effects', () => ({ requestChange: async () => undefined }));
 vi.mock('../../src/backend/jobs/queue', () => ({ enqueue: async () => undefined }));
 vi.mock('../../src/backend/services/followUps', () => ({

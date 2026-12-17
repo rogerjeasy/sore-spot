@@ -18,18 +18,15 @@ import type { Requester } from '../requester';
 import { findSoreSpot } from '../store/catalogue/soreSpots';
 import {
   agentAnsweredFor,
-  currentAnswersOfChange,
   findAnswer,
   recordAnswer,
   recordConfirmation,
 } from '../store/ledger/answers';
 import { recordTouch } from '../store/ledger/touches';
-import { recordWaitingEntry } from '../store/ledger/waiting';
 import type { AnswerRow, SoreSpotWithState } from '../store/rows';
 import { readSettings } from '../store/support/settings';
-import { requestChange } from '../writer/effects';
+import { followCurrentAnswer } from './answerWaiting';
 import { changeKeyOf } from './changes';
-import type { FollowUp } from './followUps';
 import { isUnfinished, loadFollowUps } from './followUps';
 import type { NamedWorkItem } from './workItems';
 import { nameWorkItem, UserError } from './workItems';
@@ -111,52 +108,6 @@ async function chooseFollowUp(
   return chosen;
 }
 
-interface WaitingChange {
-  answer: AnswerRow;
-  change: NamedWorkItem;
-  soreSpot: SoreSpotWithState;
-}
-
-/** The work item joins the follow-up's waiting list, and Jira's own link shows the wait. */
-async function joinWaitingList(
-  { answer, change, soreSpot }: WaitingChange,
-  followUp: FollowUp,
-): Promise<void> {
-  const pair = { blockedId: change.item.id, blockerId: followUp.item.id };
-  await recordWaitingEntry({
-    workItemId: change.item.id,
-    workItemKey: change.item.itemKey,
-    workItemTitle: change.item.title,
-    followUpId: followUp.item.id,
-    soreSpotId: soreSpot.id,
-    kind: 'added',
-    ref: answer.id,
-    line: answer.line,
-    world: soreSpot.world,
-  });
-  await requestChange({ kind: 'link_waiting', ...pair }, answer.id);
-}
-
-/** A changed answer takes the work item off the list it was on. */
-async function leaveWaitingList(
-  { answer, change, soreSpot }: WaitingChange,
-  previous: AnswerRow,
-): Promise<void> {
-  if (!previous.followUpId) return;
-  const pair = { blockedId: change.item.id, blockerId: previous.followUpId };
-  await recordWaitingEntry({
-    workItemId: change.item.id,
-    workItemKey: change.item.itemKey,
-    workItemTitle: change.item.title,
-    followUpId: previous.followUpId,
-    soreSpotId: soreSpot.id,
-    kind: 'released',
-    ref: answer.id,
-    world: soreSpot.world,
-  });
-  await requestChange({ kind: 'unlink_waiting', ...pair }, answer.id);
-}
-
 async function ensureTouch(
   input: AnswerInput,
   change: NamedWorkItem,
@@ -193,9 +144,6 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
   const followUp =
     input.kind === 'waiting' ? await chooseFollowUp(input, soreSpot, settings) : undefined;
   const changeKey = changeKeyOf(change.item.id);
-  const previous = (await currentAnswersOfChange(changeKey)).find(
-    (row) => row.soreSpotId === soreSpot.id,
-  );
   const neededConfirmation = await needsConfirmation(soreSpot, input.actor, changeKey, settings);
   await ensureTouch(input, change, soreSpot);
   const answer = await recordAnswer({
@@ -213,11 +161,7 @@ export async function giveAnswer(input: AnswerInput): Promise<GivenAnswer> {
     surface: input.surface,
     world: soreSpot.world,
   });
-  const waitingChange = { answer, change, soreSpot };
-  if (previous?.kind === 'waiting' && previous.followUpId !== followUp?.item.id) {
-    await leaveWaitingList(waitingChange, previous);
-  }
-  if (followUp) await joinWaitingList(waitingChange, followUp);
+  await followCurrentAnswer({ answer, change, soreSpot });
   await refreshCopies(soreSpot, change, settings);
   return { ...answer, team: soreSpot.team, waitingForKey: followUp?.item.itemKey };
 }
