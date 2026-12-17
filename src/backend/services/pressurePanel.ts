@@ -1,7 +1,7 @@
 /** The pressure panel on a follow-up's own work item (description, section 8.3). */
 import { ageInDays } from '../../core/pressure';
 import { targetStatus } from '../../core/target';
-import { evidenceLine } from '../../shared/evidenceWords';
+import { deployedBeforeDoneLine, evidenceLine } from '../../shared/evidenceWords';
 import type { EffectiveSettings } from '../../shared/settings';
 import type { RelatedIncident } from '../../shared/views/card';
 import type {
@@ -144,6 +144,7 @@ function confirmFor(
       evidenceKind: evaluation.evidence?.kind,
       evidenceState: evaluation.evidence?.state,
       searchWithheld: context.withheld,
+      deployedBeforeDone: evaluation.deployedBeforeDoneDays !== undefined,
     },
     settings,
   );
@@ -162,13 +163,17 @@ async function deploymentStatus(
   const withheld = await searchWithheldFor(subject.item, evaluation, settings);
   const refused = refusal(subject, settings, { may, demo });
   const reason = withheld ? withheldLine(subject.item.itemKey, refused, withheld) : refused;
+  // Deployed long before Done: that, not how a deployment is recorded, is why it waits.
+  const days = evaluation.deployedBeforeDoneDays;
+  const said =
+    days === undefined ? reasonFor(reason, evaluation.verdict) : deployedBeforeDoneLine(days);
   const deployedByHand = evidence?.kind === 'E3' && evidence.state === 'successful';
   const canConfirm = await confirmFor(subject, { may, withheld }, settings);
   return {
     canConfirm,
     canRecord: reason === undefined && !evaluation.counts,
     canRollBack: (settings.testPipelineOn || demo) && may && deployedByHand,
-    reason: evaluation.counts ? undefined : reasonFor(reason, evaluation.verdict),
+    reason: evaluation.counts ? undefined : said,
     latest: evidence
       ? { state: evidence.state, line: evidenceLine(evaluation), at: evidence.at }
       : undefined,

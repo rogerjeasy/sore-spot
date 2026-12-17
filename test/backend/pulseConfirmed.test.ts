@@ -6,12 +6,17 @@ const world = vi.hoisted(() => ({
   rolledBackStrict: new Set<string>(),
   anyRollback: new Set<string>(),
   asked: [] as string[][],
+  searched: [] as string[][],
+  waiting: [] as unknown[],
   evidence: [] as Array<Record<string, unknown>>,
   settled: [] as Array<[string, string]>,
 }));
 
 vi.mock('../../src/backend/jira/deployments', () => ({
-  findDeployed: async () => new Set(),
+  findDeployed: async (ids: string[]) => {
+    world.searched.push(ids);
+    return new Set(ids);
+  },
   findRolledBack: async () => world.rolledBackStrict,
   findAnyRollback: async (ids: string[]) => {
     world.asked.push(ids);
@@ -20,7 +25,9 @@ vi.mock('../../src/backend/jira/deployments', () => ({
 }));
 vi.mock('../../src/backend/store/catalogue/soreSpots', () => ({
   listSoreSpots: async (filter: { states: string[] }) =>
-    filter.states.includes('healed') ? [{ id: 's1', stateAt: new Date().toISOString() }] : [],
+    filter.states.includes('healed')
+      ? [{ id: 's1', stateAt: new Date().toISOString() }]
+      : [{ id: 's2', state: 'open' }],
   findSoreSpots: async () => [],
 }));
 vi.mock('../../src/backend/store/catalogue/workItems', () => ({
@@ -33,7 +40,8 @@ vi.mock('../../src/backend/store/support/settings', () => ({
   readSettings: async () => ({ site: { hasDeploymentInfo: true } }),
 }));
 vi.mock('../../src/backend/services/followUps', () => ({
-  loadFollowUps: async (soreSpots: unknown[]) => (soreSpots.length ? world.followUps : []),
+  loadFollowUps: async (soreSpots: Array<{ id: string }>) =>
+    soreSpots[0]?.id === 's2' ? world.waiting : soreSpots.length ? world.followUps : [],
 }));
 vi.mock('../../src/backend/services/acceptance', () => ({ dueForReview: async () => [] }));
 vi.mock('../../src/backend/services/deploymentChanges', () => ({
@@ -58,6 +66,8 @@ beforeEach(() => {
     rolledBackStrict: new Set(),
     anyRollback: new Set(),
     asked: [],
+    searched: [],
+    waiting: [],
     evidence: [],
     settled: [],
   });
@@ -86,5 +96,23 @@ describe('the pulse watches a confirmation for a later rollback', () => {
     world.anyRollback = new Set(['10']);
     await pulse();
     expect(world.evidence).toEqual([]);
+  });
+});
+
+describe('the pulse does not search Jira for a follow-up deployed long before Done', () => {
+  it('its old deployment would be found and stamped now: only its owner confirms it', async () => {
+    world.waiting = [
+      {
+        item: { id: '20', world: 'real' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment', deployedBeforeDoneDays: 92 },
+      },
+      {
+        item: { id: '21', world: 'real' },
+        evaluation: { counts: false, verdict: 'awaiting_deployment' },
+      },
+    ];
+    await pulse();
+    expect(world.searched[0]).toEqual(['21']);
+    expect(world.evidence.map((row) => row.workItemId)).toEqual(['21']);
   });
 });

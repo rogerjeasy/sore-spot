@@ -188,3 +188,22 @@ describe('E5 in words', () => {
     expect(evidenceLine(evaluation)).toBe('done · not yet deployed to production');
   });
 });
+
+describe('the words for a deployment long before Done', () => {
+  it('says how long before, and who confirms', () => {
+    const evaluation = {
+      verdict: 'awaiting_deployment' as const,
+      doneAt: '2026-06-01T00:00:00.000Z',
+      deployedBeforeDoneDays: 92,
+      evidence: {
+        kind: 'E6' as const,
+        state: 'successful' as const,
+        at: '2026-03-01T00:00:00.000Z',
+        readHow: 'GitHub Actions run 1',
+      },
+    };
+    expect(evidenceLine(evaluation)).toBe(
+      'Its last production deployment was 92 days before it was marked Done; its owner confirms the fix is live.',
+    );
+  });
+});

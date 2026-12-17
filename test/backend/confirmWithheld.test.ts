@@ -68,6 +68,17 @@ beforeEach(() => {
   Object.assign(jira, { facts: undefined, searched: 0, fails: false, evidence: [] });
 });
 
+describe('a deployment long before Done', () => {
+  it('offers the confirmation, even where a pipeline reports to Jira', async () => {
+    const offer = { item, counts: false, mayDecide: true, evidenceKind: 'E6' as const };
+    expect(await confirmOffered(offer, settings)).toBe(false);
+    expect(await confirmOffered({ ...offer, deployedBeforeDone: true }, settings)).toBe(true);
+    expect(
+      await confirmOffered({ ...offer, deployedBeforeDone: true, mayDecide: false }, settings),
+    ).toBe(false);
+  });
+});
+
 describe('a verdict the search withholds', () => {
   it('offers the confirmation on a site with deployment information', async () => {
     const offer = { item, counts: false, mayDecide: true };

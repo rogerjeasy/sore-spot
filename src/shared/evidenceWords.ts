@@ -4,7 +4,14 @@ import type { FollowUpEvaluation } from '../core/lifecycle';
 import { formatDayMonth, personName } from './format';
 import { SENTENCE } from './words';
 
-type Evaluated = Pick<FollowUpEvaluation, 'verdict' | 'evidence' | 'doneAt'>;
+type Evaluated = Pick<
+  FollowUpEvaluation,
+  'verdict' | 'evidence' | 'doneAt' | 'deployedBeforeDoneDays'
+>;
+
+/** A deployment long before Done does not heal on its own (core/lifecycle.ts). */
+export const deployedBeforeDoneLine = (days: number): string =>
+  `Its last production deployment was ${days} ${days === 1 ? 'day' : 'days'} before it was marked Done; its owner confirms the fix is live.`;
 
 const lowerFirst = (line: string): string => line.charAt(0).toLowerCase() + line.slice(1);
 
@@ -49,10 +56,13 @@ function deployedLine(evaluation: Evaluated): string {
 }
 
 /** Done, and not live: a change record may say how far the work got. */
-const awaitingLine = (evaluation: Evaluated): string =>
-  evaluation.evidence?.kind === 'E5' && evaluation.evidence.state === 'elsewhere'
+function awaitingLine(evaluation: Evaluated): string {
+  if (evaluation.deployedBeforeDoneDays !== undefined)
+    return deployedBeforeDoneLine(evaluation.deployedBeforeDoneDays);
+  return evaluation.evidence?.kind === 'E5' && evaluation.evidence.state === 'elsewhere'
     ? evaluation.evidence.readHow
     : 'done · not yet deployed to production';
+}
 
 const WORDS: Record<FollowUpEvaluation['verdict'], (evaluation: Evaluated) => string> = {
   not_done: () => 'not done',

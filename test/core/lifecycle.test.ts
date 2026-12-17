@@ -392,3 +392,55 @@ describe('a follow-up no owner approved', () => {
     expect(decideLifecycle(healed, [notDone]).state).toBe('open');
   });
 });
+
+describe('a deployment long before Done does not heal on its own', () => {
+  const MARCH = '2026-03-01T00:00:00.000Z';
+  const JUNE = '2026-06-01T00:00:00.000Z';
+  const early = (at: string, kind: DeploymentEvidence['kind'] = 'E6'): DeploymentEvidence => ({
+    kind,
+    state: 'successful',
+    at,
+    readHow: 'GitHub Actions run 1',
+    deploymentSeq: 1,
+  });
+  it("the reviewer's case: a first, partial pull request deployed in March, Done in June", () => {
+    const result = evaluateLifecycle({
+      current: 'open',
+      approved: true,
+      installedAt: '2026-01-01T00:00:00.000Z',
+      site: site({ installedAt: '2026-01-01T00:00:00.000Z' }),
+      followUps: [fact({ doneAt: JUNE, evidence: early(MARCH), approved: true })],
+    });
+    expect(result.state).toBe('open');
+    expect(result.followUps[0]).toMatchObject({
+      counts: false,
+      verdict: 'awaiting_deployment',
+      deployedBeforeDoneDays: 92,
+    });
+  });
+  it('seven days before Done still counts: a deployment, then the ticket closed a week later', () => {
+    const evaluation = evaluateFollowUp(
+      fact({ doneAt: JUNE, evidence: early('2026-05-25T00:00:00.000Z') }),
+      site(),
+    );
+    expect(evaluation).toMatchObject({ counts: true, verdict: 'deployed' });
+    expect(evaluation.deployedBeforeDoneDays).toBeUndefined();
+  });
+  it('a day more does not', () => {
+    const evaluation = evaluateFollowUp(
+      fact({ doneAt: JUNE, evidence: early('2026-05-24T23:00:00.000Z') }),
+      site(),
+    );
+    expect(evaluation).toMatchObject({ counts: false, deployedBeforeDoneDays: 7 });
+  });
+  it('a deployment after Done counts, however long after', () => {
+    expect(evaluateFollowUp(fact({ doneAt: MARCH, evidence: early(JUNE) }), site()).counts).toBe(
+      true,
+    );
+  });
+  it("the owner's confirmation that it is live (E4) counts whenever it was given", () => {
+    expect(
+      evaluateFollowUp(fact({ doneAt: JUNE, evidence: early(MARCH, 'E4') }), site()).counts,
+    ).toBe(true);
+  });
+});

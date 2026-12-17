@@ -47,6 +47,11 @@ interface Offer {
   evidenceState?: EvidenceState;
   /** Jira's search finds a production deployment and a success, and withholds a verdict. */
   searchWithheld?: Withheld;
+  /**
+   * Its latest production deployment came long before it was marked Done (core/lifecycle.ts):
+   * an earlier piece of the work shipped, and only a person can say the finished work is live.
+   */
+  deployedBeforeDone?: boolean;
 }
 
 /** A verdict the search withheld, with what it says of rollbacks. */
@@ -118,6 +123,7 @@ export async function confirmOffered(offer: Offer, settings: EffectiveSettings):
   const { item } = offer;
   if (!offer.mayDecide || offer.counts || item.declined || item.statusCategory !== 'done')
     return false;
+  if (offer.deployedBeforeDone) return true;
   if (offer.evidenceKind === 'E5') return false;
   const withheld = offer.searchWithheld;
   if (withheld && productionRollback(withheld)) return false;
@@ -138,6 +144,7 @@ async function loadFollowUp(followUpId: string, settings: EffectiveSettings) {
     item,
     soreSpots,
     counts: followUp?.evaluation.counts ?? false,
+    deployedBeforeDone: followUp?.evaluation.deployedBeforeDoneDays !== undefined,
     evidenceKind: followUp?.evaluation.evidence?.kind,
     evidenceState: followUp?.evaluation.evidence?.state,
     searchWithheld: followUp
@@ -162,12 +169,13 @@ export async function confirmLive(
       evidenceKind: subject.evidenceKind,
       evidenceState: subject.evidenceState,
       searchWithheld: subject.searchWithheld,
+      deployedBeforeDone: subject.deployedBeforeDone,
     },
     settings,
   );
   if (!offered)
     throw new UserError(
-      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, or Jira’s records of it are unclear.',
+      'A confirmation is the last resort, for a follow-up that is done when no deployment record can be written or read, Jira’s records of it are unclear, or its last deployment came long before it was done.',
     );
   if (!how.trim()) throw new UserError('Say in one line how you know it is live.');
   const line = `Confirmed live by ${by.name ?? 'a named person'}: “${how.trim()}”`;

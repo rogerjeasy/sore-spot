@@ -5,6 +5,7 @@
  * A sore spot heals when every follow-up counts. A follow-up counts when its work item is
  * done, and either it has no code or there is evidence that it was deployed to production.
  */
+import { DAY_MS } from '../shared/domain';
 import type {
   CodeStatement,
   EvidenceKind,
@@ -84,7 +85,19 @@ export interface FollowUpEvaluation {
    * verdict is still the records' own, so that a finished one does not reopen a healing.
    */
   unapproved?: boolean;
+  /**
+   * Its latest production deployment came this many whole days before it was marked Done, more
+   * than DEPLOYED_BEFORE_DONE_DAYS: it does not heal on its own, and its owner confirms it is live.
+   */
+  deployedBeforeDoneDays?: number;
 }
+
+/**
+ * A deployment more than this many days before the follow-up was marked Done shipped some
+ * earlier piece of the work, such as a first pull request naming its key, and says nothing of
+ * the work as it was finished. A week leaves room for closing the ticket after the release.
+ */
+export const DEPLOYED_BEFORE_DONE_DAYS = 7;
 
 const time = (iso: string | undefined): number => (iso ? new Date(iso).getTime() : NaN);
 
@@ -110,12 +123,25 @@ function isHistory(fact: FollowUpFact, site: SiteFacts): boolean {
   return new Date(fact.doneAt).getTime() < new Date(site.installedAt).getTime();
 }
 
+/**
+ * How many whole days the deployment on record came before the follow-up was marked Done, when
+ * that is more than DEPLOYED_BEFORE_DONE_DAYS; otherwise undefined. A person's confirmation that
+ * it is live (E4) is given after Done by construction, and is never held to it.
+ */
+function deployedBeforeDone(fact: FollowUpFact): number | undefined {
+  const { evidence, doneAt } = fact;
+  if (evidence?.state !== 'successful' || evidence.kind === 'E4' || !doneAt) return undefined;
+  const before = time(doneAt) - time(evidence.at);
+  return before > DEPLOYED_BEFORE_DONE_DAYS * DAY_MS ? Math.floor(before / DAY_MS) : undefined;
+}
+
 function verdictFor(fact: FollowUpFact, site: SiteFacts): FollowUpVerdict {
   if (fact.declined) return 'declined';
   if (fact.statusCategory !== 'done') return 'not_done';
   if (fact.evidence?.state === 'rolled_back') return 'rolled_back';
   if (!hasCode(fact)) return 'done_no_code';
-  if (fact.evidence?.state === 'successful') return 'deployed';
+  if (fact.evidence?.state === 'successful')
+    return deployedBeforeDone(fact) === undefined ? 'deployed' : 'awaiting_deployment';
   return isHistory(fact, site) ? 'history' : 'awaiting_deployment';
 }
 
@@ -133,11 +159,13 @@ export function evaluateFollowUp(given: FollowUpFact, site: SiteFacts): FollowUp
   const fact = withCurrentEvidence(given);
   const verdict = verdictFor(fact, site);
   const unapproved = given.approved === false;
+  const daysBeforeDone = verdict === 'awaiting_deployment' ? deployedBeforeDone(fact) : undefined;
   return {
     workItemId: fact.workItemId,
     key: fact.key,
     counts: COUNTING.has(verdict) && !unapproved,
     ...(unapproved ? { unapproved } : {}),
+    ...(daysBeforeDone === undefined ? {} : { deployedBeforeDoneDays: daysBeforeDone }),
     verdict,
     doneAt: fact.doneAt,
     hasCode: hasCode(fact),
