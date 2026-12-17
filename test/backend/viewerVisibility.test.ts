@@ -39,7 +39,7 @@ vi.mock('../../src/backend/store/catalogue/workItems', () => ({
   saveWorkItem: async () => undefined,
 }));
 
-import { visibleToViewer } from '../../src/backend/services/readers';
+import { MAX_IDS, visibleToViewer } from '../../src/backend/services/readers';
 import { nameWorkItem, UserError } from '../../src/backend/services/workItems';
 import { findDeployed } from '../../src/backend/jira/deployments';
 
@@ -76,7 +76,7 @@ describe('the rows a viewer is shown', () => {
     jira.visible = new Set(['11']);
     jira.failSearch = true;
     const seen = await visibleToViewer([followUp('11')], [waiting('11', '11')]);
-    expect(seen).toEqual({ followUps: [], waiting: [] });
+    expect(seen).toEqual({ followUps: [], waiting: [], unchecked: 0 });
   });
 });
 
@@ -113,5 +113,26 @@ describe('the deployment search', () => {
     // Only the two candidates are asked again, to confirm them one record set at a time.
     const confirming = jira.searches.filter((jql) => !candidates.includes(jql));
     expect(confirming.every((jql) => jql.includes('issue in (1000, 1119)'))).toBe(true);
+  });
+});
+
+describe('a board past 500 rows', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, index) => followUp(String(10_000 + index)));
+
+  it('asks about every follow-up, page by page, and drops none it may open', async () => {
+    const rows = many(1_200);
+    jira.visible = new Set(rows.map((row) => row.item.id));
+    const shown = await visibleToViewer(rows, []);
+    expect(shown.followUps).toHaveLength(1_200);
+    expect(shown.unchecked).toBe(0);
+  });
+
+  it('says how many it did not check, past its limit', async () => {
+    const rows = many(MAX_IDS + 30);
+    jira.visible = new Set(rows.map((row) => row.item.id));
+    const shown = await visibleToViewer(rows, []);
+    expect(shown.followUps).toHaveLength(MAX_IDS);
+    expect(shown.unchecked).toBe(30);
   });
 });

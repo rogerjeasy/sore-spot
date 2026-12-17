@@ -171,5 +171,6 @@ export async function readBoard(asked?: World): Promise<BoardView> {
     held: heldCount(healing),
     recurrence,
     backlogSearch: pressureSearchUrl(settings.site.pressureFields),
+    unchecked: book.unchecked || undefined,
   };
 }

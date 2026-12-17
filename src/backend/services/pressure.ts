@@ -30,6 +30,8 @@ export interface PressureBook {
   /** Every unfinished follow-up role, one per sore spot it would heal. */
   followUps: FollowUp[];
   waiting: WaitingEntryRow[];
+  /** Read for a viewer: work items past the limit, never asked of Jira, so left out. */
+  unchecked?: number;
 }
 
 interface Ledger {
@@ -171,15 +173,15 @@ export async function loadPressure(
     world,
     now,
   );
-  const { followUps, waiting } =
+  const { followUps, waiting, unchecked } =
     readFor === 'viewer'
       ? await visibleToViewer(unfinished, ledger.waiting)
-      : { followUps: unfinished, waiting: ledger.waiting };
+      : { followUps: unfinished, waiting: ledger.waiting, unchecked: 0 };
   const perItem = groupBy(followUps, (followUp) => followUp.item.id);
   const cameBack = world === 'real' ? await readCameBack() : {};
   const context = { settings, now, world, cameBack };
   const rows = [...perItem.values()].map((roles) => measure(roles, soreSpots, ledger, context));
-  return { world, rows: rank(rows, settings), soreSpots, followUps, waiting };
+  return { world, rows: rank(rows, settings), soreSpots, followUps, waiting, unchecked };
 }
 
 /** The two counts Sore Spot copies into Jira's fields. A finished follow-up has none. */

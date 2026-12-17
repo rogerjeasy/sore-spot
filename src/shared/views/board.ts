@@ -107,6 +107,11 @@ export interface BoardView {
   held: HeldCount;
   /** Jira's own search, sorted by the two pressure fields. Absent until the fields exist. */
   backlogSearch?: string;
+  /**
+   * Work items past the limit of what one look asks Jira (5,000): never checked for this
+   * viewer, so left out of the rows above. Absent when every one was checked.
+   */
+  unchecked?: number;
 }
 
 /** Which rows a number opens. */
