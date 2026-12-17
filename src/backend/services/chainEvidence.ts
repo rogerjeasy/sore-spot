@@ -1,6 +1,7 @@
 /**
  * Evidence E2: a production deployment the graph showed for a follow-up, read as a person, and
- * only one it gives a date for. Recorded only when it says something new, then the lifecycle rule runs as for any evidence.
+ * only one it gives a date for, and none while a production rollback is undated. Recorded only
+ * when it says something new, then the lifecycle rule runs as for any evidence.
  */
 import type { GraphVerdict } from '../../core/chain';
 import { graphAddsEvidence, productionVerdict } from '../../core/chain';
@@ -10,6 +11,23 @@ import type { Requester } from '../requester';
 import { latestEvidence, recordEvidence } from '../store/ledger/evidence';
 import type { SoreSpotWithState } from '../store/rows';
 import { settleForWorkItem } from './lifecycle';
+
+/**
+ * The verdict the graph's dated production deployments give. None when a production rollback is
+ * undated: it may be the newest, and an older dated success must not heal over it.
+ */
+function datedVerdict(item: ChainItem): GraphVerdict | undefined {
+  const undatedRollback = item.deployments.some(
+    (deployment) =>
+      !deployment.at &&
+      deployment.environmentType === 'production' &&
+      deployment.state === 'rolled_back',
+  );
+  if (undatedRollback) return undefined;
+  // A deployment the graph gives no date for is skipped: stored as now, it would count after
+  // a follow-up was reopened, and heal it on a deployment from before.
+  return productionVerdict(item.deployments.filter((deployment) => deployment.at));
+}
 
 const readHow = (verdict: GraphVerdict, viewer: Requester): string => {
   const { deployment } = verdict;
@@ -34,9 +52,7 @@ export async function recordGraphEvidence(
   );
   const changed: string[] = [];
   for (const item of followUps) {
-    // A deployment the graph gives no date for is skipped: stored as now, it would count after
-    // a follow-up was reopened, and heal it on a deployment from before.
-    const verdict = productionVerdict(item.deployments.filter((deployment) => deployment.at));
+    const verdict = datedVerdict(item);
     if (!verdict || !graphAddsEvidence(verdict, latest.get(item.workItem.id))) continue;
     await recordEvidence({
       workItemId: item.workItem.id,

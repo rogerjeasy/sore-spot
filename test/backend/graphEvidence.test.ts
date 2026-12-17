@@ -86,4 +86,34 @@ describe('recordGraphEvidence', () => {
     expect(await recordGraphEvidence(soreSpot, [undated], viewer)).toEqual([]);
     expect(store.recorded).toEqual([]);
   });
+
+  it('gives no verdict when a production rollback is undated: an older success does not heal', async () => {
+    const item = followUp(7);
+    const [success] = item.deployments;
+    item.deployments = [
+      { ...success!, at: '2026-12-01T10:00:00.000Z' },
+      { ...success!, state: 'rolled_back', at: undefined, sequence: 8 },
+    ] as ChainItem['deployments'];
+    store.latest = [];
+    expect(await recordGraphEvidence(soreSpot, [item], viewer)).toEqual([]);
+    expect(store.recorded).toEqual([]);
+  });
+
+  it('an undated rollback outside production does not stop a dated production success', async () => {
+    const item = followUp(7);
+    const [success] = item.deployments;
+    item.deployments = [
+      success!,
+      {
+        ...success!,
+        state: 'rolled_back',
+        at: undefined,
+        environment: 'staging',
+        environmentType: 'staging',
+      },
+    ] as ChainItem['deployments'];
+    store.latest = [];
+    await recordGraphEvidence(soreSpot, [item], viewer);
+    expect(store.recorded).toEqual([expect.objectContaining({ kind: 'E2', state: 'successful' })]);
+  });
 });
