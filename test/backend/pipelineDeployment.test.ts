@@ -449,3 +449,102 @@ describe('receivePipelineDeployment', () => {
     expect(state.settled).toHaveLength(0);
   });
 });
+
+describe('a sore spot whose places span two repositories', () => {
+  const WEB: BridgeDeploymentRequest = {
+    ...REQUEST,
+    repository: 'acme/web',
+    pipeline: { ...REQUEST.pipeline, runId: 555, runNumber: 7 },
+  };
+  const WEB_PAIRING = { repository: 'acme/web', singleRepository: true };
+
+  beforeEach(() => {
+    state.places = [
+      { soreSpotId: 's1', repository: 'acme/app', status: 'approved' },
+      { soreSpotId: 's1', repository: 'acme/other', status: 'proposed' },
+      { soreSpotId: 's1', repository: 'acme/web', status: 'approved' },
+    ];
+  });
+
+  it('one repository’s report is partial: it heals nothing and writes nothing to Jira', async () => {
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
+    expect(reply.recorded).toBe(1);
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ kind: 'E6', state: 'unclear', deploymentSeq: 9_876_543_210 }),
+    ]);
+    expect(String(state.evidence[0]?.readHow)).toContain('another repository');
+    expect(String(state.evidence[0]?.readHow)).not.toContain('acme/web');
+    expect(state.changes).toEqual([]);
+    expect(state.decisions).toEqual([
+      expect.objectContaining({
+        kind: 'pipeline_deployment',
+        detail: expect.objectContaining({ repository: 'acme/app', singleRepository: true }),
+      }),
+    ]);
+  });
+
+  it('the other repository’s report completes it: it heals, and goes to Jira', async () => {
+    state.latest.set('10015', { kind: 'E6', state: 'unclear', deploymentSeq: 9_876_543_210 });
+    state.ledger = [
+      {
+        kind: 'pipeline_deployment',
+        at: '2026-12-17T09:00:00.000Z',
+        detail: {
+          followUpId: '10015',
+          repository: 'acme/app',
+          singleRepository: true,
+          pipeline: { runId: 9_876_543_210 },
+        },
+      } as never,
+    ];
+    await receivePipelineDeployment(WEB, WEB_PAIRING);
+    expect(state.evidence).toEqual([
+      expect.objectContaining({ kind: 'E6', state: 'successful', deploymentSeq: 555 }),
+    ]);
+    expect(state.changes).toHaveLength(1);
+  });
+
+  it('a repository whose latest report was rolled back is still awaited', async () => {
+    state.ledger = [
+      {
+        kind: 'pipeline_deployment',
+        at: '2026-12-17T09:00:00.000Z',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 1 } },
+      },
+      {
+        kind: 'pipeline_rollback',
+        at: '2026-12-17T10:00:00.000Z',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 2 } },
+      },
+    ] as never;
+    await receivePipelineDeployment(WEB, WEB_PAIRING);
+    expect(state.evidence).toEqual([expect.objectContaining({ kind: 'E6', state: 'unclear' })]);
+  });
+
+  it('a partial report can be rolled back by its own pipeline', async () => {
+    state.latest.set('10015', { kind: 'E6', state: 'unclear', deploymentSeq: 9_876_543_210 });
+    state.ledger = [
+      {
+        kind: 'pipeline_deployment',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 9_876_543_210 } },
+      },
+    ];
+    const reply = await receivePipelineDeployment(ROLLBACK, SCOPED);
+    expect(reply.refused).toBe(0);
+    expect(state.evidence).toEqual([expect.objectContaining({ state: 'rolled_back' })]);
+  });
+
+  it('a retry of a partial report is already on record, and is not sent to Jira', async () => {
+    state.latest.set('10015', { kind: 'E6', state: 'unclear', deploymentSeq: 9_876_543_210 });
+    state.ledger = [
+      {
+        kind: 'pipeline_deployment',
+        detail: { followUpId: '10015', repository: 'acme/app', pipeline: { runId: 9_876_543_210 } },
+      },
+    ];
+    const reply = await receivePipelineDeployment(REQUEST, SCOPED);
+    expect(reply.already).toBe(1);
+    expect(state.evidence).toEqual([]);
+    expect(state.changes).toEqual([]);
+  });
+});

@@ -217,3 +217,16 @@ describe('the words for a deployment long before Done', () => {
     );
   });
 });
+
+describe('a pipeline’s partial report in words', () => {
+  it('says what it still waits for', () => {
+    const readHow =
+      'Reported by GitHub Actions, acme/app workflow Deploy run 42; another repository its sore spot names has not reported, so it heals nothing yet';
+    const evaluation = evaluateFollowUp(
+      fact({ evidence: { kind: 'E6', state: 'unclear', at: AFTER, readHow } }),
+      { ...SITE, hasDeploymentInfo: true },
+    );
+    expect(evaluation.counts).toBe(false);
+    expect(evidenceLine(evaluation)).toBe(readHow);
+  });
+});

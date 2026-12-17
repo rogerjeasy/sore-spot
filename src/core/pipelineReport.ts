@@ -25,9 +25,11 @@ export interface PlaceRepository {
 export const sequenceOf = (request: BridgeDeploymentRequest): number =>
   request.state === 'rolled_back' ? (request.rollbackOf ?? 0) : request.pipeline.runId;
 
-/** The same report again, such as a retried run: recorded once. */
+/** The same report again, such as a retried run, a partial one included: recorded once. */
 export const isSameReport = (held: HeldReport | undefined, request: BridgeDeploymentRequest) =>
-  held?.kind === 'E6' && held.state === request.state && held.deploymentSeq === sequenceOf(request);
+  held?.kind === 'E6' &&
+  (held.state === request.state || (held.state === 'unclear' && request.state === 'successful')) &&
+  held.deploymentSeq === sequenceOf(request);
 
 /**
  * A place's repository names the one reported: in full, or by its name alone. A name alone
@@ -67,6 +69,31 @@ export function repositoryVerdict(
 
 export type RepositoryVerdict = ReturnType<typeof repositoryVerdict>;
 
+/** A repository that reported a deployment, and whether its pairing was for it alone. */
+export interface ReportedRepository {
+  repository: string;
+  singleRepository: boolean;
+}
+
+/**
+ * The repositories a follow-up's sore spots name that have not reported a deployment still
+ * standing. A sore spot whose files span two repositories heals only when each has reported:
+ * until then what arrived is partial evidence, and heals nothing.
+ */
+export function awaitedRepositories(
+  places: readonly PlaceRepository[],
+  reported: readonly ReportedRepository[],
+): string[] {
+  const named = places.flatMap((place) =>
+    place.status === 'approved' && place.repository ? [place.repository] : [],
+  );
+  const awaited = named.filter(
+    (place) =>
+      !reported.some((each) => sameRepository(place, each.repository, each.singleRepository)),
+  );
+  return [...new Set(awaited.map((place) => normalizeRepository(place) ?? place))];
+}
+
 /** Who sent a report, as far as its reach goes. */
 export interface Reach {
   /** A Jira admin let a pipeline heal sore spots whose places name no repository. */
@@ -101,7 +128,7 @@ export interface EarlierReport {
 
 /**
  * A rollback takes back only a deployment this pipeline reported: the latest evidence must be
- * its own successful report (E6) of that very run, from the same repository. The test
+ * its own report (E6) of that very run, successful or partial, from the same repository. The test
  * pipeline holds hand-made records to the same rule. Undefined when the rollback may go.
  */
 export function rollbackRefusal(
@@ -110,7 +137,8 @@ export function rollbackRefusal(
   request: BridgeDeploymentRequest,
 ): string | undefined {
   const run = request.rollbackOf;
-  const heldOurs = held?.kind === 'E6' && held.state === 'successful' && held.deploymentSeq === run;
+  const standing = held?.state === 'successful' || held?.state === 'unclear';
+  const heldOurs = held?.kind === 'E6' && standing && held.deploymentSeq === run;
   const sameRun =
     earlier !== undefined &&
     earlier.runId === run &&

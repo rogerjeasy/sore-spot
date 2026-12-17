@@ -30,6 +30,7 @@ import type { EvidenceRow, SoreSpotWithState, WorkItemRow } from '../store/rows'
 import { readSettings } from '../store/support/settings';
 import type { ScopeBinding } from './bridgeScope';
 import { settleForWorkItem } from './lifecycle';
+import { awaitedAfter } from './pipelineCoverage';
 import { submitToJira, writeDown } from './pipelineRecord';
 
 export interface Subject {
@@ -59,6 +60,8 @@ async function loadFollowUp(key: string): Promise<Subject | undefined> {
 interface ReportDetail {
   followUpId?: string;
   repository?: string;
+  /** The report was signed by a pairing for that one repository. */
+  singleRepository?: boolean;
   pipeline?: Partial<BridgeDeploymentRequest['pipeline']>;
   environment?: BridgeDeploymentRequest['environment'];
   rollbackOf?: number;
@@ -166,10 +169,20 @@ const asWrittenDown = (
   commit: detail.commit,
 });
 
-/** Records one follow-up's report and lets the rule decide. Returns the states it moved. */
-async function recordFor(subject: Subject, request: BridgeDeploymentRequest): Promise<number> {
-  await writeDown(subject, request);
-  await submitToJira(subject, request);
+/**
+ * Records one follow-up's report and lets the rule decide. Returns the states it moved. A
+ * report while other repositories its sore spots name have not reported is partial: kept as
+ * evidence that heals nothing, and not written to Jira's deployment records, where Jira's own
+ * search would read it as a production deployment.
+ */
+async function recordFor(
+  subject: Subject,
+  request: BridgeDeploymentRequest,
+  reach: Reach,
+): Promise<number> {
+  const awaiting = await awaitedAfter(subject, request, reach);
+  await writeDown(subject, request, { singleRepository: reach.singleRepository, awaiting });
+  if (awaiting === 0) await submitToJira(subject, request);
   const settled = await settleForWorkItem(
     subject.item.id,
     request.state === 'successful' ? 'lifecycle' : 'rollback',
@@ -191,7 +204,9 @@ async function finishEarlier(
   if (!detail) return undefined;
   if (normalizeRepository(detail.repository) !== normalizeRepository(request.repository))
     return 'this run was reported from another repository, so this report was refused';
-  await submitToJira(subject, asWrittenDown(detail, request));
+  // A partial report was never Jira's to read as a deployment.
+  if (subject.latest?.state !== 'unclear')
+    await submitToJira(subject, asWrittenDown(detail, request));
   await enqueue({
     type: 'settle',
     cause: request.state === 'successful' ? 'lifecycle' : 'rollback',
@@ -264,7 +279,7 @@ export async function receivePipelineDeployment(
       reply.notes.push(`${key}: ${refusal}.`);
       continue;
     }
-    reply.changed += await recordFor(subject, own);
+    reply.changed += await recordFor(subject, own, reach);
     reply.recorded += 1;
   }
   if (reply.followUps === 0) reply.notes.push(noFollowUp(request));

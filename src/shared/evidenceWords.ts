@@ -127,7 +127,12 @@ function awaitingLine(evaluation: Evaluated): string {
   if (evaluation.deployedBeforeDoneDays !== undefined)
     return deployedBeforeDoneLine(evaluation.deployedBeforeDoneDays);
   const state = evaluation.evidence?.state;
-  return evaluation.evidence?.kind === 'E5' && (state === 'elsewhere' || state === 'unclear')
+  const kind = evaluation.evidence?.kind;
+  // A change record says how far it got; a pipeline's partial report what it still waits for.
+  const said =
+    (kind === 'E5' && (state === 'elsewhere' || state === 'unclear')) ||
+    (kind === 'E6' && state === 'unclear');
+  return said && evaluation.evidence
     ? evaluation.evidence.readHow
     : 'done · not yet deployed to production';
 }
