@@ -56,7 +56,7 @@ function toFact(
     hasCommits: item.hasCommits ?? null,
     evidence: evidence ? toEvidence(evidence) : undefined,
     reopenedAt: item.reopenedAt,
-    codeChangedAt: item.codeChangedAt,
+    codeChangedAt: role.codeChangedAt,
     // On a reviewed sore spot, only a follow-up the owner approved can count towards healing.
     // One the marking rule linked since keeps it open until the owner approves it. Before the
     // review every role is proposed, and the rule's own unapproved state applies.
