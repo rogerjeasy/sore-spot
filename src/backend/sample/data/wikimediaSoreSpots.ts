@@ -42,7 +42,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'A change to the Varnish caches left two trusted-network lists empty on cache_upload. The caches redirected every request, and upload.wikimedia.org and maps.wikimedia.org were mostly unreachable until it was reverted.',
       watchFor:
-        'A VCL change can pass review and still break one cluster. The report says a more complete Puppet compiler run might have caught it. Still open: T216140, testing VCL changes against every cluster and data centre in CI.',
+        'A cache config change can pass review and still break one cluster. Test it on every cluster before it merges. Still open: T216140, which would run that test automatically.',
     },
     roles: [fix(488445), fix(490612), followUp('T216140')],
   }),
@@ -57,7 +57,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'Gerrit’s CPU use was high for about a week, possibly because git gc had been disabled, until it stopped answering and had to be restarted. The fix turned jgit gc back on.',
       watchFor:
-        'Gerrit’s gc and cache settings live in these files. The report was unsure of the cause, and nothing showed Gerrit’s insides. Still open: T184086, a Prometheus exporter for Gerrit.',
+        'These files hold Gerrit’s clean-up and cache settings. A wrong value slowly overloads Gerrit, and no graph shows it coming. Still open: T184086, which adds that monitoring.',
     },
     roles: [fix(499289), followUp('T184086')],
   }),
@@ -73,7 +73,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'One client in AWS downloaded media with the default python-requests User-Agent and pushed a router port in eqiad past 80%. The fix blocked that User-Agent in this file. No user-facing impact.',
       watchFor:
-        'Emergency blocks and rate limits for cache_upload live here. Port saturation paged nobody: T224888 is to make it page.',
+        'This file holds emergency blocks and rate limits for media downloads. A full network link alerted nobody: T224888 is to make it alert.',
     },
     roles: [
       fix(514005),
@@ -92,7 +92,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'A MediaWiki config change made EventBus use TLS. App server requests timed out, users got server errors in every data centre, and half the Varnish frontends in esams crashed for lack of memory.',
       watchFor:
-        'A crashed Varnish child was not treated as critical until Gerrit 563174. Still open: T242620, why restarted frontends stayed marked down.',
+        'A cache server here can crash when memory runs short, and until Gerrit 563174 a crash raised no alarm. Still open: T242620, why restarted cache servers stayed out of service.',
     },
     roles: [
       fix(562849),
@@ -116,7 +116,7 @@ export const WIKIMEDIA_SORE_SPOTS: SampleSoreSpot[] = [
       whatHappened:
         'Maps servers ran out of CPU, likely in the fallout of a MediaWiki API outage. To keep maps up for Wikimedia sites, maps requests from other sites were blocked in this file.',
       watchFor:
-        'The block on other sites’ Referers is a stopgap: loosen it and the outside load comes back. Still open: T228497, a review of the maps cluster’s size.',
+        'Blocking other sites’ map requests is a stopgap: loosen it and the outside load comes back. Still open: T228497, a review of how big the maps cluster should be.',
     },
     stopgap: `The Referer block in ${FILE.uploadVcl.path} that refuses maps requests from non-Wikimedia sites.`,
     roles: [fix(570129), fix(570140), fix(570143), fix(570147), followUp('T228497')],

@@ -20,12 +20,21 @@ describe('the collapsed panel’s status', () => {
     expect(panelStatus(none)).toBeUndefined();
   });
 
-  it('counts open sore spots', () => {
+  it('leads with the state, in a few words', () => {
     expect(panelStatus({ ...none, open: 2 })).toEqual({
-      label: '2 open sore spots',
+      label: 'Open: 2 sore spots',
       tone: 'removed',
     });
-    expect(panelStatus({ ...none, open: 1 })?.label).toBe('1 open sore spot');
+    expect(panelStatus({ ...none, open: 1 })?.label).toBe('Open sore spot');
+  });
+
+  it('never runs past four words', () => {
+    const all = [
+      panelStatus({ ...none, waitingOn: ['WMR-6', 'WMR-7', 'WMR-8'] }),
+      panelStatus({ ...none, open: 12 }),
+      panelStatus({ ...none, doneNotDeployed: true }),
+    ];
+    for (const status of all) expect(status?.label.split(' ').length).toBeLessThanOrEqual(4);
   });
 
   it('names what this work waits on, first of all', () => {
@@ -34,7 +43,7 @@ describe('the collapsed panel’s status', () => {
       tone: 'moved',
     });
     expect(panelStatus({ ...none, waitingOn: ['WMR-6', 'WMR-7', 'WMR-8'] })?.label).toBe(
-      'Waiting on WMR-6 and 2 more',
+      'Waiting on 3 follow-ups',
     );
   });
 
@@ -55,6 +64,6 @@ describe('the collapsed panel’s status', () => {
   it('keeps the quieter states: to review, then healed', () => {
     expect(panelStatus({ ...none, toReview: 1 })).toEqual({ label: 'To review', tone: 'default' });
     expect(panelStatus({ ...none, healed: true })).toEqual({ label: 'Healed', tone: 'success' });
-    expect(panelStatus({ ...none, healed: true, open: 1 })?.label).toBe('1 open sore spot');
+    expect(panelStatus({ ...none, healed: true, open: 1 })?.label).toBe('Open sore spot');
   });
 });

@@ -33,7 +33,8 @@ modules:
         function: resolver
       render: native
       title: Sore Spot
-      label: Sore spot on this work
+      # Short, so the state in the lozenge beside it is never cut off in the narrow header.
+      label: Code status
       icon: resource:icons;sore-spot.svg
       # The lozenge beside the label: open, to review, waiting or healed, read on each collapse.
       dynamicProperties:

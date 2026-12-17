@@ -157,9 +157,10 @@ On a work item's panel, one button checks the files its work changes: **Check th
 work changes** opens a field in place (or, on a follow-up or an incident, the Check page).
 Each state of the panel has one primary button: open the sore spot on an incident, record a
 production deployment on a follow-up, record an answer, confirm the answers, or, when nothing
-else asks, check the files. Each card on the panel opens with one line saying what its facts
-are about, before any of them: the incident's key, its title shortened at a word, and its open
-follow-ups ("WMR-1 Varnish redirected every upload and maps request · follow-up WMR-6").
+else asks, check the files. Each card on the panel opens by saying what its facts are about,
+before any of them: the incident's title in full, then the key and the follow-ups on a small line that wraps
+between them ("Varnish redirected every upload and maps request" / "WMR-1 · follow-up WMR-6").
+The panel is titled Sore Spot, so a card does not say the name again.
 On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
 spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
@@ -288,7 +289,8 @@ The panel's collapsed header carries one lozenge, so a sore spot is noticed befo
 it (the issue context's `dynamicProperties`; Forge's `jira:issueGlance` is deprecated in favour
 of this module). It says, in order, "Waiting on WMR-6" (or "Waiting on a follow-up" where the
 sore spot is limited: the lozenge is read as the app), "Answer needed", "Done, not deployed",
-"2 open sore spots", "To review" or "Healed", and nothing when none applies. The status is
+"Open: 2 sore spots" ("Open sore spot" for one), "To review" or "Healed", and nothing when
+none applies: the state first, in two to four words, beside the short label "Code status". The status is
 chosen by a pure function (`src/shared/panelStatus.ts`) from Sore Spot's own rows; Jira asks
 for it on the first render and each time the panel is collapsed. Done alone
 counts only when the incident's owner said at review that the follow-up has no code to

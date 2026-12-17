@@ -206,6 +206,12 @@ export function cardHeadLine(
 ): string {
   const title = shortTitle(incidentTitle(incident));
   if (openFollowUps.length === 0) return title;
+  return `${title} · ${openFollowUpsLine(openFollowUps)}`;
+}
+
+/** "follow-ups WMR-14, WMR-11 and 2 more": a card's open follow-ups, under its incident. */
+export function openFollowUpsLine(openFollowUps: readonly string[]): string {
+  if (openFollowUps.length === 0) return '';
   const word = openFollowUps.length === 1 ? 'follow-up' : 'follow-ups';
-  return `${title} · ${word} ${followUpKeys(openFollowUps)}`;
+  return `${word} ${followUpKeys(openFollowUps)}`;
 }

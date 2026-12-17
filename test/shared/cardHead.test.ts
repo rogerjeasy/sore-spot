@@ -1,6 +1,6 @@
 /** A card on the narrow panel says first which incident and follow-up its facts are about. */
 import { describe, expect, it } from 'vitest';
-import { cardHeadLine } from '../../src/shared/verdictWords';
+import { cardHeadLine, openFollowUpsLine } from '../../src/shared/verdictWords';
 
 const incident = { key: 'WMR-1', title: 'Varnish redirected every upload and maps request' };
 
@@ -24,5 +24,12 @@ describe('the head of a card at the panel’s width', () => {
   });
   it('says the title alone when no follow-up is open, and drops a replayed date', () => {
     expect(cardHeadLine({ key: 'X-1', title: 'Disk full on db-1' }, [])).toBe('Disk full on db-1');
+  });
+  it('names the open follow-ups on a line of their own, under the full title', () => {
+    expect(openFollowUpsLine(['WMR-14', 'WMR-11', 'WMR-10', 'WMR-15'])).toBe(
+      'follow-ups WMR-14, WMR-11 and 2 more',
+    );
+    expect(openFollowUpsLine(['WMR-6'])).toBe('follow-up WMR-6');
+    expect(openFollowUpsLine([])).toBe('');
   });
 });
