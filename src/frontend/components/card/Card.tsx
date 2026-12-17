@@ -216,7 +216,9 @@ export const CompactCard = (props: CardProps) => {
             <ServicesOnly story={story} />
             <Words story={story} compact />
             <StillOpen story={story} compact />
-            {props.isCure ? null : <AnswerSection {...props} />}
+            {/* The follow-up's own change is asked too, wherever its level asks: there the card offers
+                "The follow-up's fix" first (answerChoices). */}
+            <AnswerSection {...props} />
             <Inline>
               <Button spacing="compact" onClick={() => setOpen(true)}>
                 Open the full card
