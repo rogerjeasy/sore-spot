@@ -100,6 +100,11 @@ export interface WorkItemRow {
   hasCommits?: boolean;
   createdAt: string;
   doneAt?: string;
+  /**
+   * When Sore Spot last saw this work item leave Done. A deployment before it shipped the
+   * work as it was then, not as it is now, so it no longer counts.
+   */
+  reopenedAt?: string;
   world: World;
   refreshedAt: string;
 }

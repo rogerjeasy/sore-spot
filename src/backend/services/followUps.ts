@@ -49,6 +49,7 @@ function toFact(role: WorkRoleRow, item: WorkItemRow, evidence?: EvidenceRow): F
     codeStatement: role.codeStatement,
     hasCommits: item.hasCommits ?? null,
     evidence: evidence ? toEvidence(evidence) : undefined,
+    reopenedAt: item.reopenedAt,
   };
 }
 

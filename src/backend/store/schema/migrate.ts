@@ -23,6 +23,11 @@ const CHANGES: ReadonlyArray<[name: string, statement: string]> = [
   ],
   // One run holds an effect at a time; a claim older than fifteen minutes is a dead run's.
   ['v003_add_effect_claimed_at', 'ALTER TABLE effect ADD COLUMN claimed_at VARCHAR(24) NULL'],
+  // A follow-up taken out of Done: a deployment before then no longer counts for it.
+  [
+    'v004_add_work_item_reopened_at',
+    'ALTER TABLE work_item ADD COLUMN reopened_at VARCHAR(24) NULL',
+  ],
 ];
 
 const migrations = CHANGES.reduce(
@@ -36,7 +41,7 @@ const migrations = CHANGES.reduce(
 let ready: Promise<void> | undefined;
 
 /** Raised whenever a table or a change is added. */
-const SCHEMA_FLAG = 'schema:v008';
+const SCHEMA_FLAG = 'schema:v009';
 
 /** Runs every pending migration. Called on install, and by the first request if needed. */
 export async function runMigrations(): Promise<void> {
