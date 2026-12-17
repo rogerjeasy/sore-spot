@@ -129,7 +129,7 @@ Every feature in detail: [docs/features.md](docs/features.md).
 ## How it is built
 
 - **One rule engine.** Matching, the lifecycle, pressure and ranking are plain code in
-  `src/core` with no platform imports, enforced by lint. 1,202 tests (`npm test`).
+  `src/core` with no platform imports, enforced by lint. 1,236 tests (`npm test`).
 - **Two ways of reading.** For a person, or an agent working for them, Sore Spot reads Jira
   as that person. In the background it reads as the app and shows nobody anything.
 - **Writes that can be repeated.** Comments, links, deployment records and notifications go
@@ -179,6 +179,20 @@ features: [friction.md](friction.md).
   the owner may confirm the follow-up is live. A confirmation given while a rollback was
   already on record elsewhere is not taken back by a later rollback the search cannot tell
   apart.
+- **A workflow runs from the pull request's branch.** Whoever can push a branch can edit the
+  Sore Spot workflow in it and skip the check or send a report with the repository's secret.
+  Protect `.github/workflows/` with `CODEOWNERS`, require the check through a ruleset with
+  required workflows, and keep deploy secrets in a protected environment
+  ([github/README.md](github/README.md#6-keep-the-workflow-itself-out-of-reach)). The old
+  site-wide secret names no person and is bound to the repository each request names; pair
+  each repository on its own instead.
+- **A deployment counts whenever it happened.** A deployment before the follow-up was reopened
+  does not count, but one before the real fix was merged does: if a commit naming the
+  follow-up, such as scaffolding, shipped to production first, Done in Jira then heals on that
+  older deployment. Sore Spot does not yet compare a deployment with the follow-up's merges.
+- **"Hands off" does not apply on a pull request.** The bridge does not say whether an agent
+  or a person made the change, so the pull request check treats its author as a person. An
+  agent's answer is still refused at "hands off" wherever it answers through Sore Spot.
 - The GitHub Action reports every work item a deployment names, ten a request, but reads
   keys only from the event, the `keys` input, or the deployed commit's pull requests, never
   the commits between two deployments. A release built from many merges lists its keys.

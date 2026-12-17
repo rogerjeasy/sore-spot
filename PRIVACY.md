@@ -53,7 +53,9 @@ never the incident's story. Only a pairing for one GitHub repository has the set
 repository is public", on by default: a Jira admin can turn it off for a private repository,
 and then that repository's comments carry the cards' approved words in full, as plain text; a
 sore spot of a restricted incident still says only whom to ask. A Bitbucket workspace and the
-site-wide secret cover many repositories, so they always send the short form, and a public
+site-wide secret cover many repositories, so they always send the short form (the site-wide
+secret also names no person: an answer sent with it is refused, and given in Jira; pair each
+repository on its own instead), and a public
 repository's comment names the Jira work item by its key, without the site's address. An answer
 given in Jira counts toward the check on a short card, but its words, and the work it waits
 for, are not sent. A deployment report gets counts back, nothing more. The optional first draft of a card's words

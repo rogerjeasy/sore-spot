@@ -102,6 +102,12 @@ confirmation is refused where it is recorded, not only hidden on screen, and the
 "Someone other than <name> must confirm this: the agent works for them." On sample data the
 same person may confirm, so one person can try the whole loop alone, and the panel says so.
 
+Nor can that person step around the confirmation by giving the answer themselves. At the
+severities where an agent's answer needs another person, a person's own answer on a work item
+where their own agent answered waits for someone else's confirmation too, on a site's own
+records: "Someone other than <name> must confirm this: their agent also answered on this work
+item." Anywhere else a person's own answer stands at once; on sample data it always does.
+
 A person confirms once per work item, not once per answer. Where an agent answered several
 sore spots on one work item (a comment-only change that touches two of them), the panel says
 **To confirm** and offers one button, **Confirm 2 answers**, under the same rules; each answer
@@ -228,6 +234,12 @@ either way.
   pulse watches a confirmation like any search result: a rollback found later reopens it. A
   healing always says which of these it rests on. A follow-up moved out of Done keeps the
   time: a deployment before it no longer counts, so done again, it waits for a new one.
+- **Only an approved follow-up heals.** Evidence is kept per work item, and one work item may
+  follow up several sore spots. On a sore spot its owner has reviewed, a follow-up the marking
+  rule linked later, and nobody approved yet, keeps the sore spot open and never counts
+  towards healing it; done and deployed, it does not reopen a healing either. Before the
+  review every role is proposed, and the sore spot can only stay "to review", or arrive healed
+  from the site scan.
 - **Change records** (E5). A done follow-up linked through "Deployments" to a finished
   change whose environment is Production counts as deployed: "Deployed to Production by
   change ITO-181 (Deployment 14 of Billing:master)". A change to Test or Staging does not,
@@ -236,7 +248,8 @@ either way.
   change record was read, the owner's confirmation is not offered.
 - **Once approved,** changing which work counts as a follow-up, or removing a place, needs a
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
-  list by itself, and waiting work older than 30 days is flagged stale.
+  list by itself, and waiting work older than 30 days is flagged stale. Two answers given on
+  one work item at once leave it on the list only if the later one waits.
 
 Start here lists, under More, what is switched off on the site, and what Sore Spot does instead.
 
@@ -247,8 +260,10 @@ other surface. It reads the pull request's changed paths and renames from Bitbuc
 the Jira work item in the title or branch, and asks Sore Spot through one address:
 
 - **Four results:** clear and a note pass; "answer needed" and "waiting" hold the merge;
-  "this is the cure" passes and says so. A person answers on the pull request's Sore Spot
-  card, as themselves, and the check reads the new result.
+  "this is the cure" passes and says so. The cure covers only the sore spots the work item is
+  an approved follow-up of: any other sore spot the change touches is judged as on any change,
+  and its card stays answerable. A person answers on the pull request's Sore Spot card, as
+  themselves, and the check reads the new result.
 - **One trust rule:** the address accepts eight kinds of request only: a ping, a check, an
   answer, the files of a merged pull request, past commits' keys and then their files, past
   commits that changed known fixes' files, and a pipeline's deployment. Each is signed with HMAC-SHA256 over a timestamp and the body, and refused if
@@ -260,10 +275,16 @@ the Jira work item in the title or branch, and asks Sore Spot through one addres
   Bitbucket never reports deployments), and it acts only on sore spots whose approved places
   name its repository, or none. A deployment it reports heals only a sore spot that names its
   repository, unless a Jira admin lets it heal those that name none (Settings, off by
-  default). Each pairing is renewed or removed alone. The site-wide secret
-  paired before scopes existed keeps working for every code host until an admin removes it;
-  Settings shows it as "Shared secret (all code hosts)".
-- **Nobody is taken on a code host's word.** An account id from Bitbucket is kept only when
+  default). Each pairing is renewed or removed alone; two admins changing pairings at once
+  each keep their change. The site-wide secret paired before scopes existed keeps working for
+  every code host until an admin removes it; Settings shows it as "Shared secret (all code
+  hosts)". Every repository that holds it could write anything, so it is held to less than a
+  pairing: it names no person (its checks are made for nobody, and an answer sent with it is
+  refused and given in Jira), each request is bound to the repository it names, and a
+  deployment it reports heals a sore spot that names no repository only where an admin allowed
+  it. Pair each repository on its own instead.
+- **Nobody is taken on a code host's word.** An account id from a Bitbucket workspace's own
+  pairing is kept only when
   Jira confirms an active person, and dropped when Jira cannot be asked. An answer is recorded
   only for a person Jira says can see the work item; otherwise it is refused, and the check
   says to answer in Jira. It is that person's own answer: a confirmation of an agent's answer
@@ -433,7 +454,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,202 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,236 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
