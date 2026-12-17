@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { renderForAgent } from '../../src/shared/agentText';
 import { followUpAge } from '../../src/shared/format';
+import { shippedLine } from '../../src/shared/verdictWords';
+import type { HealingOutcome } from '../../src/shared/views/healing';
 import type { CardView, CheckResult, FollowUpLine } from '../../src/shared/views/card';
 
 const line = (change: Partial<FollowUpLine> = {}): FollowUpLine => ({
@@ -64,5 +66,38 @@ describe('a follow-up done in Jira and not yet deployed', () => {
   it('the age words on a card and panel say the same', () => {
     expect(followUpAge({ ageDays: 40 })).toBe('Open 40 days');
     expect(followUpAge({ ageDays: 40, doneInJira: true })).toBe('Done in Jira, not yet deployed');
+  });
+});
+
+describe('a deployed follow-up says what its deployment did', () => {
+  const incident = (key: string) => ({ key, title: key }) as HealingOutcome['healed'][number];
+  const outcome = (change: Partial<HealingOutcome>): HealingOutcome => ({
+    healed: [],
+    stillOpen: [],
+    notYetReviewed: [],
+    toldToGoAhead: [],
+    stopgaps: [],
+    ...change,
+  });
+
+  it('says its sore spot healed when every sore spot it follows up healed', () => {
+    expect(shippedLine(outcome({ healed: [incident('INC-1')] }))).toBe(
+      'Deployed to production. Its sore spot healed.',
+    );
+    expect(shippedLine(outcome({ healed: [incident('INC-1'), incident('INC-2')] }))).toBe(
+      'Deployed to production. Its 2 sore spots healed.',
+    );
+  });
+
+  it('says another follow-up is still open, even when one sore spot healed', () => {
+    const shared = outcome({ healed: [incident('INC-1')], stillOpen: [incident('INC-2')] });
+    expect(shippedLine(shared)).toBe(
+      'Deployed to production. Another follow-up of this incident is still open.',
+    );
+  });
+
+  it('says only "deployed" when it cannot tell more', () => {
+    expect(shippedLine(undefined)).toBe('Deployed to production.');
+    expect(shippedLine(outcome({}))).toBe('Deployed to production.');
   });
 });
