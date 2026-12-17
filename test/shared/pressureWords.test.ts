@@ -6,6 +6,8 @@ import {
   BOARD_NUMBER,
   compactLine,
   gadgetTotalsLine,
+  oneNumberLine,
+  RANK_LINK,
   rankLine,
   whyFirstLine,
   zeroNumbersLine,
@@ -25,6 +27,21 @@ describe('the board’s numbers', () => {
     expect(zeroNumbersLine(['waiting', 'plansChanged'])).toBe(
       'No work item is waiting on a follow-up, and no plan changed after a warning in the last 30 days.',
     );
+  });
+
+  it('says one number alone as a sentence, not a stretched tile', () => {
+    expect(oneNumberLine('unfinished', 7, 800)).toBe(
+      '7 unfinished follow-ups; the oldest 2 years.',
+    );
+    expect(oneNumberLine('unfinished', 1, 40)).toBe('1 unfinished follow-up, open 40 days.');
+    expect(oneNumberLine('waiting', 1)).toBe('1 work item waiting on a follow-up.');
+    expect(oneNumberLine('plansChanged', 2)).toBe(
+      '2 plans changed after a warning in the last 30 days.',
+    );
+  });
+
+  it('names the row in a button repeated on every row, for a screen reader', () => {
+    expect(RANK_LINK.here('WMR-6')).toBe('Why WMR-6 ranks here');
   });
 
   it('leaves the gadget’s waiting total out when it is zero', () => {

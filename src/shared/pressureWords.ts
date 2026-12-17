@@ -72,6 +72,24 @@ const ZERO_NUMBER = {
 
 export type BoardNumberName = keyof typeof ZERO_NUMBER;
 
+/**
+ * The only number left once the zeros are out, said as a sentence: one tile alone is
+ * stretched across the page. "7 unfinished follow-ups; the oldest 2 years."
+ */
+export function oneNumberLine(name: BoardNumberName, count: number, oldestDays?: number): string {
+  if (name === 'unfinished') {
+    if (oldestDays === undefined) return `${plural(count, 'unfinished follow-up')}.`;
+    return count === 1
+      ? `1 unfinished follow-up, open ${age(oldestDays)}.`
+      : `${count} unfinished follow-ups; the oldest ${age(oldestDays)}.`;
+  }
+  if (name === 'waiting') return `${plural(count, 'work item')} waiting on a follow-up.`;
+  return `${plural(count, 'plan')} changed after a warning in the last 30 days.`;
+}
+
+/** Beside a number said as a sentence: opens the rows it counts. */
+export const SHOW_ROWS = 'Show them';
+
 /** A number at zero is left out as a tile and said once here: "No work item is waiting…". */
 export function zeroNumbersLine(names: readonly BoardNumberName[]): string {
   if (names.length === 0) return '';
@@ -146,11 +164,19 @@ export function whyFirstLine(rows: readonly FollowUpPressure[]): string {
 }
 
 /** The link from a ranked follow-up to its pressure: what the reader will find there. */
-export const RANK_LINK = { first: 'Why it ranks first', here: 'Why it ranks here' } as const;
+/**
+ * UI Kit's Button takes no accessible label of its own, so a button repeated on every row
+ * names its row in its text: a screen reader that lists the buttons can tell them apart.
+ */
+export const RANK_LINK = {
+  first: 'Why it ranks first',
+  here: (key: string): string => `Why ${key} ranks here`,
+} as const;
 
 /** "Assign" from the ranking: a lead gives a follow-up to someone, as themselves, in Jira. */
 export const ASSIGN = {
   button: 'Assign',
+  buttonFor: (key: string): string => `Assign ${key}`,
   label: 'Assign to',
   placeholder: 'Search for a person',
   choose: 'Choose a person to assign it to.',

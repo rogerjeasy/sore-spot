@@ -1,10 +1,15 @@
 /** The board's top: which records it shows, and its three numbers in one compact row. */
 import React from 'react';
-import { Button, ButtonGroup, Stack } from '@forge/react';
+import { Button, ButtonGroup, Inline, Stack, Text } from '@forge/react';
 import type { World } from '../../../shared/domain';
 import { age } from '../../../shared/format';
 import type { BoardNumberName } from '../../../shared/pressureWords';
-import { BOARD_NUMBER, zeroNumbersLine } from '../../../shared/pressureWords';
+import {
+  BOARD_NUMBER,
+  oneNumberLine,
+  SHOW_ROWS,
+  zeroNumbersLine,
+} from '../../../shared/pressureWords';
 import { wordsOfWorld } from '../../../shared/sampleWorldWords';
 import type { BoardView } from '../../../shared/views/board';
 import { Quiet, SampleTag } from '../../components/basics';
@@ -58,9 +63,21 @@ interface Tile {
   onOpen: () => void;
 }
 
+/** One number alone, as a sentence; a number whose rows are elsewhere keeps its way there. */
+const OneNumber = ({ tile, oldestDays }: { tile: Tile; oldestDays?: number }) => (
+  <Inline space="space.100" alignBlock="baseline" shouldWrap>
+    <Text weight="medium">{oneNumberLine(tile.name, tile.value, oldestDays)}</Text>
+    {tile.name === 'unfinished' ? null : (
+      <Button appearance="subtle" spacing="compact" onClick={tile.onOpen}>
+        {SHOW_ROWS}
+      </Button>
+    )}
+  </Inline>
+);
+
 /**
  * A number at zero is not drawn as a tile, the same rule the ranked table follows: the zeros
- * are said once, in a sentence, under the tiles that remain.
+ * are said once, in a sentence, under the tiles that remain. One number alone is a sentence too.
  */
 export const Numbers = ({ board, onAsk, onTab }: Props) => {
   const { numbers, world } = board;
@@ -84,7 +101,10 @@ export const Numbers = ({ board, onAsk, onTab }: Props) => {
   const zeros = zeroNumbersLine(tiles.filter((tile) => tile.value === 0).map((tile) => tile.name));
   return (
     <Stack space="space.100">
-      {shown.length ? (
+      {shown.length === 1 && shown[0] ? (
+        <OneNumber tile={shown[0]} oldestDays={numbers.oldestDays} />
+      ) : null}
+      {shown.length > 1 ? (
         <StatRow>
           {shown.map((tile) => (
             <Stat

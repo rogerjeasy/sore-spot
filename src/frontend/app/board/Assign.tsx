@@ -10,7 +10,8 @@ import { call } from '../../api';
 import { Problem, Quiet } from '../../components/basics';
 import { useRun } from '../../hooks/useRun';
 
-export const Assign = ({ followUpId }: { followUpId: string }) => {
+/** On a row, `itemKey` names the follow-up in the button, so each row's button reads apart. */
+export const Assign = ({ followUpId, itemKey }: { followUpId: string; itemKey?: string }) => {
   const [open, setOpen] = useState(false);
   const [said, setSaid] = useState<string>();
   const { busy, error, run } = useRun();
@@ -26,7 +27,7 @@ export const Assign = ({ followUpId }: { followUpId: string }) => {
   if (!open)
     return (
       <Button appearance="subtle" spacing="compact" onClick={() => setOpen(true)}>
-        {ASSIGN.button}
+        {itemKey ? ASSIGN.buttonFor(itemKey) : ASSIGN.button}
       </Button>
     );
   return (
