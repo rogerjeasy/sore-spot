@@ -4,7 +4,7 @@
  * the server binds to the one that waits.
  */
 import { describe, expect, it } from 'vitest';
-import { chosenOf, mustChoose } from '../../src/frontend/choosePullRequest';
+import { choicesFor, chosenOf, mustChoose } from '../../src/frontend/choosePullRequest';
 
 const SEVERAL = ['acme/app#12', 'acme/app#13'];
 
@@ -19,5 +19,9 @@ describe('choosing the pull request an answer is for', () => {
     expect(mustChoose(['acme/app#12'])).toBe(false);
     expect(chosenOf(['acme/app#12'], 'acme/app#12')).toEqual({});
     expect(chosenOf(undefined, 'acme/app#12')).toEqual({});
+  });
+  it('asks no choice for answers each already given for a pull request', () => {
+    expect(choicesFor(SEVERAL, [{ pullRequest: 'acme/app#12' }])).toBeUndefined();
+    expect(choicesFor(SEVERAL, [{ pullRequest: 'acme/app#12' }, {}])).toEqual(SEVERAL);
   });
 });

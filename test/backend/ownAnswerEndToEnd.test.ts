@@ -216,6 +216,27 @@ describe('an answer while several pull requests of the work item wait', () => {
   });
 });
 
+describe('confirming an answer already given for a pull request', () => {
+  beforeEach(async () => {
+    db.waiting = ['acme/app#12'];
+    await answer('agent');
+    db.waiting = ['acme/app#12', 'acme/app#13'];
+  });
+  it('is refused when the person chose another pull request, and nothing is recorded', async () => {
+    await expect(confirmAnswer('a1', TOM, 'acme/app#13')).rejects.toThrow(
+      'An answer here was given for acme/app#12, not the pull request you chose.',
+    );
+    expect(db.confirmations).toEqual([]);
+    expect(db.bound).toEqual([]);
+  });
+  it('stands for its own pull request when none was chosen, though several wait', async () => {
+    await confirmAnswer('a1', TOM);
+    expect(db.confirmations).toHaveLength(1);
+    expect(db.bound).toEqual([]);
+    expect(db.answers[0]?.pullRequest).toBe('acme/app#12');
+  });
+});
+
 describe('the work item’s panel names the pull requests that wait', () => {
   const onPanel = () =>
     check({

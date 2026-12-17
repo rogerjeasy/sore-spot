@@ -27,6 +27,11 @@ export const PULL_REQUEST_CHOICE = {
     `Several pull requests wait on this work item: ${waiting.join(', ')}. Choose the one this is for.`,
   gone: 'The pull request you chose no longer waits for an answer. Reload the work item and try again.',
   unread: 'Could not read which pull request waits; try again.',
+  /** A confirmation never moves an answer to another pull request than it was given for. */
+  boundElsewhere: (pullRequest: string): string =>
+    `An answer here was given for ${pullRequest}, not the pull request you chose. Confirm it without choosing, and it stands for ${pullRequest}.`,
+  /** On the card: the pull request an answer was given for. */
+  givenFor: (pullRequest: string): string => `Given for pull request ${pullRequest}.`,
   /** A pull request check whose wait could not be kept fails (checkAnswers.ts). */
   notKept:
     'Sore Spot could not keep that this pull request waits for an answer. Run the check again.',

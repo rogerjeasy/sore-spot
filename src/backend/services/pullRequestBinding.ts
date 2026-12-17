@@ -5,6 +5,7 @@
  * requests cannot be read, nothing is recorded: it is refused, to be tried again.
  */
 import { PULL_REQUEST_CHOICE } from '../../shared/answerWords';
+import type { AnswerRow } from '../store/rows';
 import { pullRequestsWaiting } from '../store/support/pullRequests';
 import { UserError } from './workItems';
 
@@ -33,6 +34,26 @@ export async function bindingOf(
   }
   if (waiting.length > 1) throw new UserError(PULL_REQUEST_CHOICE.choose(waiting));
   return waiting[0];
+}
+
+/**
+ * What a confirmation binds: the answers given with no pull request, to the one bound as for
+ * an answer. An answer already given for a pull request keeps it: it is never re-bound, and a
+ * choice of another is refused before anything is recorded.
+ */
+export async function confirmationBinding(
+  workItemId: string,
+  answers: ReadonlyArray<Pick<AnswerRow, 'id' | 'pullRequest'>>,
+  chosen: string | undefined,
+): Promise<{ pullRequest?: string; unbound: string[] }> {
+  const other = answers.find(
+    (answer) => answer.pullRequest && chosen !== undefined && answer.pullRequest !== chosen,
+  );
+  if (other?.pullRequest)
+    throw new UserError(PULL_REQUEST_CHOICE.boundElsewhere(other.pullRequest));
+  const unbound = answers.filter((answer) => !answer.pullRequest).map((answer) => answer.id);
+  if (unbound.length === 0) return { unbound };
+  return { pullRequest: await bindingOf(workItemId, chosen), unbound };
 }
 
 /** For a card: the pull requests to choose among, when several wait. Unreadable: none shown. */

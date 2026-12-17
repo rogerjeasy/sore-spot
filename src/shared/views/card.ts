@@ -109,6 +109,8 @@ export interface AnswerView {
   workItem?: WorkItemRef;
   /** What the answer was given for, for whoever confirms it: "Covers: a.pp". */
   covers?: string;
+  /** The pull request it was given for, "owner/name#12": a confirmation keeps it. */
+  pullRequest?: string;
 }
 
 export interface CardView {

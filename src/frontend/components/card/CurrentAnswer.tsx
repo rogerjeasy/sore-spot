@@ -3,12 +3,14 @@ import React, { useState } from 'react';
 import { Inline, LoadingButton, Lozenge, Stack, Text, useProductContext } from '@forge/react';
 import type { AnswerKind, World } from '../../../shared/domain';
 import { formatDate } from '../../../shared/format';
+import { PULL_REQUEST_CHOICE } from '../../../shared/answerWords';
 import { CONFIRM_WHO } from '../../../shared/verdictWords';
 import type { AnswerView } from '../../../shared/views/card';
 import { ANSWER_WORD, LABEL } from '../../../shared/words';
 import { call } from '../../api';
 import { useRun } from '../../hooks/useRun';
 import { Problem, Quiet } from '../basics';
+import { choicesFor } from '../../choosePullRequest';
 import { chosenOf, mustChoose, PullRequestChoice } from '../PullRequestChoice';
 
 /** Waiting wears yellow on every screen; the other two answers let the work go on. */
@@ -30,9 +32,16 @@ const confirmedLine = (answer: AnswerView): string | undefined =>
     ? `Confirmed by ${answer.confirmedBy.name}${answer.confirmedAt ? `, ${formatDate(answer.confirmedAt)}` : ''}.`
     : undefined;
 
-/** What the answer was given for, so whoever confirms it knows what they stand behind. */
-const Covers = ({ answer }: { answer: AnswerView }) =>
-  answer.covers ? <Quiet>{answer.covers}</Quiet> : null;
+/**
+ * What the answer was given for, so whoever confirms it knows what they stand behind: its
+ * files, and the pull request it stays with.
+ */
+const Covers = ({ answer }: { answer: AnswerView }) => (
+  <>
+    {answer.covers ? <Quiet>{answer.covers}</Quiet> : null}
+    {answer.pullRequest ? <Quiet>{PULL_REQUEST_CHOICE.givenFor(answer.pullRequest)}</Quiet> : null}
+  </>
+);
 
 interface ConfirmationProps {
   answer: AnswerView;
@@ -43,7 +52,9 @@ interface ConfirmationProps {
 }
 
 /** The button that confirms one answer, after the pull request it is for, if several wait. */
-const ConfirmOne = ({ answer, onChanged, pullRequests }: ConfirmationProps) => {
+const ConfirmOne = ({ answer, onChanged, ...props }: ConfirmationProps) => {
+  // An answer given for a pull request is confirmed for it: there is nothing to choose.
+  const pullRequests = choicesFor(props.pullRequests, [answer]);
   const { busy, error, run } = useRun();
   const [chosen, setChosen] = useState<string>();
   const confirm = async () => {

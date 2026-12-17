@@ -10,6 +10,7 @@ import { CONFIRM_ALL, CONFIRM_WHO } from '../../shared/verdictWords';
 import type { AnswerView, CardView } from '../../shared/views/card';
 import { call } from '../api';
 import { Notice, Problem, Quiet } from '../components/basics';
+import { choicesFor } from '../choosePullRequest';
 import { chosenOf, mustChoose, PullRequestChoice } from '../components/PullRequestChoice';
 import { useRun } from '../hooks/useRun';
 
@@ -51,13 +52,18 @@ interface Props {
   pullRequests?: readonly string[];
 }
 
-export const ConfirmAll = ({ cards, onChanged, pullRequests }: Props) => {
+export const ConfirmAll = ({ cards, onChanged, ...props }: Props) => {
   const viewer = useProductContext()?.accountId;
   const { busy, error, run } = useRun();
   const [said, setSaid] = useState<string>();
   const [chosen, setChosen] = useState<string>();
   const waiting = answersToConfirm(cards, viewer);
   const mine = waiting.filter((each) => !each.blocked);
+  // Answers already given for a pull request keep it: a choice is asked only for the rest.
+  const pullRequests = choicesFor(
+    props.pullRequests,
+    mine.map((each) => each.answer),
+  );
   // Once confirmed, the cards reload with nothing waiting; what was confirmed stays said.
   if (waiting.length === 0) return said ? <Notice>{<Text>{said}</Text>}</Notice> : null;
   const confirm = async () => {

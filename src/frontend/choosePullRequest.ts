@@ -7,3 +7,12 @@ export const mustChoose = (pullRequests: readonly string[] | undefined, chosen?:
 /** What to send: the choice, only when there was one to make. */
 export const chosenOf = (pullRequests: readonly string[] | undefined, chosen?: string) =>
   (pullRequests?.length ?? 0) > 1 && chosen ? { forPullRequest: chosen } : {};
+
+/**
+ * The pull requests to choose among for these answers: none when each was already given for
+ * one, since a confirmation keeps it.
+ */
+export const choicesFor = (
+  pullRequests: readonly string[] | undefined,
+  answers: ReadonlyArray<{ pullRequest?: string }>,
+) => (answers.some((answer) => !answer.pullRequest) ? pullRequests : undefined);

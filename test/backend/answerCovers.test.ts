@@ -34,6 +34,11 @@ describe('the confirmer sees what an answer covers', () => {
     const views = await toAnswerViews([row(['instance'])]);
     expect(views.get('a1')?.covers).toBe('Covers: modules/varnish/manifests/instance.pp');
   });
+  it('the pull request it was given for, so the card names it and asks no choice', async () => {
+    const views = await toAnswerViews([{ ...row(), pullRequest: 'acme/app#12' }]);
+    expect(views.get('a1')?.pullRequest).toBe('acme/app#12');
+    expect((await toAnswerViews([row()])).get('a1')?.pullRequest).toBeUndefined();
+  });
   it('no line for an answer that covers nothing', async () => {
     expect((await toAnswerViews([row()])).get('a1')?.covers).toBeUndefined();
   });

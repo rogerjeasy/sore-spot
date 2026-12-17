@@ -33,6 +33,7 @@ function toView(
     waitingFor: answer.followUpId ? refs.get(answer.followUpId) : undefined,
     workItem: answer.workItemId ? refs.get(answer.workItemId) : undefined,
     ...(covered.length ? { covers: coversLine(covered) } : {}),
+    ...(answer.pullRequest ? { pullRequest: answer.pullRequest } : {}),
   };
 }
 
