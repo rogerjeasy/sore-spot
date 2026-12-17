@@ -29,9 +29,10 @@ change that looks harmless can bring the incident back.
      answered says so outright: `Confirmed by <name>, <date>` or `No confirmation is
      needed`. Go ahead is never a reason to stop.
    - `Result: answer needed` — read every card, then answer each one that asks (below).
-   - `Result: waiting for a person to confirm` — every answer is given, and a line
-     `Not confirmed yet` names whom to ask and the work item where they confirm it in
-     Jira. Prepare the change, tell the person you work for, and do not merge until then.
+   - `Result: waiting for a person to confirm` — every answer is given, and the same line
+     names the work item where a person confirms the answers in Jira, all at once; each
+     card's `Ask:` line says whom to ask. Prepare the change, tell the person you work for,
+     and do not merge until then.
      You cannot confirm it yourself.
    - `Result: waiting` — this work is already waiting for a follow-up. Do not make the
      change. Tell the person you work for what it is waiting for.

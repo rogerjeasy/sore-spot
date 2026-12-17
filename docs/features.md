@@ -30,16 +30,23 @@ either way.
 States have one set of colours on every screen: open red, waiting yellow, healed green,
 proposed grey. A proposed sore spot is called **To review** everywhere a person reads it.
 
+The app's four pages are UI Kit tabs: **Start here**, **Follow-ups**, **Check a change** and
+**Settings**, with the promise in one quiet line under them. A sore spot's review and a
+follow-up's pressure open under Follow-ups.
+
 The board (the Follow-ups page) opens with **Ship this next**: the first follow-up, one line
 saying why it ranks first, computed from the published rule ("Labelled Low, yet changes hit
-its code 9 times in 30 days, more than any other follow-up."), and **Why it ranks first**,
+its code 9 times in 30 days, more than any other follow-up."), its facts in one line that
+leave out that measure and any count at zero, so each fact is said once ("3 years past its
+4-week target · open 3 years · labelled Highest"), and **Why it ranks first**,
 which opens its pressure, with **Assign** on the same line. The first tab, **Ranked**, lists
 every unfinished follow-up; each row has **Why WMR-6 ranks here** and **Assign WMR-6**, named
 for its follow-up so a screen reader can tell the rows' buttons apart (UI Kit's Button takes no
 label of its own). **Assign** is a person picker that assigns the follow-up in Jira as the viewer, so
 Jira's own rule on who may assign applies, and a refusal says why. A number at zero is not
-drawn as a tile, and a count column at zero on every row is left out; each is said once in a
-sentence instead. One number left alone is a sentence too: "7 unfinished follow-ups; the
+drawn as a tile, and is said once in a sentence instead; a count column at zero on every row
+is simply not drawn. A count at zero is left out of every facts line, on the board, the
+gadget and the panel: never "Hit 0 times" or "0 waiting". One number left alone is a sentence too: "7 unfinished follow-ups; the
 oldest 2 years." Where a follow-up's label disagrees with its rank, it says so in one line:
 "Ranks 1 of 7, though labelled Low." Where agents must ask a person, the places are named:
 "Once it is in production, agents changing its 7 files no longer need a person's sign-off."
@@ -50,11 +57,17 @@ days; where they make up part of a count, the follow-up's pressure and **Ship th
 so ("Includes 36 past changes read from git history by backfill."), and the rows behind the
 number show each as "A past commit, from git history".
 
-Screens keep one family of words: sore spot, follow-up, stopgap, heal. Start here folds the
-first three into one sentence each ("Show the words used here"). Where Start here's reading of
-the site found unfinished follow-ups, its one primary button is **Review the 12 proposed sore
-spots**, which opens the board's list to review, and the sample world is folded under it ("Or
-try it on Wikimedia's public record") with no primary button of its own.
+An age reads the same on every surface, screens and agent text alike: in days under 60, then
+in months, then in whole years ("40 days", "11 months", "2 years").
+
+Screens keep one family of words: sore spot, follow-up, stopgap, heal. The Sore spots tab says
+what a sore spot is in one line, so the board needs no glossary. Start here has three parts:
+**Your site** (what the reading of the site found, and its one action), the sample world, and,
+folded, **Make your own incident** and **More** (how it works, the three words, asking an
+agent, the Fernhill sample and what is off on this site). Where the reading of the site found
+unfinished follow-ups, its one primary button is **Review the 12 proposed sore spots**, which
+opens the board's list to review, and the sample world is folded under it ("Or try it on
+Wikimedia's public record") with no primary button of its own.
 
 A sample world is stored with its dates moved to today, so ages and 30-day counts read as on
 its story's day. A screen never shows a moved date: a date from the story is shown as the day
@@ -65,10 +78,14 @@ the size of that move works it out again from the stored date of its earliest in
 the time it finished loading.
 
 On a work item's panel, one button checks the files its work changes: **Check the files this
-work changes** opens a field in place (or, on a follow-up or an incident, the Check page). On
-the review page, work items the Teamwork Graph links nothing to are named in one line ("The
+work changes** opens a field in place (or, on a follow-up or an incident, the Check page).
+Each state of the panel has one primary button: open the sore spot on an incident, record a
+production deployment on a follow-up, record an answer, confirm the answers, or, when nothing
+else asks, check the files. On the review page, work items the Teamwork Graph links nothing to are named in one line ("The
 fix and 2 follow-ups have nothing linked in the graph yet: …"), and a healed or retired sore
-spot leaves out the optional fields nobody filled in.
+spot leaves out the optional fields nobody filled in. In a sore spot's history, the line
+beside a state's lozenge says what the change meant ("✓ Healed  Every follow-up is in
+production: changes are no longer warned"), never the state's word again.
 
 ## What a person sees, and what an agent is told
 
@@ -85,11 +102,18 @@ confirmation is refused where it is recorded, not only hidden on screen, and the
 "Someone other than <name> must confirm this: the agent works for them." On sample data the
 same person may confirm, so one person can try the whole loop alone, and the panel says so.
 
+A person confirms once per work item, not once per answer. Where an agent answered several
+sore spots on one work item (a comment-only change that touches two of them), the panel says
+**To confirm** and offers one button, **Confirm 2 answers**, under the same rules; each answer
+is still recorded as confirmed by that person, and any answer they may not confirm is left
+for someone else.
+
 An agent's reply is plain text. Its first line is the result: "Result: go ahead.", "answer
 needed", "waiting for a person to confirm", "waiting", "this is the follow-up", "hands off"
 or "nothing recorded here". Each answer then says its status outright: "Confirmed by
-<name>, <date>", or "Not confirmed yet: a person (ask: <team>) must confirm it in Jira on
-<key> before this change merges". On sample data it names the world the records belong to,
+<name>, <date>", or "Not confirmed yet." Where a person confirms is said once, not per card:
+"A person confirms the answers on <key> in Jira, all at once, before this change merges." On
+sample data it names the world the records belong to,
 Wikimedia's replayed record or Fernhill Tickets.
 
 `list-pressure` and `list-waiting` take an optional `records` input, `site` or `sample`.
@@ -214,7 +238,7 @@ either way.
   reason that is kept with a name. Waiting work that is done, closed or deleted leaves the
   list by itself, and waiting work older than 30 days is flagged stale.
 
-Start here lists what is switched off on the site, and what Sore Spot does instead.
+Start here lists, under More, what is switched off on the site, and what Sore Spot does instead.
 
 ## The pull request check
 
@@ -409,7 +433,7 @@ see [github/README.md](../github/README.md).
 Then turn on custom merge checks for the workspace and add "Sore Spot" to a repository's
 custom merge checks. `npm run check` at the top covers both apps.
 
-Tests: 1,184 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
+Tests: 1,202 vitest tests in `test/` (`npm test` runs them alone): the plain rules in `core/`,
 the shared words and bridge protocol, the GitHub Action, the backend's access checks,
 retries, resumable sample load and sweep bounds, with Jira and Forge SQL mocked, and the docs
 against [FACTS.md](../FACTS.md). Nothing in them calls a site.
