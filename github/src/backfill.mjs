@@ -8,7 +8,7 @@
  * ignores keys it does not know. Run it by hand, with workflow_dispatch.
  */
 import { BridgeRefused, BridgeUnreachable } from './bridge.mjs';
-import { knownRepository } from './context.mjs';
+import { knownRepository, repositoryLabel } from './context.mjs';
 import {
   DEFAULT_IGNORE,
   groupCommits,
@@ -162,7 +162,7 @@ export async function backfill(deps) {
   const { groups, skipped } = groupCommits(commits, { keep, extra });
   const items = groups.map(toItem).sort((a, b) => idOf(a).localeCompare(idOf(b)));
   const repository = knownRepository(deps);
-  const read = `Read ${commits.length} commits since ${inputs.since} in ${repository}: ${items.length} keys name files still in the repository.${skipped ? ` ${skipped} commits naming more than ${MAX_KEYS_PER_COMMIT} keys or changing more than ${MAX_FILES_PER_COMMIT} files were left out.` : ''}`;
+  const read = `Read ${commits.length} commits since ${inputs.since} in ${repositoryLabel(deps)}: ${items.length} keys name files still in the repository.${skipped ? ` ${skipped} commits naming more than ${MAX_KEYS_PER_COMMIT} keys or changing more than ${MAX_FILES_PER_COMMIT} files were left out.` : ''}`;
   const table = itemTable(items);
   for (const line of [read, ...table]) log.info(line);
   /** @param {string[]} lines */

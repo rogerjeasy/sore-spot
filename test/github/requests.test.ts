@@ -166,7 +166,10 @@ describe('requests, as the bridge reads them', () => {
     });
     expect(parsed(request)).toMatchObject({
       repository: 'wikimedia/operations-puppet',
-      pipeline: { link: 'https://github.com/ada/operations-puppet/actions/runs/9876543210' },
+      pipeline: {
+        name: 'workflow Deploy, run in ada/operations-puppet',
+        link: 'https://github.com/ada/operations-puppet/actions/runs/9876543210',
+      },
     });
   });
   it('a rollback names the run it takes back', () => {

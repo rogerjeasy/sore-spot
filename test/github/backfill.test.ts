@@ -260,6 +260,9 @@ describe('mode backfill', () => {
     ]);
     const summary = world.summary.join('\n');
     expect(summary).toMatch(/### Sore Spot: past commits/);
+    expect(summary).toMatch(
+      / in ada\/operations-puppet \(known to Sore Spot as wikimedia\/operations-puppet\):/,
+    );
     expect(summary).toMatch(/3 keys name files still in the repository/);
     expect(summary).toMatch(/2 of 3 keys are known to Sore Spot/);
     expect(world.log.join('\n')).toMatch(/2 of 3 keys are known to Sore Spot/);

@@ -82,7 +82,8 @@ export const deploymentRequest = ({ run, keys, state, environment, rollbackOf, r
   rollbackOf: state === 'rolled_back' ? rollbackOf : undefined,
   pipeline: {
     provider: 'GitHub Actions',
-    name: `workflow ${run.workflow}`,
+    // A fork or a mirror says where the run really was: Jira's record must not read as the original's.
+    name: `workflow ${run.workflow}${repository && repository !== run.repository ? `, run in ${run.repository}` : ''}`,
     runId: run.runId,
     runNumber: run.runNumber,
     link: runLink(run),

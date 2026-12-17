@@ -130,3 +130,13 @@ export const workflowFiles = (env) => ({
  * @param {{ inputs: Inputs; run: import('./types').RunContext }} deps
  */
 export const knownRepository = ({ inputs, run }) => inputs.repository || run.repository;
+
+/**
+ * The repository as a person should read it: the run's own, and the name Sore Spot knows it by
+ * when a fork or a mirror gives another, so a log never reads as the original's.
+ * @param {{ inputs: { repository?: string }; run: { repository: string } }} deps
+ */
+export const repositoryLabel = ({ inputs, run }) =>
+  inputs.repository && inputs.repository !== run.repository
+    ? `${run.repository} (known to Sore Spot as ${inputs.repository})`
+    : run.repository;
