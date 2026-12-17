@@ -43,7 +43,19 @@ export type Job =
   | { type: 'digest' }
   /** One call to Forge's model, for a draft the owner asked for. */
   | { type: 'draft'; draftId: string }
-  | { type: 'look_now'; workItemId: string };
+  | { type: 'look_now'; workItemId: string }
+  /**
+   * What a pulse found and had no time left to evaluate: these follow-ups, or these sore spots,
+   * for this cause. The pulse runs in 120 seconds; the queue has 900.
+   */
+  | {
+      type: 'settle';
+      cause: 'lifecycle' | 'rollback';
+      workItemIds?: string[];
+      soreSpotIds?: string[];
+    }
+  /** The pulse's watch for rollbacks, when the pulse had no time left for it. */
+  | { type: 'pulse_rollbacks' };
 
 export type JobType = Job['type'];
 

@@ -3,8 +3,13 @@
  * succeeds, so every five minutes Sore Spot asks Jira's search about the follow-ups that
  * are done and not yet seen deployed. Evidence E1. A follow-up found deployed is evaluated
  * by the ordinary rule; the pulse itself decides nothing.
+ *
+ * It runs under a time budget well inside its function's 120 seconds. What it finds and has no
+ * time left to evaluate goes on in a queued job, and so does its watch for rollbacks.
  */
 import { DAY_MS, PRESSURE_WINDOW_DAYS } from '../../shared/domain';
+import type { Job } from '../jobs/queue';
+import { enqueue } from '../jobs/queue';
 import type { EffectiveSettings } from '../../shared/settings';
 import { findAnyRollback, findDeployed, findRolledBack } from '../jira/deployments';
 import { findSoreSpots, listSoreSpots } from '../store/catalogue/soreSpots';
@@ -23,6 +28,53 @@ const E1_SUCCESS = 'Jira’s search found a successful deployment to production 
 const E1_ROLLBACK = 'Jira’s search found that the production deployment was rolled back.';
 const E4_ROLLBACK =
   'Jira’s search found a rollback beside a production deployment, after the follow-up was confirmed live.';
+
+/** How long one pulse works before handing the rest to the queue: its function has 120 seconds. */
+export const PULSE_BUDGET_MS = 75_000;
+
+type Cause = 'lifecycle' | 'rollback';
+type SettleJob = Extract<Job, { type: 'settle' }>;
+
+const reasonOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/**
+ * Evaluates each id until the deadline; the rest go to a queued job. One that fails is logged,
+ * and the others go on.
+ */
+async function settleUntil(
+  ids: readonly string[],
+  target: 'workItemIds' | 'soreSpotIds',
+  cause: Cause,
+  deadline: number,
+): Promise<void> {
+  for (let index = 0; index < ids.length; index += 1) {
+    if (Date.now() >= deadline) {
+      await enqueue({ type: 'settle', cause, [target]: ids.slice(index) });
+      return;
+    }
+    await settleOne(ids[index] ?? '', target, cause);
+  }
+}
+
+async function settleOne(
+  id: string,
+  target: 'workItemIds' | 'soreSpotIds',
+  cause: Cause,
+): Promise<void> {
+  try {
+    if (target === 'workItemIds') await settleForWorkItem(id, cause);
+    else await settleSoreSpots([id], { cause });
+  } catch (error) {
+    console.error(`pulse: ${id} could not be evaluated: ${reasonOf(error)}`);
+  }
+}
+
+/** A queued job of what a pulse had no time for: every id, one at a time. */
+export async function settleHandedOn(job: SettleJob): Promise<void> {
+  for (const id of job.workItemIds ?? []) await settleOne(id, 'workItemIds', job.cause);
+  for (const id of job.soreSpotIds ?? []) await settleOne(id, 'soreSpotIds', job.cause);
+}
 
 const unique = (followUps: readonly FollowUp[]): FollowUp[] => [
   ...new Map(followUps.map((followUp) => [followUp.item.id, followUp])).values(),
@@ -85,15 +137,12 @@ async function recordRollbacks(
 }
 
 /** An accepted risk is looked at again on its review date: the sore spot opens again. */
-async function returnAccepted(settings: EffectiveSettings): Promise<void> {
+async function returnAccepted(deadline: number): Promise<void> {
   const accepted = await listSoreSpots({ states: ['accepted'] });
   if (accepted.length === 0) return;
   const due = await dueForReview(accepted);
-  if (due.length === 0) return;
-  await settleSoreSpots(
-    due.map((soreSpot) => soreSpot.id),
-    { cause: 'lifecycle', settings },
-  );
+  const ids = due.map((soreSpot) => soreSpot.id);
+  await settleUntil(ids, 'soreSpotIds', 'lifecycle', deadline);
 }
 
 const WAITING_STATES = ['open', 'proposed', 'accepted'] as const;
@@ -123,7 +172,10 @@ export async function lookNow(workItemId: string): Promise<void> {
  * so it is read here, on every site, with or without a pipeline. Follow-ups never deployed
  * anywhere cost nothing: they are read when they change.
  */
-async function watchShortOfProduction(followUps: readonly FollowUp[]): Promise<void> {
+async function watchShortOfProduction(
+  followUps: readonly FollowUp[],
+  deadline: number,
+): Promise<void> {
   const short = followUps.filter(
     ({ evaluation }) =>
       evaluation.verdict === 'awaiting_deployment' &&
@@ -131,21 +183,31 @@ async function watchShortOfProduction(followUps: readonly FollowUp[]): Promise<v
       evaluation.evidence.state === 'elsewhere',
   );
   const moved = await watchChangeRecords(short.map((followUp) => followUp.item.id));
-  for (const workItemId of moved) await settleForWorkItem(workItemId, 'lifecycle');
+  await settleUntil(moved, 'workItemIds', 'lifecycle', deadline);
 }
 
-export async function pulse(): Promise<void> {
+/** Rollbacks of what healed: evaluated until the deadline, the rest in a queued job. */
+export async function watchRollbacks(deadline = Number.POSITIVE_INFINITY): Promise<void> {
+  const settings = await readSettings();
+  if (!settings.site.hasDeploymentInfo) return;
+  const rolledBack = await findRollbacks(settings);
+  await settleUntil(rolledBack, 'workItemIds', 'rollback', deadline);
+}
+
+export async function pulse(started = Date.now()): Promise<void> {
+  const deadline = started + PULSE_BUDGET_MS;
   const settings = await readSettings();
   // Review dates pass on every site, with or without a pipeline.
-  await returnAccepted(settings);
+  await returnAccepted(deadline);
   // An accepted sore spot still heals if its work is done and shipped after all.
   const waiting = await listSoreSpots({ states: [...WAITING_STATES] });
   const followUps = unique(await loadFollowUps(waiting, settings));
-  await watchShortOfProduction(followUps);
+  await watchShortOfProduction(followUps, deadline);
   // Without a pipeline that reports to Jira, there is nothing for the search to find.
   if (!settings.site.hasDeploymentInfo) return;
   const deployed = await findDeployments(followUps);
-  for (const workItemId of deployed) await settleForWorkItem(workItemId, 'lifecycle');
-  const rolledBack = await findRollbacks(settings);
-  for (const workItemId of rolledBack) await settleForWorkItem(workItemId, 'rollback');
+  await settleUntil(deployed, 'workItemIds', 'lifecycle', deadline);
+  // Past the budget, the watch for rollbacks goes on in the queue, never skipped.
+  if (Date.now() >= deadline) return enqueue({ type: 'pulse_rollbacks' });
+  await watchRollbacks(deadline);
 }
