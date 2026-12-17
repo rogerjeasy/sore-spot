@@ -153,6 +153,9 @@ export const CONFIRM_WHO = {
     'Your answer is recorded. Your agent also answered on this work item, so someone else must confirm your answer before it counts.',
   ownAnswer: (name: string | undefined): string =>
     `Someone other than ${name ?? 'the person who answered'} must confirm this: their agent also answered on this work item.`,
+  /** Why the person who answered, or whose agent did, cannot confirm it. */
+  notTheirs: (actorKind: 'agent' | 'person', name: string | undefined): string =>
+    actorKind === 'person' ? CONFIRM_WHO.ownAnswer(name) : CONFIRM_WHO.someoneElse(name),
 } as const;
 
 /**

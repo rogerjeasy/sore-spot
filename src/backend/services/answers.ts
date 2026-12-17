@@ -197,11 +197,7 @@ export async function confirmAnswer(answerId: string, by: Requester): Promise<vo
   const answer = await findAnswer(answerId);
   if (!answer?.workItemId) throw new UserError('This answer no longer exists.');
   if (isOwnAnswerOnRealRecords(answer, by))
-    throw new UserError(
-      answer.actorKind === 'person'
-        ? CONFIRM_WHO.ownAnswer(answer.byName)
-        : CONFIRM_WHO.someoneElse(answer.byName),
-    );
+    throw new UserError(CONFIRM_WHO.notTheirs(answer.actorKind, answer.byName));
   if (!(await canEdit(answer.workItemId))) {
     throw new UserError('Confirming an answer needs the right to edit its work item.');
   }

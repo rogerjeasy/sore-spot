@@ -80,6 +80,18 @@ describe('confirming every answer on a work item at once', () => {
     ]);
   });
 
+  it('a person’s own answer behind their agent: someone else confirms it, never they', async () => {
+    state.current = [agentAnswer('a1', { actorKind: 'person' })];
+    await expect(confirmAnswersOnWorkItem('10', ['a1'], INES)).rejects.toThrow(
+      'Someone other than Inès Duarte must confirm this: their agent also answered on this work item.',
+    );
+    expect(state.recorded).toEqual([]);
+    expect(await confirmAnswersOnWorkItem('10', ['a1'], TOM)).toEqual({
+      confirmed: 1,
+      leftForSomeoneElse: 0,
+    });
+  });
+
   it('lets the same person confirm them all on sample data, so one person can try it alone', async () => {
     state.current = [
       agentAnswer('a1', { world: 'sample' }),
@@ -102,7 +114,8 @@ describe('confirming every answer on a work item at once', () => {
       agentAnswer('a1'),
       agentAnswer('a2'),
       agentAnswer('a3', { neededConfirmation: false }),
-      agentAnswer('a4', { actorKind: 'person' }),
+      // A person's own answer, as recorded: needing no confirmation.
+      agentAnswer('a4', { actorKind: 'person', neededConfirmation: false }),
     ];
     state.confirmations = [{ answerId: 'a2', byAccountId: 'sam' }];
     const done = await confirmAnswersOnWorkItem('10', ['a1', 'a2', 'a3', 'a4'], TOM);

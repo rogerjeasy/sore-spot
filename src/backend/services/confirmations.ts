@@ -26,7 +26,10 @@ export interface ConfirmedAll {
   leftForSomeoneElse: number;
 }
 
-/** The chosen answers that still wait for a person: an agent's, needing it, not yet confirmed. */
+/**
+ * The chosen answers that still wait for a person: an agent's needing it, or the answer of a
+ * person whose own agent answered on the work item (services/answers.ts), not yet confirmed.
+ */
 async function stillWaiting(answers: readonly AnswerRow[]): Promise<AnswerRow[]> {
   const confirmed = new Set(
     (await confirmationsOf(answers.map((answer) => answer.id))).map((row) => row.answerId),
@@ -45,7 +48,8 @@ async function stillWaiting(answers: readonly AnswerRow[]): Promise<AnswerRow[]>
  * Confirms, at once, the agent answers the panel showed on this work item. Each must still be
  * the work item's current answer for its sore spot. The rules are those of one answer: the
  * right to edit the work item, and on a site's own records never the person the agent works
- * for (their answers are left for someone else; sample data lets one person try it alone).
+ * for, nor a person their own answer that needs another (both are left for someone else;
+ * sample data lets one person try it alone).
  */
 export async function confirmAnswersOnWorkItem(
   workItemId: string,
@@ -60,7 +64,9 @@ export async function confirmAnswersOnWorkItem(
   const waiting = await stillWaiting(chosen);
   if (waiting.length === 0) throw new UserError(CONFIRM_ALL.none);
   const allowed = waiting.filter((answer) => !isOwnAnswerOnRealRecords(answer, by));
-  if (allowed.length === 0) throw new UserError(CONFIRM_WHO.someoneElse(waiting[0]?.byName));
+  const first = waiting[0];
+  if (allowed.length === 0 && first)
+    throw new UserError(CONFIRM_WHO.notTheirs(first.actorKind, first.byName));
   if (!(await canEdit(workItemId))) throw new UserError(CONFIRM_ALL.noRight);
   for (const answer of allowed)
     await recordConfirmation({ answerId: answer.id, byAccountId: by.accountId, byName: by.name });
